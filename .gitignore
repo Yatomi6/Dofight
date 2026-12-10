@@ -1,0 +1,12 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Fichiers temporaires
+*.tmp
+*.log
+
+# Systèmes d'exploitation
+.DS_Store
+Thumbs.db
