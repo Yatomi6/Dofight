@@ -9,3 +9,5 @@ au suivi du projet Dofight.
 | Document | Description |
 |---|---|
 | [Méthodologie](methodologie.md) | Méthodes et principes de développement |
+| [Plan des livrables](plan-livrables.md) | Productions attendues et modalités de validation |
+| [Revues de jalons](revues/) | Comptes rendus des validations |
