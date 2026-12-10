@@ -1,0 +1,1 @@
+Même si la communauté DOFUS partage depuis toujours des stratégies particulières de combats, sur des forums, en jeu, ou certains sites, il n'a jamais été question de tout regrouper en un seul endroit et d'en faire une bibliothèque de combats facile d'accès à tous et où tout le monde peut contribuer.

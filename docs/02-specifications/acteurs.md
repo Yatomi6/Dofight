@@ -1,0 +1,1 @@
+Pour l'instant je suis tout seul. Je considérerais évidemment les demandes de collaboration. Mais j'ai pour l'instant l'intention de travailler seul, du moins au début, pour apprendre à mettre en place les bases pour un tel projet.

@@ -1,0 +1,1 @@
+DOFUS est un MMORPG français en vue isométrique où les combats se déroulent au tour par tour. L'aspect MMO se ressent particulièrement grâce au chat en jeu, à l'hôtel de vente de ressources qui est tenu exclusivement par les joueurs, ainsi que par l'aspect communautaire pour la réalisations de quêtes et combats.

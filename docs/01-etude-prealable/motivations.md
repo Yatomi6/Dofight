@@ -1,0 +1,2 @@
+Je suis passionné par le jeu DOFUS depuis maintenant une dizaine d'années, et j'ai toujours aimé créer des outils pour plus ou moins utiles et autorisés par les CGU pour m'aider à progresser en jeu, au point où j'ai souvent préféré développer ces projets plutôt que de jouer.
+J'espère apprendre beaucoup au fil de l'évolution de ce projet et je suis motivé à explorer des domaines que je ne connais pas en programmation.
