@@ -5,7 +5,7 @@
 - [x] G0.01 — Initialiser et vérifier le dépôt Git
 - [x] G0.02 — Définir l'arborescence initiale
 - [x] G0.03 — Rédiger le README principal
-- [ ] G0.04 — Définir la méthodologie de développement
+- [x] G0.04 — Définir la méthodologie de développement
 - [ ] G0.05 — Établir le plan des livrables
 - [ ] G0.06 — Définir la gestion des exigences et MoSCoW
 - [ ] G0.07 — Définir la gestion des versions
