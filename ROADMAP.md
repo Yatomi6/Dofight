@@ -7,7 +7,7 @@
 - [x] G0.03 — Rédiger le README principal
 - [x] G0.04 — Définir la méthodologie de développement
 - [x] G0.05 — Établir le plan des livrables
-- [ ] G0.06 — Définir la gestion des exigences et MoSCoW
+- [x] G0.06 — Définir la gestion des exigences et MoSCoW
 - [ ] G0.07 — Définir la gestion des versions
 - [ ] G0.08 — Définir la gestion des changements
 - [ ] G0.09 — Établir le registre des risques

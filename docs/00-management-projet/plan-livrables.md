@@ -54,8 +54,8 @@ Le registre est organisé selon les phases G0 à G7.
 | LIV-001 | Dépôt Git et organisation initiale | Validé |
 | LIV-002 | README principal | Validé |
 | LIV-003 | Méthodologie de développement | Validé |
-| LIV-004 | Plan des livrables | En cours |
-| LIV-005 | Gestion des exigences et MoSCoW | À produire |
+| LIV-004 | Plan des livrables | Validé |
+| LIV-005 | Gestion des exigences et MoSCoW | Validé |
 | LIV-006 | Gestion des versions | À produire |
 | LIV-007 | Gestion des changements | À produire |
 | LIV-008 | Registre des risques | À produire |
