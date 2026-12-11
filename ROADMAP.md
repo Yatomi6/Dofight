@@ -10,7 +10,7 @@
 - [x] G0.06 — Définir la gestion des exigences et MoSCoW
 - [x] G0.07 — Définir la gestion des versions
 - [x] G0.08 — Définir la gestion des changements
-- [ ] G0.09 — Établir le registre des risques
+- [x] G0.09 — Établir le registre des risques
 - [ ] G0.10 — Définir la Definition of Ready
 - [ ] G0.11 — Définir la Definition of Done
 - [ ] G0.12 — Formaliser la stratégie Git
