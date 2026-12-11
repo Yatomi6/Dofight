@@ -12,3 +12,4 @@ au suivi du projet Dofight.
 | [Plan des livrables](plan-livrables.md) | Productions attendues et modalités de validation |
 | [Revues de jalons](revues/) | Comptes rendus des validations |
 | [Gestion des exigences](gestion-exigences.md) | Ingénierie des exigences, MoSCoW et traçabilité |
+| [Gestion des versions](gestion-versions.md) | Versionnement, livraison et évolution du logiciel |

@@ -56,7 +56,7 @@ Le registre est organisé selon les phases G0 à G7.
 | LIV-003 | Méthodologie de développement | Validé |
 | LIV-004 | Plan des livrables | Validé |
 | LIV-005 | Gestion des exigences et MoSCoW | Validé |
-| LIV-006 | Gestion des versions | À produire |
+| LIV-006 | Gestion des versions | Validé |
 | LIV-007 | Gestion des changements | À produire |
 | LIV-008 | Registre des risques | À produire |
 | LIV-009 | Definition of Ready | À produire |
