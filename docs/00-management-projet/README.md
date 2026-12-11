@@ -15,3 +15,5 @@ au suivi du projet Dofight.
 | [Gestion des versions](gestion-versions.md) | Versionnement, livraison et évolution du logiciel |
 | [Gestion des changements](gestion-changements.md) | Procédures de modification et analyse d'impact |
 | [Demandes de changement](changements/) | Registre et historique des changements significatifs |
+| [Gestion des risques](gestion-risques.md) | Identification, évaluation et traitement des risques |
+| [Registre des risques](risques/) | Suivi des risques et plans de traitement |
