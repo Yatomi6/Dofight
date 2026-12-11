@@ -58,7 +58,7 @@ Le registre est organisé selon les phases G0 à G7.
 | LIV-005 | Gestion des exigences et MoSCoW | Validé |
 | LIV-006 | Gestion des versions | Validé |
 | LIV-007 | Gestion des changements | Validé |
-| LIV-008 | Registre des risques | À produire |
+| LIV-008 | Registre des risques | Validé |
 | LIV-009 | Definition of Ready | À produire |
 | LIV-010 | Definition of Done | À produire |
 | LIV-011 | Stratégie Git | À produire |
