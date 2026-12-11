@@ -9,7 +9,7 @@
 - [x] G0.05 — Établir le plan des livrables
 - [x] G0.06 — Définir la gestion des exigences et MoSCoW
 - [x] G0.07 — Définir la gestion des versions
-- [ ] G0.08 — Définir la gestion des changements
+- [x] G0.08 — Définir la gestion des changements
 - [ ] G0.09 — Établir le registre des risques
 - [ ] G0.10 — Définir la Definition of Ready
 - [ ] G0.11 — Définir la Definition of Done

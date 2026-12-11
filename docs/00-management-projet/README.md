@@ -13,3 +13,5 @@ au suivi du projet Dofight.
 | [Revues de jalons](revues/) | Comptes rendus des validations |
 | [Gestion des exigences](gestion-exigences.md) | Ingénierie des exigences, MoSCoW et traçabilité |
 | [Gestion des versions](gestion-versions.md) | Versionnement, livraison et évolution du logiciel |
+| [Gestion des changements](gestion-changements.md) | Procédures de modification et analyse d'impact |
+| [Demandes de changement](changements/) | Registre et historique des changements significatifs |
