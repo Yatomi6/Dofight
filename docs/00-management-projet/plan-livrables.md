@@ -152,7 +152,7 @@ Objectif : établir les fondations organisationnelles, méthodologiques et docum
 | LIV-008 | Registre des risques | G0.09 | docs/00-management-projet/risques/ | Validé |
 | LIV-009 | Definition of Ready | G0.10 | docs/00-management-projet/definition-of-ready.md | Validé |
 | LIV-010 | Definition of Done | G0.11 | docs/00-management-projet/definition-of-done.md | Validé |
-| LIV-011 | Stratégie Git | G0.12 | docs/00-management-projet/strategie-git.md | À produire |
+| LIV-011 | Stratégie Git | G0.12 | docs/00-management-projet/strategie-git.md | En revue |
 | LIV-012 | Tableau GitHub Projects | G0.13 | GitHub Projects | À produire |
 | LIV-013 | Modèles de documents et de tickets | G0.14 | docs/ et .github/ | À produire |
 | LIV-014 | Instructions pour les agents IA | G0.15 | AGENTS.md | À produire |
@@ -275,7 +275,7 @@ La clôture du jalon G7 intervient après validation des dernières productions.
 
 | Jalon | Nombre de livrables | Validés | En revue | En cours | À produire |
 |---|---:|---:|---:|---:|---:|
-| G0 | 14 | 10 | 0 | 0 | 4 |
+| G0 | 14 | 10 | 1 | 0 | 3 |
 | G1 | 5 | 0 | 0 | 0 | 5 |
 | G2 | 7 | 0 | 0 | 0 | 7 |
 | G3 | 13 | 0 | 0 | 0 | 13 |
@@ -283,7 +283,7 @@ La clôture du jalon G7 intervient après validation des dernières productions.
 | G5 | 4 | 0 | 0 | 0 | 4 |
 | G6 | 6 | 0 | 0 | 0 | 6 |
 | G7 | 3 | 0 | 0 | 0 | 3 |
-| **Total** | **55** | **10** | **0** | **0** | **45** |
+| **Total** | **55** | **10** | **1** | **0** | **44** |
 
 Le taux de validation des livrables est calculé selon la relation :
 
@@ -431,16 +431,16 @@ La DoD a été intégrée par la PR #9. Sa présence et ses liens documentaires 
 
 #### LIV-011 — Stratégie Git
 
-- [ ] Les stratégies de gestion de branches sont comparées.
-- [ ] La stratégie retenue est justifiée.
-- [ ] Les conventions de nommage des branches sont définies.
-- [ ] Les conventions de messages de commit sont définies.
-- [ ] Le processus de Pull Request est défini.
-- [ ] Les modalités de fusion sont définies.
-- [ ] Les règles de protection de la branche principale sont définies.
-- [ ] Les procédures de résolution des conflits sont établies.
-- [ ] Les conventions de tags sont cohérentes avec la gestion des versions.
-- [ ] Les restrictions Git applicables aux agents IA sont définies.
+- [x] Les stratégies de gestion de branches sont comparées.
+- [x] La stratégie retenue est justifiée.
+- [x] Les conventions de nommage des branches sont définies.
+- [x] Les conventions de messages de commit sont définies.
+- [x] Le processus de Pull Request est défini.
+- [x] Les modalités de fusion sont définies.
+- [x] Les règles de protection de la branche principale sont définies.
+- [x] Les procédures de résolution des conflits sont établies.
+- [x] Les conventions de tags sont cohérentes avec la gestion des versions.
+- [x] Les restrictions Git applicables aux agents IA sont définies.
 
 #### LIV-012 — Tableau GitHub Projects
 
