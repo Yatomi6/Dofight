@@ -61,8 +61,8 @@ L'utilisation de l'intelligence artificielle reste autorisée, mais elle doit s'
 | Action | Jalon cible | Statut |
 |---|---|---|
 | Définir les responsabilités de l'IA | G0.04 | Réalisée |
-| Formaliser les préconditions de développement | G0.10 | À réaliser |
-| Intégrer la compréhension du code dans la Definition of Done | G0.11 | À réaliser |
+| Formaliser les préconditions de développement | G0.10 | [DoR reconstituée, en revue](../definition-of-ready.md) |
+| Intégrer la compréhension du code dans la Definition of Done | G0.11 | Critère DOD-C11 et [validation pédagogique](../definition-of-done.md#11-validation-pédagogique) rédigés, intégration à confirmer |
 | Définir les instructions des agents dans AGENTS.md | G0.15 | À réaliser |
 | Concevoir et justifier les modèles de données | G3 | À réaliser |
 | Documenter les contrats des fonctions importantes | G3–G5 | À réaliser |

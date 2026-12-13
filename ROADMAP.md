@@ -19,6 +19,8 @@
 - [ ] G0.15 — Rédiger AGENTS.md
 - [ ] G0.16 — Valider le jalon G0
 
+Le suivi confirme 9 tâches sur 59. G0.10 fait l’objet d’une nouvelle revue documentaire après reconstitution de la DoR. G0.11 est en revue. Voir le [plan des livrables](docs/00-management-projet/plan-livrables.md) pour les statuts détaillés.
+
 ## G1 — Étude préalable et faisabilité
 
 - [ ] G1.01 — Rédiger le contexte

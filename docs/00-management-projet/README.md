@@ -17,3 +17,5 @@ au suivi du projet Dofight.
 | [Demandes de changement](changements/) | Registre et historique des changements significatifs |
 | [Gestion des risques](gestion-risques.md) | Identification, évaluation et traitement des risques |
 | [Registre des risques](risques/) | Suivi des risques et plans de traitement |
+| [Definition of Ready](definition-of-ready.md) | Conditions de préparation des tâches |
+| [Definition of Done](definition-of-done.md) | Conditions de qualité, de validation et de finalisation des tâches |
