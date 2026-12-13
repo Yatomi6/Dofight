@@ -150,8 +150,8 @@ Objectif : établir les fondations organisationnelles, méthodologiques et docum
 | LIV-006 | Gestion des versions | G0.07 | docs/00-management-projet/gestion-versions.md | Validé |
 | LIV-007 | Gestion des changements | G0.08 | docs/00-management-projet/gestion-changements.md | Validé |
 | LIV-008 | Registre des risques | G0.09 | docs/00-management-projet/risques/ | Validé |
-| LIV-009 | Definition of Ready | G0.10 | docs/00-management-projet/definition-of-ready.md | En revue |
-| LIV-010 | Definition of Done | G0.11 | docs/00-management-projet/definition-of-done.md | En revue |
+| LIV-009 | Definition of Ready | G0.10 | docs/00-management-projet/definition-of-ready.md | Validé |
+| LIV-010 | Definition of Done | G0.11 | docs/00-management-projet/definition-of-done.md | Validé |
 | LIV-011 | Stratégie Git | G0.12 | docs/00-management-projet/strategie-git.md | À produire |
 | LIV-012 | Tableau GitHub Projects | G0.13 | GitHub Projects | À produire |
 | LIV-013 | Modèles de documents et de tickets | G0.14 | docs/ et .github/ | À produire |
@@ -275,7 +275,7 @@ La clôture du jalon G7 intervient après validation des dernières productions.
 
 | Jalon | Nombre de livrables | Validés | En revue | En cours | À produire |
 |---|---:|---:|---:|---:|---:|
-| G0 | 14 | 8 | 2 | 0 | 4 |
+| G0 | 14 | 10 | 0 | 0 | 4 |
 | G1 | 5 | 0 | 0 | 0 | 5 |
 | G2 | 7 | 0 | 0 | 0 | 7 |
 | G3 | 13 | 0 | 0 | 0 | 13 |
@@ -283,13 +283,13 @@ La clôture du jalon G7 intervient après validation des dernières productions.
 | G5 | 4 | 0 | 0 | 0 | 4 |
 | G6 | 6 | 0 | 0 | 0 | 6 |
 | G7 | 3 | 0 | 0 | 0 | 3 |
-| **Total** | **55** | **8** | **2** | **0** | **45** |
+| **Total** | **55** | **10** | **0** | **0** | **45** |
 
 Le taux de validation des livrables est calculé selon la relation :
 
 Taux de validation = (Nombre de livrables validés / Nombre total de livrables) × 100
 
-Le suivi confirme 8 livrables validés sur 55, soit environ 14,5 %. La validation antérieure de LIV-009 est signalée dans la note de reprise. La version d’origine était absente des références Git consultées, et la version reconstituée est soumise à une nouvelle revue.
+Le suivi confirme 10 livrables validés sur 55, soit environ 18,2 %.
 
 Cet indicateur mesure le nombre de livrables validés et non la proportion réelle de charge de travail réalisée.
 
@@ -397,7 +397,7 @@ Ils complètent la Definition of Done et les critères spécifiques définis dan
 
 #### LIV-009 — Definition of Ready
 
-Les cases attestent la revue du contenu sur la branche de travail. La validation du livrable reste à confirmer après intégration.
+La DoR reconstituée a été intégrée par la PR #9. Sa présence et ses liens documentaires ont été vérifiés sur `main` au commit `96e1d2c`.
 
 - [x] Les objectifs de la DoR sont définis.
 - [x] DoR, DoD et critères d'acceptation sont distingués.
@@ -413,7 +413,7 @@ Les cases attestent la revue du contenu sur la branche de travail. La validation
 
 #### LIV-010 — Definition of Done
 
-Les cases attestent la revue du contenu sur la branche de travail. La décision humaine de fusion et les contrôles post-intégration restent à consigner.
+La DoD a été intégrée par la PR #9. Sa présence et ses liens documentaires ont été vérifiés sur `main` au commit `96e1d2c`.
 
 - [x] Les objectifs de la DoD sont définis.
 - [x] DoR, DoD, critères d'acceptation et Release Checklist sont distingués.

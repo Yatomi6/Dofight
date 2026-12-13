@@ -1,10 +1,11 @@
 # Definition of Ready — Dofight
 
-**Statut** — Reconstituée, en revue  
+**Statut** — Validée
+
 **Tâche** — G0.10  
 **Livrable** — LIV-009
 
-La note de reprise signale une validation antérieure. Le document d’origine n’a pas été retrouvé dans les références Git consultées. Cette version est reconstituée à partir des critères de LIV-009 et des procédures du dépôt. Ses critères et identifiants sont soumis à la revue du responsable du projet.
+La note de reprise signale une validation antérieure. Le document d’origine n’a pas été retrouvé dans les références Git consultées. Cette version est reconstituée à partir des critères de LIV-009 et des procédures du dépôt. Cette version a été intégrée par la PR #9.
 
 ## Objectif
 
@@ -78,7 +79,7 @@ Avant de déléguer, fournir à l’agent le contexte utile, les sources applica
 
 Le responsable valide le passage à Ready sur la base des critères communs et spécifiques applicables. Consigner dans le ticket ou le support de suivi les références consultées, les décisions et les vérifications à effectuer. Un critère non applicable reçoit une justification courte. Toute exception à un critère applicable est documentée avec son motif, son risque, son responsable et la condition de régularisation. Les urgences suivent la [gestion des changements](gestion-changements.md).
 
-Pour G0.11, le brouillon de DoD, les critères de LIV-010 et la fiche RSK-002 permettent de préparer la revue. La comparaison avec la DoR de référence reste conditionnée à la revue de cette reconstitution.
+Pour préparer une évolution de la DoD, préciser les critères de LIV-010 ou les autres références affectées, l’incidence sur la revue des tâches et les vérifications documentaires à effectuer.
 
 ## Documents associés
 
