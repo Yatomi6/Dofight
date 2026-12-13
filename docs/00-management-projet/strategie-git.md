@@ -57,7 +57,7 @@ Un commit regroupe des modifications cohérentes. Par exemple, ajouter la strat�
 4. Comparer la branche à sa base avec `git diff main...HEAD`, puis la publier.
 5. Ouvrir une Pull Request vers `main`. Renseigner l’objectif, les références de suivi, les changements, les vérifications effectuées et les points ouverts. Utiliser un brouillon si la revue doit commencer avant que la PR soit prête à fusionner.
 6. Relire le diff, vérifier les critères applicables de la DoD avant fusion et obtenir l’autorisation du responsable du projet.
-7. Fusionner, actualiser `main` localement, contrôler le résultat intégré puis clôturer le suivi.
+7. Fusionner, actualiser `main` localement et consigner la vérification dans l’issue liée. Regrouper les mises à jour du suivi Markdown au jalon si elles peuvent attendre.
 
 Une modification significative apportée pendant la revue entraîne une nouvelle vérification des points concernés.
 

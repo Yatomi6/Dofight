@@ -118,41 +118,24 @@ Les fonctionnalités sont priorisées à l'aide de la méthode MoSCoW.
 
 ### 5.3. Niveau opérationnel
 
-Les tâches sont gérées à l'aide de GitHub Issues et GitHub Projects.
+L’issue porte l’objectif, les critères et les blocages. GitHub Projects affiche les issues utiles au travail en cours avec les états **Backlog**, **Ready**, **In Progress**, **Review** et **Done**.
 
-Le tableau de suivi repose sur les états suivants :
+- Backlog → Ready lorsque le résultat, sa vérification et les prérequis sont suffisamment clairs.
+- Ready → In Progress au démarrage. Limiter le travail en cours à une tâche principale, revue comprise.
+- In Progress → Review lorsque le résultat et les preuves peuvent être relus. Inclure les tests et corrections de revue dans la même issue.
+- Review → Done après décision humaine et vérification de l’intégration si la tâche modifie le dépôt.
 
-- Backlog.
-- Ready.
-- In Progress.
-- Review.
-- Testing.
-- Done.
+Indiquer les blocages dans l’issue, avec la condition de reprise. Mettre explicitement la tâche en pause si une autre doit la remplacer. Créer les issues utiles au prochain objectif au fur et à mesure.
 
-Le nombre de tâches principales simultanément en cours de réalisation n'est pas limité.
+## 6. Cycle de travail
 
-## 6. Cycle de développement d'une fonctionnalité
+1. Décrire le besoin, le résultat observable et la vérification dans l’issue.
+2. Choisir les éléments de spécification et de conception nécessaires pour décider ou réaliser le changement.
+3. Réaliser le changement, produire les preuves pertinentes et relire le résultat.
+4. Si le changement touche le dépôt, l’intégrer via une PR après revue humaine et vérifier le résultat sur `main`.
+5. Consigner la preuve de clôture dans l’issue. Réconcilier la roadmap et le plan au jalon, ou plus tôt si leur état est nécessaire à une décision.
 
-Chaque fonctionnalité significative suit une démarche progressive :
-
-1. Identification du besoin.
-2. Définition des exigences.
-3. Identification des règles métier.
-4. Description des cas d'utilisation.
-5. Conception de la solution.
-6. Validation des conditions de préparation.
-7. Création d'une branche de développement.
-8. Implémentation.
-9. Réalisation des tests.
-10. Revue du code.
-11. Mise à jour de la documentation.
-12. Validation des conditions de finalisation.
-13. Intégration dans la branche principale.
-14. Clôture de la tâche.
-
-Les étapes sont adaptées à la complexité de chaque tâche.
-
-Les tâches documentaires et les corrections mineures ne nécessitent pas systématiquement l'ensemble des étapes de conception logicielle.
+La [DoR](definition-of-ready.md) et la [DoD](definition-of-done.md) détaillent les critères à appliquer selon la nature du travail.
 
 ## 7. Pratiques complémentaires
 

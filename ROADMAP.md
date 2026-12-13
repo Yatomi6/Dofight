@@ -19,7 +19,7 @@
 - [ ] G0.15 — Rédiger AGENTS.md
 - [ ] G0.16 — Valider le jalon G0
 
-Le suivi confirme 11 tâches sur 59. La DoR reconstituée et la DoD ont été intégrées par la PR #9 et vérifiées sur `main` au commit `96e1d2c`. Voir le [plan des livrables](docs/00-management-projet/plan-livrables.md) pour les statuts détaillés.
+Les cases indiquent les tâches validées. Le [plan des livrables](docs/00-management-projet/plan-livrables.md) conserve les références de validation.
 
 ## G1 — Étude préalable et faisabilité
 

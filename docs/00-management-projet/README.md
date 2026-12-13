@@ -20,3 +20,11 @@ au suivi du projet Dofight.
 | [Definition of Ready](definition-of-ready.md) | Conditions de préparation des tâches |
 | [Definition of Done](definition-of-done.md) | Conditions de qualité, de validation et de finalisation des tâches |
 | [Stratégie Git](strategie-git.md) | Branches, commits, Pull Requests, fusions et références Git |
+
+## Modèles opérationnels
+
+- [Issue](../../.github/ISSUE_TEMPLATE/tache.md)
+- [Pull Request](../../.github/pull_request_template.md)
+- [Risque](risques/TEMPLATE.md)
+- [Changement significatif](changements/TEMPLATE.md)
+- [Revue de jalon](revues/TEMPLATE.md)

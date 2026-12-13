@@ -6,6 +6,10 @@
 
 **Livrable :** LIV-010
 
+## Vérification courante
+
+Avant fusion, relire le diff, vérifier les critères d’acceptation et pouvoir expliquer le changement. Noter les preuves et limites dans la PR. Après fusion, vérifier le résultat sur la branche cible et consigner la preuve dans l’issue. Appliquer les critères détaillés pertinents, notamment pour les permissions, les migrations et les données.
+
 ## 1. Objectif
 
 Ce document définit les conditions de qualité, de vérification, de compréhension et d'intégration qu'une tâche doit satisfaire avant d'être considérée comme terminée dans le projet Dofight.

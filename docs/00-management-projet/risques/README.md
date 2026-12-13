@@ -144,6 +144,8 @@ Les criticités résiduelles réévaluées sont renseignées après vérificatio
 
 ## 10. Fréquence des revues
 
+Pour la phase en cours, retenir une courte liste de risques qui peuvent changer une décision. Pour chacun, consigner dans l’issue ou la revue l’action, son déclencheur et la preuve attendue. Consulter les fiches historiques lorsque le risque devient pertinent. Réévaluer un score à partir de faits observés.
+
 Le registre est examiné :
 
 - À chaque revue de jalon.
@@ -152,7 +154,7 @@ Le registre est examiné :
 - Après un incident significatif.
 - Lors de l'introduction d'une dépendance critique.
 
-Une revue rapide hebdomadaire des risques prioritaires est recommandée pendant le développement actif.
+Entre ces revues, actualiser les risques actifs lorsque leur déclencheur survient ou qu’une décision en dépend.
 
 ## 11. Historique des revues
 

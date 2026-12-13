@@ -7,6 +7,10 @@
 
 La note de reprise signale une validation antérieure. Le document d’origine n’a pas été retrouvé dans les références Git consultées. Cette version est reconstituée à partir des critères de LIV-009 et des procédures du dépôt. Cette version a été intégrée par la PR #9.
 
+## Vérification courante
+
+Dans l’issue, préciser l’objectif, le résultat vérifiable et les prérequis ou blocages. Utiliser les critères détaillés ci-dessous lorsque le travail comporte des dépendances, des risques ou des décisions à clarifier.
+
 ## Objectif
 
 La Definition of Ready (DoR) indique si une tâche est suffisamment comprise et préparée pour démarrer. Elle proportionne le travail de préparation aux incertitudes, dépendances et risques de la tâche.

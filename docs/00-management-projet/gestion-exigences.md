@@ -81,25 +81,9 @@ Les critères d'acceptation sont identifiés relativement à leur exigence ou r�
 
 ## 5. Organisation documentaire
 
-Les spécifications sont conservées dans le dossier docs/02-specifications/.
+Pour le MVP, regrouper les besoins, exigences, règles et critères d’acceptation par parcours ou domaine fonctionnel dans `docs/02-specifications/`. Conserver les identifiants stables et référencer l’entrée depuis l’issue ou le test concerné. Une même section peut alimenter le cahier des charges et les registres via un lien.
 
-Les exigences fonctionnelles, exigences non fonctionnelles, règles métier et cas d'utilisation disposent de dossiers dédiés.
-
-Chaque élément significatif possède un fichier Markdown individuel.
-
-Les fichiers sont nommés selon la convention suivante :
-
-IDENTIFIANT-nom-explicite.md
-
-Chaque catégorie possède :
-
-- Un registre central README.md.
-- Un modèle de rédaction TEMPLATE.md.
-- Des sous-dossiers thématiques lorsque nécessaire.
-
-Le contenu détaillé d'une spécification est conservé dans son fichier de référence.
-
-Les autres documents utilisent des références et des liens afin de limiter les duplications.
+Créer une fiche individuelle lorsqu’un élément est partagé entre plusieurs parcours, exige une décision distincte ou mérite son propre historique. Ajouter un index ou un modèle spécialisé lorsque la catégorie comporte assez d’éléments pour justifier une structure commune.
 
 ## 6. Qualité des exigences
 
@@ -202,13 +186,7 @@ Une exigence Must have doit être justifiée par son caractère indispensable.
 
 La totalité des exigences Must have d'une version doit être satisfaite et vérifiée avant sa livraison.
 
-La répartition indicative de l'effort disponible est la suivante :
-
-- Must have : environ 60 % au maximum.
-- Should have : environ 20 %.
-- Could have : environ 20 %.
-
-Cette répartition constitue un objectif de planification et non une obligation mathématique.
+Utiliser MoSCoW pour arbitrer le périmètre de la prochaine version. Estimer les éléments lorsque cela aide à faire un choix et revoir le périmètre si les indispensables dépassent la capacité disponible.
 
 Les règles métier héritent du périmètre des fonctionnalités auxquelles elles s'appliquent.
 
@@ -284,9 +262,7 @@ La traçabilité permet d'établir des relations entre :
 - Les tests.
 - Les versions livrées.
 
-La matrice de traçabilité est conservée dans docs/08-qualite/matrice-tracabilite.md.
-
-Une première matrice est produite pendant la conception et actualisée durant le développement.
+Les liens sont maintenus au plus près des exigences, issues et tests. Pour la revue de conception et du MVP, la matrice dans `docs/08-qualite/matrice-tracabilite.md` donne une vue synthétique des exigences indispensables, des preuves et des écarts. Référencer les sources existantes.
 
 La traçabilité doit permettre de remonter d'un élément du logiciel jusqu'à son besoin ou sa contrainte d'origine.
 
