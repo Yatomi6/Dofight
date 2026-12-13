@@ -1,6 +1,6 @@
 # Definition of Done — Dofight
 
-**Statut :** En revue
+**Statut :** Validée
 
 **Tâche associée :** G0.11
 

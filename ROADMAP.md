@@ -11,15 +11,15 @@
 - [x] G0.07 — Définir la gestion des versions
 - [x] G0.08 — Définir la gestion des changements
 - [x] G0.09 — Établir le registre des risques
-- [ ] G0.10 — Définir la Definition of Ready
-- [ ] G0.11 — Définir la Definition of Done
+- [x] G0.10 — Définir la Definition of Ready
+- [x] G0.11 — Définir la Definition of Done
 - [ ] G0.12 — Formaliser la stratégie Git
 - [ ] G0.13 — Configurer GitHub Projects
 - [ ] G0.14 — Créer les modèles de documents et de tickets
 - [ ] G0.15 — Rédiger AGENTS.md
 - [ ] G0.16 — Valider le jalon G0
 
-Le suivi confirme 9 tâches sur 59. G0.10 fait l’objet d’une nouvelle revue documentaire après reconstitution de la DoR. G0.11 est en revue. Voir le [plan des livrables](docs/00-management-projet/plan-livrables.md) pour les statuts détaillés.
+Le suivi confirme 11 tâches sur 59. La DoR reconstituée et la DoD ont été intégrées par la PR #9 et vérifiées sur `main` au commit `96e1d2c`. Voir le [plan des livrables](docs/00-management-projet/plan-livrables.md) pour les statuts détaillés.
 
 ## G1 — Étude préalable et faisabilité
 
