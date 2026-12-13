@@ -19,3 +19,4 @@ au suivi du projet Dofight.
 | [Registre des risques](risques/) | Suivi des risques et plans de traitement |
 | [Definition of Ready](definition-of-ready.md) | Conditions de préparation des tâches |
 | [Definition of Done](definition-of-done.md) | Conditions de qualité, de validation et de finalisation des tâches |
+| [Stratégie Git](strategie-git.md) | Branches, commits, Pull Requests, fusions et références Git |
