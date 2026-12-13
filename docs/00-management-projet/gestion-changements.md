@@ -59,7 +59,7 @@ Une modification fonctionnelle significative entraîne une évolution des spéci
 
 Le niveau est déterminé par les conséquences du changement et non uniquement par le volume de code modifié.
 
-Les modifications significatives des exigences validées, des règles métier, du périmètre des versions ou des décisions architecturales font l'objet d'une Change Request.
+Une fiche de changement est réservée aux modifications qui affectent significativement une référence validée, le périmètre du MVP ou un engagement important. Pour un ajustement local, consigner le motif, l’impact et la décision dans l’issue ou la PR.
 
 ## 5. Identification des demandes
 

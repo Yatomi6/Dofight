@@ -167,11 +167,11 @@ Objectif : vérifier la pertinence du projet et identifier les besoins, les cont
 
 | ID | Livrable | Tâche | Emplacement principal | Statut |
 |---|---|---|---|---|
-| LIV-015 | Contexte et problématique | G1.01–G1.02 | docs/01-etude-prealable/ | À produire |
-| LIV-016 | Étude de l'existant | G1.03 | docs/01-etude-prealable/etude-existant.md | À produire |
-| LIV-017 | Analyse des besoins | G1.04 | docs/01-etude-prealable/analyse-besoins.md | À produire |
-| LIV-018 | Étude des contraintes juridiques | G1.05 | docs/01-etude-prealable/contraintes-juridiques.md | À produire |
-| LIV-019 | Étude de faisabilité | G1.06 | docs/01-etude-prealable/faisabilite.md | À produire |
+| LIV-015 | Contexte et problématique | G1.01–G1.02 | docs/01-etude-prealable/etude-prealable.md#contexte-et-problématique | À produire |
+| LIV-016 | Étude de l'existant | G1.03 | docs/01-etude-prealable/etude-prealable.md#existant | À produire |
+| LIV-017 | Analyse des besoins | G1.04 | docs/01-etude-prealable/etude-prealable.md#besoins | À produire |
+| LIV-018 | Étude des contraintes juridiques | G1.05 | docs/01-etude-prealable/etude-prealable.md#contraintes | À produire |
+| LIV-019 | Étude de faisabilité | G1.06 | docs/01-etude-prealable/etude-prealable.md#faisabilité | À produire |
 
 La validation du jalon G1 est réalisée lors de G1.07.
 
@@ -444,26 +444,19 @@ La DoD a été intégrée par la PR #9. Sa présence et ses liens documentaires 
 
 #### LIV-012 — Tableau GitHub Projects
 
-- [ ] Le tableau de suivi est disponible.
-- [ ] Les états Kanban sont configurés.
-- [ ] Les champs de suivi nécessaires sont identifiés.
-- [ ] Les priorités, catégories et estimations peuvent être renseignées.
-- [ ] Les modalités de suivi des tâches bloquées sont définies.
-- [ ] Les liens avec les issues et jalons sont établis.
-- [ ] Les limites WIP et règles de transition sont documentées.
-- [ ] Le tableau est utilisable pour piloter le travail quotidien.
+LIV-012 et LIV-013 adoptent un périmètre opérationnel réduit dans le cadre du [traitement de RSK-015](risques/RSK-015-documentation-disproportionnee.md). Les identifiants et les objectifs de jalon sont conservés.
+
+- [ ] Le tableau est disponible et permet de suivre une issue réelle du projet.
+- [ ] Les états Backlog, Ready, In Progress, Review et Done sont configurés.
+- [ ] Les transitions, le traitement des blocages et la limite d’une tâche principale active sont documentés.
+- [ ] Les issues utiles référencent leurs tâches ou jalons. Les priorités et les estimations sont renseignées lorsqu’elles aident à décider.
 
 #### LIV-013 — Modèles de documents et de tickets
 
-- [ ] Les modèles de spécifications sont disponibles.
-- [ ] Les modèles d'exigences fonctionnelles et non fonctionnelles sont disponibles.
-- [ ] Les modèles de règles métier et de cas d'utilisation sont disponibles.
-- [ ] Le modèle de périmètre de version est disponible.
-- [ ] Les modèles ADR et journal de développement sont disponibles.
-- [ ] Les modèles de risques, changements et revues sont disponibles.
-- [ ] Les modèles de tickets GitHub sont disponibles.
-- [ ] Le modèle de Pull Request est disponible.
-- [ ] Les modèles sont cohérents avec les conventions d'identification, la DoR et la DoD.
+- [ ] Un modèle d’issue couvre l’objectif, le résultat vérifiable et les blocages.
+- [ ] Un modèle de Pull Request couvre le périmètre, les preuves, la revue personnelle et la vérification après intégration.
+- [ ] Les modèles existants de risque, de changement et de revue sont accessibles depuis l’index de management.
+- [ ] Les modèles spécialisés de spécification, d’ADR ou de journal sont ajoutés au premier usage si une structure réutilisable est nécessaire.
 
 #### LIV-014 — Instructions pour les agents IA
 
@@ -1035,7 +1028,7 @@ Les dépendances effectivement bloquantes sont identifiées lors de la préparat
 - La Definition of Ready et la Definition of Done sont définies.
 - La stratégie Git est formalisée.
 - Le tableau de suivi est disponible.
-- Les modèles documentaires et instructions IA sont disponibles.
+- Les modèles opérationnels de LIV-013 et les instructions IA sont disponibles.
 - Le responsable du projet autorise le passage à G1.
 
 ### 13.2. Validation de G1
@@ -1126,22 +1119,9 @@ Le modèle de revue est disponible dans [revues/TEMPLATE.md](revues/TEMPLATE.md)
 
 Le registre des revues est disponible dans [revues/README.md](revues/README.md).
 
-### 14.1. Contenu d'une revue
+### 14.1. Contenu d’une revue
 
-Une revue comprend notamment :
-
-- L'identification du jalon.
-- La date de revue.
-- Les objectifs de la phase.
-- La liste des livrables concernés.
-- Le statut des livrables.
-- Les preuves de validation.
-- Les anomalies et limitations.
-- Les risques résiduels.
-- Le bilan de la phase.
-- La décision de validation.
-- Les éventuelles conditions complémentaires.
-- La référence Git de l'état évalué.
+Identifier le jalon, le responsable, la date et la référence Git. Consigner ce qui a été démontré avec les liens vers les preuves, les blocages et risques actifs, puis la décision et ses conditions. Mettre à jour les statuts à partir de ces preuves.
 
 ### 14.2. Décisions possibles
 
@@ -1295,47 +1275,28 @@ Les modifications doivent préserver la cohérence avec :
 
 ## 20. Sources de référence du suivi
 
-| Support | Responsabilité |
+| Support | Information de référence |
 |---|---|
-| plan-livrables.md | Registre et critères d'acceptation des livrables |
-| ROADMAP.md | Avancement global des tâches et jalons |
-| GitHub Projects | Suivi opérationnel du travail |
-| GitHub Issues | Description et suivi détaillé des tâches |
-| Pull Requests | Revue et validation des modifications |
-| Git | Historique versionné des productions |
-| GitHub Releases | Identification des versions publiées |
-| CHANGELOG.md | Historique des changements significatifs du logiciel |
-| risques/ | Évaluation et traitement des risques |
-| changements/ | Analyse et suivi des changements significatifs |
-| revues/ | Comptes rendus de validation des jalons |
-| docs/journal/ | Historique pédagogique et technique |
+| ROADMAP.md | Jalons et cases des tâches principales |
+| plan-livrables.md | Identifiants, critères et références de validation des livrables |
+| Issue GitHub | Objectif, critères de la tâche, blocages et preuve de clôture |
+| GitHub Projects | Vue sur l’état des issues actives et à venir |
+| Pull Request | Diff, revue, vérifications et décision de fusion |
+| Git, tags et GitHub Releases | Historique, références versionnées et publications |
+| CHANGELOG.md | Changements significatifs du logiciel |
+| risques/, changements/ et revues/ | Risques, décisions significatives et décisions de passage de jalon |
+| docs/journal/ | Retour pédagogique ou technique lorsqu’il apporte une information propre |
 
-Les informations de suivi ne doivent pas être dupliquées inutilement entre les différents supports.
+Relier les supports par leur identifiant ou un lien. Une même production peut satisfaire plusieurs livrables si le registre identifie les sections et les preuves correspondantes.
 
-Le registre des livrables doit néanmoins rester cohérent avec les décisions et statuts enregistrés dans les outils opérationnels.
+## 21. Procédure de validation d’un livrable
 
-## 21. Procédure de validation d'un livrable
+1. Identifier le livrable et ses critères. Consigner le résultat attendu et les vérifications dans l’issue.
+2. Relire le contenu et appliquer les critères de DoD pertinents. Une PR suffit normalement pour intégrer un changement cohérent.
+3. Après fusion, vérifier le résultat dans la branche cible et consigner le commit ou la PR ainsi que le résultat des contrôles dans l’issue liée. Pour une tâche hors dépôt, conserver la preuve dans l’issue.
+4. Confirmer les statuts du plan et les cases de la roadmap à la revue du jalon, ou plus tôt si nécessaire. Une mise à jour préparée dans la PR décrit l’état attendu après intégration. Si un contrôle échoue, conserver l’issue ouverte et corriger le suivi.
 
-La validation d'un livrable suit les étapes suivantes :
-
-1. Identifier le livrable et ses critères d'acceptation.
-2. Vérifier ses dépendances et ses conditions de préparation.
-3. Réaliser les productions attendues.
-4. Vérifier leur conformité aux critères d'acceptation.
-5. Appliquer la Definition of Done.
-6. Identifier les éventuelles limitations.
-7. Examiner les risques concernés.
-8. Réaliser une revue personnelle.
-9. Préparer les mises à jour documentaires et de suivi.
-10. Autoriser la fusion des modifications.
-11. Vérifier l'intégration dans la branche cible.
-12. Confirmer le statut Validé et actualiser les indicateurs.
-
-La validation du livrable doit correspondre à un état identifiable du projet.
-
-Lorsqu'une mise à jour de statut est préparée dans la Pull Request du livrable, elle représente l'état attendu après intégration.
-
-Si l'intégration échoue ou si un contrôle bloquant post-intégration échoue, le statut doit être corrigé.
+Les mises à jour différées du plan et de la roadmap peuvent être regroupées. Une PR de clôture dédiée reste possible si sa trace séparée a une utilité.
 
 ## 22. Documents associés
 

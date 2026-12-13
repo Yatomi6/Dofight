@@ -243,7 +243,7 @@ Les risques sont examinés :
 - Après un incident important.
 - Lors de l'introduction d'une dépendance critique.
 
-Une revue rapide hebdomadaire des risques prioritaires est recommandée pendant les périodes de développement actif.
+Entre ces revues, actualiser les risques actifs lorsque leur déclencheur survient ou qu’une décision en dépend.
 
 Les évaluations sont actualisées lorsque les informations ou le contexte évoluent.
 

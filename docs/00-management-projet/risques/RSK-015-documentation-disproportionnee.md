@@ -51,7 +51,8 @@ Réduction du risque. Le traitement vise les causes et/ou les conséquences déc
 
 | Action | Responsable | Jalon cible | Statut | Preuve attendue |
 |---|---|---|---|---|
-| Utiliser une source de référence par information; adapter les modèles à la complexité; revoir leur utilité | Responsable du projet | G0 puis chaque jalon | À réaliser | Revue documentaire et suppression justifiée des doublons |
+| Utiliser une source par information et adapter les modèles à la complexité | Responsable du projet | G0 | Règles documentées, intégration et application à vérifier | [Sources de suivi](../plan-livrables.md#20-sources-de-référence-du-suivi) et modèles opérationnels |
+| Vérifier si les doublons et les mises à jour de statut séparées ont diminué | Responsable du projet | Fin de G1 | À vérifier | Comparer les supports réellement mis à jour sur quelques tâches de G1 |
 
 ## 8. Indicateurs de surveillance
 
