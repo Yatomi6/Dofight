@@ -1,6 +1,6 @@
 # Stratégie Git — Dofight
 
-**Statut** — En revue  
+**Statut** — Validée  
 **Tâche** — G0.12  
 **Livrable** — LIV-011
 

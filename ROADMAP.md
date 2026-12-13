@@ -13,7 +13,7 @@
 - [x] G0.09 — Établir le registre des risques
 - [x] G0.10 — Définir la Definition of Ready
 - [x] G0.11 — Définir la Definition of Done
-- [ ] G0.12 — Formaliser la stratégie Git
+- [x] G0.12 — Formaliser la stratégie Git
 - [ ] G0.13 — Configurer GitHub Projects
 - [ ] G0.14 — Créer les modèles de documents et de tickets
 - [ ] G0.15 — Rédiger AGENTS.md

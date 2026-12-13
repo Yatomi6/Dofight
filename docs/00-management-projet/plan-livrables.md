@@ -152,7 +152,7 @@ Objectif : établir les fondations organisationnelles, méthodologiques et docum
 | LIV-008 | Registre des risques | G0.09 | docs/00-management-projet/risques/ | Validé |
 | LIV-009 | Definition of Ready | G0.10 | docs/00-management-projet/definition-of-ready.md | Validé |
 | LIV-010 | Definition of Done | G0.11 | docs/00-management-projet/definition-of-done.md | Validé |
-| LIV-011 | Stratégie Git | G0.12 | docs/00-management-projet/strategie-git.md | En revue |
+| LIV-011 | Stratégie Git | G0.12 | docs/00-management-projet/strategie-git.md | Validé |
 | LIV-012 | Tableau GitHub Projects | G0.13 | GitHub Projects | À produire |
 | LIV-013 | Modèles de documents et de tickets | G0.14 | docs/ et .github/ | À produire |
 | LIV-014 | Instructions pour les agents IA | G0.15 | AGENTS.md | À produire |
@@ -275,7 +275,7 @@ La clôture du jalon G7 intervient après validation des dernières productions.
 
 | Jalon | Nombre de livrables | Validés | En revue | En cours | À produire |
 |---|---:|---:|---:|---:|---:|
-| G0 | 14 | 10 | 1 | 0 | 3 |
+| G0 | 14 | 11 | 0 | 0 | 3 |
 | G1 | 5 | 0 | 0 | 0 | 5 |
 | G2 | 7 | 0 | 0 | 0 | 7 |
 | G3 | 13 | 0 | 0 | 0 | 13 |
@@ -283,13 +283,13 @@ La clôture du jalon G7 intervient après validation des dernières productions.
 | G5 | 4 | 0 | 0 | 0 | 4 |
 | G6 | 6 | 0 | 0 | 0 | 6 |
 | G7 | 3 | 0 | 0 | 0 | 3 |
-| **Total** | **55** | **10** | **1** | **0** | **44** |
+| **Total** | **55** | **11** | **0** | **0** | **44** |
 
 Le taux de validation des livrables est calculé selon la relation :
 
 Taux de validation = (Nombre de livrables validés / Nombre total de livrables) × 100
 
-Le suivi confirme 10 livrables validés sur 55, soit environ 18,2 %.
+Le suivi confirme 11 livrables validés sur 55, soit 20 %.
 
 Cet indicateur mesure le nombre de livrables validés et non la proportion réelle de charge de travail réalisée.
 
