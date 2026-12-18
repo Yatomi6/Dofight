@@ -14,3 +14,6 @@ build/
 *.log
 .DS_Store
 Thumbs.db
+
+# Cache des imports de données
+.cache/

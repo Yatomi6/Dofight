@@ -8,16 +8,17 @@ const draftSchema = z.object({
 	description: z.string().trim().min(1).max(10000)
 });
 
-export const load: PageServerLoad = async ({ locals }) => ({
-	encounters: await listEncounters(locals.supabase)
-});
+export const load: PageServerLoad = async ({ locals }) => {
+	const encounters = await listEncounters(locals.supabase);
+	return { encounters: locals.supabase ? encounters.filter((entry) => !entry.is_demo) : encounters };
+};
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
 		const parsed = draftSchema.safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Sélectionne un combat du catalogue et décris ta stratégie.' });
 		const encounter = await getEncounter(locals.supabase, parsed.data.encounterId);
-		if (!encounter) return fail(400, { message: 'Ce combat n’est plus disponible. Choisis une autre proposition.' });
+		if (!encounter || (locals.supabase && encounter.is_demo)) return fail(400, { message: 'Ce combat n’est plus disponible. Choisis une autre proposition.' });
 		return {
 			draft: { encounterId: encounter.id, description: parsed.data.description }
 		};

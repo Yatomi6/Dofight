@@ -11,7 +11,7 @@ Bibliothèque communautaire de combats DOFUS. Dofight permet d’explorer des co
 - Brouillon de publication associé à un combat du catalogue Supabase, avec validation serveur et sauvegarde locale.
 - Statistiques calculées à partir des combats du catalogue.
 
-La base Supabase contient le catalogue, les classes, boss et succès, ainsi que les profils. Les migrations incluent quatre combats fictifs signalés comme démonstration. La publication publique et la modération seront développées séparément.
+La base Supabase contient le catalogue, les classes, boss et succès, ainsi que les profils. Les migrations incluent quatre publications fictives signalées comme démonstration. Les références des donjons et des combats de quête sont importées depuis [Dofindex](https://api.dofindex.com/), API gratuite en lecture seule. La sélection de publication utilise les références réelles du catalogue. La publication publique et la modération seront développées séparément.
 
 ## Développement
 
@@ -68,6 +68,14 @@ Le code est actuellement déployé via la CLI Vercel. Les fichiers d’environne
 Suivre les demandes dans les issues GitHub, avec une branche et une Pull Request par changement cohérent. Vérifier le comportement concerné, les types et la compilation avant intégration.
 
 Les pages utilisent la largeur disponible, avec un espacement latéral compact et une adaptation aux petits écrans.
+
+## Actualisation du catalogue
+
+Le script `scripts/import-dofindex.mjs` importe les références factuelles des donjons et les objectifs de quête associés à un combat identifié (objectif de défaite ou ennemis observés). Il respecte le débit de l’API, utilise des identifiants stables et conserve un cache local par version.
+
+Exécuter le script dans un environnement contenant `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`. La clé de service doit rester privée. L’option `--dungeons-only` limite l’import aux donjons.
+
+Données du catalogue issues de Dofindex. Les données du jeu et les graphismes appartiennent à Ankama.
 
 ## Mentions
 

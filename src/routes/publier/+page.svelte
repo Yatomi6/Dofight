@@ -13,15 +13,50 @@
 	let saving = $state(false);
 	let selected = $derived(data.encounters.find((item) => item.id === encounterId));
 	let results = $derived(data.encounters.filter((item) =>
-		(!kind || item.kind === kind) && normalize(item.title).includes(normalize(search.trim()))
+		(!kind || item.kind === kind) && normalize(item.title).includes(normalize(selected ? '' : search.trim()))
 	));
-	let groups = $derived(fightKinds.map((type) => ({
-		type,
-		entries: results.filter((item) => item.kind === type)
-	})).filter((group) => group.entries.length));
+	let open = $state(false);
+	let activeIndex = $state(-1);
+	let visibleResults = $derived(results.slice(0, 60));
 
-	function resetSelectionIfHidden() {
-		if (encounterId && !results.some((item) => item.id === encounterId)) encounterId = '';
+	function selectEncounter(entry: Encounter) {
+		encounterId = entry.id;
+		search = entry.title;
+		open = false;
+		activeIndex = -1;
+	}
+
+	function clearSelection() {
+		encounterId = '';
+		search = '';
+		open = true;
+		activeIndex = -1;
+	}
+
+	function handleSearch(event: Event & { currentTarget: HTMLInputElement }) {
+		search = event.currentTarget.value;
+		encounterId = '';
+		open = true;
+		activeIndex = -1;
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			open = false;
+			activeIndex = -1;
+		} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			event.preventDefault();
+			open = true;
+			if (visibleResults.length) {
+				const next = activeIndex + (event.key === 'ArrowDown' ? 1 : -1);
+				activeIndex = Math.max(0, Math.min(visibleResults.length - 1, next));
+				document.getElementById('encounter-option-' + visibleResults[activeIndex].id)?.scrollIntoView({ block: 'nearest' });
+			}
+		} else if (event.key === 'Enter' && open) {
+			event.preventDefault();
+			const entry = visibleResults[activeIndex] ?? (visibleResults.length === 1 ? visibleResults[0] : undefined);
+			if (entry) selectEncounter(entry);
+		}
 	}
 
 	function restoreDraft() {
@@ -33,7 +68,7 @@
 			// Les anciens brouillons utilisaient un titre libre. Préserver le texte et réconcilier le combat si possible.
 			const entry = data.encounters.find((item) => item.id === draft.encounterId) ??
 				data.encounters.find((item) => item.title === draft.title && item.kind === draft.kind);
-			if (entry) encounterId = entry.id;
+			if (entry) selectEncounter(entry);
 			else if (draft.encounterId || draft.title) message = 'Ton ancien brouillon a été restauré. Choisis un combat du catalogue.';
 		} catch {
 			message = 'Le brouillon local est indisponible.';
@@ -41,9 +76,6 @@
 	}
 	onMount(restoreDraft);
 
-	function label(entry: Encounter) {
-		return entry.title + ' — Niv. ' + entry.level + (entry.is_demo ? ' · Démo' : '');
-	}
 </script>
 
 <svelte:head><title>Publier un combat — Dofight</title></svelte:head>
@@ -70,32 +102,50 @@
 	};
 }}>
 	<section class="panel publish-form">
-		<div><h2>Choisir le combat</h2><p>{data.encounters.length} combat{data.encounters.length === 1 ? '' : 's'} dans le catalogue.</p></div>
+		<div><h2>Choisir le combat</h2><p>{data.encounters.length} combat{data.encounters.length === 1 ? '' : 's'} dans le catalogue. Références fournies par <a class="muted-link" href="https://api.dofindex.com/" target="_blank" rel="noreferrer">Dofindex</a>.</p></div>
 		{#if data.encounters.length > 0 && data.encounters.every(item => item.is_demo)}
 			<p class="notice">Le catalogue contient actuellement des combats de démonstration.</p>
 		{/if}
 		<div class="encounter-filters">
-			<label>Rechercher un combat<input type="search" value={search} oninput={(event) => { search = event.currentTarget.value; resetSelectionIfHidden(); }} placeholder="Nom du donjon ou du combat de quête" /></label>
-			<label>Type<select value={kind} onchange={(event) => { kind = event.currentTarget.value; resetSelectionIfHidden(); }}><option value="">Tous les types</option>{#each fightKinds as type}<option>{type}</option>{/each}</select></label>
+			<div class="encounter-search">
+				<label for="encounter-search">Rechercher un combat</label>
+				<input id="encounter-search" type="text" role="combobox" aria-autocomplete="list"
+					aria-expanded={open} aria-controls={open ? 'encounter-suggestions' : undefined}
+					aria-activedescendant={open && activeIndex >= 0 ? 'encounter-option-' + visibleResults[activeIndex]?.id : undefined}
+					autocomplete="off" value={search} oninput={handleSearch}
+					onfocus={() => { open = true; activeIndex = -1; }}
+					onblur={() => { open = false; activeIndex = -1; }}
+					onkeydown={handleKeydown}
+					placeholder="Nom du donjon ou du combat de quête" />
+				{#if open}
+					<div class="encounter-suggestions">
+						<div class="suggestion-count" role="status">{results.length} résultat{results.length === 1 ? '' : 's'}{results.length > visibleResults.length ? ' · Affine ta recherche pour voir les autres' : ''}</div>
+						<div id="encounter-suggestions" role="listbox" aria-label="Combats proposés">
+							{#each visibleResults as entry, index (entry.id)}
+								<button type="button" role="option" id={'encounter-option-' + entry.id}
+									aria-selected={entry.id === encounterId} tabindex="-1"
+									class:highlighted={index === activeIndex} onpointerdown={(event) => event.preventDefault()}
+									onclick={() => selectEncounter(entry)}>
+									<span><strong>{entry.title}</strong><small>{entry.kind}{entry.is_demo ? ' · Démo' : ''}</small></span>
+									<span class="suggestion-level">Niv. {entry.level}</span>
+								</button>
+							{:else}<p class="empty-suggestion">Aucun combat ne correspond à ta recherche.</p>{/each}
+						</div>
+					</div>
+				{/if}
+			</div>
+			<label>Type<select value={kind} onchange={(event) => {
+				kind = event.currentTarget.value;
+				if (selected && kind && selected.kind !== kind) clearSelection();
+				activeIndex = -1;
+			}}><option value="">Tous les types</option>{#each fightKinds as type}<option>{type}</option>{/each}</select></label>
 		</div>
-		<label>Combat du catalogue
-			<select name="encounterId" bind:value={encounterId} required disabled={results.length === 0}>
-				<option value="">Choisir parmi les propositions</option>
-				{#each groups as group (group.type)}
-					<optgroup label={group.type}>
-						{#each group.entries as entry (entry.id)}
-							<option value={entry.id}>{label(entry)}</option>
-						{/each}
-					</optgroup>
-				{/each}
-			</select>
-		</label>
-		{#if results.length === 0}<p role="status">Aucune proposition ne correspond à ta recherche.</p>
-		{:else}<span class="result-count" aria-live="polite">{results.length} proposition{results.length === 1 ? '' : 's'}</span>{/if}
+		<input type="hidden" name="encounterId" value={encounterId} />
+
 		{#if selected}
 			<div class="selected-encounter">
 				<div><strong>{selected.title}</strong><p>{selected.kind} · Niveau {selected.level}{selected.is_demo ? ' · Démonstration' : ''}</p></div>
-				<button type="button" class="secondary" onclick={() => encounterId = ''}>Changer</button>
+				<button type="button" class="secondary" onclick={() => { clearSelection(); document.getElementById('encounter-search')?.focus(); }}>Changer</button>
 			</div>
 		{/if}
 	</section>
