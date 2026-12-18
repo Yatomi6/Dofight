@@ -115,9 +115,7 @@ Ces pratiques seront formalisées dans la documentation de management du projet.
 
 ## Technologies
 
-Les technologies ne sont pas encore définitivement sélectionnées.
-
-Une étude comparative sera réalisée afin de justifier les choix techniques en fonction des besoins et contraintes du projet.
+La première version utilise SvelteKit et TypeScript. Les données de démonstration sont définies dans `src/lib/fights.ts`. La persistance publique et l’authentification seront introduites au cours des prochaines étapes.
 
 ## Documentation
 
@@ -140,13 +138,15 @@ Une étude comparative sera réalisée afin de justifier les choix techniques en
 
 ## État du projet
 
-Le projet est actuellement en phase d'initialisation et de conception.
+Le projet dispose d’un premier prototype navigable, accessible en local.
 
 L'avancement est disponible dans la [feuille de route](ROADMAP.md).
 
 ## Installation
 
-À définir après la sélection des technologies et l'initialisation de l'environnement de développement.
+Installer les dépendances avec `npm install`, puis démarrer le serveur de développement avec `npm run dev`.
+
+Vérifier le code avec `npm run check` et construire l’application avec `npm run build`.
 
 ## Licence
 
