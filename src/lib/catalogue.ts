@@ -2,17 +2,22 @@ import { z } from 'zod';
 
 export const fightKinds = ['Donjon', 'Quête', 'Défi'] as const;
 
-export const fightSchema = z.object({
-	id: z.string(),
-	title: z.string(),
+export const encounterSchema = z.object({
+	id: z.string().regex(/^[a-z0-9-]+$/).max(100),
+	title: z.string().min(1).max(160),
 	kind: z.enum(fightKinds),
 	level: z.number().int().min(1).max(200),
+	is_demo: z.boolean()
+});
+
+export type Encounter = z.infer<typeof encounterSchema>;
+
+export const fightSchema = encounterSchema.extend({
 	team: z.array(z.string()),
 	turns: z.number().int().positive(),
 	description: z.string(),
 	bosses: z.array(z.string()),
 	achievements: z.array(z.string()),
-	is_demo: z.boolean()
 });
 
 export type Fight = z.infer<typeof fightSchema>;
@@ -25,7 +30,7 @@ export const filterSchema = z.object({
 
 export type Filters = z.infer<typeof filterSchema>;
 
-const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
+export const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
 
 export function filterFights(fights: Fight[], filters: Filters) {
 	const query = normalize(filters.q);

@@ -8,7 +8,7 @@ Bibliothèque communautaire de combats DOFUS. Dofight permet d’explorer des co
 
 - Catalogue de combats, recherche par nom ou classe et filtres par type.
 - Fiches de combat avec participants, niveau, durée et stratégie.
-- Brouillon de publication enregistré dans le navigateur.
+- Brouillon de publication associé à un combat du catalogue Supabase, avec validation serveur et sauvegarde locale.
 - Statistiques calculées à partir des combats du catalogue.
 
 La base Supabase contient le catalogue, les classes, boss et succès, ainsi que les profils. Les migrations incluent quatre combats fictifs signalés comme démonstration. La publication publique et la modération seront développées séparément.
