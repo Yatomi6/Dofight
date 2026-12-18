@@ -1,0 +1,37 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
+import type { Actions, PageServerLoad } from './$types';
+
+const credentials = z.object({
+	email: z.email().max(254),
+	password: z.string().min(8).max(128)
+});
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	if (await locals.getUser()) redirect(303, '/compte');
+	return { callbackFailed: url.searchParams.has('confirmation') };
+};
+
+export const actions: Actions = {
+	login: async ({ request, locals }) => {
+		const form = await request.formData();
+		const result = credentials.safeParse(Object.fromEntries(form));
+		if (!result.success) return fail(400, { message: 'Vérifie ton adresse e-mail et ton mot de passe.' });
+		if (!locals.supabase) return fail(503, { message: 'Les comptes seront disponibles une fois la base connectée.' });
+		const { error } = await locals.supabase.auth.signInWithPassword(result.data);
+		if (error) return fail(400, { message: 'Connexion impossible. Vérifie tes identifiants et la confirmation de ton adresse.' });
+		redirect(303, '/compte');
+	},
+	signup: async ({ request, locals, url }) => {
+		const result = credentials.safeParse(Object.fromEntries(await request.formData()));
+		if (!result.success) return fail(400, { message: 'Indique une adresse e-mail valide et un mot de passe d’au moins 8 caractères.' });
+		if (!locals.supabase) return fail(503, { message: 'Les comptes seront disponibles une fois la base connectée.' });
+		const { data, error } = await locals.supabase.auth.signUp({
+			...result.data,
+			options: { emailRedirectTo: new URL('/auth/callback', url.origin).href }
+		});
+		if (error) return fail(400, { message: 'Inscription impossible pour le moment. Réessaie plus tard.' });
+		if (data.session) redirect(303, '/compte');
+		return { message: 'Vérifie ta boîte mail pour confirmer ton adresse.', success: true };
+	}
+};

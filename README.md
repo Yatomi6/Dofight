@@ -11,7 +11,7 @@ Bibliothèque communautaire de combats DOFUS. Dofight permet d’explorer des co
 - Brouillon de publication enregistré dans le navigateur.
 - Statistiques calculées à partir des combats du catalogue.
 
-Le catalogue actuel utilise des données fictives de démonstration. La publication publique nécessite encore des comptes utilisateurs, une base de données et des contrôles de modération.
+La base Supabase contient le catalogue, les classes, boss et succès, ainsi que les profils. Les migrations incluent quatre combats fictifs signalés comme démonstration. La publication publique et la modération seront développées séparément.
 
 ## Développement
 
@@ -30,6 +30,16 @@ npm run build
 ```
 
 Le premier script vérifie les types et les composants Svelte. Le second génère l’application de production pour Vercel.
+
+## Supabase
+
+Les migrations versionnées se trouvent dans `supabase/migrations/`. Appliquer les fichiers dans l’ordre au projet Supabase. Configurer `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY` dans `.env.local` et dans les variables du projet Vercel. Les clés anonymes et les variables fournies par l’intégration Vercel sont également prises en charge.
+
+Configurer l’URL du site `https://dofight.vercel.app` et autoriser `/auth/callback` sur les URL de développement et de production dans les réglages Auth. Le fournisseur d’e-mail intégré est réservé aux tests avec les membres de l’équipe Supabase. Pour une inscription publique, configurer un fournisseur SMTP.
+
+Les comptes sont gérés par Supabase Auth. Après inscription, un administrateur de la base peut attribuer le droit de gestion du catalogue en ajoutant l’identifiant du compte dans `public.admin_users`. Les autres utilisateurs disposent uniquement de leur profil et des lectures publiques du catalogue.
+
+En l’absence de configuration Supabase, le site affiche le catalogue de démonstration local et désactive la connexion.
 
 ## Structure
 

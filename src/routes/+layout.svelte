@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 	import '../app.css';
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
 	const links = [
 		{ href: '/', label: 'Accueil', icon: '⌂' },
 		{ href: '/combats', label: 'Combats', icon: '▤' },
@@ -24,10 +24,10 @@
 				<a href={link.href} class:active={link.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(link.href)}><span aria-hidden="true">{link.icon}</span>{link.label}</a>
 			{/each}
 		</nav>
-		<a class="header-action" href="/publier">+ Publier un combat</a>
+		<div class="header-actions"><a class="header-action" href="/publier">+ Publier un combat</a><a class="header-action" href={data.user ? '/compte' : '/connexion'}>{data.user ? 'Mon compte' : 'Connexion'}</a></div>
 	</div>
 </header>
 <main class="container">
 	{@render children()}
 </main>
-<footer class="site-footer"><span>Dofight</span><span>Projet communautaire indépendant · Données de démonstration</span></footer>
+<footer class="site-footer"><span>Dofight</span><span>Projet communautaire indépendant</span></footer>

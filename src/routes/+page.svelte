@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { fights, classes } from '#lib/fights.js';
+	import type { PageProps } from './$types';
+	let { data }: PageProps = $props();
+	let fights = $derived(data.fights);
+	let classes = $derived([...new Set(fights.flatMap((fight) => fight.team))].sort());
 	let query = $state('');
 </script>
 
@@ -19,11 +22,11 @@
 		<div class="hero-links"><a href="/combats">Tous les combats <span>↗</span></a><a href="/publier">Partager mon expérience <span>↗</span></a></div>
 	</div>
 	<div class="hero-data">
-		<div class="data-heading"><span>Bibliothèque</span><span class="sample">Démo</span></div>
-		<div class="metric-row"><div><strong>{fights.length}</strong><span>Combats exemples</span></div><div><strong>{classes.length}</strong><span>Classes représentées</span></div></div>
+		<div class="data-heading"><span>Bibliothèque</span>{#if fights.some(f => f.is_demo)}<span class="sample">Démo</span>{/if}</div>
+		<div class="metric-row"><div><strong>{fights.length}</strong><span>Combats au catalogue</span></div><div><strong>{classes.length}</strong><span>Classes représentées</span></div></div>
 		<div class="data-heading">Répartition par type</div>
 		{#each ['Donjon', 'Quête', 'Défi'] as kind}
-			<div class="bar-row"><span>{kind}</span><div class="bar-track"><div style:width={fights.filter(f => f.kind === kind).length / fights.length * 100 + '%'}></div></div><b>{fights.filter(f => f.kind === kind).length}</b></div>
+			<div class="bar-row"><span>{kind}</span><div class="bar-track"><div style:width={fights.filter(f => f.kind === kind).length / Math.max(1, fights.length) * 100 + '%'}></div></div><b>{fights.filter(f => f.kind === kind).length}</b></div>
 		{/each}
 		<a class="muted-link" href="/statistiques">Voir les statistiques ↗</a>
 	</div>
@@ -37,10 +40,10 @@
 	</div>
 </section>
 <section class="section">
-	<div class="section-heading"><div><h2>Combats à découvrir</h2><p>Exemples pour parcourir la bibliothèque.</p></div><a class="muted-link" href="/combats">Tout voir →</a></div>
+	<div class="section-heading"><div><h2>Combats à découvrir</h2><p>Parcours les compositions et stratégies disponibles.</p></div><a class="muted-link" href="/combats">Tout voir →</a></div>
 	<div class="fight-list">
 		{#each fights.slice(0, 3) as fight}
-			<a href={'/combats/' + fight.id} class="fight-row"><span class="fight-mark" aria-hidden="true">{fight.kind === 'Donjon' ? '⚔' : '◇'}</span><div class="fight-name"><strong>{fight.title}</strong><span>{fight.kind} · Niveau {fight.level}</span></div><div class="team">{#each fight.team as member}<span>{member}</span>{/each}</div><span class="turns">{fight.turns} tours</span><span class="arrow">→</span></a>
+			<a href={'/combats/' + fight.id} class="fight-row"><span class="fight-mark" aria-hidden="true">{fight.kind === 'Donjon' ? '⚔' : '◇'}</span><div class="fight-name"><strong>{fight.title}</strong><span>{fight.kind} · Niveau {fight.level}{fight.is_demo ? ' · Démo' : ''}</span></div><div class="team">{#each fight.team as member}<span>{member}</span>{/each}</div><span class="turns">{fight.turns} tours</span><span class="arrow">→</span></a>
 		{/each}
 	</div>
 </section>

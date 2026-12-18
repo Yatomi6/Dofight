@@ -122,3 +122,13 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 	.site-footer { flex-direction: column; }
 	.turns { margin-left: 0; }
 }
+.header-actions { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+.header-actions .header-action { margin-left: 0; }
+.auth-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.auth-tabs button { border: 1px solid var(--line); background: white; padding: 10px 16px; border-radius: 7px; color: var(--green); }
+.auth-tabs button.current { background: var(--green); color: white; }
+@media (max-width: 650px) {
+	.header-inner { justify-content: space-between; }
+	.header-actions { margin-left: 0; }
+	.header-actions .header-action:first-child { display: none; }
+}
