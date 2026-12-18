@@ -1,4 +1,10 @@
-# Secrets
+# Dépendances et fichiers générés
+node_modules/
+.svelte-kit/
+build/
+.vercel/
+
+# Configuration locale et secrets
 .env
 .env.*
 !.env.example
@@ -6,15 +12,5 @@
 # Fichiers temporaires
 *.tmp
 *.log
-
-# Systèmes d'exploitation
 .DS_Store
 Thumbs.db
-# Application web
-node_modules/
-.svelte-kit/
-build/
-
-.vercel/
-.vercel
-.env*
