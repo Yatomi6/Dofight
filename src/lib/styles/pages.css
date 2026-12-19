@@ -169,6 +169,11 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 	.detail-grid { grid-template-columns: 1fr; }
 	.detail-grid > article, .detail-grid > aside { grid-column: 1; grid-row: auto; }
 }
+@media (max-width: 700px) {
+	.fight-row { gap: 10px 16px; }
+	.fight-meta { order: 1; flex: 1 1 100%; margin-left: 0; justify-content: flex-start; gap: 4px 8px; }
+	.fight-row .team { padding-left: 0; }
+}
 @media (max-width: 480px) {
 	:root { --page-gutter: 16px; }
 	.header-action { font-size: 12px; padding: 10px; }

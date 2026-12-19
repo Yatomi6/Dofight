@@ -10,7 +10,7 @@
 .team span img { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }
 .turns { margin-left: auto; white-space: nowrap; }
 .fight-row .arrow { flex-shrink: 0; margin-left: 0; }
-.fight-meta { margin-left: auto; display: grid; gap: 3px; justify-items: end; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.fight-meta { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .boss-thumbs { display: flex; gap: 4px; margin-top: 2px; }
 .boss-thumbs img { width: 26px; height: 26px; object-fit: contain; }
 .boss-list { display: flex; flex-wrap: wrap; gap: 8px; }
