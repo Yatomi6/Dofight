@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="trophy-gold" x1="14" y1="6" x2="34" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="0.5" stop-color="#f0c35b"/>
+      <stop offset="1" stop-color="#b9791f"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 12H8v6c0 6 4 10 9 11M34 12h6v6c0 6-4 10-9 11" fill="none" stroke="#6b4714" stroke-width="5.5"/>
+    <path d="M14 12H8v6c0 6 4 10 9 11M34 12h6v6c0 6-4 10-9 11" fill="none" stroke="url(#trophy-gold)" stroke-width="2.5"/>
+    <path d="M14 6h20v12c0 8-5 12-10 12S14 26 14 18V6Z" fill="url(#trophy-gold)" stroke="#6b4714" stroke-width="2.5"/>
+    <path d="M18 10c0 8 2 13 6 16" fill="none" stroke="#fff8dc" stroke-width="2" opacity="0.75"/>
+    <path d="M24 30v6" stroke="#6b4714" stroke-width="7"/>
+    <path d="M24 30v6" stroke="url(#trophy-gold)" stroke-width="3"/>
+    <rect x="17" y="36" width="14" height="5" rx="1.5" fill="url(#trophy-gold)" stroke="#6b4714" stroke-width="2.5"/>
+    <rect x="12" y="40" width="24" height="4" rx="2" fill="#b9791f" stroke="#6b4714" stroke-width="2"/>
+    <path d="M24 11.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L24 21.3l-3.8 2-.7-4.3-3.1-3 4.3-.6L24 11.5Z" fill="#fff8dc" stroke="#8a5a1c" stroke-width="1" opacity="0.95"/>
+  </g>
+</svg>

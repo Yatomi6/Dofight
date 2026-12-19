@@ -114,7 +114,7 @@ docs/                     exploitation, sécurité, modération, e-mail, légal,
 ### Autres pages
 
 - Accueil : `listLatestFights(3)` + `getPublicStats()` (le fallback sans Supabase renvoie `classes: []` et `real_fights: 0`, comme la RPC SQL qui exclut les démos).
-- Statistiques : `getPublicStatistics()` (toutes les agrégations hors démos, avec boss des donjons et images des succès) + images des classes depuis `listClasses()` ; sections donjons les plus publiés, durées moyennes par donjon (icônes des boss), classe (icônes de classe), niveau de donjon, succès (trophées des succès) et taille de groupe (icône en jeu de l'onglet Amis, `src/lib/assets/friends-icon.svg`).
+- Statistiques : `getPublicStatistics()` (toutes les agrégations hors démos, avec boss des donjons et images des succès) + images des classes depuis `listClasses()` ; sections donjons les plus publiés (icônes des boss), durées moyennes par donjon (icônes des boss), classe (icônes de classe), niveau de donjon, succès (trophée `src/lib/assets/achievement-icon.svg` devant le titre) et taille de groupe (icône en jeu de l'onglet Amis `src/lib/assets/friends-icon.svg` devant le titre).
 - Auteur : profil (`display_name`, `created_at` via grant colonne) + `listAuthorFights(authorId)` (requête `fight_catalogue` filtrée `author_id`, limitée à 200 ; le plafond de 100 publications par compte garantit l'exhaustivité). Les statistiques du profil (publications, donjons, classes, succès, durée moyenne, temps total, classes favorites, 6 trophées avec progression) sont calculées côté serveur à partir de ces combats ; `/compte` renvoie `userId` pour le lien « Voir mon profil public ».
 - Fiche combat : `getFight(id)` lit directement la vue enrichie, sans enrichissement applicatif.
 

@@ -98,20 +98,17 @@ const statsDungeonSchema = z.object({
 	title: z.string(),
 	level: z.coerce.number().int().min(1).max(200),
 	count: z.coerce.number().int().nonnegative(),
-	avg_duration_seconds: z.coerce.number().int().nonnegative()
+	avg_duration_seconds: z.coerce.number().int().nonnegative(),
+	bosses: z.array(bossDetailSchema).default([])
 });
 const statsDurationSchema = z.object({
 	count: z.coerce.number().int().nonnegative(),
 	avg_duration_seconds: z.coerce.number().int().nonnegative()
 });
-const statsDungeonDurationSchema = statsDungeonSchema.extend({
-	bosses: z.array(bossDetailSchema).default([])
-});
-
 export const publicStatisticsSchema = publicStatsSchema.extend({
 	avg_duration_seconds: z.coerce.number().int().nonnegative(),
 	top_dungeons: z.array(statsDungeonSchema),
-	durations_by_dungeon: z.array(statsDungeonDurationSchema),
+	durations_by_dungeon: z.array(statsDungeonSchema),
 	durations_by_class: z.array(statsDurationSchema.extend({ name: z.string() })),
 	durations_by_achievement: z.array(statsDurationSchema.extend({ id: z.string(), name: z.string(), image: z.string().nullable().default(null) })),
 	durations_by_group_size: z.array(statsDurationSchema.extend({ size: z.coerce.number().int().min(1).max(8) })),

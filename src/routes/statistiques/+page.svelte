@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
 	import statsIcon from '#lib/assets/stats-icon.svg';
+	import achievementIcon from '#lib/assets/achievement-icon.svg';
 	import friendsIcon from '#lib/assets/friends-icon.svg';
 	import { hideOnError } from '#lib/actions.js';
 	import { formatDuration } from '#lib/catalogue.js';
@@ -30,10 +31,20 @@
 		{#if stats.top_dungeons.length}
 			<div class="stat-list">
 				{#each stats.top_dungeons as entry (entry.id)}
+					{@const bosses = bossImages(entry.bosses)}
 					<div class="stat-row">
-						<div class="stat-main">
-							<a class="stat-title" href={'/combats?donjon=' + entry.id}>{entry.title}</a>
-							<span>Niveau {entry.level}</span>
+						<div class="stat-main" class:stat-main-icon={bosses.length > 0}>
+							{#if bosses.length}
+								<div class="stat-bosses">
+									{#each bosses as boss (boss.name)}
+										<img src={boss.image} alt={boss.name} title={boss.name} width="30" height="30" loading="lazy" use:hideOnError />
+									{/each}
+								</div>
+							{/if}
+							<div class="stat-copy">
+								<a class="stat-title" href={'/combats?donjon=' + entry.id}>{entry.title}</a>
+								<span>Niveau {entry.level}</span>
+							</div>
 						</div>
 						<div class="stat-bar" aria-hidden="true"><div style:width={entry.count / maxDungeonCount * 100 + '%'}></div></div>
 						<div class="stat-metric"><strong>{entry.count}</strong><span>publication{plural(entry.count)}</span></div>
@@ -120,7 +131,7 @@
 
 <div class="stats-grid">
 	<section class="panel">
-		<h2>Durée moyenne par succès</h2>
+		<h2 class="panel-title"><img src={achievementIcon} alt="" width="26" height="26" />Durée moyenne par succès</h2>
 		{#if stats.durations_by_achievement.length}
 			<div class="table-scroll">
 				<table class="stats-table">
@@ -128,7 +139,7 @@
 					<tbody>
 						{#each stats.durations_by_achievement as entry (entry.id)}
 							<tr>
-								<td><span class="bar-label">{#if entry.image}<img class="achievement-icon" src={entry.image} alt="" width="24" height="24" loading="lazy" use:hideOnError />{/if}{entry.name}</span></td>
+								<td><span class="bar-label">{entry.name}</span></td>
 								<td>{entry.count}</td>
 								<td>{formatDuration(entry.avg_duration_seconds)}</td>
 							</tr>
@@ -142,7 +153,7 @@
 	</section>
 
 	<section class="panel">
-		<h2>Durée moyenne par taille de groupe</h2>
+		<h2 class="panel-title"><img src={friendsIcon} alt="" width="26" height="26" />Durée moyenne par taille de groupe</h2>
 		{#if stats.durations_by_group_size.length}
 			<div class="table-scroll">
 				<table class="stats-table">
@@ -150,7 +161,7 @@
 					<tbody>
 						{#each stats.durations_by_group_size as entry (entry.size)}
 							<tr>
-								<td><span class="bar-label"><img class="group-size-icon" src={friendsIcon} alt="" width="24" height="24" />{entry.size === 1 ? 'Solo (1 personnage)' : entry.size + ' personnages'}</span></td>
+								<td><span class="bar-label">{entry.size === 1 ? 'Solo (1 personnage)' : entry.size + ' personnages'}</span></td>
 								<td>{entry.count}</td>
 								<td>{formatDuration(entry.avg_duration_seconds)}</td>
 							</tr>

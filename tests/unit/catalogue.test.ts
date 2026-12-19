@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatPublicationDate, parseFightSorts } from '../../src/lib/catalogue.js';
+import { formatDuration, formatPublicationDate, parseFightSorts, publicStatisticsSchema } from '../../src/lib/catalogue.js';
 import { getDungeonDetails, listFightsPage, listSitemapData, parseLibraryFilters } from '../../src/lib/server/catalogue.js';
 
 const offline = null;
@@ -60,5 +60,19 @@ describe('filtres et tris de la bibliothèque', () => {
 		expect(formatPublicationDate('2025-01-15T10:00:00.000Z')).toBe('15/01/2025 11:00:00');
 		expect(formatPublicationDate('2025-07-01T09:05:07.000Z')).toBe('01/07/2025 11:05:07');
 		expect(formatPublicationDate('date-invalide')).toBe('');
+	});
+
+	it('accepte les icônes des boss dans les donjons les plus publiés', () => {
+		const stats = publicStatisticsSchema.parse({
+			total_fights: 1, demo_fights: 0, real_fights: 1, classes: [], avg_duration_seconds: 60,
+			top_dungeons: [{
+				id: 'grange-du-tournesol', title: 'Grange du Tournesol Affamé', level: 20,
+				count: 1, avg_duration_seconds: 60,
+				bosses: [{ name: 'Tournesol Affamé', image: 'https://example.test/boss.png' }]
+			}],
+			durations_by_dungeon: [], durations_by_class: [], durations_by_achievement: [],
+			durations_by_group_size: [], durations_by_level: []
+		});
+		expect(stats.top_dungeons[0].bosses[0].name).toBe('Tournesol Affamé');
 	});
 });

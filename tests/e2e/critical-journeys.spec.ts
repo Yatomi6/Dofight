@@ -87,6 +87,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.goto('/statistiques');
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByRole('heading', { level: 2, name: 'Donjons les plus publiés' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par succès' }).locator('img')).toHaveCount(1);
+		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par taille de groupe' }).locator('img')).toHaveCount(1);
 		await page.goto('/publier');
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByText('Connecte-toi pour publier ton combat.')).toBeVisible();
