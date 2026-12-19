@@ -60,12 +60,14 @@ export type UserNotification = {
 	readAt: string | null;
 };
 
-export async function listUserNotifications(supabase: Supabase, userId: string): Promise<UserNotification[]> {
+export async function listUserNotifications(supabase: Supabase, userId: string, limit = 50): Promise<{ items: UserNotification[]; hasMore: boolean }> {
 	const { data, error: failure } = await supabase.from('user_notifications')
 		.select('id,type,fight_id,author_id,changes,created_at,read_at').eq('user_id', userId)
-		.order('created_at', { ascending: false }).limit(50);
+		.order('created_at', { ascending: false }).limit(limit + 1);
 	if (failure) error(503, 'Tes notifications sont temporairement indisponibles.');
-	const rows = z.array(notificationRowSchema).parse(data ?? []);
+	const allRows = z.array(notificationRowSchema).parse(data ?? []);
+	const hasMore = allRows.length > limit;
+	const rows = allRows.slice(0, limit);
 	const fightIds = [...new Set(rows.map((row) => row.fight_id).filter((id): id is string => Boolean(id)))];
 	const authorIds = [...new Set(rows.map((row) => row.author_id).filter((id): id is string => Boolean(id)))];
 	const [fightsResult, profilesResult] = await Promise.all([
@@ -80,20 +82,23 @@ export async function listUserNotifications(supabase: Supabase, userId: string):
 	for (const profile of profilesResult.data ?? []) {
 		if (profile.id && profile.display_name) names.set(String(profile.id), String(profile.display_name));
 	}
-	return rows.map((row) => {
-		const fightTitle = row.fight_id ? titles.get(row.fight_id) : undefined;
-		return {
-			id: row.id,
-			type: row.type,
-			fightId: row.fight_id,
-			fightTitle: fightTitle ?? (row.fight_id ? 'Combat non disponible' : 'Combat supprimé'),
-			fightAvailable: Boolean(row.fight_id && fightTitle),
-			authorName: (row.author_id ? names.get(row.author_id) : undefined) ?? 'Auteur Dofight',
-			changes: parseNotificationChanges(row.changes),
-			createdAt: row.created_at,
-			readAt: row.read_at
-		};
-	});
+	return {
+		hasMore,
+		items: rows.map((row) => {
+			const fightTitle = row.fight_id ? titles.get(row.fight_id) : undefined;
+			return {
+				id: row.id,
+				type: row.type,
+				fightId: row.fight_id,
+				fightTitle: fightTitle ?? 'Combat non disponible',
+				fightAvailable: Boolean(row.fight_id && fightTitle),
+				authorName: (row.author_id ? names.get(row.author_id) : undefined) ?? 'Auteur Dofight',
+				changes: parseNotificationChanges(row.changes),
+				createdAt: row.created_at,
+				readAt: row.read_at
+			};
+		})
+	};
 }
 
 export async function countUnreadNotifications(supabase: Supabase, userId: string): Promise<number> {

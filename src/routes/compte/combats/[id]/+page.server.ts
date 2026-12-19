@@ -90,6 +90,10 @@ export const actions: Actions = {
 			const uploadResult = await uploadFightScreenshots(supabase, fight.id, user.id, screenshotForm.uploads);
 			if (uploadResult.error) return fail(400, { message: 'Combat enregistré, mais ' + uploadResult.error.charAt(0).toLowerCase() + uploadResult.error.slice(1) });
 		}
+		if (screenshotForm.removals.length || screenshotForm.uploads.length) {
+			const { error: notifyError } = await supabase.rpc('notify_fight_screenshots', { p_fight_id: fight.id });
+			if (notifyError) return fail(503, { message: 'Combat enregistré, mais impossible de prévenir tes abonnés. Réessaie plus tard.' });
+		}
 		redirect(303, isAdmin ? '/administration' : '/compte');
 	}
 };

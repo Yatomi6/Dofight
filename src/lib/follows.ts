@@ -1,4 +1,4 @@
-export const notificationChangeOrder = ['encounter', 'turns', 'duration', 'video', 'composition', 'achievements'] as const;
+export const notificationChangeOrder = ['encounter', 'turns', 'duration', 'video', 'composition', 'achievements', 'screenshots'] as const;
 export type NotificationChange = (typeof notificationChangeOrder)[number];
 
 export const notificationChangeLabels: Record<NotificationChange, string> = {
@@ -7,7 +7,8 @@ export const notificationChangeLabels: Record<NotificationChange, string> = {
 	duration: 'durée',
 	video: 'vidéo',
 	composition: 'composition',
-	achievements: 'succès'
+	achievements: 'succès',
+	screenshots: 'captures'
 };
 
 const knownChanges = new Set<string>(notificationChangeOrder);

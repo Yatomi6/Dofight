@@ -37,7 +37,7 @@ Reste à compléter avant d'ouvrir au public :
 - **Atteinte à la vie privée / contenus illicites** : le signalement et la modération sont en place ; vérifier que les publications supprimées par un utilisateur ne réapparaissent pas (elles sont effacées).
 - **Droit à l'effacement** : suppression du compte via `/compte` (publications, signalements, profil, bio/liens, suivis d'auteurs et notifications, compte Auth supprimés ; les signalements traités peuvent avoir `reporter_id` mis à null). La suppression d'un auteur suivi ou d'un combat notifié supprime aussi les suivis/notifications liés (cascade).
 - **Droit à la portabilité** : export JSON via `/compte/export` (profil avec bio/liens, publications, favoris, temps forts, captures, signalements, auteurs suivis et notifications).
-- **Bio et liens publics** : facultatifs, affichés sur le profil public uniquement si l'auteur a au moins un combat publié ; liens limités à http(s), sans identifiants. Les auteurs suivis et notifications sont privés (visibles par leur propriétaire uniquement) et ne sont pas publics.
+- **Bio et liens publics** : facultatifs, affichés sur le profil public uniquement si l'auteur a au moins un combat publié ; liens limités à http(s), sans identifiants. Les auteurs suivis et notifications (nouveaux combats, modifications cruciales dont captures) sont privés (visibles par leur propriétaire uniquement) et ne sont pas publics.
 - **Mineurs** : mention dans la politique ; pas de collecte d'âge.
 - **Accessibilité numérique** : si l'éditeur est un service public/entreprise, obligations RGAA possibles ; sinon viser WCAG et tester les contrastes.
 - **Cookies** : éviter tout ajout d'analytics non exempté sans bandeau de consentement.

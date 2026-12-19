@@ -30,7 +30,7 @@
 			{#if data.author.bio}<p class="profile-bio">{data.author.bio}</p>{/if}
 			{#if data.author.links.length}
 				<ul class="profile-links" aria-label="Liens du profil">
-					{#each data.author.links as link (link.url)}
+					{#each data.author.links as link, index (index)}
 						<li><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a></li>
 					{/each}
 				</ul>

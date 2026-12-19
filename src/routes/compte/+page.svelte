@@ -85,6 +85,9 @@
 						</li>
 					{/each}
 				</ul>
+				{#if data.notificationsHasMore}
+					<p><a class="muted-link" href={`/compte?notifs=${data.nextNotificationsPage}`}>Afficher plus de notifications</a></p>
+				{/if}
 			{:else}
 				<p>Tu n’as pas encore de notification.</p>
 			{/if}

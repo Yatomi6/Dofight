@@ -4,11 +4,11 @@ import { isPublicFightKind } from '#lib/catalogue.js';
 import { parseProfileLinks, readProfileForm } from '#lib/profile.js';
 import { listFavoriteFights } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
-import { listFollowedAuthors, listUserNotifications } from '#lib/server/follows.js';
+import { countUnreadNotifications, listFollowedAuthors, listUserNotifications } from '#lib/server/follows.js';
 import { isAdmin } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = await locals.getUser();
 	if (!user || !locals.supabase) redirect(303, '/connexion');
 	const [profile, publications, ban, favoriteRows] = await Promise.all([
@@ -39,10 +39,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 			}))
 		};
 	}).filter((fight) => isPublicFightKind(fight.kind));
-	const [favorites, followedAuthors, notifications] = await Promise.all([
+	const notificationPages = Math.min(10, Math.max(1, Number.parseInt(url.searchParams.get('notifs') ?? '1', 10) || 1));
+	const [favorites, followedAuthors, notifications, unreadNotifications] = await Promise.all([
 		listFavoriteFights(locals.supabase, favoriteRows.map((row) => row.fight_id)),
 		listFollowedAuthors(locals.supabase, user.id),
-		listUserNotifications(locals.supabase, user.id)
+		listUserNotifications(locals.supabase, user.id, 50 * notificationPages),
+		countUnreadNotifications(locals.supabase, user.id)
 	]);
 	return {
 		userId: user.id,
@@ -56,8 +58,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 		favorites,
 		favoriteCount: favorites.length,
 		followedAuthors,
-		notifications,
-		unreadNotifications: notifications.filter((notification) => !notification.readAt).length
+		notifications: notifications.items,
+		notificationsHasMore: notifications.hasMore,
+		nextNotificationsPage: notificationPages + 1,
+		unreadNotifications
 	};
 };
 
@@ -80,7 +84,7 @@ export const actions: Actions = {
 		if (!user || !locals.supabase) redirect(303, '/connexion');
 		const result = readProfileForm(await request.formData());
 		if (!result.success) {
-			return fail(400, { message: 'Vérifie le pseudo (2 à 40 caractères), la bio (1000 caractères max.) et jusqu’à 5 liens avec un libellé et une URL http(s) valide.' });
+			return fail(400, { message: 'Vérifie le pseudo (2 à 40 caractères), la bio (1000 caractères max.) et jusqu’à 5 liens uniques avec un libellé et une URL http(s) valide.' });
 		}
 		const { error } = await locals.supabase.from('profiles').upsert({
 			id: user.id,

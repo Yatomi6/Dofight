@@ -4,6 +4,7 @@ export const MAX_PROFILE_BIO = 1000;
 export const MAX_PROFILE_LINKS = 5;
 
 export function isSafeHttpUrl(value: string) {
+	if (/\s/.test(value)) return false;
 	try {
 		const url = new URL(value);
 		return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password;
@@ -12,21 +13,33 @@ export function isSafeHttpUrl(value: string) {
 	}
 }
 
-export const profileLinkSchema = z.object({
+const profileLinkSchema = z.object({
 	label: z.string().trim().min(1).max(40),
 	url: z.string().trim().min(1).max(300).refine(isSafeHttpUrl, 'Lien invalide (http ou https).')
 });
 export type ProfileLink = z.infer<typeof profileLinkSchema>;
 
-export const profileLinksSchema = z.array(profileLinkSchema).max(MAX_PROFILE_LINKS);
+const profileLinksSchema = z.array(profileLinkSchema).max(MAX_PROFILE_LINKS).superRefine((links, ctx) => {
+	const seen = new Set<string>();
+	for (const [index, link] of links.entries()) {
+		const key = link.url.toLowerCase();
+		if (seen.has(key)) ctx.addIssue({ code: 'custom', path: [index, 'url'], message: 'Ce lien est déjà présent.' });
+		seen.add(key);
+	}
+});
 
 export function parseProfileLinks(raw: unknown): ProfileLink[] {
 	if (!Array.isArray(raw)) return [];
 	const links: ProfileLink[] = [];
+	const seen = new Set<string>();
 	for (const item of raw) {
 		if (links.length >= MAX_PROFILE_LINKS) break;
 		const parsed = profileLinkSchema.safeParse(item);
-		if (parsed.success) links.push(parsed.data);
+		if (!parsed.success) continue;
+		const key = parsed.data.url.toLowerCase();
+		if (seen.has(key)) continue;
+		seen.add(key);
+		links.push(parsed.data);
 	}
 	return links;
 }

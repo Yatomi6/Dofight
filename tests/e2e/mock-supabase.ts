@@ -691,6 +691,20 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				send(response, 200, null);
 				return;
 			}
+			if (fn === 'notify_fight_screenshots') {
+				const fightId = String(body.p_fight_id ?? '');
+				if (state.fight && state.fight.id === fightId && state.fight.published) {
+					const now = new Date().toISOString();
+					for (const follow of state.follows.filter((entry) => entry.author_id === state.fight?.author_id)) {
+						state.notifications.unshift({
+							id: crypto.randomUUID(), user_id: follow.follower_id, author_id: state.fight.author_id,
+							fight_id: fightId, type: 'fight_updated', changes: ['screenshots'], created_at: now, read_at: null
+						});
+					}
+				}
+				send(response, 200, null);
+				return;
+			}
 			if (fn === 'get_fight_favorite_count') {
 				const fightId = String(body.p_fight_id ?? '');
 				const published = publicFights.some((entry) => entry.id === fightId && entry.published)

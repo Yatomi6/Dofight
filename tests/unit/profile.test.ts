@@ -36,13 +36,16 @@ describe('profil public : bio et liens', () => {
 		const urls = Array.from({ length: 6 }, (_, index) => `https://exemple.test/${index}`);
 		expect(readProfileForm(profileForm({ labels, urls })).success).toBe(false);
 		expect(readProfileForm(profileForm({ bio: 'x'.repeat(MAX_PROFILE_BIO + 1) })).success).toBe(false);
+		expect(readProfileForm(profileForm({ labels: ['A', 'B'], urls: ['https://exemple.test', 'https://exemple.test'] })).success).toBe(false);
+		expect(readProfileForm(profileForm({ labels: ['A'], urls: ['https://exemple.test/a b'] })).success).toBe(false);
 	});
 
 	it('ignore les liens stockés invalides lors de l’affichage public', () => {
 		expect(parseProfileLinks([
 			{ label: 'Valide', url: 'https://exemple.test' },
 			{ label: 'Invalide', url: 'javascript:alert(1)' },
-			{ label: '', url: 'https://exemple.test/vide' }
+			{ label: '', url: 'https://exemple.test/vide' },
+			{ label: 'Doublon', url: 'https://EXEMPLE.test' }
 		])).toEqual([{ label: 'Valide', url: 'https://exemple.test' }]);
 		expect(parseProfileLinks('pas un tableau')).toEqual([]);
 	});
@@ -54,5 +57,6 @@ describe('notifications de suivi d’auteurs', () => {
 		expect(notificationSummary('fight_updated', ['video', 'turns'])).toBe('Données modifiées : tours, vidéo');
 		expect(notificationSummary('new_fight', [])).toBe('Nouveau combat publié');
 		expect(notificationSummary('fight_updated', [])).toBe('Combat modifié');
+		expect(notificationSummary('fight_updated', ['screenshots', 'turns'])).toBe('Données modifiées : tours, captures');
 	});
 });
