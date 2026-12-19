@@ -11,7 +11,7 @@ test.describe('affichage mobile tactile', () => {
 				client: document.documentElement.clientWidth
 			}));
 			expect(widths.scroll).toBeLessThanOrEqual(widths.client + 1);
-			await expect(page.locator('h1').first()).toBeVisible();
+			await expect(page.locator('main#contenu')).toBeVisible();
 		});
 	}
 

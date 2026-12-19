@@ -5,7 +5,8 @@ const demoAuthorId = '00000000-0000-4000-8000-000000000001';
 test.describe('parcours critiques de la bibliothèque', () => {
 	test('filtrer par classes, rechercher au clavier et trier les combats', async ({ page }) => {
 		await page.goto('/combats');
-		await expect(page.getByRole('heading', { level: 1, name: 'Combats' })).toBeVisible();
+		await expect(page.locator('main .page-heading')).toHaveCount(0);
+		await expect(page.locator('.filter-panel')).toBeVisible();
 		await expect(page.locator('.result-count')).toContainText('2 combats');
 
 		await page.getByRole('button', { name: 'Pandawa', exact: true }).click();
@@ -84,9 +85,10 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.getByRole('link', { name: /Tous les combats/ }).first().click();
 		await expect(page).toHaveURL(/\/combats$/);
 		await page.goto('/statistiques');
-		await expect(page.getByRole('heading', { level: 1, name: 'Statistiques' })).toBeVisible();
+		await expect(page.locator('main .page-heading')).toHaveCount(0);
+		await expect(page.getByRole('heading', { level: 2, name: 'Donjons les plus publiés' })).toBeVisible();
 		await page.goto('/publier');
-		await expect(page.getByRole('heading', { level: 1, name: 'Publier un combat' })).toBeVisible();
+		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByText('Connecte-toi pour publier ton combat.')).toBeVisible();
 	});
 });

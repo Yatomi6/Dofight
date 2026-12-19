@@ -15,10 +15,7 @@
 </script>
 <Seo title="Statistiques — Dofight" description="Donjons les plus publiés, durées moyennes par classe, donjon, succès, taille de groupe et niveau." />
 
-<div class="page-heading">
-	<h1>Statistiques</h1>
-	<p>Les tendances de la communauté, calculées à partir des combats publiés. Les combats de démonstration sont exclus des classements et des durées.</p>
-</div>
+<h1 class="sr-only">Statistiques</h1>
 
 <section class="stats-cards" aria-label="Résumé">
 	<div class="stat-card"><span>Combats publiés</span><strong>{stats.real_fights}</strong></div>

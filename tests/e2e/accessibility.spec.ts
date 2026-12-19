@@ -34,6 +34,13 @@ test.describe('audit d’accessibilité automatisé', () => {
 		await expect(page.locator('#contenu')).toBeFocused();
 	});
 
+	test('les onglets principaux n’affichent pas de bloc titre en haut de page', async ({ page }) => {
+		for (const path of ['/combats', '/publier', '/statistiques', '/connexion']) {
+			await page.goto(path);
+			await expect(page.locator('.page-heading')).toHaveCount(0);
+		}
+	});
+
 	test('la navigation principale est nommée et marque la page courante', async ({ page }) => {
 		await page.goto('/combats');
 		await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();

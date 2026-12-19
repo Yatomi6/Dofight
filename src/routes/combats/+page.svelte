@@ -282,10 +282,7 @@
 	}
 </script>
 <Seo title="Combats — Dofight" description="Recherche et filtre les combats DOFUS publiés par la communauté : donjon, classe, succès, durée et niveau." />
-<div class="page-heading">
-	<h1>Combats</h1>
-	<p>Recherche et filtre les combats publiés par la communauté.</p>
-</div>
+<h1 class="sr-only">Combats</h1>
 <div class="filter-panel">
 	{#if data.selectedDungeon}
 		<div class="selected-dungeon">

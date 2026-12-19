@@ -6,7 +6,7 @@
 </script>
 <Seo title="Connexion — Dofight" description="Connecte-toi à Dofight ou crée un compte pour publier et gérer tes combats DOFUS." noindex />
 <section class="panel publish-form auth-panel">
-	<h1>{signup ? 'Créer un compte' : 'Connexion'}</h1>
+	<h1 class="sr-only">{signup ? 'Créer un compte' : 'Connexion'}</h1>
 	{#if !data.authAvailable}
 		<p>Les comptes seront disponibles lorsque la base Supabase sera connectée.</p>
 	{:else}

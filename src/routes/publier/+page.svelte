@@ -6,8 +6,5 @@
 </script>
 
 <Seo title="Publier un combat — Dofight" description="Partage un combat DOFUS, sa composition, sa stratégie et sa vidéo avec la communauté." noindex />
-<div class="page-heading">
-	<h1>Publier un combat</h1>
-	<p>Partage une composition, une stratégie et une vidéo pour aider la communauté.</p>
-</div>
+<h1 class="sr-only">Publier un combat</h1>
 <PublicationForm {data} formMessage={form?.message} />

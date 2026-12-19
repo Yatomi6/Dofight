@@ -60,13 +60,14 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 
 	test('se connecter, publier un combat puis modifier sa publication', async ({ page }) => {
 		await page.goto(`${APP_URL}/connexion`);
-		await expect(page.getByRole('heading', { level: 1, name: 'Connexion' })).toBeVisible();
+		await expect(page.locator('main .page-heading')).toHaveCount(0);
+		await expect(page.getByLabel('Adresse e-mail')).toBeVisible();
 		await page.getByLabel('Adresse e-mail').fill(TEST_USER.email);
 		await page.getByLabel('Mot de passe').fill(TEST_USER.password);
 		await page.getByRole('button', { name: 'Se connecter', exact: true }).last().click();
 
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
-		await expect(page.getByRole('heading', { level: 1, name: 'Mon compte' })).toBeVisible();
+		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByText(TEST_USER.email)).toBeVisible();
 		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
 		await expectAccessible(page, '/compte connecté');
@@ -108,7 +109,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByText(/Grange du Tournesol Affamé/)).toBeVisible();
 		await page.getByRole('link', { name: 'Modifier' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/compte/combats/${TEST_FIGHT_ID}`);
-		await expect(page.getByRole('heading', { level: 1, name: 'Modifier une publication' })).toBeVisible();
+		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByLabel('Tours')).toHaveValue('8');
 		await expect(page.getByLabel(/Description/)).toHaveValue('Combat E2E publié depuis le navigateur.');
 		await expect(page.getByRole('checkbox', { name: 'Jardinier aguerri' })).toBeChecked();

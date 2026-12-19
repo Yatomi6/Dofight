@@ -6,10 +6,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 <Seo title="Mon compte — Dofight" description="Gère ton profil, tes publications et la sécurité de ton compte Dofight." noindex />
-<div class="page-heading">
-	<h1>Mon compte</h1>
-	<p>Gère ton profil, tes publications et la sécurité de ton compte.</p>
-</div>
+<h1 class="sr-only">Mon compte</h1>
 {#if data.banned !== null}
 	<p class="notice" role="alert">Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu ne peux pas publier ni signaler de combat.</p>
 {/if}
