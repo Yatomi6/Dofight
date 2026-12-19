@@ -4,11 +4,12 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Pages auteur : retrait du widget « Toi aussi, partage tes combats ».
 - [x] Icônes des statistiques : images des boss dans « Durées moyennes par donjon », trophées dans « Durée moyenne par succès » et icône en jeu de l'onglet Amis pour la taille de groupe (`get_public_statistics` enrichie).
 - [x] Bibliothèque : sélection multiple de classes (toutes requises), tris par nombre de personnages et par niveau minimum/maximum des personnages, nombre de personnages et plage de niveaux affichés sur chaque ligne.
 - [x] Correction de la sélection d'un donjon dans la bibliothèque (boucle de redirection quand la recherche contenait des espaces) ; le filtre « Succès » du donjon choisi est de nouveau accessible, avec un texte d'aide quand aucun donjon n'est sélectionné.
 - [x] Statistiques détaillées : donjons les plus publiés, durées moyennes par donjon, classe, succès, taille de groupe et niveau de donjon (RPC `get_public_statistics`, démos exclues).
-- [x] Profil auteur enrichi : avatar, date d'inscription, statistiques, classes favorites, trophées avec progression et appel à publier ; lien vers le profil public depuis « Mon compte ».
+- [x] Profil auteur enrichi : avatar, date d'inscription, statistiques, classes favorites et trophées avec progression ; lien vers le profil public depuis « Mon compte ».
 - [x] Avertissement non bloquant en cas de doublon de lien vidéo dans le formulaire de publication (`/api/combats/check-video`, exclusion de la publication en cours d'édition).
 - [x] Bibliothèque paginée côté serveur (20 par page, filtres SQL sur la vue) et état complet dans l'URL (`page` inclus).
 - [x] Vue `fight_catalogue` enrichie (class_id, images, identifiants des succès, texte de recherche normalisé) et RPC `search_dungeons` / `count_dungeons` / `get_public_stats` ; plus de correspondance par nom dans l'application.

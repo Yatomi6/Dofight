@@ -92,11 +92,3 @@
 		<div class="empty">Aucune publication pour cet auteur.</div>
 	{/if}
 </section>
-
-<section class="panel author-invite">
-	<div>
-		<h2>Toi aussi, partage tes combats</h2>
-		<p>Chaque publication enrichit ton profil, tes statistiques et aide la communauté à progresser.</p>
-	</div>
-	<a class="button" href="/publier">Publier mon combat</a>
-</section>
