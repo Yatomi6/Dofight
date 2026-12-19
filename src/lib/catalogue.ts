@@ -156,16 +156,25 @@ export function formatDate(value: string) {
 	return Number.isNaN(date.getTime()) ? '' : publicationDate.format(date);
 }
 
+const publicationDateTime = new Intl.DateTimeFormat('fr-FR', {
+	day: '2-digit', month: '2-digit', year: 'numeric',
+	hour: '2-digit', minute: '2-digit', second: '2-digit',
+	hourCycle: 'h23', timeZone: 'Europe/Paris'
+});
+
 export function formatPublicationDate(value: string) {
 	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? '' : `${publicationDate.format(date)} à ${publicationTime.format(date)}`;
+	if (Number.isNaN(date.getTime())) return '';
+	const parts: Record<string, string> = {};
+	for (const part of publicationDateTime.formatToParts(date)) parts[part.type] = part.value;
+	return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}:${parts.second}`;
 }
 
-const publicationDateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' });
+const adminDateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' });
 
 export function formatDateTime(value: string) {
 	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : publicationDateTime.format(date);
+	return Number.isNaN(date.getTime()) ? value : adminDateTime.format(date);
 }
 
 const monthYear = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, parseFightSorts } from '../../src/lib/catalogue.js';
+import { formatDuration, formatPublicationDate, parseFightSorts } from '../../src/lib/catalogue.js';
 import { getDungeonDetails, listFightsPage, listSitemapData, parseLibraryFilters } from '../../src/lib/server/catalogue.js';
 
 const offline = null;
@@ -54,5 +54,11 @@ describe('filtres et tris de la bibliothèque', () => {
 
 	it('formate les durées longues', () => {
 		expect(formatDuration(3725)).toBe('1 h 2 min 5 s');
+	});
+
+	it('formate les dates de publication en jour/mois/année heure:minute:seconde', () => {
+		expect(formatPublicationDate('2025-01-15T10:00:00.000Z')).toBe('15/01/2025 11:00:00');
+		expect(formatPublicationDate('2025-07-01T09:05:07.000Z')).toBe('01/07/2025 11:05:07');
+		expect(formatPublicationDate('date-invalide')).toBe('');
 	});
 });

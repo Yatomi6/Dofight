@@ -49,6 +49,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 	test('cliquer sur les liens boss, succès et auteur depuis une fiche combat', async ({ page }) => {
 		await page.goto('/combats/caverne-de-givre');
 		await expect(page.getByRole('heading', { level: 1, name: 'Caverne de givre' })).toBeVisible();
+		await expect(page.locator('dt:has-text("Publication") + dd')).toHaveText('15/01/2025 11:00:00');
 
 		const bossLink = page.getByRole('link', { name: 'Givre-Mort', exact: true });
 		await expect(bossLink).toHaveAttribute('href', '/combats?q=Givre-Mort');
