@@ -39,6 +39,10 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) exécute `check`, `build`, `te
 
 Les actions serveur sont testées avec un client Supabase simulé (fonctions `vi.fn()`) : aucune requête réelle n'est envoyée.
 
+### Vérification SQL des badges de donjon
+
+La RPC `public.get_dungeon_badges` a été vérifiée sur PostgreSQL réel dans une transaction annulée (`begin` … `rollback`, aucune donnée conservée), avec huit combats publiés et non publiés sur un donjon sans combat : vitesse solo devant un groupe, égalités de durée départagées par les tours puis par l'ancienneté, niveau le plus bas en solo avec égalité départagée par l'ancienneté, classe en double dans une composition dédupliquée, et combat non publié ignoré. Les onze contrôles sont passés. La fonction renvoie aussi la structure vide attendue pour un donjon inconnu et reste exécutable par le rôle `anon`.
+
 ### Playwright (`tests/e2e`)
 
 | Fichier | Ce qui est vérifié |

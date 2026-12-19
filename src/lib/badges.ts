@@ -23,7 +23,6 @@ export const dungeonClassBadgesSchema = z.object({
 	fastest: dungeonBadgeFightSchema.nullable().default(null),
 	lowest_level: dungeonBadgeFightSchema.nullable().default(null)
 });
-export type DungeonClassBadges = z.infer<typeof dungeonClassBadgesSchema>;
 
 export const dungeonBadgesSchema = z.object({
 	general: z.object({
