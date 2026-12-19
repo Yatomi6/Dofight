@@ -10,7 +10,6 @@ export const guideTargetTypes = ['dungeon', 'class', 'achievement'] as const;
 export type GuideTargetType = (typeof guideTargetTypes)[number];
 
 export const guideKinds = ['tip', 'resource'] as const;
-export type GuideKind = (typeof guideKinds)[number];
 
 export const guideTargetTypeSchema = z.enum(guideTargetTypes);
 export const guideKindSchema = z.enum(guideKinds);
@@ -44,7 +43,6 @@ export const guideEntryFormSchema = z.object({
 		ctx.addIssue({ code: 'custom', path: ['url'], message: 'Indique une URL http(s) valide, sans espaces.' });
 	}
 });
-export type GuideEntryFormData = z.infer<typeof guideEntryFormSchema>;
 
 export function readGuideEntryForm(form: FormData) {
 	return guideEntryFormSchema.safeParse({
@@ -53,10 +51,4 @@ export function readGuideEntryForm(form: FormData) {
 		body: form.get('body') ?? '',
 		url: form.get('url') ?? ''
 	});
-}
-
-export function guideTargetLabel(type: GuideTargetType) {
-	if (type === 'dungeon') return 'donjon';
-	if (type === 'class') return 'classe';
-	return 'succès';
 }

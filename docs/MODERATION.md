@@ -15,7 +15,7 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 - **Administrateurs** : liste, ajout d'un utilisateur ayant un profil, retrait (sauf soi-même).
 - **Journal** : 150 dernières modifications d'administration (qui, quand, table, ligne, anciennes/nouvelles valeurs).
 
-Les conseils et ressources des pages guides sont modérés directement depuis la page concernée : leur auteur ou un administrateur peut les supprimer.
+Les conseils et ressources des pages guides sont modérés directement depuis la page concernée : leur auteur ou un administrateur peut les supprimer ; les modifications faites par un administrateur sur ces contributions sont inscrites au Journal (trigger `audit_guide_entries`).
 
 ## Parcours de modération conseillé
 

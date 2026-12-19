@@ -1,6 +1,6 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { BEST_FIGHT_CRITERIA, parseBestFightCriterion } from '#lib/explore.js';
+import { parseBestFightCriterion } from '#lib/explore.js';
 import { isAdmin } from '#lib/server/admin.js';
 import { getClassDetails, listBestFights } from '#lib/server/explore.js';
 import { deleteGuideEntry, listGuideEntries, submitGuideEntry } from '#lib/server/guides.js';
@@ -29,6 +29,13 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		listGuideEntries(locals.supabase, 'class', id),
 		user ? isAdmin(locals) : Promise.resolve(false)
 	]);
+	if (best.page !== page) {
+		const params = new URLSearchParams();
+		if (criterion !== 'duree') params.set('critere', criterion);
+		if (best.page > 1) params.set('page', String(best.page));
+		const query = params.toString();
+		redirect(307, url.pathname + (query ? '?' + query : ''));
+	}
 	return {
 		classDetails,
 		criterion,

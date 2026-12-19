@@ -309,7 +309,6 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .guide-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .best-fights-panel { margin-bottom: 20px; }
 .best-fight-list { margin-top: 12px; }
-.panel-heading-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .panel-heading-row .field-hint { margin: 4px 0 0; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
 .pagination .secondary { padding: 9px 13px; font-size: 13px; }

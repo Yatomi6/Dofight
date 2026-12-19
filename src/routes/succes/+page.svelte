@@ -29,7 +29,7 @@
 	{#if data.q}<a class="muted-link" href="/succes">Réinitialiser</a>{/if}
 </form>
 
-<p class="result-count">{data.total} succès{data.total === 1 ? '' : 's'}{data.q ? ` pour « ${data.q} »` : ''}</p>
+<p class="result-count">{data.total} succès{data.q ? ` pour « ${data.q} »` : ''}</p>
 {#if data.achievements.length}
 	<div class="guide-card-grid">
 		{#each data.achievements as achievement (achievement.id)}

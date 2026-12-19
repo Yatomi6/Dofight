@@ -12,7 +12,7 @@
 		return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || '?';
 	}
 </script>
-<Seo title="Palmarès des contributeurs — Dofight" description="Palmarès des contributeurs Dofight : classement de la semaine, du mois, de l’année et tout temps par combats publiés." />
+<Seo title="Palmarès des contributeurs — Dofight" description="Palmarès des contributeurs Dofight : classement de la semaine, du mois, de l’année (12 mois glissants) et tout temps par combats publiés." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
 <div class="page-heading">
 	<span class="eyebrow"><span class="dot"></span> Communauté</span>
@@ -38,7 +38,7 @@
 						<span class="author-avatar" aria-hidden="true">{initials(row.display_name)}</span>
 						<strong>{row.display_name}</strong>
 						<span>{row.fight_count} combat{plural(row.fight_count)} publié{plural(row.fight_count)}</span>
-						<small>{row.dungeon_count} donjon{plural(row.dungeon_count)} · {row.achievement_count} succès{row.achievement_count === 1 ? '' : 's'} · {row.favorite_count} favori{plural(row.favorite_count)}</small>
+						<small>{row.dungeon_count} donjon{plural(row.dungeon_count)} · {row.achievement_count} succès · {row.favorite_count} favori{plural(row.favorite_count)}</small>
 					</a>
 				{/each}
 			</div>

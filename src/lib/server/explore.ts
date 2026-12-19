@@ -18,7 +18,7 @@ const bestFightColumns = fightColumns + ',group_size,min_level,max_level';
 export type BestFightTarget =
 	| { type: 'dungeon'; encounterId: string }
 	| { type: 'class'; className: string }
-	| { type: 'achievement'; achievementName: string };
+	| { type: 'achievement'; achievementId: string };
 
 export type BestFightsPage = {
 	fights: z.infer<typeof fightSchema>[];
@@ -54,21 +54,37 @@ export async function listBestFights(
 ): Promise<BestFightsPage> {
 	if (!supabase) return { fights: [], total: 0, page: 1, pageSize, totalPages: 1 };
 	const safePage = Math.min(Math.max(1, Math.trunc(page) || 1), 10000);
-	let query = supabase.from('fight_catalogue')
-		.select(bestFightColumns, { count: 'exact' })
-		.in('kind', PUBLIC_FIGHT_KINDS);
-	if (target.type === 'dungeon') query = query.eq('encounter_id', target.encounterId);
-	else if (target.type === 'class') query = query.contains('team', [target.className]);
-	else query = query.contains('achievements', [target.achievementName]);
-	const { data, count, error: failure } = await applyBestFightOrder(query, criterion)
-		.range((safePage - 1) * pageSize, safePage * pageSize - 1);
-	if (failure) error(503, 'Les meilleurs combats sont temporairement indisponibles.');
-	const fights = z.array(fightSchema).parse(data ?? []);
-	const total = count ?? 0;
+	const buildQuery = (targetPage: number) => {
+		let query = supabase.from('fight_catalogue')
+			.select(bestFightColumns, { count: 'exact' })
+			.in('kind', PUBLIC_FIGHT_KINDS);
+		if (target.type === 'dungeon') query = query.eq('encounter_id', target.encounterId);
+		else if (target.type === 'class') query = query.contains('team', [target.className]);
+		else query = query.filter('achievement_details', 'cs', JSON.stringify([{ id: target.achievementId }]));
+		return applyBestFightOrder(query, criterion).range((targetPage - 1) * pageSize, targetPage * pageSize - 1);
+	};
+	let actualPage = safePage;
+	let result = await buildQuery(actualPage);
+	// PostgREST renvoie PGRST103 quand le décalage dépasse le nombre total de lignes.
+	if (result.error?.code === 'PGRST103' && actualPage > 1) {
+		const first = await buildQuery(1);
+		if (first.error) error(503, 'Les meilleurs combats sont temporairement indisponibles.');
+		actualPage = Math.max(1, Math.ceil((first.count ?? 0) / pageSize));
+		result = actualPage === 1 ? first : await buildQuery(actualPage);
+	}
+	if (result.error) error(503, 'Les meilleurs combats sont temporairement indisponibles.');
+	let total = result.count ?? 0;
+	const lastPage = Math.max(1, Math.ceil(total / pageSize));
+	if (actualPage > lastPage) {
+		actualPage = lastPage;
+		result = await buildQuery(actualPage);
+		if (result.error) error(503, 'Les meilleurs combats sont temporairement indisponibles.');
+		total = result.count ?? total;
+	}
 	return {
-		fights,
+		fights: z.array(fightSchema).parse(result.data ?? []),
 		total,
-		page: safePage,
+		page: actualPage,
 		pageSize,
 		totalPages: Math.max(1, Math.ceil(total / pageSize))
 	};
@@ -126,23 +142,33 @@ export async function listPublicAchievements(
 	if (!supabase) return { achievements: [], total: 0, page: 1, pageSize, totalPages: 1 };
 	const safePage = Math.min(Math.max(1, Math.trunc(page) || 1), 10000);
 	const cleanQuery = query.trim().replace(/[%_]/g, ' ').replace(/\s+/g, ' ').slice(0, 120);
-	const { data, error: failure } = await supabase.rpc('list_public_achievements', {
-		p_query: cleanQuery,
-		p_limit: pageSize,
-		p_offset: (safePage - 1) * pageSize
-	});
-	if (failure) error(503, 'Les succès sont temporairement indisponibles.');
-	const rows = z.array(publicAchievementSchema).parse(data ?? []);
+	const fetchPage = async (targetPage: number) => {
+		const response = await supabase.rpc('list_public_achievements', {
+			p_query: cleanQuery,
+			p_limit: pageSize,
+			p_offset: (targetPage - 1) * pageSize
+		});
+		if (response.error) error(503, 'Les succès sont temporairement indisponibles.');
+		return z.array(publicAchievementSchema).parse(response.data ?? []);
+	};
+	let actualPage = safePage;
+	let rows = await fetchPage(actualPage);
 	let total = rows[0]?.total_count ?? 0;
-	if (!rows.length && safePage > 1) {
+	if (!rows.length && actualPage > 1) {
 		const { data: countData, error: countFailure } = await supabase.rpc('count_public_achievements', { p_query: cleanQuery });
 		if (countFailure) error(503, 'Les succès sont temporairement indisponibles.');
 		total = Number(countData ?? 0);
 	}
+	const lastPage = Math.max(1, Math.ceil(total / pageSize));
+	if (actualPage > lastPage) {
+		actualPage = lastPage;
+		rows = await fetchPage(actualPage);
+		total = rows[0]?.total_count ?? total;
+	}
 	return {
 		achievements: rows.map(({ total_count: _total, ...entry }) => entry),
 		total,
-		page: safePage,
+		page: actualPage,
 		pageSize,
 		totalPages: Math.max(1, Math.ceil(total / pageSize))
 	};
@@ -155,18 +181,20 @@ export async function listSitemapGuides(supabase: App.Locals['supabase']) {
 		supabase.from('classes').select('id').order('id')
 	]);
 	if (dungeonResult.error || classResult.error) error(503, 'Le plan du site est temporairement indisponible.');
+	const dungeonIds = (dungeonResult.data ?? []).map((row) => String(row.id));
+	const dungeonSet = new Set(dungeonIds);
 	const achievements: string[] = [];
 	const pageSize = 1000;
 	for (let offset = 0; ; offset += pageSize) {
-		const { data, error: failure } = await supabase.from('achievements').select('id')
+		const { data, error: failure } = await supabase.from('achievements').select('id,encounter_id')
 			.order('id').range(offset, offset + pageSize - 1);
 		if (failure) error(503, 'Le plan du site est temporairement indisponible.');
-		const rows = z.array(z.object({ id: z.string() })).parse(data ?? []);
-		achievements.push(...rows.map((row) => row.id));
+		const rows = z.array(z.object({ id: z.string(), encounter_id: z.string() })).parse(data ?? []);
+		achievements.push(...rows.filter((row) => dungeonSet.has(row.encounter_id)).map((row) => row.id));
 		if (rows.length < pageSize) break;
 	}
 	return {
-		dungeons: (dungeonResult.data ?? []).map((row) => String(row.id)),
+		dungeons: dungeonIds,
 		classes: (classResult.data ?? []).map((row) => String(row.id)),
 		achievements
 	};

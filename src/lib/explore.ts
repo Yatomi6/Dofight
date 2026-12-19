@@ -18,7 +18,7 @@ export function parseBestFightCriterion(value: string | null | undefined): BestF
 export const LEADERBOARD_PERIODS = [
 	{ value: 'week', label: 'Semaine', description: '7 derniers jours' },
 	{ value: 'month', label: 'Mois', description: '30 derniers jours' },
-	{ value: 'year', label: 'Année', description: '12 derniers mois' },
+	{ value: 'year', label: 'Année', description: '12 mois glissants' },
 	{ value: 'all', label: 'Tout temps', description: 'Depuis le début' }
 ] as const;
 export type LeaderboardPeriod = (typeof LEADERBOARD_PERIODS)[number]['value'];

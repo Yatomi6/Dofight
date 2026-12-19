@@ -1,6 +1,6 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { BEST_FIGHT_CRITERIA, parseBestFightCriterion } from '#lib/explore.js';
+import { parseBestFightCriterion } from '#lib/explore.js';
 import { isAdmin } from '#lib/server/admin.js';
 import { getAchievementDetails, listBestFights } from '#lib/server/explore.js';
 import { deleteGuideEntry, listGuideEntries, submitGuideEntry } from '#lib/server/guides.js';
@@ -25,10 +25,17 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	]);
 	if (!details) error(404, 'Succès introuvable');
 	const [best, entries, admin] = await Promise.all([
-		listBestFights(locals.supabase, { type: 'achievement', achievementName: details.achievement.name }, criterion, page),
+		listBestFights(locals.supabase, { type: 'achievement', achievementId: details.achievement.id }, criterion, page),
 		listGuideEntries(locals.supabase, 'achievement', id),
 		user ? isAdmin(locals) : Promise.resolve(false)
 	]);
+	if (best.page !== page) {
+		const params = new URLSearchParams();
+		if (criterion !== 'duree') params.set('critere', criterion);
+		if (best.page > 1) params.set('page', String(best.page));
+		const query = params.toString();
+		redirect(307, url.pathname + (query ? '?' + query : ''));
+	}
 	return {
 		achievement: details.achievement,
 		dungeon: details.dungeon,

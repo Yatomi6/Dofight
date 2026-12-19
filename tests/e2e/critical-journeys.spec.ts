@@ -213,6 +213,16 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Vaincre le Koulosse' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Caverne du Koulosse' }).first()).toHaveAttribute('href', '/donjons/caverne-du-koulosse');
 
+		await page.goto('/succes?page=999');
+		await expect(page).toHaveURL(/\/succes$/);
+		await expect(page.getByRole('link', { name: /Vaincre le Koulosse/ })).toBeVisible();
+		await page.goto('/donjons/grange-du-tournesol?page=999');
+		await expect(page).toHaveURL(/\/donjons\/grange-du-tournesol$/);
+		await expect(page.getByRole('heading', { level: 2, name: 'Meilleurs combats' })).toBeVisible();
+		await page.goto('/succes/succes-koulosse?page=999&critere=tours');
+		await expect(page).toHaveURL(/\/succes\/succes-koulosse\?critere=tours$/);
+		await expect(page.locator('.best-fight-list')).toContainText('Caverne du Koulosse');
+
 		await page.goto('/palmares?periode=all');
 		await expect(page.getByRole('heading', { level: 1, name: 'Palmarès des contributeurs' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Classement complet — Tout temps' })).toBeVisible();

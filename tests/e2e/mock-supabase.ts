@@ -409,11 +409,29 @@ function filterRows(rows: Record<string, unknown>[], params: URLSearchParams) {
 			const values = parseInList(raw);
 			filtered = filtered.filter((row) => values.includes(String(row[key] ?? '')));
 		} else if (raw.startsWith('cs.')) {
-			const values = parseContainsList(raw);
-			filtered = filtered.filter((row) => {
-				const list = Array.isArray(row[key]) ? row[key] as string[] : [];
-				return values.every((value) => list.includes(value));
-			});
+			const rawValue = raw.slice(3);
+			let jsonValue: unknown = null;
+			if (rawValue.startsWith('[') || rawValue.startsWith('{')) {
+				try { jsonValue = JSON.parse(rawValue); } catch { jsonValue = null; }
+			}
+			if (jsonValue !== null) {
+				const wanted = Array.isArray(jsonValue) ? jsonValue : [jsonValue];
+				filtered = filtered.filter((row) => {
+					const list = Array.isArray(row[key]) ? row[key] as unknown[] : [];
+					return wanted.every((item) => list.some((entry) => {
+						if (item && typeof item === 'object' && entry && typeof entry === 'object') {
+							return Object.entries(item as Record<string, unknown>).every(([field, expected]) => (entry as Record<string, unknown>)[field] === expected);
+						}
+						return entry === item;
+					}));
+				});
+			} else {
+				const values = parseContainsList(raw);
+				filtered = filtered.filter((row) => {
+					const list = Array.isArray(row[key]) ? row[key] as string[] : [];
+					return values.every((value) => list.includes(value));
+				});
+			}
 		} else if (raw.startsWith('gte.')) {
 			const value = Number(raw.slice(4));
 			filtered = filtered.filter((row) => Number(row[key]) >= value);
