@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createSearchCache } from '../../src/lib/searchCache';
 
 describe('createSearchCache', () => {
@@ -20,5 +20,19 @@ describe('createSearchCache', () => {
 		expect(cache.get('a')).toBe('second');
 		cache.clear();
 		expect(cache.get('a')).toBeUndefined();
+	});
+
+	it('expire les entrées après leur durée de vie', () => {
+		vi.useFakeTimers();
+		try {
+			const cache = createSearchCache<string>(2, 1000);
+			cache.set('a', 'valeur');
+			vi.advanceTimersByTime(999);
+			expect(cache.get('a')).toBe('valeur');
+			vi.advanceTimersByTime(1);
+			expect(cache.get('a')).toBeUndefined();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

@@ -163,7 +163,11 @@ export async function listDungeonOptions(supabase: App.Locals['supabase']): Prom
 		const { data, error: failure } = await supabase.from('encounters')
 			.select('id,title,level,bosses(name,image)').in('kind', PUBLIC_FIGHT_KINDS)
 			.order('title').order('id').range(offset, offset + pageSize - 1);
-		if (failure) error(503, 'La recherche de donjons est temporairement indisponible.');
+		if (failure) {
+			// Préchargement facultatif : le formulaire garde son repli via /api/dungeons.
+			console.warn('Préchargement des donjons indisponible :', failure.message);
+			return [];
+		}
 		const rows = z.array(rowSchema).parse(data ?? []);
 		options.push(...rows);
 		if (rows.length < pageSize) return options;

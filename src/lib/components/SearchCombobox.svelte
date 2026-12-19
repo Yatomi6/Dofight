@@ -17,6 +17,7 @@
 		ariaLabel: string;
 		placeholder: string;
 		value: string;
+		maxlength?: number;
 		options: ComboOption[];
 		total: number;
 		loading: boolean;
@@ -34,7 +35,7 @@
 
 	let {
 		inputId, listId, optionPrefix, label, showRequired = false, wrapperClass = '',
-		ariaLabel, placeholder, value, options, total, loading, open, activeIndex, emptyText, hint = '',
+		ariaLabel, placeholder, value, maxlength, options, total, loading, open, activeIndex, emptyText, hint = '',
 		onsearch, onselect, onoptionhover, onfocus, onblur, onkeydown
 	}: Props = $props();
 </script>
@@ -44,7 +45,7 @@
 	<input id={inputId} type="search" role="combobox" aria-autocomplete="list" aria-expanded={open}
 		aria-controls={open ? listId : undefined}
 		aria-activedescendant={open && activeIndex >= 0 ? optionPrefix + '-' + options[activeIndex]?.id : undefined}
-		autocomplete="off" {placeholder} {value}
+		autocomplete="off" {placeholder} {value} maxlength={maxlength}
 		oninput={(event) => onsearch(event.currentTarget.value)}
 		{onfocus} {onblur} {onkeydown} />
 	{#if hint}<p class="field-hint" role="status">{hint}</p>{/if}

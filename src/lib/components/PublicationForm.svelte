@@ -72,6 +72,7 @@
 	let suggestions = $state<DungeonOption[]>([]);
 	let suggestionTotal = $state(0);
 	let loadingSuggestions = $state(false);
+	let suggestionsError = $state('');
 	let loadingDungeon = $state(false);
 	let open = $state(false);
 	let activeIndex = $state(-1);
@@ -80,8 +81,8 @@
 	let suggestionController: AbortController | undefined;
 	let suggestionSeq = 0;
 	let detailsSeq = 0;
-	const suggestionCache = createSearchCache<{ dungeons: DungeonOption[]; total: number }>(60);
-	const detailsCache = new Map<string, DungeonDetails>();
+	const suggestionCache = createSearchCache<{ dungeons: DungeonOption[]; total: number }>(40, 60_000);
+	const detailsCache = createSearchCache<DungeonDetails>(60, 60_000);
 	const detailsRequests = new Map<string, Promise<DungeonDetails | undefined>>();
 	const initialDetails = untrack(() => initialDungeon);
 	if (initialDetails) detailsCache.set(initialDetails.encounter.id, initialDetails);
@@ -145,7 +146,7 @@
 	function scheduleDetailsPrefetch(id: string | undefined) {
 		clearTimeout(prefetchTimer);
 		prefetchTimer = undefined;
-		if (!id || detailsCache.has(id)) return;
+		if (!id || detailsCache.get(id)) return;
 		prefetchTimer = setTimeout(() => { void fetchDungeon(id); }, 140);
 	}
 
@@ -159,6 +160,7 @@
 		clearTimeout(suggestionTimer);
 		suggestionTimer = undefined;
 		const seq = ++suggestionSeq;
+		suggestionsError = '';
 		const safeQuery = query.trim().slice(0, 120);
 		if (indexedDungeons.length) {
 			suggestionController?.abort();
@@ -194,6 +196,7 @@
 				if (seq !== suggestionSeq || controller.signal.aborted) return;
 				suggestions = [];
 				suggestionTotal = 0;
+				suggestionsError = 'Recherche de donjons indisponible. Réessaie.';
 			} finally {
 				if (seq === suggestionSeq) loadingSuggestions = false;
 			}
@@ -294,7 +297,7 @@
 	}
 
 	function handleSearch(value: string) {
-		search = value;
+		search = value.slice(0, 120);
 		detailsSeq += 1;
 		loadingDungeon = false;
 		selectedDungeon = undefined;
@@ -432,9 +435,9 @@
 		<h2>Choisir le donjon</h2>
 		<div class="encounter-filters">
 			<SearchCombobox inputId="encounter-search" listId="encounter-suggestions" optionPrefix="encounter-option"
-				label="Rechercher un donjon" showRequired ariaLabel="Donjons proposés" placeholder="Nom du donjon"
+				label="Rechercher un donjon" showRequired ariaLabel="Donjons proposés" placeholder="Nom du donjon" maxlength={120}
 				value={search} options={comboOptions} total={suggestionTotal} loading={loadingSuggestions}
-				{open} {activeIndex} hint={loadingDungeon ? 'Chargement du donjon…' : ''}
+				{open} {activeIndex} hint={loadingDungeon ? 'Chargement du donjon…' : suggestionsError}
 				emptyText="Aucun donjon ne correspond à ta recherche."
 				onsearch={handleSearch} onselect={(entry) => void selectEncounter(entry)}
 				onoptionhover={(index) => { const option = comboOptions[index]; if (option) void fetchDungeon(option.id); }}

@@ -3,7 +3,7 @@
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { addFightSort, fightSortKey, fightSortLabel, fightSortOptions, isFightSort, removeFightSort, setFightSort, type Fight, type FightSuggestion, type FightSort } from '#lib/catalogue.js';
+	import { addFightSort, fightSortKey, fightSortLabel, fightSortOptions, isFightSort, normalize, removeFightSort, setFightSort, type Fight, type FightSuggestion, type FightSort } from '#lib/catalogue.js';
 	import { createSearchCache } from '#lib/searchCache.js';
 	import { goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
@@ -46,8 +46,11 @@
 		return result;
 	}
 
-	const searchCache = createSearchCache<LibrarySearchResponse>(60);
+	const searchCache = createSearchCache<LibrarySearchResponse>(24, 30_000);
 	const prefetchedUrls = new Set<string>();
+	let localCatalog: Fight[] | undefined;
+	let localCatalogAt = 0;
+	let failedChanges: FilterChanges | undefined;
 	let pendingSorts = $state<FightSort[] | null>(null);
 	const sorts = $derived<FightSort[]>(pendingSorts ?? data.filters.tri);
 	const usedSortKeys = $derived(new Set(sorts.map((value) => fightSortKey(value))));
@@ -70,6 +73,7 @@
 	let suggestions = $state<FightSuggestion[]>(untrack(() => data.total === data.fights.length ? suggestionsFromFights(data.fights) : []));
 	let suggestionTotal = $state(untrack(() => data.total === data.fights.length ? data.total : 0));
 	let loadingSuggestions = $state(false);
+	let searchError = $state('');
 	let navigating = $state(false);
 	let liveLoading = $state(false);
 	let liveSearchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -95,6 +99,15 @@
 		suggestionsLoaded = suggestionsAreComplete;
 		suggestions = suggestionsAreComplete ? suggestionsFromFights(data.fights) : [];
 		suggestionTotal = suggestionsAreComplete ? data.total : 0;
+		if (data.filters.q === '' && data.filters.members.length === 0 && !data.filters.donjon
+			&& !data.filters.achievement && data.page === 1 && data.total === data.fights.length
+			&& data.fights.length <= 20
+			&& data.filters.tri.length === 1 && data.filters.tri[0] === 'recent') {
+			localCatalog = data.fights;
+			localCatalogAt = Date.now();
+		}
+		searchError = '';
+		failedChanges = undefined;
 		liveSearchSeq += 1;
 		clearTimeout(liveSearchTimer);
 		liveSearchTimer = undefined;
@@ -150,6 +163,35 @@
 		return '/api/combats/search' + libraryUrl(changes).search;
 	}
 
+	function searchCacheKey(changes: FilterChanges) {
+		const url = new URL(apiUrlFor(changes), page.url.origin);
+		const q = url.searchParams.get('q');
+		if (q) url.searchParams.set('q', normalize(q));
+		return url.pathname + url.search;
+	}
+
+	function localSearchResponse(changes: FilterChanges): LibrarySearchResponse | undefined {
+		if (!localCatalog || Date.now() - localCatalogAt > 30_000) return undefined;
+		const members = changes.members ?? data.filters.members;
+		if (members.length) return undefined;
+		if (changes.donjon ?? selectedDungeon?.id ?? '') return undefined;
+		if (changes.achievement ?? currentAchievement) return undefined;
+		const tri = changes.tri ?? sorts;
+		if (!(tri.length === 0 || (tri.length === 1 && tri[0] === 'recent'))) return undefined;
+		if (changes.page && changes.page > 1) return undefined;
+		const q = (changes.q ?? searchInput.trim()).trim().slice(0, 120);
+		const needle = normalize(q);
+		const fights = needle
+			? localCatalog.filter((fight) => normalize([fight.title, ...fight.bosses].join(' ')).includes(needle))
+			: localCatalog;
+		return {
+			fights, total: fights.length, page: 1, totalPages: 1, limit: 20,
+			suggestions: suggestionsFromFights(fights), suggestionTotal: fights.length,
+			selectedDungeon: null, dungeonAchievements: [],
+			filters: { q, members: [], donjon: '', achievement: '', tri: ['recent'] }
+		};
+	}
+
 	function pageHref(number: number) {
 		return libraryUrl({ page: number }).href;
 	}
@@ -202,10 +244,21 @@
 		clearTimeout(liveSearchTimer);
 		liveSearchTimer = undefined;
 		const apiUrl = apiUrlFor(changes);
+		const cacheKey = searchCacheKey(changes);
 		const seq = ++liveSearchSeq;
 		searchController?.abort();
 		searchController = undefined;
-		const cached = searchCache.get(apiUrl);
+		searchError = '';
+		failedChanges = undefined;
+		const local = localSearchResponse(changes);
+		if (local) {
+			searchCache.set(cacheKey, local);
+			loadingSuggestions = false;
+			liveLoading = false;
+			applySearchResponse(local);
+			return;
+		}
+		const cached = searchCache.get(cacheKey);
 		if (cached) {
 			loadingSuggestions = false;
 			liveLoading = false;
@@ -225,12 +278,15 @@
 				if (!response.ok) throw new Error();
 				const payload = await response.json() as LibrarySearchResponse;
 				if (seq !== liveSearchSeq) return;
-				searchCache.set(apiUrl, payload);
+				searchCache.set(cacheKey, payload);
 				applySearchResponse(payload);
 			} catch {
 				if (seq !== liveSearchSeq || controller.signal.aborted) return;
 				suggestions = [];
 				suggestionTotal = 0;
+				suggestionsLoaded = false;
+				searchError = 'La recherche n’a pas abouti. Vérifie ta connexion puis réessaie.';
+				failedChanges = changes;
 			} finally {
 				if (seq === liveSearchSeq) {
 					loadingSuggestions = false;
@@ -241,6 +297,11 @@
 		};
 		if (options.immediate) void run();
 		else liveSearchTimer = setTimeout(() => void run(), 45);
+	}
+
+	function retrySearch() {
+		if (!failedChanges) return;
+		liveSearch(failedChanges, { immediate: true });
 	}
 
 	function replaceLibraryUrl(changes: FilterChanges) {
@@ -257,25 +318,28 @@
 	}
 
 	function prefetchSuggestion(option: { id: string; title: string }) {
-		const apiUrl = apiUrlFor({ q: option.title, donjon: option.id, achievement: '', page: undefined });
-		if (searchCache.get(apiUrl) || prefetchedUrls.has(apiUrl)) return;
+		const changes: FilterChanges = { q: option.title, donjon: option.id, achievement: '', page: undefined };
+		const apiUrl = apiUrlFor(changes);
+		const cacheKey = searchCacheKey(changes);
+		if (searchCache.get(cacheKey) || prefetchedUrls.has(cacheKey)) return;
 		if (prefetchedUrls.size > 120) prefetchedUrls.clear();
-		prefetchedUrls.add(apiUrl);
+		prefetchedUrls.add(cacheKey);
 		void fetch(apiUrl).then(async (response) => {
 			if (!response.ok) return;
 			const payload = await response.json() as LibrarySearchResponse;
-			searchCache.set(apiUrl, payload);
+			searchCache.set(cacheKey, payload);
 		}).catch(() => {
 			// Préchargement facultatif.
-		}).finally(() => prefetchedUrls.delete(apiUrl));
+		}).finally(() => prefetchedUrls.delete(cacheKey));
 	}
 
 	function handleSearch(value: string) {
-		const trimmed = value.trim();
+		const nextValue = value.slice(0, 120);
+		const trimmed = nextValue.trim();
 		const stillSelected = Boolean(selectedDungeon) && trimmed === selectedTitle;
 		const draftDonjon = stillSelected && selectedDungeon ? selectedDungeon.id : '';
 		const draftAchievement = stillSelected ? currentAchievement : '';
-		searchInput = value;
+		searchInput = nextValue;
 		open = true;
 		activeIndex = -1;
 		if (!stillSelected) {
@@ -434,7 +498,7 @@
 		</div>
 	{/if}
 	<SearchCombobox inputId="library-search" listId="library-suggestions" optionPrefix="library-option"
-		label="Recherche" wrapperClass="filter-search" ariaLabel="Combats proposés" placeholder="Nom du donjon ou du boss"
+		label="Recherche" wrapperClass="filter-search" ariaLabel="Combats proposés" placeholder="Nom du donjon ou du boss" maxlength={120}
 		value={searchInput} options={comboOptions} total={suggestionTotal} loading={loadingSuggestions}
 		{open} {activeIndex} emptyText="Aucun combat ne correspond à ta recherche."
 		onsearch={handleSearch} onselect={(option) => selectSuggestion(option.title, option.id)}
@@ -490,6 +554,9 @@
 	</div>
 	<button class="secondary" onclick={resetFilters}>Réinitialiser</button>
 </div>
+{#if searchError}
+	<p class="notice search-error" role="status">{searchError} <button type="button" class="secondary" onclick={retrySearch}>Réessayer</button></p>
+{/if}
 <p class="result-count" aria-live="polite">{viewTotal} combat{viewTotal === 1 ? '' : 's'}{#if viewTotalPages > 1} · Page {viewPage} sur {viewTotalPages}{/if}</p>
 <div class="fight-list" aria-busy={navigating || liveLoading}>
 	{#each viewFights as fight (fight.id)}
