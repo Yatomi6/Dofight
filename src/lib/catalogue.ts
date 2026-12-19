@@ -242,25 +242,26 @@ export type FightSort = (typeof fightSorts)[number];
 export const parseFightSort = (value: string | null | undefined): FightSort =>
 	(fightSorts as readonly string[]).includes(value ?? '') ? (value as FightSort) : 'recent';
 
+export function fightGroupStats(fight: Pick<Fight, 'participants'>) {
+	const levels = fight.participants.map((participant) => participant.level);
+	return {
+		size: fight.participants.length,
+		min: levels.length ? Math.min(...levels) : 0,
+		max: levels.length ? Math.max(...levels) : 0
+	};
+}
+
 export function sortFights(fights: Fight[], sort: FightSort) {
 	const timestamp = (fight: Fight) => {
 		const time = Date.parse(fight.created_at);
 		return Number.isNaN(time) ? 0 : time;
 	};
-	const groupStats = (fight: Fight) => {
-		const levels = fight.participants.map((participant) => participant.level);
-		return {
-			size: fight.participants.length,
-			min: levels.length ? Math.min(...levels) : 0,
-			max: levels.length ? Math.max(...levels) : 0
-		};
-	};
 	const compare = (a: Fight, b: Fight) => {
 		if (sort === 'recent' || sort === 'ancien') {
 			return (timestamp(a) - timestamp(b)) * (sort === 'ancien' ? 1 : -1);
 		}
-		const left = groupStats(a);
-		const right = groupStats(b);
+		const left = fightGroupStats(a);
+		const right = fightGroupStats(b);
 		if (sort === 'groupe-desc') return right.size - left.size;
 		if (sort === 'groupe-asc') return left.size - right.size;
 		if (sort === 'niveau-min-desc') return right.min - left.min;

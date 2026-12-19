@@ -54,7 +54,9 @@
 	});
 
 	function sortMembers(values: string[]) {
-		return [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+		return [...new Set(values.map((value) => value.trim()).filter((value) => value.length > 0 && value.length <= 80))]
+			.sort((a, b) => a.localeCompare(b, 'fr'))
+			.slice(0, 25);
 	}
 
 	function libraryUrl(changes: FilterChanges) {
@@ -248,7 +250,7 @@
 				{#each data.dungeonAchievements as name}<option value={name}>{name}</option>{/each}
 			</select>
 		{:else}
-			<select value="" disabled aria-describedby="achievement-help"><option value="">Choisis d’abord un donjon</option></select>
+			<select value="" disabled aria-describedby="achievement-help"><option value="">{data.selectedDungeon ? 'Aucun succès disponible' : 'Choisis d’abord un donjon'}</option></select>
 			<span class="field-hint" id="achievement-help">{#if data.selectedDungeon}Ce donjon n’a pas de succès à filtrer.{:else}Sélectionne un donjon ci-dessus pour pouvoir filtrer par succès.{/if}</span>
 		{/if}
 	</label>

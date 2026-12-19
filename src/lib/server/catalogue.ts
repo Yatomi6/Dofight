@@ -46,7 +46,8 @@ export function parsePageParam(searchParams: URLSearchParams): number {
 	const raw = Number(searchParams.get('page') ?? '1');
 	return Number.isInteger(raw) && raw >= 1 ? Math.min(raw, 10000) : 1;
 }
-const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,achievement_details,encounter_id,is_demo,author_id,author_name,created_at,group_size,min_level,max_level';
+const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,achievement_details,encounter_id,is_demo,author_id,author_name,created_at';
+const libraryFightColumns = fightColumns + ',group_size,min_level,max_level';
 
 function demoPublicFights() {
 	return demoFights.filter((fight) => fight.kind && PUBLIC_FIGHT_KINDS.includes(fight.kind as (typeof PUBLIC_FIGHT_KINDS)[number]));
@@ -95,7 +96,7 @@ export async function listFightsPage(supabase: App.Locals['supabase'], filters: 
 	}
 	const buildQuery = (targetPage: number) => applyLibraryOrder(
 		filterLibraryQuery(
-			supabase.from('fight_catalogue').select(fightColumns, { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS),
+			supabase.from('fight_catalogue').select(libraryFightColumns, { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS),
 			filters
 		),
 		filters.tri
