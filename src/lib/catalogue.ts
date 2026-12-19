@@ -51,7 +51,8 @@ export const fightSchema = encounterSchema.extend({
 	achievement_details: z.array(achievementDetailSchema).optional(),
 	encounter_id: z.string(),
 	author_id: z.string().nullable().optional(),
-	author_name: z.string().nullable().optional()
+	author_name: z.string().nullable().optional(),
+	created_at: z.string()
 });
 
 export type Fight = z.infer<typeof fightSchema>;
@@ -66,6 +67,13 @@ export const filterSchema = z.object({
 export type Filters = z.infer<typeof filterSchema>;
 
 export const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
+
+const publicationDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' });
+
+export function formatPublicationDate(value: string) {
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? '' : publicationDate.format(date);
+}
 
 export function formatDuration(totalSeconds: number) {
 	const hours = Math.floor(totalSeconds / 3600);
@@ -119,6 +127,17 @@ export function videoEmbedUrl(value: string) {
 	} catch {
 		return null;
 	}
+}
+
+export type FightSort = 'recent' | 'ancien';
+
+export function sortFights(fights: Fight[], sort: FightSort) {
+	const direction = sort === 'ancien' ? 1 : -1;
+	const timestamp = (fight: Fight) => {
+		const time = Date.parse(fight.created_at);
+		return Number.isNaN(time) ? 0 : time;
+	};
+	return [...fights].sort((a, b) => (timestamp(a) - timestamp(b)) * direction || a.id.localeCompare(b.id));
 }
 
 export function filterFights(fights: Fight[], filters: Filters) {

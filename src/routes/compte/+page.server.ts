@@ -24,6 +24,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			level: (encounter?.level as number | undefined) ?? 0,
 			turns: row.turns as number,
 			duration_seconds: row.duration_seconds as number,
+			created_at: row.created_at as string,
 			bosses: (Array.isArray(bosses) ? bosses : []).map((boss) => ({
 				name: boss.name as string,
 				image: (boss.image as string | null) ?? null

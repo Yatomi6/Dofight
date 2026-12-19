@@ -1,6 +1,5 @@
 <script lang="ts">
-	import questBook from '#lib/assets/quest-book.svg';
-	import { fightMarkImage, formatDuration } from '#lib/catalogue.js';
+	import FightRow from '#lib/components/FightRow.svelte';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 </script>
@@ -12,24 +11,8 @@
 </div>
 {#if data.fights.length}
 	<div class="fight-list">
-		{#each data.fights as fight}
-			{@const mark = fightMarkImage(fight)}
-			<a href={'/combats/' + fight.id} class="fight-row">
-				<span class="fight-mark" aria-hidden="true">
-					{#if mark}
-						<img src={mark} alt="" width="34" height="34" loading="lazy" />
-					{:else}
-						<img src={questBook} alt="" width="30" height="30" loading="lazy" />
-					{/if}
-				</span>
-				<div class="fight-name">
-					<strong>{fight.title}</strong>
-					<span>Niveau {fight.level}{fight.is_demo ? ' · Démo' : ''}</span>
-				</div>
-				<div class="team">{#each fight.team as name}<span>{#if data.classImages[name]}<img src={data.classImages[name]} alt="" width="18" height="18" loading="lazy" />{/if}{name}</span>{/each}</div>
-				<span class="fight-meta"><span>{fight.turns} tours</span><span>{formatDuration(fight.duration_seconds)}</span></span>
-				<span class="arrow">→</span>
-			</a>
+		{#each data.fights as fight (fight.id)}
+			<FightRow {fight} classImages={data.classImages} />
 		{/each}
 	</div>
 {:else}

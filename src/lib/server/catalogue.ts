@@ -6,7 +6,7 @@ import { demoFights } from '../fights.js';
 export async function listFights(supabase: App.Locals['supabase']) {
 	if (!supabase) return demoFights.filter((fight) => fight.kind === 'Donjon');
 	const { data, error: failure } = await supabase.from('fight_catalogue')
-		.select('id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,encounter_id,is_demo,author_id,author_name')
+		.select('id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,encounter_id,is_demo,author_id,author_name,created_at')
 		.eq('kind', 'Donjon')
 		.order('created_at', { ascending: false }).order('id');
 	if (failure) error(503, 'Le catalogue est temporairement indisponible.');
@@ -16,7 +16,7 @@ export async function listFights(supabase: App.Locals['supabase']) {
 export async function getFight(supabase: App.Locals['supabase'], id: string) {
 	if (!supabase) return demoFights.find((fight) => fight.id === id && fight.kind === 'Donjon');
 	const { data, error: failure } = await supabase.from('fight_catalogue')
-		.select('id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,encounter_id,is_demo,author_id,author_name')
+		.select('id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,encounter_id,is_demo,author_id,author_name,created_at')
 		.eq('id', id).eq('kind', 'Donjon').maybeSingle();
 	if (failure) error(503, 'Le combat est temporairement indisponible.');
 	if (!data) return undefined;

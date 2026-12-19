@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatDuration } from '#lib/catalogue.js';
+	import { formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
@@ -23,7 +23,7 @@
 				<div class="fight-row">
 					<div class="fight-name">
 						<strong>{publication.title}</strong>
-						<span>Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)}</span>
+						<span>Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)} · Publié le {formatPublicationDate(publication.created_at)}</span>
 						{#if publication.bosses.some(boss => boss.image)}
 							<span class="boss-thumbs">{#each publication.bosses as boss}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" />{/if}{/each}</span>
 						{/if}

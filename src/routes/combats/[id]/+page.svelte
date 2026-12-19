@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { directVideoUrl, formatDuration, videoEmbedUrl } from '#lib/catalogue.js';
+	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let embedUrl = $derived(videoEmbedUrl(data.fight.video_url));
@@ -23,6 +23,7 @@
 			<dt>Participants</dt><dd>{data.fight.team.length}</dd>
 			<dt>Nombre de tours</dt><dd>{data.fight.turns}</dd>
 			<dt>Temps du combat</dt><dd>{formatDuration(data.fight.duration_seconds)}</dd>
+			<dt>Publication</dt><dd>{formatPublicationDate(data.fight.created_at)}</dd>
 			<dt>Vidéo</dt><dd><a class="muted-link" href={data.fight.video_url} target="_blank" rel="noreferrer">Ouvrir ↗</a></dd>
 		</dl>
 		{#if data.fight.boss_details.length}

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import questBook from '#lib/assets/quest-book.svg';
-	import { filterFights, fightMarkImage, formatDuration } from '#lib/catalogue.js';
+	import FightRow from '#lib/components/FightRow.svelte';
+	import { filterFights, sortFights, type FightSort } from '#lib/catalogue.js';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
@@ -11,24 +11,27 @@
 	const urlMember = $derived(page.url.searchParams.get('member') ?? '');
 	const urlDonjon = $derived(page.url.searchParams.get('donjon') ?? '');
 	const urlAchievement = $derived(page.url.searchParams.get('achievement') ?? '');
+	const urlTri = $derived(page.url.searchParams.get('tri') ?? '');
+	const sort = $derived<FightSort>(urlTri === 'ancien' ? 'ancien' : 'recent');
 	const knownDonjon = $derived(urlDonjon && fights.some((fight) => fight.encounter_id === urlDonjon) ? urlDonjon : '');
 	const selectedDungeonTitle = $derived(knownDonjon ? (fights.find((fight) => fight.encounter_id === knownDonjon)?.title ?? '') : '');
 	let query = $derived(urlQuery || selectedDungeonTitle);
 	let dungeonAchievements = $derived(knownDonjon ? (data.achievementsByDungeon[knownDonjon] ?? []) : []);
 	let achievement = $derived(knownDonjon && dungeonAchievements.includes(urlAchievement) ? urlAchievement : '');
-	let results = $derived(filterFights(fights, { q: urlQuery.trim(), member: urlMember, donjon: knownDonjon, achievement }));
+	let results = $derived(sortFights(filterFights(fights, { q: urlQuery.trim(), member: urlMember, donjon: knownDonjon, achievement }), sort));
 	let suggestions = $derived(results.filter((fight, index, list) => list.findIndex((entry) => entry.encounter_id === fight.encounter_id) === index));
 	let visibleResults = $derived(suggestions.slice(0, 60));
 	let open = $state(false);
 	let activeIndex = $state(-1);
 
-	function setFilters(changes: { q?: string; member?: string; donjon?: string; achievement?: string }) {
+	function setFilters(changes: { q?: string; member?: string; donjon?: string; achievement?: string; tri?: string }) {
 		const next = new URL(page.url.href);
 		const values = {
 			q: changes.q ?? (page.url.searchParams.get('q') ?? ''),
 			member: changes.member ?? (page.url.searchParams.get('member') ?? ''),
 			donjon: changes.donjon ?? knownDonjon,
-			achievement: changes.achievement ?? (knownDonjon ? achievement : '')
+			achievement: changes.achievement ?? (knownDonjon ? achievement : ''),
+			tri: changes.tri ?? (page.url.searchParams.get('tri') ?? '')
 		};
 		for (const [key, value] of Object.entries(values)) {
 			if (value) next.searchParams.set(key, value);
@@ -78,7 +81,7 @@
 	}
 
 	function resetFilters() {
-		setFilters({ q: '', member: '', donjon: '', achievement: '' });
+		setFilters({ q: '', member: '', donjon: '', achievement: '', tri: '' });
 		open = false;
 		activeIndex = -1;
 	}
@@ -130,6 +133,7 @@
 	{#if knownDonjon && dungeonAchievements.length}
 		<label>Succès<select value={achievement} onchange={(event) => setFilters({ achievement: event.currentTarget.value })}><option value="">Tous les succès</option>{#each dungeonAchievements as name}<option value={name}>{name}</option>{/each}</select></label>
 	{/if}
+	<label>Trier par<select value={sort} onchange={(event) => setFilters({ tri: event.currentTarget.value === 'ancien' ? 'ancien' : '' })}><option value="recent">Plus récents</option><option value="ancien">Plus anciens</option></select></label>
 	<div class="filter-classes" role="group" aria-label="Classe">
 		<span class="label-text">Classe</span>
 		<div class="filter-chips">
@@ -145,23 +149,7 @@
 </div>
 <p class="result-count" aria-live="polite">{results.length} combat{results.length === 1 ? '' : 's'}</p>
 <div class="fight-list">
-	{#each results as fight}
-		{@const mark = fightMarkImage(fight)}
-		<a href={'/combats/' + fight.id} class="fight-row">
-			<span class="fight-mark" aria-hidden="true">
-				{#if mark}
-					<img src={mark} alt="" width="34" height="34" loading="lazy" />
-				{:else}
-					<img src={questBook} alt="" width="30" height="30" loading="lazy" />
-				{/if}
-			</span>
-			<div class="fight-name">
-				<strong>{fight.title}</strong>
-				<span>Niveau {fight.level}{fight.is_demo ? ' · Démo' : ''}</span>
-			</div>
-			<div class="team">{#each fight.team as name}<span>{#if data.classImages[name]}<img src={data.classImages[name]} alt="" width="18" height="18" loading="lazy" />{/if}{name}</span>{/each}</div>
-			<span class="fight-meta"><span>{fight.turns} tours</span><span>{formatDuration(fight.duration_seconds)}</span></span>
-			<span class="arrow">→</span>
-		</a>
+	{#each results as fight (fight.id)}
+		<FightRow {fight} classImages={data.classImages} />
 	{:else}<div class="empty">Aucun combat trouvé. Essaie une autre recherche ou réinitialise les filtres.</div>{/each}
 </div>
