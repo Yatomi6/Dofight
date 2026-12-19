@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
 import { MOCK_URL, PUBLIC_AUTHOR_ID, TEST_FIGHT_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
-import { expectAccessible } from './support';
+import { continueWithDiscord, expectAccessible } from './support';
 
 const APP_PORT = 4174;
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
@@ -62,15 +62,16 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 	test('se connecter, publier un combat puis modifier sa publication', async ({ page }) => {
 		await page.goto(`${APP_URL}/connexion`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
-		await expect(page.getByLabel('Adresse e-mail')).toBeVisible();
-		await page.getByLabel('Adresse e-mail').fill(TEST_USER.email);
-		await page.getByLabel('Mot de passe').fill(TEST_USER.password);
-		await page.getByRole('button', { name: 'Se connecter', exact: true }).last().click();
+		await expect(page.getByRole('button', { name: 'Continuer avec Discord' })).toBeVisible();
+		await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
+		await continueWithDiscord(page);
 
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
-		await expect(page.getByText(TEST_USER.email)).toBeVisible();
+		await expect(page.getByText('Connecté via Discord')).toBeVisible();
+		await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
 		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
+		await expect(page.getByRole('link', { name: 'Voir mon profil public' })).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: /Mes favoris/ })).toBeVisible();
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
 		await expectAccessible(page, '/compte connecté');
@@ -95,6 +96,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.locator('input[name="linkUrl"]').fill('https://exemple.test/chaine');
 		await page.getByRole('button', { name: 'Enregistrer le profil' }).click();
 		await expect(page.getByText('Profil enregistré.')).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Voir mon profil public' })).toBeVisible();
 		await page.getByRole('link', { name: 'Voir mon profil public' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/auteurs/${TEST_USER.id}`);
 		await expect(page.locator('.profile-bio')).toHaveText(bio);
@@ -157,7 +159,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		]);
 		const exportResponse = await page.request.get(`${APP_URL}/compte/export`);
 		expect(exportResponse.ok()).toBe(true);
-		expect((await exportResponse.json()).saved_filters).toEqual([
+		const exported = await exportResponse.json();
+		expect(exported.account).toEqual({ id: TEST_USER.id });
+		expect(exported.account).not.toHaveProperty('email');
+		expect(exported.saved_filters).toEqual([
 			expect.objectContaining({ name: 'Crâ rapide', query: 'member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc' })
 		]);
 		await expectAccessible(page, '/combats connecté');
@@ -307,6 +312,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.goto(`${APP_URL}/administration`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Administration' })).toBeVisible();
 		await expectAccessible(page, '/administration');
+		await page.getByRole('tab', { name: /Utilisateurs/ }).click();
+		await expect(page.getByRole('tabpanel')).toContainText(TEST_USER.displayName);
+		await expect(page.getByRole('tabpanel')).not.toContainText('E-mail indisponible');
+		await expect(page.getByRole('tabpanel')).not.toContainText('@');
 		const publicationsTab = page.getByRole('tab', { name: /Publications/ });
 		const reportsTab = page.getByRole('tab', { name: /Signalements/ });
 		await publicationsTab.focus();

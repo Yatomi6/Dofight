@@ -2,7 +2,7 @@
 
 ## Accès administrateur
 
-L'identifiant `87e04ad3-ec47-493b-821b-91c7387930b4` (compte Yatomi) est ajouté à `public.admin_users` par la migration `20261219001400_production_hardening.sql`. Un administrateur accède à `/administration` depuis le lien « Gérer le catalogue et la modération » de « Mon compte ».
+L'identifiant `87e04ad3-ec47-493b-821b-91c7387930b4` (ancien compte Yatomi, créé par e-mail) est ajouté à `public.admin_users` par la migration `20261219001400_production_hardening.sql`. Avec l’authentification Discord uniquement, cet ancien compte ne peut plus se connecter : se connecter via Discord, récupérer le nouvel identifiant dans l’onglet « Utilisateurs » de `/administration`, l’ajouter à `public.admin_users` (onglet « Administrateurs »), puis retirer l’ancien si nécessaire. Un administrateur accède à `/administration` depuis le lien « Gérer le catalogue et la modération » de « Mon compte ».
 
 Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (garde-fou dans l'interface).
 
@@ -51,5 +51,5 @@ Pour modifier ces limites, créer une nouvelle migration qui remplace `public.cr
 
 1. Retirer l'accès dans l'onglet Administrateurs (ou en SQL : `delete from public.admin_users where id = '...';`).
 2. Vérifier le journal pour les actions récentes de ce compte.
-3. Réinitialiser le mot de passe du compte concerné.
+3. Demander à la personne de sécuriser son compte Discord (mot de passe et authentification à deux facteurs). Si le compte Discord est compromis, retirer l’accès administrateur et ajouter un autre compte Discord de confiance.
 4. En cas de fuite de clé `service_role`, la révoquer dans Supabase et redéployer.

@@ -4,6 +4,7 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Authentification Discord uniquement (migration `20261219003900_admin_users_without_email.sql`, appliquée en production) : suppression de l’inscription/connexion e-mail, des mots de passe Dofight, des routes mot de passe oublié/nouveau et de l’affichage/export de l’adresse e-mail ; `/connexion` propose un seul bouton « Continuer avec Discord » (OAuth Supabase PKCE, acceptation des CGU, retour `next` sûr), `/auth/callback` échange uniquement le code OAuth, `/compte` préremplit le pseudo depuis Discord et supprime le compte avec la confirmation `SUPPRIMER`, l’administration n’expose plus d’e-mail. Les visiteurs consultent tout le contenu public mais ne peuvent toujours rien créer, modifier, signaler, favoriser, suivre ou enregistrer sans compte. Configuration Discord/Supabase à faire par le propriétaire (voir `docs/AUTHENTIFICATION.md`).
 - [x] Badges de donjon (migration `20261219003800_dungeon_badges.sql`, appliquée en production) : RPC `get_dungeon_badges` et section « Badges du donjon » sur `/donjons/[id]`. Trois badges généraux (combat le plus rapide toutes compositions, combat le plus rapide en solo, solo au niveau le plus bas toutes classes) et deux badges par classe (combat le plus rapide avec la classe, solo au niveau le plus bas de la classe). Calcul sur les combats publiés uniquement, départage par moins de tours puis combat le plus ancien ; liens vers le combat et l’auteur, tests Vitest/Playwright, accessibilité et mobile.
 - [x] Page « Soutenir Dofight » (migrations `20261219003600_support_page.sql` et `20261219003700_support_adsense.sql`, appliquées en production) : liens de cagnottes/soutien et publicités (iframe de réseau publicitaire, bannière cliquable ou Google AdSense) gérés dans l’onglet « Soutenir » de `/administration` (table `support_entries`, RLS admin en écriture, lecture publique des entrées actives, trigger d’audit, 100 entrées maximum, URL https uniquement). Les publicités sont chargées uniquement sur `/soutenir` et seulement après accord explicite du visiteur (consentement versionné avec date dans le navigateur, bouton pour masquer) ; CSP élargie aux sources https tierces et AdSense uniquement sur cette page ; lien dans le pied de page, sitemap et politique de confidentialité mis à jour.
 - [x] Filtres de bibliothèque réutilisables (migration `20261219003500_saved_filters.sql`, appliquée en production) : un utilisateur connecté enregistre les critères actifs de `/combats` sous un nom (30 filtres max, nom unique par compte, query canonique sans pagination et résumé lisible avec donjon résolu), les applique en un clic par lien SSR, les supprime depuis le panneau « Mes filtres enregistrés » ; les visiteurs voient un lien de connexion ; export JSON enrichi (`saved_filters`).
@@ -11,7 +12,7 @@ Mise à jour : décembre 2026.
 - [x] Suivi d’auteurs et profil public personnalisable (migrations `20261219003200_author_follows_profile.sql` et `20261219003300_notify_screenshots_profile_links.sql`, appliquées en production) : bio et liens http(s) uniques (5 max) sur le profil public, validation des liens aussi en base (`profile_links_valid`), bouton suivre/ne plus suivre avec compteur d’abonnés, notifications des nouveaux combats publiés et des modifications cruciales (donjon, tours, durée, vidéo, composition, succès, captures d’écran — la description seule n’envoie rien), panneau notifications paginé (« Afficher plus ») et auteurs suivis dans « Mon compte », badge des notifications non lues dans le header, export JSON enrichi (bio, liens, suivis, notifications).
 - [x] Fonctionnalités communautaires (migrations `20261219003000_community_features.sql` et `20261219003100_community_fixes.sql`, appliquées en production) : filtres par fourchettes de tours/durée/niveau, auteur tolérant aux accents, composition partielle ou exacte, succès multiples à cocher (cases à cocher du donjon choisi), bouton « Charger plus » (remplace la pagination numérique), favoris sauvegardés dans le compte avec compteur public, signalements multi-motifs, description en Markdown sûr avec timecodes cliquables vers le lecteur vidéo, temps forts communautaires horodatés sur les vidéos (ajout/suppression par les connectés), captures d’écran optionnelles dont écran de fin de combat (bucket public `fight-screenshots`, validation par signature, remplacement/suppression, nettoyage storage à la suppression d’une publication ou d’un compte), export enrichi (favoris, temps forts, captures, motifs).
 - [x] Recherches dynamiques instantanées : bibliothèque `/combats` branchée sur l'endpoint combiné `/api/combats/search` (résultats + suggestions + succès du donjon en une requête parallèle, cache LRU avec TTL et clé normalisée, annulation, filtrage local exact si tout le catalogue tient sur la page, rendu local sans navigation SSR, URL synchronisée par `replaceState` et reprise sur erreur), publication avec catalogue compact de donjons préchargé (préchargement facultatif non bloquant) et filtrage local instantané, cache des détails et préchargement au survol, cache CDN public et fonctions Vercel déployées à Paris (`cdg1`) près de Supabase.
-- [x] Qualité : tests automatisés Vitest (filtres, tris, sitemap, actions connexion/inscription/publication/modification) et Playwright (filtres, recherche clavier, liens auteur/boss/succès, parcours connecté connexion → publication → modification avec Supabase simulé, SEO, 404, mobile tactile).
+- [x] Qualité : tests automatisés Vitest (filtres, tris, sitemap, actions connexion Discord/publication/modification) et Playwright (filtres, recherche clavier, liens auteur/boss/succès, parcours connecté connexion → publication → modification avec Supabase simulé, SEO, 404, mobile tactile).
 - [x] Accessibilité : lien d'évitement, `aria-current`, titres `h1` uniques, textes alternatifs, contrastes corrigés et audit axe WCAG A/AA automatisé sur les pages publiques et connectées (voir `docs/QUALITE.md`).
 - [x] SEO et partage : balises Open Graph/Twitter avec image 1200×630, `robots.txt`, `sitemap.xml` dynamique et page 404 personnalisée avec liens de retour.
 - [x] Vérifications mobiles en émulation Pixel 7 tactile (débordement horizontal, filtres au toucher, tailles tactiles) et mesure Lighthouse mobile de la production (performance 99, accessibilité 100, SEO 100, LCP 1,0 s) ; tests sur téléphones physiques à faire avec la checklist de `docs/QUALITE.md`.
@@ -36,19 +37,20 @@ Mise à jour : décembre 2026.
 - [x] Publications créées et modifiées via RPC sécurisées (`create_fight`, `update_fight`), écritures directes interdites.
 - [x] Suppression de ses publications depuis « Mon compte ».
 - [x] Pseudo unique (insensible à la casse/espaces) et obligatoire pour publier.
-- [x] Mot de passe oublié, nouveau mot de passe, changement d'e-mail, changement de mot de passe, suppression de compte, export des données.
+- [x] Comptes via Discord OAuth uniquement, suppression de compte avec confirmation `SUPPRIMER`, export des données.
 - [x] En-têtes de sécurité (CSP, nosniff, Referrer-Policy, Permissions-Policy, X-Frame-Options, COOP).
-- [x] Pages légales (`/mentions-legales`, `/confidentialite`, `/cgu`), acceptation des CGU à l'inscription, liens en pied de page.
+- [x] Pages légales (`/mentions-legales`, `/confidentialite`, `/cgu`), acceptation des CGU avant la connexion Discord, liens en pied de page.
 - [x] Fonction `delete_own_account()` et fonction de santé `/api/health`.
 - [x] CI GitHub Actions (`check` + `build`), documentation (`docs/`), ce `TODO.md`.
 
 ## À faire par le propriétaire du projet (bloquants avant ouverture publique)
 
-- [ ] **Configurer SMTP Brevo dans Supabase** (gratuit, 300 e-mails/jour) : suivre `docs/EMAIL.md`. Sans cela, les inscriptions publiques, mots de passe oubliés et changements d'e-mail n'envoient pas d'e-mail.
+- [ ] **Configurer Discord OAuth dans Supabase** : créer l’application Discord, activer le provider Discord et déclarer les URL de redirection (suivre `docs/AUTHENTIFICATION.md`). Sans cela, `/connexion` ne peut pas ouvrir Discord. Désactiver aussi le provider e-mail dans Supabase.
+- [ ] **Lier l’administrateur historique à Discord** : l’ancien compte e-mail ne peut plus se connecter ; ajouter l’identifiant du nouveau compte Discord dans `public.admin_users` puis retirer l’ancien si nécessaire.
 - [ ] **Compléter les mentions légales et la confidentialité** : identité de l'éditeur (Yatomi), région Supabase (Paris, Union européenne) et durée de conservation des journaux (12 mois, purge automatique) renseignées ; il reste l'adresse e-mail de contact dédiée à créer et à ajouter (voir `docs/LEGAL.md`).
-- [ ] **Vérifier les URL de redirection Supabase** : `https://dofight.vercel.app/auth/callback` et variantes `?next=...`, plus `http://localhost:5173/auth/callback` (voir `docs/EMAIL.md`).
+- [ ] **Vérifier les URL de redirection Discord/Supabase** : `https://dofight.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` (URL exactes, le retour `next` passe par un cookie court ; voir `docs/AUTHENTIFICATION.md`).
 - [x] **Retirer `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` et `SUPABASE_SECRET_KEY` des variables d'exécution Vercel** : fait (l'application ne s'en sert pas ; les garder seulement en local pour les scripts).
-- [ ] **Tester le parcours réel** : inscription → e-mail → connexion → pseudo → publication → modification → signalement → modération → changement d'e-mail/mot de passe → mot de passe oublié → suppression de compte, avec un vrai e-mail.
+- [ ] **Tester le parcours réel** : connexion Discord → pseudo → publication → modification → signalement → modération → suppression de compte, avec un vrai compte Discord.
 
 ## Exploitation et fiabilité
 
@@ -58,14 +60,14 @@ Mise à jour : décembre 2026.
 - [ ] Activer et vérifier les **sauvegardes** Supabase ; tester une restauration sur staging ; documenter la fréquence.
 - [ ] Mettre en place une supervision de `/api/health` (UptimeRobot/Better Stack gratuit) avec alerte e-mail.
 - [ ] Ajouter un suivi d'erreurs (Sentry ou équivalent gratuit).
-- [ ] Vérifier les quotas Supabase/Vercel et les limites Auth (rate limits Supabase) après configuration SMTP.
+- [ ] Vérifier les quotas Supabase/Vercel et les limites Auth (rate limits Supabase) après configuration Discord OAuth.
 - [ ] Définir une procédure de rollback de déploiement (Vercel rollback) et la tester.
 
 ## Sécurité (améliorations)
 
 - [ ] Purger les vieilles lignes de `catalogue_imports` ou définir une durée de conservation (aujourd'hui conservées indéfiniment, accès réservé au service_role).
 - [ ] Remplacer `'unsafe-inline'` de la CSP par des nonces SvelteKit (`csp` config) pour scripts et styles.
-- [ ] Ajouter un CAPTCHA (Turnstile/hCaptcha) sur l'inscription et la connexion si le spam devient un problème.
+- [ ] Ajouter un CAPTCHA sur les actions sensibles (publication, contribution) si le spam devient un problème.
 - [ ] Ajouter une limitation de débit serveur sur les tentatives de connexion et actions de compte.
 - [ ] Journaliser les connexions et ajouter la MFA (option Supabase).
 - [ ] Auditer les policies RLS après chaque migration (script de vérification à automatiser).
@@ -90,4 +92,4 @@ Mise à jour : décembre 2026.
 - [x] `AGENTS.md` créé (architecture, vue/RPC, API, pagination, conventions) ; `README.md`, `docs/TRAVAILLER.md` et ce `TODO.md` mis à jour.
 - [ ] Mettre à jour `docs/` et ce `TODO.md` à chaque changement de règle métier, de limite ou de procédure.
 - [x] `docs/QUALITE.md` créé (tests, accessibilité, SEO/partage, checklist mobile réelle) ; `AGENTS.md`, `README.md` et `docs/TRAVAILLER.md` mis à jour.
-- [ ] Ne jamais committer de secrets ni de données personnelles (e-mails d'utilisateurs, jetons).
+- [ ] Ne jamais committer de secrets ni de données personnelles (jetons, secrets Discord/OAuth, adresses e-mail).

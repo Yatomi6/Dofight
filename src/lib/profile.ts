@@ -3,6 +3,16 @@ import { z } from 'zod';
 export const MAX_PROFILE_BIO = 1000;
 export const MAX_PROFILE_LINKS = 5;
 
+export function suggestedDisplayNameFromDiscord(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string {
+	const metadata = user?.user_metadata ?? {};
+	for (const value of [metadata.full_name, metadata.global_name, metadata.name, metadata.preferred_username, metadata.user_name, metadata.username]) {
+		if (typeof value !== 'string') continue;
+		const name = value.trim().replace(/#\d{1,4}$/, '').replace(/\s+/g, ' ').slice(0, 40).trim();
+		if (name.length >= 2) return name;
+	}
+	return '';
+}
+
 export function isSafeHttpUrl(value: string) {
 	if (/\s/.test(value)) return false;
 	try {

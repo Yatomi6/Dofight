@@ -5,11 +5,15 @@ import {
 	NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY
 } from '$app/env/private';
 import type { Handle } from '@sveltejs/kit/hooks';
+import { isDiscordUser } from '#lib/auth.js';
 
 function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 	const localSupabase = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(supabaseUrl);
 	// Les publicités tierces (iframe et bannières) ne sont autorisées que sur la page de soutien.
 	const supportPage = pathname === '/soutenir' || pathname.startsWith('/soutenir/');
+	// Le formulaire de connexion redirige vers Supabase Auth puis Discord OAuth. La CSP
+	// du document reste celle de la page d’origine après une navigation cliente vers /connexion.
+	const authFormSources = ` https://*.supabase.co https://discord.com${localSupabase ? ' http://127.0.0.1:* http://localhost:*' : ''}`;
 	const supportSources = supportPage ? ' https:' : '';
 	const adsenseSources = supportPage
 		? ' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://adservice.google.com https://*.doubleclick.net'
@@ -19,7 +23,7 @@ function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 		"base-uri 'self'",
 		"object-src 'none'",
 		"frame-ancestors 'none'",
-		"form-action 'self'",
+		`form-action 'self'${authFormSources}`,
 		`img-src 'self' data: blob: https://api.dofindex.com https://*.supabase.co${localSupabase ? ' http://127.0.0.1:*' : ''}${supportSources}`,
 		"media-src 'self' https:",
 		`frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com${supportSources}`,
@@ -53,7 +57,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.getUser = () => userPromise ??= (async () => {
 		if (!supabase) return null;
 		const { data, error } = await supabase.auth.getUser();
-		return error ? null : data.user;
+		return error || !isDiscordUser(data.user) ? null : data.user;
 	})();
 	const response = await resolve(event);
 	// Les réponses HTML peuvent contenir des informations de session.

@@ -6,8 +6,8 @@
 - `/confidentialite` : données collectées, finalités et bases légales, sous-traitants, durées, cookies techniques, droits RGPD (accès, export, rectification, suppression, CNIL), sécurité, mineurs.
 - `/cgu` : compte, contenus interdits, limites de publication, modération, propriété, responsabilité, modification des conditions.
 - Le pied de page renvoie vers ces trois pages.
-- L'inscription exige de cocher l'acceptation des CGU et de la politique de confidentialité.
-- Depuis « Mon compte » : export JSON des données (`/compte/export`) et suppression définitive du compte (avec mot de passe et confirmation `SUPPRIMER`).
+- La création de compte et la connexion se font uniquement avec Discord (OAuth via Supabase Auth) ; l’acceptation des CGU et de la politique de confidentialité est obligatoire avant de lancer Discord. Aucun mot de passe Dofight n’est créé.
+- Depuis « Mon compte » : export JSON des données (`/compte/export`, avec l’identifiant technique du compte et sans adresse e-mail) et suppression définitive du compte Dofight (confirmation `SUPPRIMER` uniquement ; le compte Discord n’est pas supprimé).
 - Chaque fiche combat permet de signaler un contenu (compte connecté requis).
 - Cookies : cookies techniques de session Supabase uniquement sur les pages du site, sans mesure d’audience. Sur `/soutenir` uniquement, les contenus publicitaires tiers (iframe, bannière ou Google AdSense) et les services de cagnotte externes ne sont chargés qu’après accord explicite du visiteur (consentement versionné avec date en `localStorage`, retirable avec « Masquer les publicités ») ; la politique de confidentialité mentionne ces partenaires et ce consentement.
 
@@ -28,7 +28,8 @@ Reste à compléter avant d'ouvrir au public :
 
 - **Vercel Inc.** (États-Unis) : hébergement, journaux techniques.
 - **Supabase Inc.** : base de données, authentification, stockage.
-- **Brevo** (si configuré) : envoi des e-mails d'authentification.
+- **Discord Inc.** : authentification OAuth et transmission des données de profil Discord à Supabase Auth (identifiant, pseudo, avatar ; Supabase reçoit par défaut le scope e-mail du provider Discord pour l’authentification, mais Dofight ne l’affiche ni ne l’utilise).
+- Aucun prestataire d’e-mail transactionnel (SMTP) n’est utilisé par Dofight.
 - Vérifier les clauses contractuelles types (CCT) des sous-traitants et les mentionner si nécessaire dans la politique.
 - Dofindex : API images/Données, aucune donnée personnelle utilisateur envoyée à Dofindex par le serveur ; les images sont chargées par le navigateur du visiteur (adresse IP transmise à Dofindex comme pour tout contenu externe). YouTube/Dailymotion : iframe chargée uniquement sur les fiches vidéo.
 

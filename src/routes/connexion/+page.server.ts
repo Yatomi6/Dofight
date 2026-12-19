@@ -1,45 +1,38 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { z } from 'zod';
+import { OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_MAX_AGE, OAUTH_NEXT_COOKIE_PATH } from '#lib/auth.js';
 import { safeNextPath } from '#lib/navigation.js';
 import type { Actions, PageServerLoad } from './$types';
-
-const credentials = z.object({
-	email: z.email().max(254),
-	password: z.string().min(8).max(128)
-});
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const next = safeNextPath(url.searchParams.get('next'));
 	if (await locals.getUser()) redirect(303, next);
-	return { callbackFailed: url.searchParams.has('confirmation'), next };
+	return { callbackFailed: url.searchParams.has('erreur'), next };
 };
 
 export const actions: Actions = {
-	login: async ({ request, locals }) => {
+	discord: async ({ request, locals, url, cookies }) => {
 		const form = await request.formData();
 		const next = safeNextPath(form.get('next') as string | null);
-		const result = credentials.safeParse(Object.fromEntries(form));
-		if (!result.success) return fail(400, { message: 'Vérifie ton adresse e-mail et ton mot de passe.', next });
-		if (!locals.supabase) return fail(503, { message: 'Les comptes seront disponibles une fois la base connectée.', next });
-		const { error } = await locals.supabase.auth.signInWithPassword(result.data);
-		if (error) return fail(400, { message: 'Connexion impossible. Vérifie tes identifiants et la confirmation de ton adresse.', next });
-		redirect(303, next);
-	},
-	signup: async ({ request, locals, url }) => {
-		const form = await request.formData();
-		const next = safeNextPath(form.get('next') as string | null);
-		const result = credentials.safeParse(Object.fromEntries(form));
-		if (!result.success) return fail(400, { message: 'Indique une adresse e-mail valide et un mot de passe d’au moins 8 caractères.', next });
 		if (form.get('acceptTerms') !== 'on') {
 			return fail(400, { message: 'Tu dois accepter les conditions générales et la politique de confidentialité.', next });
 		}
 		if (!locals.supabase) return fail(503, { message: 'Les comptes seront disponibles une fois la base connectée.', next });
-		const { data, error } = await locals.supabase.auth.signUp({
-			...result.data,
-			options: { emailRedirectTo: new URL('/auth/callback', url.origin).href }
+		const cookieOptions = {
+			path: OAUTH_NEXT_COOKIE_PATH,
+			httpOnly: true,
+			sameSite: 'lax' as const,
+			secure: url.protocol === 'https:',
+			maxAge: OAUTH_NEXT_COOKIE_MAX_AGE
+		};
+		cookies.set(OAUTH_NEXT_COOKIE, next, cookieOptions);
+		const { data, error } = await locals.supabase.auth.signInWithOAuth({
+			provider: 'discord',
+			options: { redirectTo: new URL('/auth/callback', url.origin).href }
 		});
-		if (error) return fail(400, { message: 'Inscription impossible pour le moment. Réessaie plus tard.', next });
-		if (data.session) redirect(303, next);
-		return { message: 'Vérifie ta boîte mail pour confirmer ton adresse.', success: true };
+		if (error || !data?.url) {
+			cookies.delete(OAUTH_NEXT_COOKIE, { path: OAUTH_NEXT_COOKIE_PATH });
+			return fail(503, { message: 'Connexion Discord indisponible pour le moment. Réessaie plus tard.', next });
+		}
+		redirect(303, data.url, { external: true });
 	}
 };

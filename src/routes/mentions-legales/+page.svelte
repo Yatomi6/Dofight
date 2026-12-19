@@ -10,6 +10,7 @@
 	<p>Contact : <strong>{LEGAL_CONTACT}</strong>.</p>
 	<h2>Hébergement</h2>
 	<p>Le site est hébergé par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis. La base de données est hébergée par Supabase Inc. dans la région <strong>{LEGAL_REGION}</strong>.</p>
+	<p>La création de compte et la connexion passent uniquement par Discord OAuth, avec Supabase Auth comme intermédiaire technique. Discord Inc. applique ses propres conditions d’utilisation et politique de confidentialité.</p>
 	<h2>Propriété intellectuelle</h2>
 	<p>Dofight est un projet indépendant, non affilié, non sponsorisé et non approuvé par Ankama. DOFUS et les éléments de son univers (noms, images de monstres, classes, succès, donjons) appartiennent à Ankama. Les données factuelles du catalogue proviennent de l’API publique Dofindex.</p>
 	<p>Les textes, compositions de pages et éléments graphiques propres à Dofight restent la propriété de leur auteur. Toute reproduction de contenu publié par un joueur reste sous sa responsabilité.</p>

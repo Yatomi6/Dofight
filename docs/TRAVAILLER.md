@@ -3,7 +3,7 @@
 ## Cycle de travail
 
 1. Choisir un élément de `TODO.md` (ou une demande précise). Une branche par changement cohérent : `git switch -c feat/mon-sujet`.
-2. Lire les docs concernées (`docs/SECURITE.md`, `docs/MODERATION.md`, `docs/EXPLOITATION.md`, `docs/EMAIL.md`, `docs/LEGAL.md`, `docs/QUALITE.md`).
+2. Lire les docs concernées (`docs/SECURITE.md`, `docs/MODERATION.md`, `docs/EXPLOITATION.md`, `docs/AUTHENTIFICATION.md`, `docs/LEGAL.md`, `docs/QUALITE.md`).
 3. Modifier le code, puis lancer :
 
    ```bash
@@ -16,7 +16,7 @@
 4. Si la base change : ajouter un fichier `supabase/migrations/AAAAMMJJHHMMSS_description.sql` dans une transaction `begin; ... commit;`, l'appliquer sur la base de staging d'abord, puis en production avec la procédure de `docs/EXPLOITATION.md`, terminer par `notify pgrst, 'reload schema';`. Ne jamais modifier une migration déjà appliquée.
 5. Vérifier le comportement concerné (au minimum la page ou l'action modifiée, et les règles RLS/RPC touchées dans une transaction annulée avec `rollback`). Mettre à jour ou ajouter les tests Vitest/Playwright et l'audit axe si une page, un filtre, une action ou un parcours change.
 6. Mettre à jour la documentation et `TODO.md` si les règles, limites, procédures ou l'état d'avancement changent.
-7. Commit clair, puis push sur `main` ou pull request. Ne jamais committer `.env.local`, `.vercel/`, un jeton, un mot de passe, une clé SMTP/service_role ou un e-mail d'utilisateur.
+7. Commit clair, puis push sur `main` ou pull request. Ne jamais committer `.env.local`, `.vercel/`, un jeton, un secret Discord/OAuth, une clé service_role ou une donnée personnelle (adresse e-mail d'utilisateur).
 
 ## Règles d'architecture
 
@@ -63,4 +63,4 @@ Voir `docs/MODERATION.md` : onglets de `/administration`, traitement des signale
 - `/soutenir` : page publique de soutien (liens de cagnottes/soutien et publicités iframe, bannière ou Google AdSense gérées dans l’onglet « Soutenir » de `/administration`, table `support_entries`, 100 entrées maximum, URL https uniquement). Les publicités ne se chargent qu’après accord explicite du visiteur et la CSP n’autorise les sources https tierces et AdSense que sur cette page.
 - `/administration` : publications, signalements (motifs multiples), utilisateurs, catalogue, soutien (liens et publicités de `/soutenir`), administrateurs, journal (chargement complet des références, réservé aux admins).
 - Qualité et partage : `docs/QUALITE.md` détaille les tests Vitest/Playwright (dont Supabase simulé pour le parcours connecté), l'audit axe WCAG A/AA, le SEO (`Seo.svelte`, `og-image.png`, `robots.txt`, `sitemap.xml`, page 404) et la checklist des tests sur de vrais téléphones (non réalisés sans appareil physique).
-- `README.md` liste les fonctionnalités, `AGENTS.md` documente l'architecture, `TODO.md` liste ce qui reste (SMTP Supabase, mentions légales à compléter, staging, supervision, tests réels sur téléphone, etc.).
+- `README.md` liste les fonctionnalités, `AGENTS.md` documente l'architecture, `TODO.md` liste ce qui reste (configuration Discord OAuth, mentions légales à compléter, staging, supervision, tests réels sur téléphone, etc.).

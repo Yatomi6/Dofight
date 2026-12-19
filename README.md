@@ -14,7 +14,7 @@ Bibliothèque communautaire de combats DOFUS. Dofight permet d’explorer des co
 - Publication d’un combat (brouillon local, recherche de donjon instantanée avec filtrage local et détails préchargés, avertissement en cas de lien vidéo déjà utilisé, description Markdown, captures d’écran optionnelles dont écran de fin, validation serveur et en base), modification et suppression de ses publications, favoris retrouvables dans le compte, notifications des auteurs suivis et gestion des suivis, export JSON de ses données (profil, suivis, notifications et filtres enregistrés inclus).
 - Page « Soutenir Dofight » (`/soutenir`) : liens de cagnottes et de soutien, et emplacements publicitaires (iframe, bannière cliquable ou Google AdSense) gérés depuis l’onglet « Soutenir » de `/administration`. Toutes les URL sont en https, 100 entrées maximum. Les publicités ne se chargent que sur cette page et uniquement après accord explicite du visiteur ; les autres pages restent sans publicité.
 - Statistiques agrégées en base : donjons les plus publiés et durées moyennes par donjon (avec les icônes des boss), classe, succès (trophée devant le titre), taille de groupe (icône Amis du jeu devant le titre), niveau de donjon et évolution des publications dans le temps.
-- Comptes : inscription avec confirmation d’e-mail, connexion, pseudo unique obligatoire pour publier, mot de passe oublié, changement d’e-mail, changement de mot de passe, suppression définitive du compte.
+- Comptes : création et connexion uniquement avec Discord (OAuth via Supabase Auth), pseudo unique obligatoire pour publier (prérempli avec le nom Discord), profil, bio et liens, export JSON, suppression définitive du compte avec confirmation `SUPPRIMER`. Les visiteurs consultent tout le catalogue et les fiches publiques sans compte, mais ne peuvent rien créer, modifier, signaler, favoriser, suivre ni enregistrer sans être connectés.
 - Modération : signalement d’un combat par les utilisateurs connectés pour un ou plusieurs motifs (erreur de données, contenu inapproprié, hors sujet, harcèlement…) ; espace `/administration` réservé aux administrateurs (publications, signalements, utilisateurs suspendus, catalogue, administrateurs, journal des modifications).
 - Limites anti-spam : 60 s entre deux publications, 5 publications par 24 h, 100 par compte, 1 signalement par combat et par utilisateur, 20 signalements par 24 h.
 - Partage et référencement : balises Open Graph et Twitter avec image de partage 1200×630, `robots.txt`, `sitemap.xml` dynamique (pages publiques, donjons, classes, succès, combats et auteurs) et page 404 personnalisée avec liens de retour.
@@ -45,15 +45,15 @@ npm test           # unit puis e2e
 
 ## Supabase et sécurité
 
-Les migrations versionnées se trouvent dans `supabase/migrations/` et s’appliquent dans l’ordre (la plus récente inclut l’administration, les RPC de publication sécurisées, les signalements multi-motifs, les bannissements, le journal d’audit, l’index unique de pseudo, la vue `fight_catalogue` enrichie avec recherche auteur, les RPC de lecture `search_dungeons`/`get_public_stats`, les favoris, temps forts et captures d’écran avec leur bucket Storage, le suivi d’auteurs avec notifications (captures incluses) et le profil public personnalisable (bio/liens validés en application et en base), les pages guides avec conseils/ressources communautaires, le palmarès des contributeurs et l’évolution des publications (migration `20261219003400_guides_leaderboards_timeline.sql`), le journal d’import `catalogue_imports`, les filtres de bibliothèque enregistrés (migration `20261219003500_saved_filters.sql`), et les contenus de la page de soutien (migrations `20261219003600_support_page.sql` et `20261219003700_support_adsense.sql`), et les badges de donjon (migration `20261219003800_dungeon_badges.sql`, RPC `get_dungeon_badges`)). Configurer `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY` dans `.env.local` et dans les variables du projet Vercel. La clé `service_role` ne doit servir qu’aux scripts locaux (import Dofindex), jamais à l’application déployée.
+Les migrations versionnées se trouvent dans `supabase/migrations/` et s’appliquent dans l’ordre (la plus récente inclut l’administration, les RPC de publication sécurisées, les signalements multi-motifs, les bannissements, le journal d’audit, l’index unique de pseudo, la vue `fight_catalogue` enrichie avec recherche auteur, les RPC de lecture `search_dungeons`/`get_public_stats`, les favoris, temps forts et captures d’écran avec leur bucket Storage, le suivi d’auteurs avec notifications (captures incluses) et le profil public personnalisable (bio/liens validés en application et en base), les pages guides avec conseils/ressources communautaires, le palmarès des contributeurs et l’évolution des publications (migration `20261219003400_guides_leaderboards_timeline.sql`), le journal d’import `catalogue_imports`, les filtres de bibliothèque enregistrés (migration `20261219003500_saved_filters.sql`), et les contenus de la page de soutien (migrations `20261219003600_support_page.sql` et `20261219003700_support_adsense.sql`), les badges de donjon (migration `20261219003800_dungeon_badges.sql`, RPC `get_dungeon_badges`) et l’administration sans e-mail (migration `20261219003900_admin_users_without_email.sql`, RPC `admin_list_users()` sans colonne e-mail)). Configurer `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY` dans `.env.local` et dans les variables du projet Vercel. La clé `service_role` ne doit servir qu’aux scripts locaux (import Dofindex), jamais à l’application déployée.
 
-Les comptes sont gérés par Supabase Auth. Les administrateurs sont listés dans `public.admin_users` ; les onglets « Administrateurs » et « Soutenir » de `/administration` permettent de gérer les administrateurs et les liens/publicités de `/soutenir`. Les écritures de publications passent par des fonctions serveur validées (`create_fight`, `update_fight`), et les actions d’administration sont inscrites dans `admin_audit_log`.
+Les comptes sont gérés par Supabase Auth avec le seul provider Discord (OAuth 2.0, PKCE). Les administrateurs sont listés dans `public.admin_users` ; les onglets « Administrateurs » et « Soutenir » de `/administration` permettent de gérer les administrateurs et les liens/publicités de `/soutenir`. Les écritures de publications passent par des fonctions serveur validées (`create_fight`, `update_fight`), et les actions d’administration sont inscrites dans `admin_audit_log`.
 
 En l’absence de configuration Supabase, les listes et statistiques publiques sont vides et les comptes sont désactivés.
 
-## E-mails (SMTP)
+## Authentification Discord
 
-Pour que l’inscription publique, le mot de passe oublié et le changement d’adresse fonctionnent, configurer un SMTP personnalisé dans Supabase. Le guide pas à pas avec Brevo (gratuit, 300 e-mails/jour) est dans [`docs/EMAIL.md`](docs/EMAIL.md).
+La création de compte et la connexion passent uniquement par Discord OAuth (Supabase Auth). Aucun SMTP ni mot de passe Dofight n’est nécessaire. La configuration du provider Discord et des URL de redirection est décrite dans [`docs/AUTHENTIFICATION.md`](docs/AUTHENTIFICATION.md).
 
 ## Documentation
 
@@ -61,7 +61,7 @@ Pour que l’inscription publique, le mot de passe oublié et le changement d’
 - [`docs/EXPLOITATION.md`](docs/EXPLOITATION.md) — déploiement, migrations, sauvegardes, supervision, incidents.
 - [`docs/SECURITE.md`](docs/SECURITE.md) — modèle de sécurité, RLS, RPC, en-têtes, points de vigilance.
 - [`docs/MODERATION.md`](docs/MODERATION.md) — guide administrateur, signalements, sanctions, limites.
-- [`docs/EMAIL.md`](docs/EMAIL.md) — configuration SMTP Brevo + Supabase Auth.
+- [`docs/AUTHENTIFICATION.md`](docs/AUTHENTIFICATION.md) — configuration Discord OAuth + Supabase Auth, parcours de connexion et suppression de compte.
 - [`docs/LEGAL.md`](docs/LEGAL.md) — pages légales en place et éléments à compléter.
 - [`docs/QUALITE.md`](docs/QUALITE.md) — tests automatisés, audit d'accessibilité, SEO/partage et checklist des tests sur de vrais téléphones.
 - [`docs/TRAVAILLER.md`](docs/TRAVAILLER.md) — comment travailler : cycle, migrations, règles d'architecture, vérifications.
@@ -80,7 +80,7 @@ src/
 tests/            Tests Vitest (unitaires/serveur) et Playwright (E2E)
 static/           robots.txt, image Open Graph og-image.png, ressources publiques
 supabase/migrations/  Schéma, sécurité, vues/RPC et données versionnés
-docs/             Guides d’exploitation, sécurité, modération, e-mail, légal, qualité
+docs/             Guides d’exploitation, sécurité, modération, authentification, légal, qualité
 scripts/          Import Dofindex
 AGENTS.md         Référence d’architecture pour les agents et développeurs
 ```

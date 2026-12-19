@@ -158,7 +158,7 @@
 						<article class="admin-row">
 							<div class="admin-row-main">
 								<strong>{user.displayName || 'Sans pseudo'}{#if user.admin} <span class="status-pill online">Admin</span>{/if}{#if user.banned} <span class="status-pill">Suspendu</span>{/if}</strong>
-								<span>{user.email || 'E-mail indisponible'} · {user.publications} publication{user.publications === 1 ? '' : 's'} · inscrit le {formatDate(user.createdAt)}</span>
+								<span>{user.publications} publication{user.publications === 1 ? '' : 's'} · inscrit le {formatDate(user.createdAt)}</span>
 								<span class="admin-meta">{user.id}</span>
 								{#if user.banned}<span>Motif : {user.banned.reason || 'non précisé'}</span>{/if}
 							</div>
@@ -171,7 +171,7 @@
 								{:else}
 									<form method="POST" action="?/banUser" use:enhance>
 										<input type="hidden" name="user_id" value={user.id} />
-										<input name="reason" maxlength="500" placeholder="Motif de la suspension" aria-label={'Motif de suspension de ' + (user.displayName || user.email || user.id)} />
+										<input name="reason" maxlength="500" placeholder="Motif de la suspension" aria-label={'Motif de suspension de ' + (user.displayName || user.id)} />
 										<button class="secondary danger" type="submit">Suspendre</button>
 									</form>
 								{/if}
@@ -312,7 +312,7 @@
 				{/each}
 			</div>
 			<form class="publish-form" method="POST" action="?/addAdmin" use:enhance>
-				<label>Ajouter un administrateur<select name="user_id" required><option value="">Choisir un utilisateur</option>{#each promotable as user (user.id)}<option value={user.id}>{user.displayName || user.email || user.id} ({user.publications} publication{user.publications === 1 ? '' : 's'})</option>{/each}</select></label>
+				<label>Ajouter un administrateur<select name="user_id" required><option value="">Choisir un utilisateur</option>{#each promotable as user (user.id)}<option value={user.id}>{user.displayName || user.id} ({user.publications} publication{user.publications === 1 ? '' : 's'})</option>{/each}</select></label>
 				<button class="button" type="submit">Ajouter comme administrateur</button>
 			</form>
 		</section>

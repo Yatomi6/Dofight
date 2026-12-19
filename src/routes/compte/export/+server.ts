@@ -34,7 +34,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 	}));
 	const payload = {
 		exported_at: new Date().toISOString(),
-		account: { id: user.id, email: user.email ?? '' },
+		account: { id: user.id },
 		profile: profile.data ?? null,
 		publications,
 		reports: reports.data ?? [],

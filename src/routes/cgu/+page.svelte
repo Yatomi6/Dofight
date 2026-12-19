@@ -7,9 +7,10 @@
 	<p>En créant un compte ou en publiant sur Dofight, tu acceptes les présentes conditions. Dofight est un site communautaire indépendant, non affilié à Ankama.</p>
 	<h2>Compte</h2>
 	<ul>
-		<li>Tu dois fournir une adresse e-mail valide et choisir un pseudo unique.</li>
-		<li>Tu es responsable de la confidentialité de ton mot de passe et de l’activité de ton compte.</li>
+		<li>La création de compte et la connexion se font uniquement avec Discord (OAuth via Supabase Auth). Aucun mot de passe Dofight n’est créé ni stocké.</li>
+		<li>Tu dois choisir un pseudo unique. Tu es responsable de l’activité de ton compte et de la sécurité de ton compte Discord.</li>
 		<li>Un compte peut être suspendu ou banni en cas de non-respect des présentes conditions.</li>
+		<li>La suppression de ton compte Dofight depuis « Mon compte » ne supprime pas ton compte Discord.</li>
 	</ul>
 	<h2>Contenus publiés</h2>
 	<p>Tu ne peux publier que des combats liés aux donjons du catalogue et respecter les limites en vigueur (notamment 5 publications par 24 heures et une minute entre deux publications).</p>

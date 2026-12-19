@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { actions as loginActions } from '../../src/routes/connexion/+page.server.js';
+import { actions as accountActions } from '../../src/routes/compte/+page.server.js';
+import { GET as authCallback } from '../../src/routes/auth/callback/+server.js';
+import { OAUTH_NEXT_COOKIE } from '../../src/lib/auth.js';
 import { actions as publishActions } from '../../src/routes/publier/+page.server.js';
 import { actions as editActions } from '../../src/routes/compte/combats/[id]/+page.server.js';
 
@@ -27,11 +30,22 @@ async function capture(run: () => Promise<unknown> | unknown) {
 	}
 }
 
-function localsWith(supabase: unknown, user: { id: string; email?: string } | null = null) {
+function localsWith(supabase: unknown, user: { id: string } | null = null) {
 	return { supabase, getUser: async () => user } as never;
 }
 
-const credentials = { email: 'joueur@example.test', password: 'motdepasse123' };
+function oauthCookies(initial: Record<string, string> = {}) {
+	const store = new Map<string, string>(Object.entries(initial));
+	const setMock = vi.fn((name: string, value: string) => { store.set(name, value); });
+	const deleteMock = vi.fn((name: string) => { store.delete(name); });
+	return {
+		get: (name: string) => store.get(name) ?? null,
+		set: setMock,
+		delete: deleteMock,
+		setMock,
+		deleteMock
+	};
+}
 
 const publicationFields: FormValues = {
 	encounterId: 'dofindex-dungeon-8',
@@ -47,83 +61,148 @@ const publicationFields: FormValues = {
 	achievements: ['dofindex-achievement-488']
 };
 
-describe('connexion', () => {
-	it('refuse des identifiants invalides', async () => {
-		const { result } = await capture(() => loginActions.login({
-			request: formRequest({ email: 'invalide', password: '123' }),
-			locals: localsWith(null),
-			url: new URL('http://localhost/connexion')
+describe('connexion Discord', () => {
+	it('exige l’acceptation des CGU avant de lancer Discord', async () => {
+		const signInWithOAuth = vi.fn();
+		const { result } = await capture(() => loginActions.discord({
+			request: formRequest({ next: '/combats' }),
+			locals: localsWith({ auth: { signInWithOAuth } }),
+			url: new URL('https://dofight.test/connexion')
 		} as never));
-		expect(result).toMatchObject({ status: 400 });
+		expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('conditions générales') } });
+		expect(signInWithOAuth).not.toHaveBeenCalled();
 	});
 
 	it('indique que les comptes sont indisponibles sans Supabase', async () => {
-		const { result } = await capture(() => loginActions.login({
-			request: formRequest(credentials),
+		const { result } = await capture(() => loginActions.discord({
+			request: formRequest({ acceptTerms: 'on' }),
 			locals: localsWith(null),
-			url: new URL('http://localhost/connexion')
+			url: new URL('https://dofight.test/connexion')
 		} as never));
 		expect(result).toMatchObject({ status: 503 });
 	});
 
-	it('connecte un compte valide puis redirige vers Mon compte', async () => {
-		const signInWithPassword = vi.fn(async () => ({ error: null }));
-		const { redirect, status } = await capture(() => loginActions.login({
-			request: formRequest(credentials),
-			locals: localsWith({ auth: { signInWithPassword } }),
-			url: new URL('http://localhost/connexion')
+	it('lance OAuth Discord avec le cookie de retour et uniquement un chemin interne', async () => {
+		const signInWithOAuth = vi.fn(async () => ({
+			data: { url: 'https://mock.supabase.test/auth/v1/authorize?provider=discord' },
+			error: null
+		}));
+		const locals = localsWith({ auth: { signInWithOAuth } });
+		const cookies = oauthCookies();
+		const valid = await capture(() => loginActions.discord({
+			request: formRequest({ acceptTerms: 'on', next: '/combats?member=Cr%C3%A2' }),
+			locals,
+			cookies,
+			url: new URL('https://dofight.test/connexion')
 		} as never));
-		expect(signInWithPassword).toHaveBeenCalledWith(credentials);
+		expect(signInWithOAuth).toHaveBeenCalledWith({
+			provider: 'discord',
+			options: { redirectTo: 'https://dofight.test/auth/callback' }
+		});
+		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, '/combats?member=Cr%C3%A2', expect.objectContaining({
+			path: '/auth/callback', httpOnly: true, sameSite: 'lax', secure: true, maxAge: 600
+		}));
+		expect(valid).toMatchObject({ status: 303, redirect: 'https://mock.supabase.test/auth/v1/authorize?provider=discord' });
+		signInWithOAuth.mockClear();
+		cookies.setMock.mockClear();
+		await capture(() => loginActions.discord({
+			request: formRequest({ acceptTerms: 'on', next: '//evil.test' }),
+			locals,
+			cookies,
+			url: new URL('https://dofight.test/connexion')
+		} as never));
+		expect(signInWithOAuth).toHaveBeenCalledWith({
+			provider: 'discord',
+			options: { redirectTo: 'https://dofight.test/auth/callback' }
+		});
+		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, '/compte', expect.objectContaining({ path: '/auth/callback' }));
+	});
+
+	it('signale un échec de démarrage OAuth Supabase et efface le cookie de retour', async () => {
+		const cookies = oauthCookies();
+		const { result } = await capture(() => loginActions.discord({
+			request: formRequest({ acceptTerms: 'on' }),
+			locals: localsWith({ auth: { signInWithOAuth: vi.fn(async () => ({ data: { url: null }, error: { message: 'Provider not enabled' } })) } }),
+			cookies,
+			url: new URL('https://dofight.test/connexion')
+		} as never));
+		expect(result).toMatchObject({ status: 503, data: { message: expect.stringContaining('Connexion Discord indisponible') } });
+		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, { path: '/auth/callback' });
+	});
+});
+
+describe('retour OAuth Discord', () => {
+	it('échange le code, lit le cookie de retour et revient sur la page demandée', async () => {
+		const exchangeCodeForSession = vi.fn(async () => ({ error: null }));
+		const verifyOtp = vi.fn();
+		const cookies = oauthCookies({ [OAUTH_NEXT_COOKIE]: '/combats?member=Cr%C3%A2' });
+		const { redirect, status } = await capture(() => authCallback({
+			locals: localsWith({ auth: { exchangeCodeForSession, verifyOtp } }),
+			cookies,
+			url: new URL('https://dofight.test/auth/callback?code=code-discord')
+		} as never));
+		expect(exchangeCodeForSession).toHaveBeenCalledWith('code-discord');
+		expect(verifyOtp).not.toHaveBeenCalled();
+		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, { path: '/auth/callback' });
 		expect(status).toBe(303);
-		expect(redirect).toBe('/compte');
+		expect(redirect).toBe('/combats?member=Cr%C3%A2');
 	});
 
-	it('revient sur la page demandée après connexion et refuse les redirections externes', async () => {
-		const signInWithPassword = vi.fn(async () => ({ error: null }));
-		const locals = localsWith({ auth: { signInWithPassword } });
-		const valid = await capture(() => loginActions.login({
-			request: formRequest({ ...credentials, next: '/combats?member=Cr%C3%A2' }),
-			locals,
-			url: new URL('http://localhost/connexion?next=%2Fcombats')
+	it('refuse une redirection externe et renvoie vers la connexion si l’échange échoue', async () => {
+		const valid = await capture(() => authCallback({
+			locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ error: null })) } }),
+			cookies: oauthCookies({ [OAUTH_NEXT_COOKIE]: '//evil.test' }),
+			url: new URL('https://dofight.test/auth/callback?code=code-discord')
 		} as never));
-		expect(valid).toMatchObject({ status: 303, redirect: '/combats?member=Cr%C3%A2' });
-		const external = await capture(() => loginActions.login({
-			request: formRequest({ ...credentials, next: '//evil.test' }),
-			locals,
-			url: new URL('http://localhost/connexion')
+		expect(valid).toMatchObject({ status: 303, redirect: '/compte' });
+		const verifyOtp = vi.fn();
+		const failure = await capture(() => authCallback({
+			locals: localsWith({ auth: {
+				exchangeCodeForSession: vi.fn(async () => ({ error: { message: 'invalid_grant' } })),
+				verifyOtp
+			} }),
+			cookies: oauthCookies({ [OAUTH_NEXT_COOKIE]: '/combats' }),
+			url: new URL('https://dofight.test/auth/callback?code=code-discord')
 		} as never));
-		expect(external).toMatchObject({ status: 303, redirect: '/compte' });
+		expect(failure).toMatchObject({ status: 303, redirect: '/connexion?erreur=discord' });
+		const otp = await capture(() => authCallback({
+			locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(), verifyOtp } }),
+			cookies: oauthCookies(),
+			url: new URL('https://dofight.test/auth/callback?token_hash=abc&type=magiclink')
+		} as never));
+		expect(otp).toMatchObject({ status: 303, redirect: '/connexion?erreur=discord' });
+		expect(verifyOtp).not.toHaveBeenCalled();
+	});
+});
+
+describe('suppression du compte Discord', () => {
+	it('refuse un visiteur non connecté', async () => {
+		const { redirect, status } = await capture(() => accountActions.deleteAccount({
+			request: formRequest({ confirmation: 'SUPPRIMER' }),
+			locals: localsWith(null, null)
+		} as never));
+		expect(status).toBe(303);
+		expect(redirect).toBe('/connexion');
 	});
 
-	it('signale un échec de connexion Supabase', async () => {
-		const { result } = await capture(() => loginActions.login({
-			request: formRequest(credentials),
-			locals: localsWith({ auth: { signInWithPassword: vi.fn(async () => ({ error: { message: 'Invalid login credentials' } })) } }),
-			url: new URL('http://localhost/connexion')
+	it('exige seulement la confirmation SUPPRIMER et déconnecte le compte', async () => {
+		const rpc = vi.fn(async () => ({ data: null, error: null }));
+		const signOut = vi.fn(async () => ({ error: null }));
+		const from = vi.fn(() => ({ select: () => ({ eq: async () => ({ data: [], error: null }) }) }));
+		const locals = localsWith({ from, rpc, auth: { signOut } }, { id: 'user-1' });
+		const refused = await capture(() => accountActions.deleteAccount({
+			request: formRequest({ confirmation: 'oui' }),
+			locals
 		} as never));
-		expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('Connexion impossible') } });
-	});
-
-	it('exige l’acceptation des CGU à l’inscription', async () => {
-		const signUp = vi.fn();
-		const { result } = await capture(() => loginActions.signup({
-			request: formRequest(credentials),
-			locals: localsWith({ auth: { signUp } }),
-			url: new URL('https://dofight.test/connexion?/signup')
+		expect(refused.result).toMatchObject({ status: 400, data: { message: expect.stringContaining('SUPPRIMER') } });
+		expect(rpc).not.toHaveBeenCalled();
+		const deleted = await capture(() => accountActions.deleteAccount({
+			request: formRequest({ confirmation: 'SUPPRIMER' }),
+			locals
 		} as never));
-		expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('conditions générales') } });
-		expect(signUp).not.toHaveBeenCalled();
-	});
-
-	it('crée un compte et demande la confirmation par e-mail', async () => {
-		const signUp = vi.fn(async () => ({ data: { session: null }, error: null }));
-		const { result } = await capture(() => loginActions.signup({
-			request: formRequest({ ...credentials, acceptTerms: 'on' }),
-			locals: localsWith({ auth: { signUp } }),
-			url: new URL('https://dofight.test/connexion?/signup')
-		} as never));
-		expect(signUp).toHaveBeenCalledWith({ ...credentials, options: { emailRedirectTo: 'https://dofight.test/auth/callback' } });
-		expect(result).toMatchObject({ success: true, message: expect.stringContaining('boîte mail') });
+		expect(rpc).toHaveBeenCalledWith('delete_own_account');
+		expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+		expect(deleted).toMatchObject({ status: 303, redirect: '/' });
 	});
 });
 

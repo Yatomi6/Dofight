@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PROFILE_BIO, parseProfileLinks, readProfileForm } from '../../src/lib/profile.js';
+import { MAX_PROFILE_BIO, parseProfileLinks, readProfileForm, suggestedDisplayNameFromDiscord } from '../../src/lib/profile.js';
 import { notificationSummary, parseNotificationChanges } from '../../src/lib/follows.js';
 
 function profileForm(values: { displayName?: string; bio?: string; labels?: string[]; urls?: string[] }) {
@@ -48,6 +48,24 @@ describe('profil public : bio et liens', () => {
 			{ label: 'Doublon', url: 'https://EXEMPLE.test' }
 		])).toEqual([{ label: 'Valide', url: 'https://exemple.test' }]);
 		expect(parseProfileLinks('pas un tableau')).toEqual([]);
+	});
+});
+
+describe('pseudo suggéré depuis Discord', () => {
+	it('préfère le nom complet et retire un éventuel discriminant', () => {
+		expect(suggestedDisplayNameFromDiscord({ user_metadata: { full_name: '  Yatomi  ' } })).toBe('Yatomi');
+		expect(suggestedDisplayNameFromDiscord({ user_metadata: { name: 'yatomi#0' } })).toBe('yatomi');
+		expect(suggestedDisplayNameFromDiscord({ user_metadata: { name: 'yatomi#1234' } })).toBe('yatomi');
+	});
+
+	it('retombe sur le nom d’utilisateur et ignore les valeurs trop courtes', () => {
+		expect(suggestedDisplayNameFromDiscord({ user_metadata: { full_name: ' ', preferred_username: 'joueur_1' } })).toBe('joueur_1');
+		expect(suggestedDisplayNameFromDiscord({ user_metadata: { full_name: 'a' } })).toBe('');
+		expect(suggestedDisplayNameFromDiscord(null)).toBe('');
+	});
+
+	it('borne le pseudo suggéré à 40 caractères', () => {
+		expect(suggestedDisplayNameFromDiscord({ user_metadata: { full_name: 'x'.repeat(60) } })).toHaveLength(40);
 	});
 });
 

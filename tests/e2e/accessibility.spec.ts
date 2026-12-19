@@ -20,7 +20,6 @@ const pagesToAudit = [
 	'/soutenir',
 	'/publier',
 	'/connexion',
-	'/mot-de-passe-oublie',
 	'/cgu',
 	'/confidentialite',
 	'/mentions-legales',

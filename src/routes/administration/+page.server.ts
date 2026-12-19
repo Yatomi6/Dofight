@@ -41,10 +41,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if ([fightsResult, reportsResult, usersResult, adminsResult, auditResult].some((result) => result.error)) {
 		error(503, 'L’administration est temporairement indisponible.');
 	}
-	type AdminUserRow = { id: string; email: string | null; display_name: string | null; created_at: string; publications: number; banned: boolean; ban_reason: string | null; admin: boolean };
+	type AdminUserRow = { id: string; display_name: string | null; created_at: string; publications: number; banned: boolean; ban_reason: string | null; admin: boolean };
 	const users = ((usersResult.data ?? []) as AdminUserRow[]).map((user) => ({
 		id: user.id,
-		email: user.email ?? '',
 		displayName: user.display_name ?? '',
 		createdAt: user.created_at,
 		publications: Number(user.publications ?? 0),
@@ -52,7 +51,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		admin: Boolean(user.admin)
 	}));
 	const profileNames = new Map(users.filter((user) => user.displayName).map((user) => [user.id, user.displayName]));
-	const userLabels = new Map(users.map((user) => [user.id, user.displayName || user.email || user.id]));
+	const userLabels = new Map(users.map((user) => [user.id, user.displayName || user.id]));
 	const publications = ((fightsResult.data ?? []) as Record<string, unknown>[]).map((row) => {
 		const encounter = first(row.encounters as { title?: string; level?: number } | { title?: string; level?: number }[] | null);
 		const authorId = (row.author_id as string | null) ?? null;

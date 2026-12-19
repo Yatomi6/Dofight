@@ -13,3 +13,8 @@ export async function expectAccessible(page: Page, label: string) {
 	await expect(page.locator('img:not([alt])'), `${label} ne doit pas contenir d’image sans alt`).toHaveCount(0);
 	await expect(page.locator('main#contenu'), `${label} doit contenir le contenu principal`).toHaveCount(1);
 }
+
+export async function continueWithDiscord(page: Page) {
+	await page.getByRole('checkbox').check();
+	await page.getByRole('button', { name: 'Continuer avec Discord' }).click();
+}

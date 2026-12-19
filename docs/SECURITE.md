@@ -2,7 +2,7 @@
 
 ## Modèle de sécurité
 
-- **Authentification** : Supabase Auth (mot de passe, e-mail confirmé). Les cookies de session sont `HttpOnly`, `Secure` en HTTPS et `SameSite=Lax`.
+- **Authentification** : Supabase Auth avec le seul provider Discord (OAuth 2.0, PKCE). `hooks.server.ts` refuse toute session dont `app_metadata` n’indique pas Discord (`isDiscordUser`). Aucun mot de passe Dofight ni OTP e-mail n’est géré par l’application. Les cookies de session, de vérificateur PKCE et de retour OAuth sont `HttpOnly`, `Secure` en HTTPS et `SameSite=Lax`.
 - **Autorisation en base** : Row Level Security (RLS) activée sur toutes les tables publiques. Les visiteurs lisent uniquement les publications `published = true` via la vue `fight_catalogue` (`security_invoker = true`). Chaque utilisateur ne lit et ne modifie que son profil et ses données.
 - **Écriture des publications** : les inserts et mises à jour directs sur `fights`, `fight_participants` et `fight_achievements` sont révoqués. Ils passent obligatoirement par les fonctions serveur `create_fight(...)` et `update_fight(...)` (`security definer`) qui vérifient : utilisateur connecté, compte non banni, pseudo obligatoire, donjon réel, validation des champs, classes existantes, succès du bon donjon, limites anti-spam. La suppression de sa publication passe par la policy `own_fights_delete`.
 - **Suppression de compte** : fonction `delete_own_account()` qui supprime les publications, signalements, profil puis le compte Auth de l'utilisateur courant ; l'application supprime aussi les fichiers de captures du compte dans le bucket `fight-screenshots`.
@@ -17,16 +17,16 @@
 - **Badges de donjon** : RPC publique `get_dungeon_badges(p_encounter_id)` (`security definer`, `stable`, `search_path = public`, exécution accordée à `anon` et `authenticated`). Elle ne lit que les combats `published = true` des donjons publics non démo et ne renvoie que des identifiants de combat, durées, tours, niveaux, tailles de groupe, classes, dates et noms d’auteur déjà publics. Aucune écriture n’est exposée.
 - **Anti-spam publications** : déclenché dans `create_fight` : 1 minute minimum entre deux publications, 5 publications par 24 heures, 100 publications maximum par compte (les administrateurs ne sont pas limités). Les comptes bannis ne peuvent ni publier ni signaler.
 - **Pseudo** : unique (index unique insensible à la casse et aux espaces de bord), obligatoire pour publier (vérifié application + base).
-- **En-têtes HTTP** (dans `src/hooks.server.ts`) : Content-Security-Policy (avec autorisation `https:` pour images et iframes publicitaires et domaines AdSense pour scripts et connexions sur `/soutenir` uniquement), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy`, HSTS Vercel. Cache `private, no-store` sur les réponses HTML.
-- **Redirections** : le paramètre `next` de `/auth/callback` et de `/connexion` n'accepte que des chemins internes commençant par `/` (pas de `//` ni `/\`), via `safeNextPath()`.
-- **Formulaires** : les actions SvelteKit vérifient l'origine (protection CSRF intégrée). Les actions sensibles du compte (changement d'e-mail, mot de passe, suppression) redemandent le mot de passe actuel.
+- **En-têtes HTTP** (dans `src/hooks.server.ts`) : Content-Security-Policy (avec autorisation `https:` pour images et iframes publicitaires et domaines AdSense pour scripts et connexions sur `/soutenir` uniquement ; `form-action` autorise `https://*.supabase.co` et `https://discord.com` pour la redirection OAuth, y compris après une navigation cliente vers `/connexion` où la CSP du document d’origine reste active), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy`, HSTS Vercel. Cache `private, no-store` sur les réponses HTML.
+- **Redirections** : le chemin de retour après connexion est stocké dans un cookie court (`dofight_oauth_next`, 10 min, chemin `/auth/callback`) puis supprimé au retour ; lui seul et le paramètre `next` de `/connexion` sont validés par `safeNextPath()` (chemins internes commençant par `/`, sans `//` ni `/\`).
+- **Formulaires** : les actions SvelteKit vérifient l'origine (protection CSRF intégrée). La suppression du compte exige la confirmation `SUPPRIMER` (aucun mot de passe Dofight n’existe) ; l’acceptation des CGU est obligatoire avant le lancement de Discord.
 
 ## Points de vigilance connus
 
 - CSP utilise `'unsafe-inline'` pour les scripts et styles à cause des scripts d'hydratation SvelteKit et des styles en ligne. À durcir avec des nonces SvelteKit (`csp` config) quand le temps le permettra.
 - `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` et `SUPABASE_SECRET_KEY` ont été retirés des variables Vercel : l'application n'utilise que l'URL et la clé publiable (`src/env.ts`). Les secrets service_role restent uniquement locaux pour les scripts d'import.
-- L'authentification et les emails dépendent de Supabase Auth et du SMTP : configurer Brevo et les limites de débit Supabase (voir `docs/EMAIL.md`).
-- Pas encore de limitation de débit applicative sur les tentatives de connexion : Supabase Auth applique ses propres limites ; un CAPTCHA pourra être ajouté plus tard.
+- L’authentification dépend de Supabase Auth et du provider Discord configuré (voir `docs/AUTHENTIFICATION.md`). Le provider Discord de Supabase demande par défaut les scopes `identify` et `email` : Supabase Auth peut recevoir l’adresse e-mail du compte Discord, mais Dofight ne l’affiche, ne l’exporte ni ne l’utilise.
+- Pas encore de limitation de débit applicative sur les actions de compte : Supabase Auth applique ses propres limites ; un CAPTCHA pourra être ajouté plus tard.
 - Pas de second facteur (MFA) ni de journal des connexions.
 - Les images du catalogue sont chargées depuis `api.dofindex.com` (autorisé dans la CSP `img-src`). Les captures sont servies par Supabase Storage (`https://*.supabase.co`, autorisé dans la CSP `img-src` avec `blob:` pour les aperçus locaux). Si Dofindex change de domaine, mettre à jour la CSP et prévoir un cache local.
 - Les signalements ne sont pas anonymes : ils sont liés au compte connecté.
@@ -39,7 +39,7 @@
 
 1. `npm run check` et `npm run build` passent.
 2. Les migrations sont appliquées et `notify pgrst, 'reload schema'` envoyé.
-3. Tester qu'un utilisateur non connecté ne peut pas créer de publication via l'API Supabase directe (permission refusée).
+3. Tester qu'un utilisateur non connecté ne peut pas créer de publication via l'API Supabase directe (permission refusée), ni déclencher d’action protégée (publier, modifier, signaler, favoriser, suivre, enregistrer, contribuer) via les actions SvelteKit.
 4. Vérifier les en-têtes avec `curl -sI https://dofight.vercel.app/`.
 5. Se connecter en admin et vérifier que `/administration` répond, puis consulter le journal après une action test.
 6. Vérifier que `/soutenir` fonctionne sans charger de publicité avant le clic sur « Afficher les publicités » et que les autres pages n’autorisent pas les iframes https tierces dans leur CSP.

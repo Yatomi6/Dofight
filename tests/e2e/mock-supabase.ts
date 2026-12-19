@@ -5,8 +5,6 @@ export const MOCK_PORT = 54321;
 export const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`;
 export const TEST_USER = {
 	id: '11111111-1111-4111-8111-111111111111',
-	email: 'testeur@example.test',
-	password: 'motdepasse123',
 	displayName: 'Testeur E2E'
 };
 export const TEST_FIGHT_ID = 'e2e-combat-tournesol';
@@ -79,8 +77,7 @@ const ENCOUNTERS: MockEncounter[] = [
 type MockProfile = { id: string; display_name: string; created_at: string; bio: string; links: { label: string; url: string }[] };
 const PROFILES: MockProfile[] = [
 	{ id: PUBLIC_AUTHOR_ID, display_name: 'Yatomi', created_at: '2024-12-01T10:00:00.000Z', bio: 'Passionné de combats partagés.', links: [{ label: 'Site', url: 'https://exemple.test/yatomi' }] },
-	{ id: PUBLIC_SOLO_AUTHOR_ID, display_name: 'Soliste E2E', created_at: '2024-12-02T10:00:00.000Z', bio: '', links: [] },
-	{ id: TEST_USER.id, display_name: TEST_USER.displayName, created_at: CREATED_AT, bio: '', links: [] }
+	{ id: PUBLIC_SOLO_AUTHOR_ID, display_name: 'Soliste E2E', created_at: '2024-12-02T10:00:00.000Z', bio: '', links: [] }
 ];
 
 const PUBLIC_FIGHTS: MockFight[] = [
@@ -183,13 +180,18 @@ const USER = {
 	id: TEST_USER.id,
 	aud: 'authenticated',
 	role: 'authenticated',
-	email: TEST_USER.email,
-	email_confirmed_at: CREATED_AT,
 	phone: '',
-	confirmed_at: CREATED_AT,
 	last_sign_in_at: CREATED_AT,
-	app_metadata: { provider: 'email', providers: ['email'] },
-	user_metadata: {},
+	app_metadata: { provider: 'discord', providers: ['discord'] },
+	user_metadata: {
+		full_name: TEST_USER.displayName,
+		name: 'testeur_e2e#0',
+		preferred_username: 'testeur_e2e',
+		user_name: 'testeur_e2e',
+		username: 'testeur_e2e',
+		global_name: TEST_USER.displayName,
+		avatar_url: 'https://cdn.discordapp.com/embed/avatars/0.png'
+	},
 	identities: [],
 	created_at: CREATED_AT,
 	updated_at: CREATED_AT,
@@ -749,13 +751,39 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			return;
 		}
 
+		if (path === '/auth/v1/authorize' && method === 'GET') {
+			const provider = url.searchParams.get('provider');
+			const redirectTo = url.searchParams.get('redirect_to');
+			const codeChallenge = url.searchParams.get('code_challenge');
+			const codeChallengeMethod = url.searchParams.get('code_challenge_method');
+			if (provider !== 'discord' || !redirectTo || !codeChallenge || codeChallengeMethod !== 's256') {
+				send(response, 400, { error: 'invalid_request', error_description: 'Flux OAuth Discord PKCE requis.' });
+				return;
+			}
+			let target: URL;
+			try {
+				target = new URL(redirectTo);
+			} catch {
+				send(response, 400, { error: 'invalid_request', error_description: 'URL de redirection invalide.' });
+				return;
+			}
+			target.searchParams.set('code', 'e2e-discord-code');
+			response.writeHead(302, { location: target.toString() });
+			response.end();
+			return;
+		}
 		if (path === '/auth/v1/token' && method === 'POST') {
 			const body = await readJson(request);
-			if (url.searchParams.get('grant_type') === 'password') {
-				if (body.email !== TEST_USER.email || body.password !== TEST_USER.password) {
-					send(response, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+			const grantType = url.searchParams.get('grant_type');
+			if (grantType === 'pkce') {
+				if (body.auth_code !== 'e2e-discord-code' || typeof body.code_verifier !== 'string' || body.code_verifier.length < 20) {
+					send(response, 400, { code: 400, error_code: 'invalid_grant', msg: 'Invalid PKCE code exchange' });
 					return;
 				}
+				send(response, 200, sessionPayload());
+				return;
+			}
+			if (grantType === 'refresh_token') {
 				send(response, 200, sessionPayload());
 				return;
 			}
@@ -953,7 +981,6 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			if (fn === 'admin_list_users') {
 				send(response, 200, state.admin ? [{
 					id: TEST_USER.id,
-					email: null,
 					display_name: TEST_USER.displayName,
 					created_at: CREATED_AT,
 					publications: state.fight ? 1 : 0,

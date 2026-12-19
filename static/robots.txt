@@ -4,8 +4,6 @@ Disallow: /compte
 Disallow: /administration
 Disallow: /connexion
 Disallow: /publier
-Disallow: /mot-de-passe-oublie
-Disallow: /nouveau-mot-de-passe
 Disallow: /auth/
 Disallow: /api/
 

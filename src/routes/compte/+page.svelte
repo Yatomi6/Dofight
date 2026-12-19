@@ -17,7 +17,7 @@
 		profileLinks.splice(index, 1);
 	}
 </script>
-<Seo title="Mon compte — Dofight" description="Gère ton profil, tes publications et la sécurité de ton compte Dofight." noindex />
+<Seo title="Mon compte — Dofight" description="Gère ton profil, tes publications et tes données Dofight." noindex />
 <h1 class="sr-only">Mon compte</h1>
 {#if data.banned !== null}
 	<p class="notice" role="alert">Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu ne peux pas publier ni signaler de combat.</p>
@@ -27,7 +27,7 @@
 	<div class="account-column">
 		<section class="panel publish-form">
 			<h2>Mon profil</h2>
-			<p class="account-email">{data.email}</p>
+			<p class="account-provider">Connecté via Discord</p>
 			{#if data.admin}<a class="muted-link" href="/administration">Gérer le catalogue et la modération →</a>{/if}
 			<form class="publish-form" method="POST" action="?/profile">
 				<label>Pseudo public<input name="displayName" value={data.displayName} minlength="2" maxlength="40" required autocomplete="nickname" /></label>
@@ -49,7 +49,7 @@
 				<button class="button" type="submit">Enregistrer le profil</button>
 			</form>
 			<div class="account-links">
-				{#if data.displayName}<a class="muted-link" href={'/auteurs/' + data.userId}>Voir mon profil public</a>{/if}
+				{#if data.hasProfile}<a class="muted-link" href={'/auteurs/' + data.userId}>Voir mon profil public</a>{/if}
 				<a class="muted-link" href="/publier">Publier un combat</a>
 				<a class="muted-link" href="/compte/export">Exporter mes données (JSON)</a>
 				<form method="POST" action="?/logout"><button class="secondary" type="submit">Se déconnecter</button></form>
@@ -168,26 +168,10 @@
 		</section>
 	</div>
 	<div class="account-column">
-		<section class="panel publish-form">
-			<h2>Sécurité du compte</h2>
-			<form class="publish-form" method="POST" action="?/changeEmail">
-				<label>Nouvelle adresse e-mail<input name="newEmail" type="email" autocomplete="email" maxlength="254" required /></label>
-				<label>Mot de passe actuel<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required /></label>
-				<p class="field-hint">Un e-mail de confirmation est envoyé à la nouvelle adresse.</p>
-				<button class="button" type="submit">Changer d’adresse e-mail</button>
-			</form>
-			<form class="publish-form" method="POST" action="?/changePassword">
-				<label>Mot de passe actuel<input name="currentPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required /></label>
-				<label>Nouveau mot de passe<input name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
-				<label>Confirmer le nouveau mot de passe<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
-				<button class="button" type="submit">Changer le mot de passe</button>
-			</form>
-		</section>
 		<section class="panel publish-form danger-zone">
 			<h2>Supprimer mon compte</h2>
-			<p>Cette action est définitive : ton profil, tes publications et tes signalements sont supprimés.</p>
+			<p>Cette action est définitive : ton profil, tes publications et tes signalements Dofight sont supprimés. Ton compte Discord n’est pas supprimé.</p>
 			<form class="publish-form" method="POST" action="?/deleteAccount" onsubmit={(event) => { if (!confirm('Supprimer définitivement ton compte et toutes tes publications ?')) event.preventDefault(); }}>
-				<label>Mot de passe actuel<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required /></label>
 				<label>Écris SUPPRIMER pour confirmer<input name="confirmation" type="text" pattern="SUPPRIMER" autocomplete="off" required /></label>
 				<button class="button danger" type="submit">Supprimer définitivement mon compte</button>
 			</form>

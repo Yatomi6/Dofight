@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isPublicFightKind } from '#lib/catalogue.js';
-import { parseProfileLinks, readProfileForm } from '#lib/profile.js';
+import { parseProfileLinks, readProfileForm, suggestedDisplayNameFromDiscord } from '#lib/profile.js';
 import { listFavoriteFights } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
 import { countUnreadNotifications, listFollowedAuthors, listUserNotifications } from '#lib/server/follows.js';
@@ -48,8 +48,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	]);
 	return {
 		userId: user.id,
-		email: user.email ?? '',
-		displayName: profile.data?.display_name ?? '',
+		hasProfile: Boolean(profile.data),
+		displayName: profile.data?.display_name ?? suggestedDisplayNameFromDiscord(user),
 		bio: profile.data?.bio ?? '',
 		links: parseProfileLinks(profile.data?.links),
 		admin: await isAdmin(locals),
@@ -65,18 +65,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	};
 };
 
-const emailSchema = z.email().max(254);
-const passwordSchema = z.string().min(8).max(128);
 const fightIdSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
-
-async function verifyCurrentPassword(supabase: NonNullable<App.Locals['supabase']>, email: string | undefined, password: string) {
-	if (!email || !passwordSchema.safeParse(password).success) return false;
-	const current = await supabase.auth.getUser();
-	if (!current.data.user) return false;
-	if (current.data.user.email !== email) return false;
-	const { error: failure } = await supabase.auth.signInWithPassword({ email, password });
-	return !failure;
-}
 
 export const actions: Actions = {
 	profile: async ({ locals, request }) => {
@@ -128,44 +117,6 @@ export const actions: Actions = {
 		if (error) return fail(503, { message: 'Impossible de marquer les notifications. Réessaie plus tard.' });
 		return { message: 'Toutes les notifications sont marquées comme lues.' };
 	},
-	changeEmail: async ({ locals, request, url }) => {
-		const user = await locals.getUser();
-		if (!user || !locals.supabase) redirect(303, '/connexion');
-		const parsed = z.object({ newEmail: emailSchema, password: passwordSchema }).safeParse(Object.fromEntries(await request.formData()));
-		if (!parsed.success) return fail(400, { message: 'Indique une adresse e-mail valide et ton mot de passe actuel.' });
-		if (user.email && parsed.data.newEmail.toLowerCase() === user.email.toLowerCase()) {
-			return fail(400, { message: 'Cette adresse est déjà celle de ton compte.' });
-		}
-		if (!(await verifyCurrentPassword(locals.supabase, user.email, parsed.data.password))) {
-			return fail(400, { message: 'Mot de passe actuel incorrect.' });
-		}
-		const { error } = await locals.supabase.auth.updateUser(
-			{ email: parsed.data.newEmail },
-			{ emailRedirectTo: new URL('/auth/callback?next=/compte', url.origin).href }
-		);
-		if (error) return fail(503, { message: 'Impossible de changer l’adresse e-mail pour le moment. Réessaie plus tard.' });
-		return { message: 'Demande envoyée : confirme le changement avec le lien reçu par e-mail (vérifie l’ancienne et la nouvelle adresse si les deux sont demandées).' };
-	},
-	changePassword: async ({ locals, request }) => {
-		const user = await locals.getUser();
-		if (!user || !locals.supabase) redirect(303, '/connexion');
-		const parsed = z.object({
-			currentPassword: passwordSchema,
-			newPassword: passwordSchema,
-			confirmPassword: z.string()
-		}).refine((data) => data.newPassword === data.confirmPassword, { path: ['confirmPassword'] })
-			.refine((data) => data.newPassword !== data.currentPassword, { path: ['newPassword'] })
-			.safeParse(Object.fromEntries(await request.formData()));
-		if (!parsed.success) {
-			return fail(400, { message: 'Le nouveau mot de passe doit contenir 8 à 128 caractères, être identique à sa confirmation et différer de l’ancien.' });
-		}
-		if (!(await verifyCurrentPassword(locals.supabase, user.email, parsed.data.currentPassword))) {
-			return fail(400, { message: 'Mot de passe actuel incorrect.' });
-		}
-		const { error } = await locals.supabase.auth.updateUser({ password: parsed.data.newPassword });
-		if (error) return fail(503, { message: 'Impossible de changer le mot de passe pour le moment. Réessaie plus tard.' });
-		return { message: 'Mot de passe modifié.' };
-	},
 	removeFavorite: async ({ locals, request }) => {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) redirect(303, '/connexion');
@@ -191,15 +142,9 @@ export const actions: Actions = {
 	deleteAccount: async ({ locals, request }) => {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) redirect(303, '/connexion');
-		const parsed = z.object({
-			password: passwordSchema,
-			confirmation: z.literal('SUPPRIMER')
-		}).safeParse(Object.fromEntries(await request.formData()));
+		const parsed = z.object({ confirmation: z.literal('SUPPRIMER') }).safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) {
-			return fail(400, { message: 'Saisis ton mot de passe et écris SUPPRIMER pour confirmer la suppression du compte.' });
-		}
-		if (!(await verifyCurrentPassword(locals.supabase, user.email, parsed.data.password))) {
-			return fail(400, { message: 'Mot de passe actuel incorrect.' });
+			return fail(400, { message: 'Écris SUPPRIMER pour confirmer la suppression du compte.' });
 		}
 		const { data: ownedFights } = await locals.supabase.from('fights').select('id').eq('author_id', user.id);
 		const paths = await listFightScreenshotPaths(locals.supabase, (ownedFights ?? []).map((row) => String(row.id)));
