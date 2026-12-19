@@ -137,12 +137,11 @@ export type Fight = z.infer<typeof fightSchema>;
 
 export const filterSchema = z.object({
 	q: z.string().trim().max(120).default(''),
-	member: z.string().trim().max(80).default(''),
 	donjon: z.string().trim().regex(/^[a-z0-9-]*$/).max(100).default(''),
 	achievement: z.string().trim().max(160).default('')
 });
 
-export type Filters = z.infer<typeof filterSchema>;
+export type Filters = z.infer<typeof filterSchema> & { members: string[] };
 
 export const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
 
@@ -238,21 +237,48 @@ export function videoEmbedUrl(value: string) {
 	return null;
 }
 
-export type FightSort = 'recent' | 'ancien';
+export const fightSorts = ['recent', 'ancien', 'groupe-desc', 'groupe-asc', 'niveau-min-desc', 'niveau-min-asc', 'niveau-max-desc', 'niveau-max-asc'] as const;
+export type FightSort = (typeof fightSorts)[number];
+export const parseFightSort = (value: string | null | undefined): FightSort =>
+	(fightSorts as readonly string[]).includes(value ?? '') ? (value as FightSort) : 'recent';
 
 export function sortFights(fights: Fight[], sort: FightSort) {
-	const direction = sort === 'ancien' ? 1 : -1;
 	const timestamp = (fight: Fight) => {
 		const time = Date.parse(fight.created_at);
 		return Number.isNaN(time) ? 0 : time;
 	};
-	return [...fights].sort((a, b) => (timestamp(a) - timestamp(b)) * direction || a.id.localeCompare(b.id));
+	const groupStats = (fight: Fight) => {
+		const levels = fight.participants.map((participant) => participant.level);
+		return {
+			size: fight.participants.length,
+			min: levels.length ? Math.min(...levels) : 0,
+			max: levels.length ? Math.max(...levels) : 0
+		};
+	};
+	const compare = (a: Fight, b: Fight) => {
+		if (sort === 'recent' || sort === 'ancien') {
+			return (timestamp(a) - timestamp(b)) * (sort === 'ancien' ? 1 : -1);
+		}
+		const left = groupStats(a);
+		const right = groupStats(b);
+		if (sort === 'groupe-desc') return right.size - left.size;
+		if (sort === 'groupe-asc') return left.size - right.size;
+		if (sort === 'niveau-min-desc') return right.min - left.min;
+		if (sort === 'niveau-min-asc') return left.min - right.min;
+		if (sort === 'niveau-max-desc') return right.max - left.max;
+		return left.max - right.max;
+	};
+	return [...fights].sort((a, b) =>
+		compare(a, b) ||
+		(sort === 'ancien' ? timestamp(a) - timestamp(b) : timestamp(b) - timestamp(a)) ||
+		a.id.localeCompare(b.id)
+	);
 }
 
 export function filterFights(fights: Fight[], filters: Filters) {
 	const query = normalize(filters.q);
 	return fights.filter((fight) =>
-		(!filters.member || fight.team.includes(filters.member)) &&
+		(!filters.members.length || filters.members.every((member) => fight.team.includes(member))) &&
 		(!filters.donjon || fight.encounter_id === filters.donjon) &&
 		(!filters.achievement || fight.achievements.includes(filters.achievement)) &&
 		normalize([fight.title, ...fight.bosses, ...fight.boss_details.map((boss) => boss.name)].join(' ')).includes(query)

@@ -9,6 +9,15 @@
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 
+	type FilterChanges = {
+		q?: string;
+		members?: string[];
+		donjon?: string;
+		achievement?: string;
+		tri?: string;
+		page?: number;
+	};
+
 	const sort = $derived<FightSort>(data.filters.tri);
 	const selectedTitle = $derived(data.selectedDungeon?.title ?? '');
 	let searchInput = $state(untrack(() => data.filters.q || data.selectedDungeon?.title || ''));
@@ -44,28 +53,32 @@
 		return [...pages].filter((value) => value >= 1 && value <= total).sort((a, b) => a - b);
 	});
 
-	function libraryUrl(changes: { q?: string; member?: string; donjon?: string; achievement?: string; tri?: string; page?: number }) {
-		const next = new URL(page.url.href);
-		const values = {
-			q: changes.q ?? (page.url.searchParams.get('q') ?? ''),
-			member: changes.member ?? (page.url.searchParams.get('member') ?? ''),
-			donjon: changes.donjon ?? (page.url.searchParams.get('donjon') ?? ''),
-			achievement: changes.achievement ?? (page.url.searchParams.get('achievement') ?? ''),
-			tri: changes.tri ?? (page.url.searchParams.get('tri') ?? ''),
-			page: changes.page && changes.page > 1 ? String(changes.page) : ''
-		};
-		for (const [key, value] of Object.entries(values)) {
-			if (value) next.searchParams.set(key, value);
-			else next.searchParams.delete(key);
-		}
-		return next;
+	function sortMembers(values: string[]) {
+		return [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+	}
+
+	function libraryUrl(changes: FilterChanges) {
+		const params = new URLSearchParams();
+		const q = changes.q ?? (page.url.searchParams.get('q') ?? '');
+		if (q) params.set('q', q);
+		const members = sortMembers(changes.members ?? page.url.searchParams.getAll('member'));
+		for (const member of members) params.append('member', member);
+		const donjon = changes.donjon ?? (page.url.searchParams.get('donjon') ?? '');
+		if (donjon) params.set('donjon', donjon);
+		const achievement = changes.achievement ?? (page.url.searchParams.get('achievement') ?? '');
+		if (achievement) params.set('achievement', achievement);
+		const tri = changes.tri ?? (page.url.searchParams.get('tri') ?? '');
+		if (tri && tri !== 'recent') params.set('tri', tri);
+		if (changes.page && changes.page > 1) params.set('page', String(changes.page));
+		const search = params.toString();
+		return new URL(page.url.pathname + (search ? '?' + search : ''), page.url.origin);
 	}
 
 	function pageHref(number: number) {
 		return libraryUrl({ page: number }).href;
 	}
 
-	async function navigateTo(changes: { q?: string; member?: string; donjon?: string; achievement?: string; tri?: string; page?: number }, replace = true) {
+	async function navigateTo(changes: FilterChanges, replace = true) {
 		const next = libraryUrl(changes);
 		if (next.href === page.url.href) return;
 		navigating = true;
@@ -95,10 +108,10 @@
 		suggestionTimer = setTimeout(async () => {
 			const params = new URLSearchParams();
 			if (query.trim()) params.set('q', query.trim());
-			if (data.filters.member) params.set('member', data.filters.member);
+			for (const member of data.filters.members) params.append('member', member);
 			if (donjon) params.set('donjon', donjon);
 			if (achievement) params.set('achievement', achievement);
-			if (data.filters.tri === 'ancien') params.set('tri', 'ancien');
+			if (data.filters.tri !== 'recent') params.set('tri', data.filters.tri);
 			try {
 				const response = await fetch('/api/combats/suggestions?' + params.toString());
 				if (!response.ok) throw new Error();
@@ -174,10 +187,18 @@
 		if (!suggestions.length) loadSuggestions(searchInput, data.filters.donjon, data.filters.achievement);
 	}
 
-	function setMember(member: string) {
+	function toggleMember(name: string) {
 		cancelPendingSearch();
 		open = false;
-		void navigateTo({ member, page: undefined });
+		const current = data.filters.members;
+		const next = current.includes(name) ? current.filter((member) => member !== name) : [...current, name];
+		void navigateTo({ members: next, page: undefined });
+	}
+
+	function clearMembers() {
+		cancelPendingSearch();
+		open = false;
+		void navigateTo({ members: [], page: undefined });
 	}
 
 	function setAchievement(achievement: string) {
@@ -187,7 +208,7 @@
 
 	function setSort(value: string) {
 		cancelPendingSearch();
-		void navigateTo({ tri: value === 'ancien' ? 'ancien' : '', page: undefined });
+		void navigateTo({ tri: value === 'recent' ? '' : value, page: undefined });
 	}
 
 	function resetFilters() {
@@ -195,7 +216,7 @@
 		searchInput = '';
 		open = false;
 		activeIndex = -1;
-		void navigateTo({ q: '', member: '', donjon: '', achievement: '', tri: '', page: undefined });
+		void navigateTo({ q: '', members: [], donjon: '', achievement: '', tri: '', page: undefined });
 	}
 
 	function goToPage(number: number, event: MouseEvent) {
@@ -220,16 +241,37 @@
 		{open} {activeIndex} emptyText="Aucun combat ne correspond à ta recherche."
 		onsearch={handleSearch} onselect={(option) => selectSuggestion(option.title, option.id)}
 		onfocus={openSuggestions} onblur={() => { open = false; activeIndex = -1; }} onkeydown={handleKeydown} />
-	{#if data.selectedDungeon && data.dungeonAchievements.length}
-		<label>Succès<select value={data.filters.achievement} onchange={(event) => setAchievement(event.currentTarget.value)}><option value="">Tous les succès</option>{#each data.dungeonAchievements as name}<option value={name}>{name}</option>{/each}</select></label>
-	{/if}
-	<label>Trier par<select value={sort} onchange={(event) => setSort(event.currentTarget.value)}><option value="recent">Plus récents</option><option value="ancien">Plus anciens</option></select></label>
-	<div class="filter-classes" role="group" aria-label="Classe">
-		<span class="label-text">Classe</span>
+	<label>Succès
+		{#if data.selectedDungeon && data.dungeonAchievements.length}
+			<select value={data.filters.achievement} onchange={(event) => setAchievement(event.currentTarget.value)}>
+				<option value="">Tous les succès</option>
+				{#each data.dungeonAchievements as name}<option value={name}>{name}</option>{/each}
+			</select>
+		{:else}
+			<select value="" disabled aria-describedby="achievement-help"><option value="">Choisis d’abord un donjon</option></select>
+			<span class="field-hint" id="achievement-help">{#if data.selectedDungeon}Ce donjon n’a pas de succès à filtrer.{:else}Sélectionne un donjon ci-dessus pour pouvoir filtrer par succès.{/if}</span>
+		{/if}
+	</label>
+	<label>Trier par
+		<select value={sort} onchange={(event) => setSort(event.currentTarget.value)}>
+			<option value="recent">Plus récents</option>
+			<option value="ancien">Plus anciens</option>
+			<option value="groupe-desc">Plus de personnages</option>
+			<option value="groupe-asc">Moins de personnages</option>
+			<option value="niveau-min-desc">Niveau minimum des personnages : plus élevé d’abord</option>
+			<option value="niveau-min-asc">Niveau minimum des personnages : plus bas d’abord</option>
+			<option value="niveau-max-desc">Niveau maximum des personnages : plus élevé d’abord</option>
+			<option value="niveau-max-asc">Niveau maximum des personnages : plus bas d’abord</option>
+		</select>
+	</label>
+	<div class="filter-classes" role="group" aria-label="Classes" aria-describedby="classes-help">
+		<span class="label-text">Classes{data.filters.members.length > 0 ? ` (${data.filters.members.length} sélectionnée${data.filters.members.length > 1 ? 's' : ''})` : ''}</span>
+		<p class="field-hint" id="classes-help">Toutes les classes choisies doivent être présentes dans le combat.</p>
 		<div class="filter-chips">
-			<button type="button" class="filter-chip" class:current={!data.filters.member} aria-pressed={!data.filters.member} onclick={() => setMember('')}>Toutes</button>
+			<button type="button" class="filter-chip" class:current={data.filters.members.length === 0} aria-pressed={data.filters.members.length === 0} onclick={clearMembers}>Toutes</button>
 			{#each data.classes as option}
-				<button type="button" class="filter-chip" class:current={data.filters.member === option.name} aria-pressed={data.filters.member === option.name} onclick={() => setMember(data.filters.member === option.name ? '' : option.name)}>
+				{@const active = data.filters.members.includes(option.name)}
+				<button type="button" class="filter-chip" class:current={active} aria-pressed={active} onclick={() => toggleMember(option.name)}>
 					{#if option.image}<img src={option.image} alt="" width="20" height="20" loading="lazy" use:hideOnError />{/if}{option.name}
 				</button>
 			{/each}

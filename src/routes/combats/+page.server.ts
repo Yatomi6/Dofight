@@ -33,13 +33,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// URL canonique : filtre ignoré, tri par défaut, page 1 et paramètres inconnus sont retirés.
 	const params = new URLSearchParams();
 	if (filters.q) params.set('q', filters.q);
-	if (filters.member) params.set('member', filters.member);
+	for (const member of filters.members) params.append('member', member);
 	if (filters.donjon) params.set('donjon', filters.donjon);
 	if (filters.achievement) params.set('achievement', filters.achievement);
-	if (filters.tri === 'ancien') params.set('tri', 'ancien');
+	if (filters.tri !== 'recent') params.set('tri', filters.tri);
 	if (page > 1) params.set('page', String(page));
 	const canonicalSearch = params.toString();
-	if (url.search !== (canonicalSearch ? '?' + canonicalSearch : '')) {
+	// Comparer les paramètres décodés : « + » et « %20 » représentent tous deux un espace.
+	if (url.searchParams.toString() !== canonicalSearch) {
 		redirect(307, url.pathname + (canonicalSearch ? '?' + canonicalSearch : ''));
 	}
 

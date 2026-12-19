@@ -4,6 +4,8 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Bibliothèque : sélection multiple de classes (toutes requises), tris par nombre de personnages et par niveau minimum/maximum des personnages, nombre de personnages et plage de niveaux affichés sur chaque ligne.
+- [x] Correction de la sélection d'un donjon dans la bibliothèque (boucle de redirection quand la recherche contenait des espaces) ; le filtre « Succès » du donjon choisi est de nouveau accessible, avec un texte d'aide quand aucun donjon n'est sélectionné.
 - [x] Statistiques détaillées : donjons les plus publiés, durées moyennes par donjon, classe, succès, taille de groupe et niveau de donjon (RPC `get_public_statistics`, démos exclues).
 - [x] Profil auteur enrichi : avatar, date d'inscription, statistiques, classes favorites, trophées avec progression et appel à publier ; lien vers le profil public depuis « Mon compte ».
 - [x] Avertissement non bloquant en cas de doublon de lien vidéo dans le formulaire de publication (`/api/combats/check-video`, exclusion de la publication en cours d'édition).
@@ -62,7 +64,7 @@ Mise à jour : décembre 2026.
 
 - [x] Exclure les combats de démonstration des statistiques de classes (`get_public_stats`) et les signaler ; les retirer ou les masquer reste à faire dès qu'il y a assez de contenu réel.
 - [ ] Supprimer ou masquer les 2 combats de démonstration quand du contenu réel existe (ils sont déjà exclus des statistiques de classes).
-- [x] Synchroniser tous les filtres de la bibliothèque avec l'URL (`q`, `donjon`, `achievement`, `member`, `tri`, `page`).
+- [x] Synchroniser tous les filtres de la bibliothèque avec l'URL (`q`, `donjon`, `achievement`, `member` répétable, `tri`, `page`).
 - [ ] Réactiver les quêtes plus tard : modifier `PUBLIC_FIGHT_KINDS` dans `src/lib/catalogue.ts` et créer une migration pour les RPC `create_fight`/`update_fight`, `search_dungeons` et `get_public_stats` (filtre `Donjon` en dur en base).
 - [ ] Qualité : ajouter des tests automatisés des parcours critiques (connexion, publication, édition, filtres, liens auteur/boss/succès), faire un audit d'accessibilité et tester sur de vrais téléphones.
 - [ ] SEO et partage : ajouter les balises Open Graph avec image, `robots.txt`, `sitemap.xml` et une page 404 personnalisée.

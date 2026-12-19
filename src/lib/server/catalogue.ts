@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
 	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
-	fightSuggestionSchema, normalize, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights, videoIdentity,
+	fightSuggestionSchema, normalize, parseFightSort, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights, videoIdentity,
 	type ClassOption, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
 	type FightSort, type PublicStatistics, type PublicStats
 } from '../catalogue.js';
@@ -12,7 +12,7 @@ export const LIBRARY_PAGE_SIZE = 20;
 
 export type LibraryFilters = {
 	q: string;
-	member: string;
+	members: string[];
 	donjon: string;
 	achievement: string;
 	tri: FightSort;
@@ -28,12 +28,17 @@ function pickParam<T>(schema: { safeParse: (value: unknown) => { success: true; 
 
 export function parseLibraryFilters(searchParams: URLSearchParams): LibraryFilters {
 	const shape = filterSchema.shape;
+	const members = [...new Set(searchParams.getAll('member')
+		.map((value) => value.trim())
+		.filter((value) => value.length > 0 && value.length <= 80))]
+		.sort((a, b) => a.localeCompare(b, 'fr'))
+		.slice(0, 25);
 	return {
 		q: pickParam(shape.q, searchParams.get('q'), ''),
-		member: pickParam(shape.member, searchParams.get('member'), ''),
+		members,
 		donjon: pickParam(shape.donjon, searchParams.get('donjon'), ''),
 		achievement: pickParam(shape.achievement, searchParams.get('achievement'), ''),
-		tri: searchParams.get('tri') === 'ancien' ? 'ancien' : 'recent'
+		tri: parseFightSort(searchParams.get('tri'))
 	};
 }
 
@@ -41,7 +46,7 @@ export function parsePageParam(searchParams: URLSearchParams): number {
 	const raw = Number(searchParams.get('page') ?? '1');
 	return Number.isInteger(raw) && raw >= 1 ? Math.min(raw, 10000) : 1;
 }
-const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,achievement_details,encounter_id,is_demo,author_id,author_name,created_at';
+const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,achievement_details,encounter_id,is_demo,author_id,author_name,created_at,group_size,min_level,max_level';
 
 function demoPublicFights() {
 	return demoFights.filter((fight) => fight.kind && PUBLIC_FIGHT_KINDS.includes(fight.kind as (typeof PUBLIC_FIGHT_KINDS)[number]));
@@ -51,10 +56,32 @@ function filterLibraryQuery(query: any, filters: LibraryFilters) {
 	let filtered = query;
 	const search = normalize(filters.q.trim()).replace(/[%_\\]/g, ' ').replace(/\s+/g, ' ').trim();
 	if (search) filtered = filtered.ilike('search_text', `%${search}%`);
-	if (filters.member) filtered = filtered.contains('team', [filters.member]);
+	if (filters.members.length) filtered = filtered.contains('team', filters.members);
 	if (filters.donjon) filtered = filtered.eq('encounter_id', filters.donjon);
 	if (filters.achievement) filtered = filtered.contains('achievements', [filters.achievement]);
 	return filtered;
+}
+
+function applyLibraryOrder(query: any, sort: FightSort) {
+	const tieBreak = (ordered: any) => ordered.order('created_at', { ascending: false }).order('id', { ascending: true });
+	switch (sort) {
+		case 'ancien':
+			return query.order('created_at', { ascending: true }).order('id', { ascending: true });
+		case 'groupe-asc':
+			return tieBreak(query.order('group_size', { ascending: true }));
+		case 'groupe-desc':
+			return tieBreak(query.order('group_size', { ascending: false }));
+		case 'niveau-min-asc':
+			return tieBreak(query.order('min_level', { ascending: true }));
+		case 'niveau-min-desc':
+			return tieBreak(query.order('min_level', { ascending: false }));
+		case 'niveau-max-asc':
+			return tieBreak(query.order('max_level', { ascending: true }));
+		case 'niveau-max-desc':
+			return tieBreak(query.order('max_level', { ascending: false }));
+		default:
+			return query.order('created_at', { ascending: false }).order('id', { ascending: true });
+	}
 }
 
 export async function listFightsPage(supabase: App.Locals['supabase'], filters: LibraryFilters, page: number, pageSize = LIBRARY_PAGE_SIZE): Promise<LibraryPage> {
@@ -66,12 +93,13 @@ export async function listFightsPage(supabase: App.Locals['supabase'], filters: 
 		const start = (actualPage - 1) * pageSize;
 		return { fights: filtered.slice(start, start + pageSize), total, page: actualPage };
 	}
-	const buildQuery = (targetPage: number) => filterLibraryQuery(
-		supabase.from('fight_catalogue').select(fightColumns, { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS),
-		filters
+	const buildQuery = (targetPage: number) => applyLibraryOrder(
+		filterLibraryQuery(
+			supabase.from('fight_catalogue').select(fightColumns, { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS),
+			filters
+		),
+		filters.tri
 	)
-		.order('created_at', { ascending: filters.tri === 'ancien' })
-		.order('id', { ascending: true })
 		.range((targetPage - 1) * pageSize, targetPage * pageSize - 1);
 	let actualPage = Math.max(1, page);
 	let result = await buildQuery(actualPage);
@@ -100,12 +128,13 @@ export async function listFightSuggestions(supabase: App.Locals['supabase'], fil
 		}));
 		return { suggestions, total: filtered.length };
 	}
-	const { data, count, error: failure } = await filterLibraryQuery(
-		supabase.from('fight_catalogue').select('id,title,level,encounter_id,boss_details,is_demo', { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS),
-		filters
+	const { data, count, error: failure } = await applyLibraryOrder(
+		filterLibraryQuery(
+			supabase.from('fight_catalogue').select('id,title,level,encounter_id,boss_details,is_demo,group_size,min_level,max_level', { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS),
+			filters
+		),
+		filters.tri
 	)
-		.order('created_at', { ascending: filters.tri === 'ancien' })
-		.order('id', { ascending: true })
 		.range(0, 79);
 	if (failure) error(503, 'Le catalogue est temporairement indisponible.');
 	const rows = z.array(fightSuggestionSchema).parse(data ?? []);
