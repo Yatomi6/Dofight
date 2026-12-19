@@ -93,10 +93,12 @@
 		if (!mounted) return;
 		const seq = ++videoCheckSeq;
 		duplicateVideo = null;
-		checkingVideo = false;
-		if (!/^https?:\/\/\S+$/i.test(value)) return;
+		if (!/^https?:\/\/\S+$/i.test(value)) {
+			checkingVideo = false;
+			return;
+		}
+		checkingVideo = true;
 		const timer = setTimeout(async () => {
-			checkingVideo = true;
 			try {
 				const params = new URLSearchParams({ url: value });
 				if (exclude) params.set('exclude', exclude);
@@ -430,7 +432,7 @@
 				{#each achievements as achievementId}<input type="hidden" name="achievements" value={achievementId} />{/each}
 			</div>
 		{/if}
-		<button class="button" type="submit" disabled={!selected || loadingDungeon || !description.trim() || !videoUrl.trim() || !slots.length || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
+		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || !description.trim() || !videoUrl.trim() || !slots.length || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
 		{#if message || formMessage}<p role="status">{message || formMessage}</p>{/if}
 	</section>
 </form>

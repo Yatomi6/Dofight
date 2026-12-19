@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
 	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
-	fightSuggestionSchema, normalize, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights,
+	fightSuggestionSchema, normalize, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights, videoIdentity,
 	type ClassOption, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
 	type FightSort, type PublicStatistics, type PublicStats
 } from '../catalogue.js';
@@ -245,15 +245,15 @@ export async function findFightByVideoUrl(supabase: App.Locals['supabase'], vide
 	const value = videoUrl.trim();
 	if (!value) return null;
 	if (!supabase) {
-		const fight = demoPublicFights().find((entry) => entry.video_url === value && entry.id !== excludeId);
+		const identity = videoIdentity(value);
+		if (!identity) return null;
+		const fight = demoPublicFights().find((entry) => entry.id !== excludeId && videoIdentity(entry.video_url) === identity);
 		return fight ? { id: fight.id, title: fight.title } : null;
 	}
-	const base = supabase.from('fight_catalogue').select('id,title').eq('video_url', value).in('kind', PUBLIC_FIGHT_KINDS);
-	const filtered = excludeId ? base.neq('id', excludeId) : base;
-	const { data, error: failure } = await filtered.order('created_at', { ascending: false }).limit(1);
+	const { data, error: failure } = await supabase.rpc('find_duplicate_video', { p_url: value, p_exclude: excludeId || null });
 	if (failure) error(503, 'La vérification de la vidéo est temporairement indisponible.');
-	const row = data?.[0];
-	return row ? { id: z.string().parse(row.id), title: z.string().parse(row.title) } : null;
+	const rows = z.array(z.object({ id: z.string(), title: z.string() })).parse(data ?? []);
+	return rows[0] ?? null;
 }
 
 // Pagination stable pour les listes d'administration (le sélecteur peut dépasser la limite PostgREST).

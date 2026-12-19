@@ -192,33 +192,50 @@ export function directVideoUrl(value: string) {
 	}
 }
 
-export function videoEmbedUrl(value: string) {
+export type VideoSource = { provider: 'youtube' | 'dailymotion'; id: string } | { provider: 'url'; url: string };
+
+export function videoSource(value: string): VideoSource | null {
 	try {
-		const url = new URL(value);
+		const url = new URL(value.trim());
 		if (!/^https?:$/.test(url.protocol)) return null;
-		const host = url.hostname.replace(/^(?:www|m)\./, '');
+		const host = url.hostname.toLowerCase().replace(/^(?:www|m)\./, '');
 		if (host === 'youtu.be') {
 			const id = url.pathname.split('/').filter(Boolean)[0];
-			return id && /^[\w-]{6,}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+			return id && /^[\w-]{6,}$/.test(id) ? { provider: 'youtube', id } : null;
 		}
 		if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-			const id = url.searchParams.get('v');
-			if (id && /^[\w-]{6,}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}`;
+			if (url.pathname === '/watch' || url.pathname === '/watch/') {
+				const id = url.searchParams.get('v');
+				return id && /^[\w-]{6,}$/.test(id) ? { provider: 'youtube', id } : null;
+			}
 			const match = url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{6,})/);
-			if (match) return `https://www.youtube-nocookie.com/embed/${match[1]}`;
+			return match ? { provider: 'youtube', id: match[1] } : null;
 		}
 		if (host === 'dailymotion.com') {
 			const match = url.pathname.match(/^\/video\/([a-zA-Z0-9]+)/);
-			if (match) return `https://www.dailymotion.com/embed/video/${match[1]}`;
+			return match ? { provider: 'dailymotion', id: match[1] } : null;
 		}
 		if (host === 'dai.ly') {
 			const id = url.pathname.split('/').filter(Boolean)[0];
-			if (id && /^[a-zA-Z0-9]+$/.test(id)) return `https://www.dailymotion.com/embed/video/${id}`;
+			return id && /^[a-zA-Z0-9]+$/.test(id) ? { provider: 'dailymotion', id } : null;
 		}
-		return null;
+		return { provider: 'url', url: value.trim() };
 	} catch {
 		return null;
 	}
+}
+
+export function videoIdentity(value: string) {
+	const source = videoSource(value);
+	if (!source) return null;
+	return source.provider === 'url' ? 'url:' + source.url : source.provider + ':' + source.id;
+}
+
+export function videoEmbedUrl(value: string) {
+	const source = videoSource(value);
+	if (source?.provider === 'youtube') return `https://www.youtube-nocookie.com/embed/${source.id}`;
+	if (source?.provider === 'dailymotion') return `https://www.dailymotion.com/embed/video/${source.id}`;
+	return null;
 }
 
 export type FightSort = 'recent' | 'ancien';
