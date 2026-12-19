@@ -38,7 +38,7 @@ Mise à jour : décembre 2026.
 ## À faire par le propriétaire du projet (bloquants avant ouverture publique)
 
 - [ ] **Configurer SMTP Brevo dans Supabase** (gratuit, 300 e-mails/jour) : suivre `docs/EMAIL.md`. Sans cela, les inscriptions publiques, mots de passe oubliés et changements d'e-mail n'envoient pas d'e-mail.
-- [ ] **Compléter les mentions légales et la confidentialité** : identité de l'éditeur, e-mail de contact, région Supabase, durée de conservation des journaux (voir `docs/LEGAL.md`).
+- [ ] **Compléter les mentions légales et la confidentialité** : identité de l'éditeur (Yatomi), région Supabase (Paris, Union européenne) et durée de conservation des journaux (12 mois, purge automatique) renseignées ; il reste l'adresse e-mail de contact dédiée à créer et à ajouter (voir `docs/LEGAL.md`).
 - [ ] **Vérifier les URL de redirection Supabase** : `https://dofight.vercel.app/auth/callback` et variantes `?next=...`, plus `http://localhost:5173/auth/callback` (voir `docs/EMAIL.md`).
 - [ ] **Retirer `SUPABASE_SERVICE_ROLE_KEY` et `SUPABASE_JWT_SECRET` des variables d'exécution Vercel** si l'application ne s'en sert pas (les garder seulement en local pour les scripts). Vérifier dans Vercel → Settings → Environment Variables.
 - [ ] **Tester le parcours réel** : inscription → e-mail → connexion → pseudo → publication → modification → signalement → modération → changement d'e-mail/mot de passe → mot de passe oublié → suppression de compte, avec un vrai e-mail.

@@ -11,15 +11,18 @@
 - Chaque fiche combat permet de signaler un contenu (compte connecté requis).
 - Cookies : uniquement les cookies techniques de session Supabase, sans traceur publicitaire ; pas de bandeau de consentement nécessaire, mention explicite dans la politique de confidentialité.
 
-## À compléter avant d'ouvrir au public
+## Éléments renseignés et éléments restants
 
-Ces éléments dépendent de l'identité réelle de l'éditeur et ne peuvent pas être inventés. Ils sont marqués `[À compléter : ...]` dans les pages :
+Renseignés dans les pages :
 
-1. **Identité de l'éditeur** dans `/mentions-legales` et `/confidentialite` (nom, prénom ou pseudonyme, et si applicable statut/association). Pour un site personnel non professionnel, un nom ou pseudonyme et un contact suffisent en principe (LCEN art. 6 III), mais vérifier votre situation.
-2. **Adresse e-mail de contact** (et éventuellement téléphone/adresse si professionnel) dans `/mentions-legales` et `/confidentialite`. Utiliser une adresse dédiée, pas une adresse personnelle si possible.
-3. **Région d'hébergement Supabase** (ex. « Union européenne ») dans `/mentions-legales`.
-4. **Durée de conservation des journaux d'administration** dans `/confidentialite` (proposition : 12 mois, à adapter).
-5. Si le site est exploité à titre professionnel : numéro d'immatriculation, TVA, médiateur, etc.
+- **Identité de l'éditeur** : Yatomi, dans `/mentions-legales` et `/confidentialite`.
+- **Région d'hébergement Supabase** : Paris, France (Union européenne), dans `/mentions-legales`.
+- **Durée de conservation des journaux d'administration** : 12 mois, dans `/confidentialite`. La migration `20261219002700_admin_audit_retention.sql` supprime les entrées plus anciennes à chaque nouvelle action d'administration.
+
+Reste à compléter avant d'ouvrir au public :
+
+1. **Adresse e-mail de contact** (et éventuellement téléphone/adresse si professionnel) dans `/mentions-legales` et `/confidentialite`, marquée `[À compléter : adresse e-mail de contact]`. Utiliser une adresse dédiée, pas une adresse personnelle si possible.
+2. Si le site est exploité à titre professionnel : numéro d'immatriculation, TVA, médiateur, etc.
 
 ## Sous-traitants et transferts
 
