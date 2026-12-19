@@ -245,8 +245,46 @@ export function videoEmbedUrl(value: string) {
 
 export const fightSorts = ['recent', 'ancien', 'groupe-desc', 'groupe-asc', 'niveau-min-desc', 'niveau-min-asc', 'niveau-max-desc', 'niveau-max-asc'] as const;
 export type FightSort = (typeof fightSorts)[number];
-export const parseFightSort = (value: string | null | undefined): FightSort =>
-	(fightSorts as readonly string[]).includes(value ?? '') ? (value as FightSort) : 'recent';
+export const fightSortKeys = ['date', 'groupe', 'niveau-min', 'niveau-max'] as const;
+export type FightSortKey = (typeof fightSortKeys)[number];
+export const fightSortOptions = [
+	{ value: 'recent', label: 'Plus récents', key: 'date' },
+	{ value: 'ancien', label: 'Plus anciens', key: 'date' },
+	{ value: 'groupe-desc', label: 'Plus de personnages', key: 'groupe' },
+	{ value: 'groupe-asc', label: 'Moins de personnages', key: 'groupe' },
+	{ value: 'niveau-min-desc', label: 'Niveau minimum : plus élevé d’abord', key: 'niveau-min' },
+	{ value: 'niveau-min-asc', label: 'Niveau minimum : plus bas d’abord', key: 'niveau-min' },
+	{ value: 'niveau-max-desc', label: 'Niveau maximum : plus élevé d’abord', key: 'niveau-max' },
+	{ value: 'niveau-max-asc', label: 'Niveau maximum : plus bas d’abord', key: 'niveau-max' }
+] as const satisfies readonly { value: FightSort; label: string; key: FightSortKey }[];
+export const MAX_FIGHT_SORTS = fightSortKeys.length;
+
+export function isFightSort(value: string | null | undefined): value is FightSort {
+	return (fightSorts as readonly string[]).includes(value ?? '');
+}
+
+export function fightSortKey(value: FightSort): FightSortKey {
+	return fightSortOptions.find((option) => option.value === value)!.key;
+}
+
+export function fightSortLabel(value: FightSort): string {
+	return fightSortOptions.find((option) => option.value === value)?.label ?? value;
+}
+
+// Paramètre `tri` répétable : un seul critère par champ, dans l'ordre de priorité donné.
+export function parseFightSorts(values: readonly (string | null | undefined)[]): FightSort[] {
+	const result: FightSort[] = [];
+	const seen = new Set<FightSortKey>();
+	for (const value of values) {
+		if (!isFightSort(value)) continue;
+		const key = fightSortKey(value);
+		if (seen.has(key)) continue;
+		seen.add(key);
+		result.push(value);
+		if (result.length >= MAX_FIGHT_SORTS) break;
+	}
+	return result.length ? result : ['recent'];
+}
 
 export function fightGroupStats(fight: Pick<Fight, 'participants'>) {
 	const levels = fight.participants.map((participant) => participant.level);
@@ -257,29 +295,35 @@ export function fightGroupStats(fight: Pick<Fight, 'participants'>) {
 	};
 }
 
-export function sortFights(fights: Fight[], sort: FightSort) {
-	const timestamp = (fight: Fight) => {
+export function sortFights(fights: Fight[], sorts: readonly FightSort[]) {
+	const criteria: readonly FightSort[] = sorts.length ? sorts : ['recent'];
+	const hasDate = criteria.some((sort) => sort === 'recent' || sort === 'ancien');
+	const rows = fights.map((fight) => {
 		const time = Date.parse(fight.created_at);
-		return Number.isNaN(time) ? 0 : time;
-	};
-	const compare = (a: Fight, b: Fight) => {
-		if (sort === 'recent' || sort === 'ancien') {
-			return (timestamp(a) - timestamp(b)) * (sort === 'ancien' ? 1 : -1);
+		return { fight, time: Number.isNaN(time) ? 0 : time, stats: fightGroupStats(fight) };
+	});
+	rows.sort((left, right) => {
+		for (const sort of criteria) {
+			let difference = 0;
+			switch (sort) {
+				case 'recent': difference = right.time - left.time; break;
+				case 'ancien': difference = left.time - right.time; break;
+				case 'groupe-desc': difference = right.stats.size - left.stats.size; break;
+				case 'groupe-asc': difference = left.stats.size - right.stats.size; break;
+				case 'niveau-min-desc': difference = right.stats.min - left.stats.min; break;
+				case 'niveau-min-asc': difference = left.stats.min - right.stats.min; break;
+				case 'niveau-max-desc': difference = right.stats.max - left.stats.max; break;
+				case 'niveau-max-asc': difference = left.stats.max - right.stats.max; break;
+			}
+			if (difference) return difference;
 		}
-		const left = fightGroupStats(a);
-		const right = fightGroupStats(b);
-		if (sort === 'groupe-desc') return right.size - left.size;
-		if (sort === 'groupe-asc') return left.size - right.size;
-		if (sort === 'niveau-min-desc') return right.min - left.min;
-		if (sort === 'niveau-min-asc') return left.min - right.min;
-		if (sort === 'niveau-max-desc') return right.max - left.max;
-		return left.max - right.max;
-	};
-	return [...fights].sort((a, b) =>
-		compare(a, b) ||
-		(sort === 'ancien' ? timestamp(a) - timestamp(b) : timestamp(b) - timestamp(a)) ||
-		a.id.localeCompare(b.id)
-	);
+		if (!hasDate) {
+			const difference = right.time - left.time;
+			if (difference) return difference;
+		}
+		return left.fight.id.localeCompare(right.fight.id);
+	});
+	return rows.map((row) => row.fight);
 }
 
 export function filterFights(fights: Fight[], filters: Filters) {

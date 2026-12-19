@@ -2,7 +2,7 @@
 	import FightRow from '#lib/components/FightRow.svelte';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import type { FightSuggestion, FightSort } from '#lib/catalogue.js';
+	import { fightSortKey, fightSortLabel, fightSortOptions, isFightSort, parseFightSorts, type FightSuggestion, type FightSort } from '#lib/catalogue.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy, untrack } from 'svelte';
@@ -14,11 +14,16 @@
 		members?: string[];
 		donjon?: string;
 		achievement?: string;
-		tri?: string;
+		tri?: FightSort[];
 		page?: number;
 	};
 
-	const sort = $derived<FightSort>(data.filters.tri);
+	const sorts = $derived<FightSort[]>(data.filters.tri);
+	const usedSortKeys = $derived(new Set(sorts.map((value) => fightSortKey(value))));
+	const addableSorts = $derived(fightSortOptions.filter((option) => !usedSortKeys.has(option.key)));
+	const achievementHint = $derived(data.selectedDungeon
+		? (data.dungeonAchievements.length ? '' : 'Ce donjon n’a pas de succès à filtrer.')
+		: 'Sélectionne un donjon ci-dessus pour pouvoir filtrer par succès.');
 	const selectedTitle = $derived(data.selectedDungeon?.title ?? '');
 	let searchInput = $state(untrack(() => data.filters.q || data.selectedDungeon?.title || ''));
 	let open = $state(false);
@@ -59,6 +64,12 @@
 			.slice(0, 25);
 	}
 
+	function appendSortParams(params: URLSearchParams, values: readonly (string | null | undefined)[]) {
+		const tri = parseFightSorts(values);
+		if (tri.length === 1 && tri[0] === 'recent') return;
+		for (const value of tri) params.append('tri', value);
+	}
+
 	function libraryUrl(changes: FilterChanges) {
 		const params = new URLSearchParams();
 		const q = changes.q ?? (page.url.searchParams.get('q') ?? '');
@@ -69,8 +80,7 @@
 		if (donjon) params.set('donjon', donjon);
 		const achievement = changes.achievement ?? (page.url.searchParams.get('achievement') ?? '');
 		if (achievement) params.set('achievement', achievement);
-		const tri = changes.tri ?? (page.url.searchParams.get('tri') ?? '');
-		if (tri && tri !== 'recent') params.set('tri', tri);
+		appendSortParams(params, changes.tri ?? page.url.searchParams.getAll('tri'));
 		if (changes.page && changes.page > 1) params.set('page', String(changes.page));
 		const search = params.toString();
 		return new URL(page.url.pathname + (search ? '?' + search : ''), page.url.origin);
@@ -113,7 +123,7 @@
 			for (const member of data.filters.members) params.append('member', member);
 			if (donjon) params.set('donjon', donjon);
 			if (achievement) params.set('achievement', achievement);
-			if (data.filters.tri !== 'recent') params.set('tri', data.filters.tri);
+			appendSortParams(params, data.filters.tri);
 			try {
 				const response = await fetch('/api/combats/suggestions?' + params.toString());
 				if (!response.ok) throw new Error();
@@ -208,9 +218,39 @@
 		void navigateTo({ achievement, page: undefined });
 	}
 
-	function setSort(value: string) {
+	function sortOptionsFor(index: number) {
+		if (index === 0) return fightSortOptions;
+		const usedByOthers = new Set(sorts.filter((_, position) => position !== index).map((value) => fightSortKey(value)));
+		return fightSortOptions.filter((option) => !usedByOthers.has(option.key));
+	}
+
+	function setSort(index: number, value: string) {
+		if (!isFightSort(value)) return;
 		cancelPendingSearch();
-		void navigateTo({ tri: value === 'recent' ? '' : value, page: undefined });
+		const existing = sorts.findIndex((entry, position) => position !== index && fightSortKey(entry) === fightSortKey(value));
+		if (index === 0 && existing > 0) {
+			// Champ déjà utilisé plus bas : il remonte en priorité, l'ancien tri principal devient secondaire.
+			const oldPrimary = sorts[0];
+			const rest = sorts.filter((_, position) => position !== 0 && position !== existing);
+			void navigateTo({ tri: oldPrimary === 'recent' ? [value, ...rest] : [value, oldPrimary, ...rest], page: undefined });
+			return;
+		}
+		const next = [...sorts];
+		next[index] = value;
+		void navigateTo({ tri: next, page: undefined });
+	}
+
+	function addSort(value: string) {
+		if (!isFightSort(value)) return;
+		if (sorts.some((entry) => fightSortKey(entry) === fightSortKey(value))) return;
+		cancelPendingSearch();
+		void navigateTo({ tri: [...sorts, value], page: undefined });
+	}
+
+	function removeSort(index: number) {
+		cancelPendingSearch();
+		const next = sorts.filter((_, position) => position !== index);
+		void navigateTo({ tri: next.length ? next : ['recent'], page: undefined });
 	}
 
 	function resetFilters() {
@@ -218,7 +258,7 @@
 		searchInput = '';
 		open = false;
 		activeIndex = -1;
-		void navigateTo({ q: '', members: [], donjon: '', achievement: '', tri: '', page: undefined });
+		void navigateTo({ q: '', members: [], donjon: '', achievement: '', tri: [], page: undefined });
 	}
 
 	function goToPage(number: number, event: MouseEvent) {
@@ -250,22 +290,34 @@
 				{#each data.dungeonAchievements as name}<option value={name}>{name}</option>{/each}
 			</select>
 		{:else}
-			<select value="" disabled aria-describedby="achievement-help"><option value="">{data.selectedDungeon ? 'Aucun succès disponible' : 'Choisis d’abord un donjon'}</option></select>
-			<span class="field-hint" id="achievement-help">{#if data.selectedDungeon}Ce donjon n’a pas de succès à filtrer.{:else}Sélectionne un donjon ci-dessus pour pouvoir filtrer par succès.{/if}</span>
+			<select value="" disabled aria-describedby={achievementHint ? 'achievement-help' : undefined}><option value="">{data.selectedDungeon ? 'Aucun succès disponible' : 'Choisis d’abord un donjon'}</option></select>
 		{/if}
 	</label>
-	<label>Trier par
-		<select value={sort} onchange={(event) => setSort(event.currentTarget.value)}>
-			<option value="recent">Plus récents</option>
-			<option value="ancien">Plus anciens</option>
-			<option value="groupe-desc">Plus de personnages</option>
-			<option value="groupe-asc">Moins de personnages</option>
-			<option value="niveau-min-desc">Niveau minimum des personnages : plus élevé d’abord</option>
-			<option value="niveau-min-asc">Niveau minimum des personnages : plus bas d’abord</option>
-			<option value="niveau-max-desc">Niveau maximum des personnages : plus élevé d’abord</option>
-			<option value="niveau-max-asc">Niveau maximum des personnages : plus bas d’abord</option>
+	<label class="filter-sort-label">Trier par
+		<select value={sorts[0]} onchange={(event) => setSort(0, event.currentTarget.value)}>
+			{#each sortOptionsFor(0) as option}<option value={option.value}>{option.label}</option>{/each}
 		</select>
 	</label>
+	{#each sorts.slice(1) as value, offset (value)}
+		{@const index = offset + 1}
+		<div class="filter-sort-extra">
+			<label>Puis par
+				<select value={value} onchange={(event) => setSort(index, event.currentTarget.value)}>
+					{#each sortOptionsFor(index) as option}<option value={option.value}>{option.label}</option>{/each}
+				</select>
+			</label>
+			<button type="button" class="secondary filter-sort-remove" aria-label={'Retirer le tri : ' + fightSortLabel(value)} onclick={() => removeSort(index)}>Retirer</button>
+		</div>
+	{/each}
+	{#if addableSorts.length > 0}
+		<label class="filter-sort-add">Ajouter un tri
+			<select value="" onchange={(event) => { const select = event.currentTarget; const value = select.value; select.value = ''; addSort(value); }}>
+				<option value="">Choisir…</option>
+				{#each addableSorts as option}<option value={option.value}>{option.label}</option>{/each}
+			</select>
+		</label>
+	{/if}
+	{#if achievementHint}<p class="field-hint filter-help" id="achievement-help">{achievementHint}</p>{/if}
 	<div class="filter-classes" role="group" aria-label="Classes" aria-describedby="classes-help">
 		<span class="label-text">Classes{data.filters.members.length > 0 ? ` (${data.filters.members.length} sélectionnée${data.filters.members.length > 1 ? 's' : ''})` : ''}</span>
 		<p class="field-hint" id="classes-help">Toutes les classes choisies doivent être présentes dans le combat.</p>

@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
 	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
-	fightSuggestionSchema, normalize, parseFightSort, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights, videoIdentity,
+	fightSuggestionSchema, normalize, parseFightSorts, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights, videoIdentity,
 	type ClassOption, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
 	type FightSort, type PublicStatistics, type PublicStats
 } from '../catalogue.js';
@@ -15,7 +15,7 @@ export type LibraryFilters = {
 	members: string[];
 	donjon: string;
 	achievement: string;
-	tri: FightSort;
+	tri: FightSort[];
 };
 
 export type LibraryPage = { fights: Fight[]; total: number; page: number };
@@ -38,7 +38,7 @@ export function parseLibraryFilters(searchParams: URLSearchParams): LibraryFilte
 		members,
 		donjon: pickParam(shape.donjon, searchParams.get('donjon'), ''),
 		achievement: pickParam(shape.achievement, searchParams.get('achievement'), ''),
-		tri: parseFightSort(searchParams.get('tri'))
+		tri: parseFightSorts(searchParams.getAll('tri'))
 	};
 }
 
@@ -63,26 +63,28 @@ function filterLibraryQuery(query: any, filters: LibraryFilters) {
 	return filtered;
 }
 
-function applyLibraryOrder(query: any, sort: FightSort) {
-	const tieBreak = (ordered: any) => ordered.order('created_at', { ascending: false }).order('id', { ascending: true });
-	switch (sort) {
-		case 'ancien':
-			return query.order('created_at', { ascending: true }).order('id', { ascending: true });
-		case 'groupe-asc':
-			return tieBreak(query.order('group_size', { ascending: true }));
-		case 'groupe-desc':
-			return tieBreak(query.order('group_size', { ascending: false }));
-		case 'niveau-min-asc':
-			return tieBreak(query.order('min_level', { ascending: true }));
-		case 'niveau-min-desc':
-			return tieBreak(query.order('min_level', { ascending: false }));
-		case 'niveau-max-asc':
-			return tieBreak(query.order('max_level', { ascending: true }));
-		case 'niveau-max-desc':
-			return tieBreak(query.order('max_level', { ascending: false }));
-		default:
-			return query.order('created_at', { ascending: false }).order('id', { ascending: true });
+const librarySortColumns: Record<FightSort, { column: string; ascending: boolean }> = {
+	recent: { column: 'created_at', ascending: false },
+	ancien: { column: 'created_at', ascending: true },
+	'groupe-desc': { column: 'group_size', ascending: false },
+	'groupe-asc': { column: 'group_size', ascending: true },
+	'niveau-min-desc': { column: 'min_level', ascending: false },
+	'niveau-min-asc': { column: 'min_level', ascending: true },
+	'niveau-max-desc': { column: 'max_level', ascending: false },
+	'niveau-max-asc': { column: 'max_level', ascending: true }
+};
+
+function applyLibraryOrder(query: any, sorts: readonly FightSort[]) {
+	const criteria: readonly FightSort[] = sorts.length ? sorts : ['recent'];
+	let ordered = query;
+	let hasDate = false;
+	for (const sort of criteria) {
+		const { column, ascending } = librarySortColumns[sort];
+		ordered = ordered.order(column, { ascending });
+		if (column === 'created_at') hasDate = true;
 	}
+	if (!hasDate) ordered = ordered.order('created_at', { ascending: false });
+	return ordered.order('id', { ascending: true });
 }
 
 export async function listFightsPage(supabase: App.Locals['supabase'], filters: LibraryFilters, page: number, pageSize = LIBRARY_PAGE_SIZE): Promise<LibraryPage> {
@@ -149,7 +151,7 @@ export async function listFightSuggestions(supabase: App.Locals['supabase'], fil
 }
 
 export async function listLatestFights(supabase: App.Locals['supabase'], limit = 3): Promise<Fight[]> {
-	if (!supabase) return sortFights(demoPublicFights(), 'recent').slice(0, limit);
+	if (!supabase) return sortFights(demoPublicFights(), ['recent']).slice(0, limit);
 	const { data, error: failure } = await supabase.from('fight_catalogue')
 		.select(fightColumns).in('kind', PUBLIC_FIGHT_KINDS)
 		.order('created_at', { ascending: false }).order('id', { ascending: true }).limit(limit);

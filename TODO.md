@@ -64,7 +64,7 @@ Mise à jour : décembre 2026.
 
 - [x] Exclure les combats de démonstration des statistiques de classes (`get_public_stats`) et les signaler ; les retirer ou les masquer reste à faire dès qu'il y a assez de contenu réel.
 - [ ] Supprimer ou masquer les 2 combats de démonstration quand du contenu réel existe (ils sont déjà exclus des statistiques de classes).
-- [x] Synchroniser tous les filtres de la bibliothèque avec l'URL (`q`, `donjon`, `achievement`, `member` répétable, `tri`, `page`).
+- [x] Synchroniser tous les filtres de la bibliothèque avec l'URL (`q`, `donjon`, `achievement`, `member` répétable, `tri` répétable pour plusieurs tris cumulés, `page`).
 - [ ] Réactiver les quêtes plus tard : modifier `PUBLIC_FIGHT_KINDS` dans `src/lib/catalogue.ts` et créer une migration pour les RPC `create_fight`/`update_fight`, `search_dungeons` et `get_public_stats` (filtre `Donjon` en dur en base).
 - [ ] Qualité : ajouter des tests automatisés des parcours critiques (connexion, publication, édition, filtres, liens auteur/boss/succès), faire un audit d'accessibilité et tester sur de vrais téléphones.
 - [ ] SEO et partage : ajouter les balises Open Graph avec image, `robots.txt`, `sitemap.xml` et une page 404 personnalisée.

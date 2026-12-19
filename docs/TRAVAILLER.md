@@ -54,7 +54,7 @@ Voir `docs/MODERATION.md` : onglets de `/administration`, traitement des signale
 
 ## Situation actuelle à connaître
 
-- `/combats` : recherche, sélection d'un donjon par autocomplete, succès du donjon, filtre par plusieurs classes (toutes requises), tris par date, nombre de personnages et niveau minimum/maximum des personnages, pagination serveur (20 par page), état complet dans l'URL (`q`, `donjon`, `achievement`, `member` répétable, `tri`, `page`).
+- `/combats` : recherche, sélection d'un donjon par autocomplete, succès du donjon, filtre par plusieurs classes (toutes requises), tris multiples cumulables par date, nombre de personnages et niveau minimum/maximum des personnages (priorité dans l'ordre choisi), pagination serveur (20 par page), état complet dans l'URL (`q`, `donjon`, `achievement`, `member` répétable, `tri` répétable, `page`).
 - `/publier` et l'édition chargent le catalogue à la demande (`/api/dungeons`, `/api/dungeons/[id]`) ; seule la liste des classes est envoyée au client.
 - `/administration` : publications, signalements, utilisateurs, catalogue, administrateurs, journal (chargement complet des références, réservé aux admins).
 - `README.md` liste les fonctionnalités, `AGENTS.md` documente l'architecture, `TODO.md` liste ce qui reste (SMTP Supabase, mentions légales à compléter, staging, supervision, etc.).

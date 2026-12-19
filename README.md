@@ -6,7 +6,7 @@ Bibliothèque communautaire de combats DOFUS. Dofight permet d’explorer des co
 
 ## Fonctionnalités
 
-- Catalogue de donjons paginé côté serveur (20 combats par page), recherche par nom ou boss, sélection d’un donjon avec la liste de ses succès, filtre par plusieurs classes à la fois (toutes les classes choisies doivent être présentes), tri par date, nombre de personnages, niveau minimum ou niveau maximum des personnages, filtres et page conservés dans l’URL.
+- Catalogue de donjons paginé côté serveur (20 combats par page), recherche par nom ou boss, sélection d’un donjon avec la liste de ses succès, filtre par plusieurs classes à la fois (toutes les classes choisies doivent être présentes), tris multiples cumulables par date, nombre de personnages, niveau minimum ou niveau maximum des personnages, filtres et page conservés dans l’URL.
 - Fiches de combat avec participants (niveau, stuff, icônes de classe), niveau du donjon, tours, durée, date de publication, vidéo intégrée (YouTube, Dailymotion, fichiers directs), boss et succès cliquables, page auteur.
 - Profil auteur enrichi : avatar à initiales, date d’inscription, statistiques (publications, donjons, classes, succès, durée moyenne, temps partagé), classes favorites et six trophées avec progression pour donner envie de publier.
 - Publication d’un combat (brouillon local, recherche de donjon à la demande, avertissement en cas de lien vidéo déjà utilisé, validation serveur et en base), modification et suppression de ses publications, export JSON de ses données.

@@ -36,7 +36,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	for (const member of filters.members) params.append('member', member);
 	if (filters.donjon) params.set('donjon', filters.donjon);
 	if (filters.achievement) params.set('achievement', filters.achievement);
-	if (filters.tri !== 'recent') params.set('tri', filters.tri);
+	const defaultSort = filters.tri.length === 1 && filters.tri[0] === 'recent';
+	if (!defaultSort) for (const value of filters.tri) params.append('tri', value);
 	if (page > 1) params.set('page', String(page));
 	const canonicalSearch = params.toString();
 	// Comparer les paramètres décodés : « + » et « %20 » représentent tous deux un espace.
