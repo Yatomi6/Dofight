@@ -1,9 +1,21 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { formatDuration, formatPublicationDate } from '#lib/catalogue.js';
+	import { formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
+	import { notificationSummary } from '#lib/follows.js';
+	import { MAX_PROFILE_BIO, MAX_PROFILE_LINKS } from '#lib/profile.js';
+	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
+	let bio = $state(untrack(() => data.bio));
+	let profileLinks = $state(untrack(() => data.links.map((link) => ({ ...link }))));
+
+	function addProfileLink() {
+		if (profileLinks.length < MAX_PROFILE_LINKS) profileLinks.push({ label: '', url: '' });
+	}
+	function removeProfileLink(index: number) {
+		profileLinks.splice(index, 1);
+	}
 </script>
 <Seo title="Mon compte — Dofight" description="Gère ton profil, tes publications et la sécurité de ton compte Dofight." noindex />
 <h1 class="sr-only">Mon compte</h1>
@@ -20,7 +32,21 @@
 			<form class="publish-form" method="POST" action="?/profile">
 				<label>Pseudo public<input name="displayName" value={data.displayName} minlength="2" maxlength="40" required autocomplete="nickname" /></label>
 				<p class="field-hint">Obligatoire pour publier. Il doit être unique et apparaît sur tes publications.</p>
-				<button class="button" type="submit">Enregistrer le pseudo</button>
+				<label>Bio <span class="field-hint">{bio.length}/{MAX_PROFILE_BIO}</span><textarea name="bio" rows="4" maxlength={MAX_PROFILE_BIO} bind:value={bio} placeholder="Présente-toi, tes classes, tes donjons préférés…"></textarea></label>
+				<div class="profile-links-editor">
+					<p class="field-label">Liens <span class="field-hint">http(s) uniquement, {MAX_PROFILE_LINKS} maximum</span></p>
+					{#each profileLinks as link, index (index)}
+						<div class="profile-link-row">
+							<label>Libellé<input name="linkLabel" maxlength="40" bind:value={link.label} aria-label={`Libellé du lien ${index + 1}`} placeholder="Ex. : chaîne, guide…" /></label>
+							<label>URL<input name="linkUrl" type="url" maxlength="300" bind:value={link.url} aria-label={`URL du lien ${index + 1}`} placeholder="https://…" /></label>
+							<button class="secondary" type="button" onclick={() => removeProfileLink(index)} aria-label={`Retirer le lien ${index + 1}`}>Retirer</button>
+						</div>
+					{/each}
+					{#if profileLinks.length < MAX_PROFILE_LINKS}
+						<button class="secondary" type="button" onclick={addProfileLink}>Ajouter un lien</button>
+					{/if}
+				</div>
+				<button class="button" type="submit">Enregistrer le profil</button>
 			</form>
 			<div class="account-links">
 				{#if data.displayName}<a class="muted-link" href={'/auteurs/' + data.userId}>Voir mon profil public</a>{/if}
@@ -28,6 +54,58 @@
 				<a class="muted-link" href="/compte/export">Exporter mes données (JSON)</a>
 				<form method="POST" action="?/logout"><button class="secondary" type="submit">Se déconnecter</button></form>
 			</div>
+		</section>
+		<section class="panel publish-form">
+			<div class="panel-heading-row">
+				<h2>Notifications {#if data.unreadNotifications > 0}<span class="sample">{data.unreadNotifications} non lue{data.unreadNotifications === 1 ? '' : 's'}</span>{/if}</h2>
+				{#if data.unreadNotifications > 0}
+					<form method="POST" action="?/markAllNotificationsRead"><button class="secondary" type="submit">Tout marquer comme lu</button></form>
+				{/if}
+			</div>
+			<p class="field-hint">Suis un auteur depuis son profil public pour être prévenu de ses nouveaux combats et des modifications de ses données (hors description).</p>
+			{#if data.notifications.length}
+				<ul class="notifications-list">
+					{#each data.notifications as notification (notification.id)}
+						<li class="notification-item" class:unread={!notification.readAt}>
+							<div class="notification-copy">
+								<span>
+									<strong>{notification.authorName}</strong>
+									{notification.type === 'new_fight' ? ' a publié un nouveau combat' : ' a modifié ce combat'} : 
+									{#if notification.fightAvailable && notification.fightId}<a class="muted-link" href={'/combats/' + notification.fightId}>{notification.fightTitle}</a>{:else}<span>{notification.fightTitle}</span>{/if}
+								</span>
+								{#if notification.type === 'fight_updated'}<span class="notification-changes">{notificationSummary(notification.type, notification.changes)}</span>{/if}
+								<span class="notification-meta">{formatDateTime(notification.createdAt)}{notification.readAt ? ' · Lu' : ''}</span>
+							</div>
+							{#if !notification.readAt}
+								<form method="POST" action="?/markNotificationRead">
+									<input type="hidden" name="id" value={notification.id} />
+									<button class="secondary" type="submit">Marquer comme lu</button>
+								</form>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p>Tu n’as pas encore de notification.</p>
+			{/if}
+		</section>
+		<section class="panel publish-form">
+			<h2>Auteurs suivis <span class="sample">{data.followedAuthors.length}</span></h2>
+			{#if data.followedAuthors.length}
+				<ul class="followed-list">
+					{#each data.followedAuthors as author (author.id)}
+						<li>
+							<a class="muted-link" href={'/auteurs/' + author.id}>{author.name}</a>
+							<form method="POST" action="?/unfollowAuthor">
+								<input type="hidden" name="authorId" value={author.id} />
+								<button class="secondary" type="submit">Ne plus suivre</button>
+							</form>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p>Tu ne suis encore aucun auteur. Ouvre un profil public et clique sur « Suivre cet auteur ».</p>
+			{/if}
 		</section>
 		<section class="panel publish-form">
 			<h2>Mes favoris <span class="sample">{data.favoriteCount}</span></h2>

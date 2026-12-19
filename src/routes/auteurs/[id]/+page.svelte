@@ -4,13 +4,14 @@
 	import { hideOnError } from '#lib/actions.js';
 	import { formatDuration } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	let summary = $derived(data.summary);
 	let initials = $derived(data.author.name.trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]?.toUpperCase() ?? '').join('') || '?');
 	let plural = (count: number) => count === 1 ? '' : 's';
 </script>
 <Seo title={`${data.author.name} — Dofight`} description={'Découvre les combats publiés et les statistiques de ' + data.author.name + ' sur Dofight.'} type="profile" />
 <p class="detail-back"><a class="muted-link" href="/combats">← Tous les combats</a></p>
+{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
 
 <section class="panel author-hero">
 	<div class="author-identity">
@@ -24,9 +25,31 @@
 				{:else}
 					Ce membre n’a pas encore publié de combat.{#if data.author.memberSince} Membre depuis {data.author.memberSince}.{/if}
 				{/if}
+				{data.followerCount > 0 ? ` · ${data.followerCount} abonné${data.followerCount === 1 ? '' : 's'}` : ''}
 			</p>
+			{#if data.author.bio}<p class="profile-bio">{data.author.bio}</p>{/if}
+			{#if data.author.links.length}
+				<ul class="profile-links" aria-label="Liens du profil">
+					{#each data.author.links as link (link.url)}
+						<li><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a></li>
+					{/each}
+				</ul>
+			{/if}
 		</div>
-		<a class="button author-cta" href="/publier">Publier un combat</a>
+		<div class="author-actions">
+			{#if data.loggedIn && !data.isOwnProfile}
+				{#if data.following}
+					<form method="POST" action="?/unfollow"><button class="secondary" type="submit">Ne plus suivre</button></form>
+				{:else}
+					<form method="POST" action="?/follow"><button class="button" type="submit">Suivre cet auteur</button></form>
+				{/if}
+			{:else if !data.loggedIn}
+				<a class="secondary" href="/connexion">Connecte-toi pour suivre</a>
+			{:else}
+				<a class="secondary" href="/compte">Modifier mon profil</a>
+			{/if}
+			<a class="button author-cta" href="/publier">Publier un combat</a>
+		</div>
 	</div>
 	<div class="author-stats">
 		<div><strong>{summary.publications}</strong><span>Publication{plural(summary.publications)}</span></div>

@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
-import { MOCK_URL, TEST_FIGHT_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
+import { MOCK_URL, PUBLIC_AUTHOR_ID, TEST_FIGHT_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
 import { expectAccessible } from './support';
 
 const APP_PORT = 4174;
@@ -74,6 +74,51 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByRole('heading', { name: /Mes favoris/ })).toBeVisible();
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
 		await expectAccessible(page, '/compte connecté');
+
+		// Notifications de suivi : deux non lues au départ, tout marquer comme lu.
+		await expect(page.locator('.notification-item')).toHaveCount(2);
+		await expect(page.locator('.notification-item.unread')).toHaveCount(2);
+		await expect(page.locator('.notification-badge')).toHaveText('2');
+		await expect(page.locator('.notifications-list')).toContainText('a publié un nouveau combat');
+		await expect(page.locator('.notifications-list')).toContainText('Données modifiées : tours, vidéo');
+		await page.getByRole('button', { name: 'Tout marquer comme lu' }).click();
+		await expect(page.getByText('Toutes les notifications sont marquées comme lues.')).toBeVisible();
+		await expect(page.locator('.notification-item.unread')).toHaveCount(0);
+		await expect(page.locator('.notification-badge')).toHaveCount(0);
+		expect(mock.state.notifications.every((notification) => notification.read_at !== null)).toBe(true);
+
+		// Personnalisation du profil public : bio et lien.
+		const bio = 'Joueur de test passionné de donjons.';
+		await page.locator('textarea[name="bio"]').fill(bio);
+		await page.getByRole('button', { name: 'Ajouter un lien' }).click();
+		await page.locator('input[name="linkLabel"]').fill('Chaîne');
+		await page.locator('input[name="linkUrl"]').fill('https://exemple.test/chaine');
+		await page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+		await expect(page.getByText('Profil enregistré.')).toBeVisible();
+		await page.getByRole('link', { name: 'Voir mon profil public' }).click();
+		await expect(page).toHaveURL(`${APP_URL}/auteurs/${TEST_USER.id}`);
+		await expect(page.locator('.profile-bio')).toHaveText(bio);
+		await expect(page.locator('.profile-links a')).toHaveAttribute('href', 'https://exemple.test/chaine');
+
+		// Suivre un auteur depuis son profil, le retrouver dans le compte, puis ne plus le suivre.
+		await page.goto(`${APP_URL}/auteurs/${PUBLIC_AUTHOR_ID}`);
+		await expect(page.locator('.profile-bio')).toContainText('Passionné de combats partagés.');
+		await expect(page.locator('.profile-links a')).toHaveAttribute('href', 'https://exemple.test/yatomi');
+		await page.getByRole('button', { name: 'Suivre cet auteur' }).click();
+		await expect(page.getByText('Tu suis maintenant cet auteur.')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Ne plus suivre' })).toBeVisible();
+		await expect(page.locator('.author-copy')).toContainText('1 abonné');
+		expect(mock.state.follows).toEqual([
+			expect.objectContaining({ follower_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID })
+		]);
+		await page.goto(`${APP_URL}/compte`);
+		const followedPanel = page.locator('section.panel', { has: page.getByRole('heading', { name: /Auteurs suivis/ }) });
+		await expect(followedPanel).toContainText('Yatomi');
+		await followedPanel.getByRole('button', { name: 'Ne plus suivre' }).click();
+		await expect(page.getByText('Auteur retiré de tes suivis.')).toBeVisible();
+		await expect(page.getByText('Tu ne suis encore aucun auteur.')).toBeVisible();
+		expect(mock.state.follows).toHaveLength(0);
+		await expectAccessible(page, '/compte connecté après profil et suivi');
 
 		await page.getByRole('link', { name: 'Publier un combat' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/publier`);
@@ -162,9 +207,9 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
 		expect(mock.state.favorites).toHaveLength(0);
 
-		await expect(page.getByRole('heading', { level: 2, name: 'Modifier mes publications' })).toBeVisible();
-		await expect(page.getByText(/Grange du Tournesol Affamé/)).toBeVisible();
-		await page.getByRole('link', { name: 'Modifier' }).click();
+		const publicationsPanel = page.locator('section.panel', { has: page.getByRole('heading', { level: 2, name: 'Modifier mes publications' }) });
+		await expect(publicationsPanel.getByText(/Grange du Tournesol Affamé/)).toBeVisible();
+		await publicationsPanel.getByRole('link', { name: 'Modifier' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/compte/combats/${TEST_FIGHT_ID}`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByLabel('Tours')).toHaveValue('8');

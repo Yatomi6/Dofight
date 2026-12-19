@@ -9,7 +9,7 @@
 	<h2>Données collectées</h2>
 	<ul>
 		<li><strong>Compte</strong> : adresse e-mail (stockée par Supabase Auth), mot de passe chiffré par Supabase Auth, identifiant technique du compte. Le mot de passe n’est jamais lisible par Dofight.</li>
-		<li><strong>Profil</strong> : pseudo public, date de création.</li>
+		<li><strong>Profil</strong> : pseudo, date de création, bio et liens personnalisés (facultatifs). Le pseudo, la bio et les liens sont publics lorsque tu as au moins un combat publié ; tu peux suivre des auteurs et recevoir des notifications privées (nouveaux combats et modifications cruciales), visibles uniquement par toi et exportables.</li>
 		<li><strong>Publications</strong> : donjon, composition, niveaux, stuff, tours, durée, lien vidéo, description, succès, date de publication et statut de publication.</li>
 		<li><strong>Signalements</strong> : identifiant du combat signalé, motif, message et statut de traitement.</li>
 		<li><strong>Modération</strong> : motifs de suspension et journal des actions d’administration.</li>

@@ -1,21 +1,25 @@
-import { error } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { formatMonthYear } from '#lib/catalogue.js';
+import { parseProfileLinks } from '#lib/profile.js';
 import { listAuthorFights } from '#lib/server/catalogue.js';
-import type { PageServerLoad } from './$types';
+import { getFollowState } from '#lib/server/follows.js';
+import type { Actions, PageServerLoad } from './$types';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!uuid.test(params.id)) error(404, 'Auteur introuvable');
 	const profileResult = locals.supabase
-		? locals.supabase.from('profiles').select('display_name,created_at').eq('id', params.id).maybeSingle()
+		? locals.supabase.from('profiles').select('display_name,created_at,bio,links').eq('id', params.id).maybeSingle()
 		: Promise.resolve({ data: null, error: null });
-	const [profile, fights] = await Promise.all([
+	const [profile, fights, user] = await Promise.all([
 		profileResult,
-		listAuthorFights(locals.supabase, params.id)
+		listAuthorFights(locals.supabase, params.id),
+		locals.getUser()
 	]);
 	if (profile.error) error(503, 'Le profil est temporairement indisponible.');
 	if (!profile.data && !fights.length) error(404, 'Auteur introuvable');
+	const followState = await getFollowState(locals.supabase, params.id, user?.id ?? null);
 
 	const name = profile.data?.display_name ?? fights[0]?.author_name ?? 'Auteur Dofight';
 	const dungeonIds = new Set(fights.map((fight) => fight.encounter_id));
@@ -55,8 +59,14 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		author: {
 			id: params.id,
 			name,
-			memberSince: profile.data?.created_at ? formatMonthYear(profile.data.created_at) : null
+			memberSince: profile.data?.created_at ? formatMonthYear(profile.data.created_at) : null,
+			bio: profile.data?.bio?.trim() ?? '',
+			links: parseProfileLinks(profile.data?.links)
 		},
+		following: followState.following,
+		followerCount: followState.count,
+		loggedIn: Boolean(user),
+		isOwnProfile: user?.id === params.id,
 		summary: {
 			publications: fights.length,
 			dungeons: dungeonIds.size,
@@ -70,4 +80,30 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		},
 		fights
 	};
+};
+
+export const actions: Actions = {
+	follow: async ({ locals, params }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour suivre cet auteur.' });
+		if (!uuid.test(params.id)) return fail(404, { message: 'Auteur introuvable.' });
+		if (user.id === params.id) return fail(400, { message: 'Tu ne peux pas suivre ton propre profil.' });
+		const { error: failure } = await locals.supabase.from('author_follows')
+			.insert({ follower_id: user.id, author_id: params.id });
+		if (failure) {
+			if (failure.code === '23505') return { message: 'Tu suis déjà cet auteur.' };
+			if (failure.code === '23503') return fail(404, { message: 'Auteur introuvable.' });
+			return fail(503, { message: 'Impossible de suivre cet auteur. Réessaie plus tard.' });
+		}
+		return { message: 'Tu suis maintenant cet auteur.' };
+	},
+	unfollow: async ({ locals, params }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour gérer tes auteurs suivis.' });
+		if (!uuid.test(params.id)) return fail(404, { message: 'Auteur introuvable.' });
+		const { error: failure } = await locals.supabase.from('author_follows').delete()
+			.eq('follower_id', user.id).eq('author_id', params.id);
+		if (failure) return fail(503, { message: 'Impossible de ne plus suivre cet auteur. Réessaie plus tard.' });
+		return { message: 'Tu ne suis plus cet auteur.' };
+	}
 };

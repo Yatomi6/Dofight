@@ -28,7 +28,7 @@
 				<a href={link.href} class:active aria-current={active ? 'page' : undefined}><span aria-hidden="true">{#if link.image}<img class="nav-icon" src={link.image} alt="" width="22" height="22" />{:else}{link.icon}{/if}</span>{link.label}</a>
 			{/each}
 		</nav>
-		<div class="header-actions"><a class="header-action" href={data.user ? '/compte' : '/connexion'}>{data.user ? 'Mon compte' : 'Connexion'}</a></div>
+		<div class="header-actions"><a class="header-action" href={data.user ? '/compte' : '/connexion'}>{data.user ? 'Mon compte' : 'Connexion'}{#if data.user && data.unreadNotifications > 0}<span class="notification-badge" aria-label={`${data.unreadNotifications} notification${data.unreadNotifications === 1 ? '' : 's'} non lue${data.unreadNotifications === 1 ? '' : 's'}`}>{data.unreadNotifications}</span>{/if}</a></div>
 	</div>
 </header>
 <main id="contenu" class="container" tabindex="-1">

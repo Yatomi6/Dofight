@@ -1,8 +1,10 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isPublicFightKind } from '#lib/catalogue.js';
+import { parseProfileLinks, readProfileForm } from '#lib/profile.js';
 import { listFavoriteFights } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
+import { listFollowedAuthors, listUserNotifications } from '#lib/server/follows.js';
 import { isAdmin } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -10,7 +12,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const user = await locals.getUser();
 	if (!user || !locals.supabase) redirect(303, '/connexion');
 	const [profile, publications, ban, favoriteRows] = await Promise.all([
-		locals.supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
+		locals.supabase.from('profiles').select('display_name,bio,links').eq('id', user.id).maybeSingle(),
 		locals.supabase.from('fights')
 			.select('id,turns,duration_seconds,created_at,published,encounters(title,kind,level,bosses(name,image))')
 			.eq('author_id', user.id).order('created_at', { ascending: false }),
@@ -37,22 +39,28 @@ export const load: PageServerLoad = async ({ locals }) => {
 			}))
 		};
 	}).filter((fight) => isPublicFightKind(fight.kind));
-	const favorites = await listFavoriteFights(locals.supabase, favoriteRows.map((row) => row.fight_id));
+	const [favorites, followedAuthors, notifications] = await Promise.all([
+		listFavoriteFights(locals.supabase, favoriteRows.map((row) => row.fight_id)),
+		listFollowedAuthors(locals.supabase, user.id),
+		listUserNotifications(locals.supabase, user.id)
+	]);
 	return {
 		userId: user.id,
 		email: user.email ?? '',
 		displayName: profile.data?.display_name ?? '',
+		bio: profile.data?.bio ?? '',
+		links: parseProfileLinks(profile.data?.links),
 		admin: await isAdmin(locals),
 		banned: ban.data ? String(ban.data.reason ?? '') : null,
 		publications: fights,
 		favorites,
-		favoriteCount: favorites.length
+		favoriteCount: favorites.length,
+		followedAuthors,
+		notifications,
+		unreadNotifications: notifications.filter((notification) => !notification.readAt).length
 	};
 };
 
-const profileSchema = z.object({
-	displayName: z.string().trim().min(2).max(40).regex(/^[^\u0000-\u001f\u007f]+$/, 'Pseudo invalide.')
-});
 const emailSchema = z.email().max(254);
 const passwordSchema = z.string().min(8).max(128);
 const fightIdSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
@@ -70,14 +78,51 @@ export const actions: Actions = {
 	profile: async ({ locals, request }) => {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) redirect(303, '/connexion');
-		const result = profileSchema.safeParse(Object.fromEntries(await request.formData()));
-		if (!result.success) return fail(400, { message: 'Choisis un pseudo de 2 à 40 caractères.' });
-		const { error } = await locals.supabase.from('profiles').upsert({ id: user.id, display_name: result.data.displayName });
+		const result = readProfileForm(await request.formData());
+		if (!result.success) {
+			return fail(400, { message: 'Vérifie le pseudo (2 à 40 caractères), la bio (1000 caractères max.) et jusqu’à 5 liens avec un libellé et une URL http(s) valide.' });
+		}
+		const { error } = await locals.supabase.from('profiles').upsert({
+			id: user.id,
+			display_name: result.data.displayName,
+			bio: result.data.bio,
+			links: result.data.links
+		});
 		if (error) {
 			if (error.code === '23505') return fail(409, { message: 'Ce pseudo est déjà utilisé. Choisis-en un autre.' });
 			return fail(503, { message: 'Impossible d’enregistrer le profil. Réessaie plus tard.' });
 		}
 		return { message: 'Profil enregistré.' };
+	},
+	unfollowAuthor: async ({ locals, request }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) redirect(303, '/connexion');
+		const parsed = z.object({ authorId: z.uuid() }).safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { message: 'Auteur invalide.' });
+		const { error } = await locals.supabase.from('author_follows').delete()
+			.eq('follower_id', user.id).eq('author_id', parsed.data.authorId);
+		if (error) return fail(503, { message: 'Impossible de ne plus suivre cet auteur. Réessaie plus tard.' });
+		return { message: 'Auteur retiré de tes suivis.' };
+	},
+	markNotificationRead: async ({ locals, request }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) redirect(303, '/connexion');
+		const parsed = z.object({ id: z.uuid() }).safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { message: 'Notification invalide.' });
+		const { error } = await locals.supabase.from('user_notifications')
+			.update({ read_at: new Date().toISOString() })
+			.eq('user_id', user.id).eq('id', parsed.data.id);
+		if (error) return fail(503, { message: 'Impossible de marquer cette notification. Réessaie plus tard.' });
+		return { message: 'Notification marquée comme lue.' };
+	},
+	markAllNotificationsRead: async ({ locals }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) redirect(303, '/connexion');
+		const { error } = await locals.supabase.from('user_notifications')
+			.update({ read_at: new Date().toISOString() })
+			.eq('user_id', user.id).is('read_at', null);
+		if (error) return fail(503, { message: 'Impossible de marquer les notifications. Réessaie plus tard.' });
+		return { message: 'Toutes les notifications sont marquées comme lues.' };
 	},
 	changeEmail: async ({ locals, request, url }) => {
 		const user = await locals.getUser();

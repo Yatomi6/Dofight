@@ -59,9 +59,11 @@
 .screenshot-edit-item > span { flex: 1 1 180px; min-width: 0; color: var(--muted); }
 .screenshot-edit-item .checkbox-row { flex: 0 0 auto; font-size: 12.5px; }
 .publish-form input[type='file'] { padding: 10px; background: #fafcfa; }
+.publish-form textarea { resize: vertical; min-height: 96px; font: inherit; }
 @media (max-width: 650px) {
 	.filter-ranges-grid { grid-template-columns: 1fr; }
 	.timestamp-form { grid-template-columns: 1fr; }
+	.profile-link-row { grid-template-columns: 1fr; }
 }
 .legal-panel { max-width: 860px; margin: 0 auto; }
 .legal-panel h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -1px; margin-bottom: 14px; }
@@ -197,7 +199,30 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .author-copy { flex: 1 1 260px; min-width: 0; display: grid; gap: 5px; }
 .author-copy h1 { font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.8px; line-height: 1.1; }
 .author-copy p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.author-cta { margin-left: auto; white-space: nowrap; }
+.author-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.author-actions form { display: flex; }
+.author-cta { white-space: nowrap; }
+.profile-bio { white-space: pre-line; overflow-wrap: anywhere; }
+.author-copy .profile-bio { color: #33473f; font-size: 14px; line-height: 1.65; margin-top: 6px; }
+.profile-links { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.profile-links a { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 7px; background: #f7faf7; color: var(--green); font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+.profile-links a:hover { border-color: #9db8a5; background: #eef5ef; }
+.notification-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: #9a3324; color: white; font-size: 11px; font-weight: 700; line-height: 1; vertical-align: middle; }
+.panel-heading-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.panel-heading-row h2 { margin-bottom: 0; }
+.panel-heading-row form { display: flex; }
+.notifications-list, .followed-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notification-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafcfa; font-size: 13px; }
+.notification-item.unread { border-color: #b9cfc0; background: #f1f7f2; }
+.notification-copy { flex: 1 1 220px; min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.notification-changes { color: var(--muted); font-size: 12px; }
+.notification-meta { color: var(--muted); font-size: 11.5px; }
+.notification-item form { flex: 0 0 auto; }
+.followed-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fafcfa; }
+.followed-list form { display: flex; }
+.profile-links-editor { display: grid; gap: 10px; }
+.profile-link-row { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: end; }
+.profile-link-row button { min-height: 44px; }
 .author-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
 .author-stats div { display: grid; gap: 4px; }
 .author-stats strong { font-size: 22px; letter-spacing: -.5px; }
@@ -252,7 +277,9 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 }
 @media (max-width: 650px) {
 	.stats-cards { grid-template-columns: 1fr; }
-	.author-cta { margin-left: 0; width: 100%; text-align: center; }
+	.author-actions { margin-left: 0; width: 100%; }
+	.author-actions form, .author-actions .button, .author-actions .secondary { width: 100%; }
+	.author-actions .author-cta { margin-left: 0; width: 100%; text-align: center; }
 	.author-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.stat-row { grid-template-columns: minmax(0, 1fr) auto auto; }
 	.stat-row .stat-bar { display: none; }

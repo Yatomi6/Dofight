@@ -73,9 +73,10 @@ const ENCOUNTERS: MockEncounter[] = [
 	}
 ];
 
-const PROFILES = [
-	{ id: PUBLIC_AUTHOR_ID, display_name: 'Yatomi', created_at: '2024-12-01T10:00:00.000Z' },
-	{ id: TEST_USER.id, display_name: TEST_USER.displayName, created_at: CREATED_AT }
+type MockProfile = { id: string; display_name: string; created_at: string; bio: string; links: { label: string; url: string }[] };
+const PROFILES: MockProfile[] = [
+	{ id: PUBLIC_AUTHOR_ID, display_name: 'Yatomi', created_at: '2024-12-01T10:00:00.000Z', bio: 'Passionné de combats partagés.', links: [{ label: 'Site', url: 'https://exemple.test/yatomi' }] },
+	{ id: TEST_USER.id, display_name: TEST_USER.displayName, created_at: CREATED_AT, bio: '', links: [] }
 ];
 
 const PUBLIC_FIGHTS: MockFight[] = [
@@ -120,6 +121,8 @@ type MockScreenshot = { id: string; fight_id: string; storage_path: string; kind
 type MockTimestamp = { id: string; fight_id: string; author_id: string | null; label: string; seconds: number; created_at: string };
 type MockFavorite = { user_id: string; fight_id: string; created_at: string };
 type MockReport = { id: string; fight_id: string; reporter_id: string; reason: string; reasons: string[]; message: string; status: string; created_at: string; resolved_at: string | null };
+type MockFollow = { follower_id: string; author_id: string; created_at: string };
+type MockNotification = { id: string; user_id: string; author_id: string | null; fight_id: string; type: 'new_fight' | 'fight_updated'; changes: string[]; created_at: string; read_at: string | null };
 
 const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
 	id: '33333333-3333-4333-8333-333333333331',
@@ -164,6 +167,8 @@ export type MockSupabase = {
 		favorites: MockFavorite[];
 		timestamps: MockTimestamp[];
 		reports: MockReport[];
+		follows: MockFollow[];
+		notifications: MockNotification[];
 	};
 	close: () => Promise<void>;
 };
@@ -413,6 +418,8 @@ function filterRows(rows: Record<string, unknown>[], params: URLSearchParams) {
 		} else if (raw.startsWith('lte.')) {
 			const value = Number(raw.slice(4));
 			filtered = filtered.filter((row) => Number(row[key]) <= value);
+		} else if (raw === 'is.null') {
+			filtered = filtered.filter((row) => row[key] === null || row[key] === undefined);
 		}
 	}
 	return filtered;
@@ -537,13 +544,27 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			achievement_ids: []
 		});
 	}
+	const profiles: MockProfile[] = PROFILES.map((profile) => ({ ...profile, links: profile.links.map((link) => ({ ...link })) }));
 	const state: MockSupabase['state'] = {
 		fight: null,
 		admin: false,
 		screenshots: [...PUBLIC_SCREENSHOTS],
 		favorites: [],
 		timestamps: [...PUBLIC_TIMESTAMPS],
-		reports: []
+		reports: [],
+		follows: [],
+		notifications: [
+			{
+				id: '44444444-4444-4444-8444-444444444441', user_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID,
+				fight_id: PUBLIC_FIGHT_GRANGE_ID, type: 'fight_updated', changes: ['turns', 'video'],
+				created_at: GRANGE_AT, read_at: null
+			},
+			{
+				id: '44444444-4444-4444-8444-444444444442', user_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID,
+				fight_id: PUBLIC_FIGHT_KOULOSSE_ID, type: 'new_fight', changes: [],
+				created_at: KOULOSSE_AT, read_at: null
+			}
+		]
 	};
 
 	const server = createServer(async (request, response) => {
@@ -677,6 +698,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				send(response, 200, published ? state.favorites.filter((favorite) => favorite.fight_id === fightId).length : 0);
 				return;
 			}
+			if (fn === 'get_author_follower_count') {
+				const authorId = String(body.p_author_id ?? '');
+				send(response, 200, state.follows.filter((follow) => follow.author_id === authorId).length);
+				return;
+			}
 			if (fn === 'admin_list_users') {
 				send(response, 200, state.admin ? [{
 					id: TEST_USER.id,
@@ -699,7 +725,15 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			const params = url.searchParams;
 			const fight = state.fight;
 			if (table === 'profiles') {
-				await readTableRows(request, response, PROFILES, params);
+				await readTableRows(request, response, profiles, params);
+				return;
+			}
+			if (table === 'author_follows') {
+				await readTableRows(request, response, state.follows, params);
+				return;
+			}
+			if (table === 'user_notifications') {
+				await readTableRows(request, response, state.notifications, params);
 				return;
 			}
 			if (table === 'classes') {
@@ -775,7 +809,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			return;
 		}
 
-		if (path.startsWith('/rest/v1/') && (method === 'POST' || method === 'DELETE')) {
+		if (path.startsWith('/rest/v1/') && (method === 'POST' || method === 'PATCH' || method === 'DELETE')) {
 			const table = path.slice('/rest/v1/'.length);
 			const params = url.searchParams;
 			const matches = (row: Record<string, unknown>) => {
@@ -783,13 +817,61 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					if (['select', 'order', 'offset', 'limit', 'columns', 'on_conflict'].includes(key)) continue;
 					if (raw.startsWith('eq.') && String(row[key] ?? '') !== raw.slice(3)) return false;
 					if (raw.startsWith('in.(') && !parseInList(raw).includes(String(row[key] ?? ''))) return false;
+					if (raw === 'is.null' && row[key] !== null && row[key] !== undefined) return false;
 				}
 				return true;
 			};
+			if (method === 'PATCH') {
+				const body = await readJson(request);
+				if (table === 'user_notifications') {
+					state.notifications = state.notifications.map((notification) => matches(notification as unknown as Record<string, unknown>)
+						? { ...notification, read_at: body.read_at ? String(body.read_at) : notification.read_at }
+						: notification);
+				}
+				send(response, 204);
+				return;
+			}
 			if (method === 'POST') {
 				const body = await readJson(request);
 				const input = Array.isArray(body) ? body as Record<string, unknown>[] : [body];
 				const now = new Date().toISOString();
+				if (table === 'profiles') {
+					const item = input[0] ?? {};
+					const id = String(item.id ?? '');
+					const row: MockProfile = {
+						id,
+						display_name: String(item.display_name ?? ''),
+						created_at: String(item.created_at ?? now),
+						bio: String(item.bio ?? ''),
+						links: Array.isArray(item.links) ? item.links.map((link) => ({ label: String((link as { label?: unknown }).label ?? ''), url: String((link as { url?: unknown }).url ?? '') })) : []
+					};
+					const existing = profiles.findIndex((profile) => profile.id === id);
+					if (existing >= 0) profiles[existing] = { ...profiles[existing], ...row, created_at: profiles[existing].created_at };
+					else profiles.push(row);
+					send(response, 201, [row]);
+					return;
+				}
+				if (table === 'author_follows') {
+					const item = input[0] ?? {};
+					const followerId = String(item.follower_id ?? '');
+					const authorId = String(item.author_id ?? '');
+					if (followerId === authorId) {
+						send(response, 400, { code: '23514', message: 'author_follows_not_self' });
+						return;
+					}
+					if (!profiles.some((profile) => profile.id === authorId)) {
+						send(response, 409, { code: '23503', message: 'foreign key violation' });
+						return;
+					}
+					if (state.follows.some((follow) => follow.follower_id === followerId && follow.author_id === authorId)) {
+						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint' });
+						return;
+					}
+					const row: MockFollow = { follower_id: followerId, author_id: authorId, created_at: now };
+					state.follows.push(row);
+					send(response, 201, [row]);
+					return;
+				}
 				if (table === 'fight_favorites') {
 					const item = input[0] ?? {};
 					const userId = String(item.user_id ?? '');
@@ -836,6 +918,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					return;
 				}
 				send(response, 404, { message: `Insertion inconnue dans le mock : ${table}` });
+				return;
+			}
+			if (table === 'author_follows') {
+				state.follows = state.follows.filter((follow) => !matches(follow as unknown as Record<string, unknown>));
+				send(response, 204);
 				return;
 			}
 			if (table === 'fight_favorites') {

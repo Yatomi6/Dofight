@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+export const MAX_PROFILE_BIO = 1000;
+export const MAX_PROFILE_LINKS = 5;
+
+export function isSafeHttpUrl(value: string) {
+	try {
+		const url = new URL(value);
+		return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password;
+	} catch {
+		return false;
+	}
+}
+
+export const profileLinkSchema = z.object({
+	label: z.string().trim().min(1).max(40),
+	url: z.string().trim().min(1).max(300).refine(isSafeHttpUrl, 'Lien invalide (http ou https).')
+});
+export type ProfileLink = z.infer<typeof profileLinkSchema>;
+
+export const profileLinksSchema = z.array(profileLinkSchema).max(MAX_PROFILE_LINKS);
+
+export function parseProfileLinks(raw: unknown): ProfileLink[] {
+	if (!Array.isArray(raw)) return [];
+	const links: ProfileLink[] = [];
+	for (const item of raw) {
+		if (links.length >= MAX_PROFILE_LINKS) break;
+		const parsed = profileLinkSchema.safeParse(item);
+		if (parsed.success) links.push(parsed.data);
+	}
+	return links;
+}
+
+export const profileFormSchema = z.object({
+	displayName: z.string().trim().min(2).max(40).regex(/^[^\u0000-\u001f\u007f]+$/, 'Pseudo invalide.'),
+	bio: z.string().trim().max(MAX_PROFILE_BIO, 'La bio est limitée à 1000 caractères.').default(''),
+	links: profileLinksSchema
+});
+export type ProfileFormData = z.infer<typeof profileFormSchema>;
+
+export function readProfileForm(form: FormData) {
+	const labels = form.getAll('linkLabel').map(String);
+	const urls = form.getAll('linkUrl').map(String);
+	const links: { label: string; url: string }[] = [];
+	const count = Math.max(labels.length, urls.length);
+	for (let index = 0; index < count; index += 1) {
+		const label = (labels[index] ?? '').trim();
+		const url = (urls[index] ?? '').trim();
+		if (!label && !url) continue;
+		links.push({ label, url });
+	}
+	return profileFormSchema.safeParse({
+		displayName: form.get('displayName') ?? '',
+		bio: form.get('bio') ?? '',
+		links
+	});
+}
