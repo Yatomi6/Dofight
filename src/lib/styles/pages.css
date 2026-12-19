@@ -158,11 +158,11 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .stat-row:last-child { border-bottom: 0; }
 .stat-row.compact { grid-template-columns: minmax(0, 1fr) 120px; }
 .stat-main { display: grid; gap: 3px; min-width: 0; }
-.stat-main-icon { grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.stat-main-icon { display: flex; align-items: center; gap: 10px; }
 .stat-bosses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100px; }
+.stat-bosses:not(:has(img:not([hidden]))) { display: none; }
 .stat-bosses img { width: 30px; height: 30px; object-fit: contain; flex-shrink: 0; }
-.stat-copy { display: grid; gap: 3px; min-width: 0; }
-.group-size-icon { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
+.stat-copy { display: grid; gap: 3px; min-width: 0; flex: 1; }
 .stat-title { font-size: 13.5px; font-weight: 650; color: var(--green); overflow-wrap: anywhere; }
 .stat-title:hover { text-decoration: underline; }
 .stat-main span { color: var(--muted); font-size: 12px; }
@@ -178,6 +178,7 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .stats-table tr:last-child td { border-bottom: 0; }
 .stats-table th:not(:first-child), .stats-table td:not(:first-child) { text-align: right; white-space: nowrap; }
 .stats-table .bar-label { gap: 8px; }
+.stats-table .bar-label img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
 @media (max-width: 900px) {
 	.stats-grid, .author-grid { grid-template-columns: 1fr; }
 	.stats-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -9,6 +9,8 @@
 	let maxDungeonCount = $derived(Math.max(1, ...stats.top_dungeons.map((entry) => entry.count)));
 	let avgDuration = $derived(stats.avg_duration_seconds > 0 ? formatDuration(stats.avg_duration_seconds) : '—');
 	let plural = (count: number) => count === 1 ? '' : 's';
+	let bossImages = (bosses: { name: string; image: string | null }[]) =>
+		bosses.filter((boss): boss is { name: string; image: string } => Boolean(boss.image));
 </script>
 <svelte:head><title>Statistiques — Dofight</title><meta name="description" content="Donjons les plus publiés, durées moyennes par classe, donjon, succès, taille de groupe et niveau." /></svelte:head>
 
@@ -51,12 +53,13 @@
 		{#if stats.durations_by_dungeon.length}
 			<div class="stat-list">
 				{#each stats.durations_by_dungeon as entry (entry.id)}
+					{@const bosses = bossImages(entry.bosses)}
 					<div class="stat-row compact">
-						<div class="stat-main" class:stat-main-icon={entry.bosses.some((boss) => boss.image)}>
-							{#if entry.bosses.some((boss) => boss.image)}
+						<div class="stat-main" class:stat-main-icon={bosses.length > 0}>
+							{#if bosses.length}
 								<div class="stat-bosses">
-									{#each entry.bosses as boss (boss.name)}
-										{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="30" height="30" loading="lazy" use:hideOnError />{/if}
+									{#each bosses as boss (boss.name)}
+										<img src={boss.image} alt={boss.name} title={boss.name} width="30" height="30" loading="lazy" use:hideOnError />
 									{/each}
 								</div>
 							{/if}

@@ -4,6 +4,7 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Icônes des statistiques : images des boss dans « Durées moyennes par donjon », trophées dans « Durée moyenne par succès » et icône en jeu de l'onglet Amis pour la taille de groupe (`get_public_statistics` enrichie).
 - [x] Bibliothèque : sélection multiple de classes (toutes requises), tris par nombre de personnages et par niveau minimum/maximum des personnages, nombre de personnages et plage de niveaux affichés sur chaque ligne.
 - [x] Correction de la sélection d'un donjon dans la bibliothèque (boucle de redirection quand la recherche contenait des espaces) ; le filtre « Succès » du donjon choisi est de nouveau accessible, avec un texte d'aide quand aucun donjon n'est sélectionné.
 - [x] Statistiques détaillées : donjons les plus publiés, durées moyennes par donjon, classe, succès, taille de groupe et niveau de donjon (RPC `get_public_statistics`, démos exclues).

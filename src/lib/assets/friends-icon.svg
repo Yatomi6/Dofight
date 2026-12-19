@@ -10,31 +10,21 @@
       <stop offset="0.55" stop-color="#eeddb0"/>
       <stop offset="1" stop-color="#c5a970"/>
     </linearGradient>
+    <g id="friends-figure">
+      <g fill="#231f18" stroke="#231f18" stroke-width="3.2" stroke-linejoin="round">
+        <circle cx="18.4" cy="17.2" r="4.4"/>
+        <rect x="15.4" y="22.4" width="6" height="13" rx="2.4"/>
+        <rect x="11.4" y="25.9" width="12.6" height="3.4" rx="1.7"/>
+      </g>
+      <g fill="url(#friends-fill)">
+        <circle cx="18.4" cy="17.2" r="4.4"/>
+        <rect x="15.4" y="22.4" width="6" height="13" rx="2.4"/>
+        <rect x="11.4" y="25.9" width="12.6" height="3.4" rx="1.7"/>
+      </g>
+    </g>
   </defs>
   <rect x="9" y="9" width="30" height="30" rx="5" transform="rotate(45 24 24)" fill="url(#friends-badge)" stroke="#1f201d" stroke-width="2"/>
   <rect x="11.6" y="11.6" width="24.8" height="24.8" rx="3" transform="rotate(45 24 24)" fill="none" stroke="#8b8d85" stroke-width="1" opacity="0.5"/>
-  <g>
-    <g fill="#231f18" stroke="#231f18" stroke-width="3.2" stroke-linejoin="round">
-      <circle cx="18.4" cy="17.2" r="4.4"/>
-      <rect x="15.4" y="22.4" width="6" height="13" rx="2.4"/>
-      <rect x="11.4" y="25.9" width="12.6" height="3.4" rx="1.7"/>
-    </g>
-    <g fill="url(#friends-fill)">
-      <circle cx="18.4" cy="17.2" r="4.4"/>
-      <rect x="15.4" y="22.4" width="6" height="13" rx="2.4"/>
-      <rect x="11.4" y="25.9" width="12.6" height="3.4" rx="1.7"/>
-    </g>
-  </g>
-  <g transform="translate(48 0) scale(-1 1)">
-    <g fill="#231f18" stroke="#231f18" stroke-width="3.2" stroke-linejoin="round">
-      <circle cx="18.4" cy="17.2" r="4.4"/>
-      <rect x="15.4" y="22.4" width="6" height="13" rx="2.4"/>
-      <rect x="11.4" y="25.9" width="12.6" height="3.4" rx="1.7"/>
-    </g>
-    <g fill="url(#friends-fill)">
-      <circle cx="18.4" cy="17.2" r="4.4"/>
-      <rect x="15.4" y="22.4" width="6" height="13" rx="2.4"/>
-      <rect x="11.4" y="25.9" width="12.6" height="3.4" rx="1.7"/>
-    </g>
-  </g>
+  <use href="#friends-figure"/>
+  <use href="#friends-figure" transform="translate(48 0) scale(-1 1)"/>
 </svg>
