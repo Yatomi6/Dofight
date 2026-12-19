@@ -123,6 +123,7 @@ type MockFavorite = { user_id: string; fight_id: string; created_at: string };
 type MockReport = { id: string; fight_id: string; reporter_id: string; reason: string; reasons: string[]; message: string; status: string; created_at: string; resolved_at: string | null };
 type MockFollow = { follower_id: string; author_id: string; created_at: string };
 type MockNotification = { id: string; user_id: string; author_id: string | null; fight_id: string; type: 'new_fight' | 'fight_updated'; changes: string[]; created_at: string; read_at: string | null };
+type MockGuideEntry = { id: string; target_type: 'dungeon' | 'class' | 'achievement'; target_id: string; kind: 'tip' | 'resource'; title: string; body: string; url: string | null; author_id: string; created_at: string };
 
 const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
 	id: '33333333-3333-4333-8333-333333333331',
@@ -169,6 +170,7 @@ export type MockSupabase = {
 		reports: MockReport[];
 		follows: MockFollow[];
 		notifications: MockNotification[];
+		guideEntries: MockGuideEntry[];
 	};
 	close: () => Promise<void>;
 };
@@ -553,6 +555,24 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		timestamps: [...PUBLIC_TIMESTAMPS],
 		reports: [],
 		follows: [],
+		guideEntries: [
+			{
+				id: '55555555-5555-4555-8555-555555555551', target_type: 'dungeon', target_id: 'grange-du-tournesol', kind: 'tip',
+				title: 'Astuce boss', body: 'Garde ton soin pour la phase finale du Tournesol.', url: null, author_id: PUBLIC_AUTHOR_ID, created_at: GRANGE_AT
+			},
+			{
+				id: '55555555-5555-4555-8555-555555555552', target_type: 'dungeon', target_id: 'grange-du-tournesol', kind: 'resource',
+				title: 'Guide vidéo Grange', body: 'Stratégie complète en vidéo.', url: 'https://exemple.test/guide-grange', author_id: PUBLIC_AUTHOR_ID, created_at: GRANGE_AT
+			},
+			{
+				id: '55555555-5555-4555-8555-555555555553', target_type: 'class', target_id: 'cra', kind: 'tip',
+				title: 'Positionnement du Crâ', body: 'Reste à distance et cible les ennemis les plus faibles.', url: null, author_id: PUBLIC_AUTHOR_ID, created_at: GRANGE_AT
+			},
+			{
+				id: '55555555-5555-4555-8555-555555555554', target_type: 'achievement', target_id: 'succes-koulosse', kind: 'resource',
+				title: 'Guide du succès Koulosse', body: 'Astuces pour réussir sans faute.', url: 'https://exemple.test/guide-koulosse', author_id: PUBLIC_AUTHOR_ID, created_at: KOULOSSE_AT
+			}
+		],
 		notifications: [
 			{
 				id: '44444444-4444-4444-8444-444444444441', user_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID,
@@ -652,6 +672,61 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				send(response, 200, publicStatistics(publicFights));
 				return;
 			}
+			if (fn === 'get_publication_timeline') {
+				const months = Math.max(1, Math.min(36, Number(body.p_months ?? 12) || 12));
+				const now = new Date();
+				const points = Array.from({ length: months }, (_, index) => {
+					const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1 - index), 1));
+					return { month: `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`, count: 0 };
+				});
+				const totalPublished = publicFights.filter((entry) => entry.published).length + (state.fight?.published ? 1 : 0);
+				points[points.length - 1].count = totalPublished;
+				send(response, 200, points);
+				return;
+			}
+			if (fn === 'get_contributor_leaderboard') {
+				const period = String(body.p_period ?? 'week');
+				const days = period === 'week' ? 7 : period === 'month' ? 30 : period === 'year' ? 365 : null;
+				const since = days === null ? -Infinity : Date.now() - days * 86400000;
+				const allFights = [...publicFights, ...(state.fight?.published ? [state.fight] : [])];
+				const grouped = new Map<string, { fight_count: number; dungeonIds: Set<string>; achievementIds: Set<string>; favorite_count: number; total_duration_seconds: number }>();
+				for (const entry of allFights) {
+					if (new Date(entry.created_at).getTime() < since) continue;
+					const current = grouped.get(entry.author_id) ?? { fight_count: 0, dungeonIds: new Set<string>(), achievementIds: new Set<string>(), favorite_count: 0, total_duration_seconds: 0 };
+					current.fight_count += 1;
+					current.dungeonIds.add(entry.encounter_id);
+					for (const achievementId of entry.achievement_ids) current.achievementIds.add(achievementId);
+					current.favorite_count += state.favorites.filter((favorite) => favorite.fight_id === entry.id).length;
+					current.total_duration_seconds += entry.duration_seconds;
+					grouped.set(entry.author_id, current);
+				}
+				const rows = [...grouped.entries()].map(([authorId, entry]) => ({
+					author_id: authorId,
+					display_name: profileName(authorId) ?? TEST_USER.displayName,
+					fight_count: entry.fight_count,
+					dungeon_count: entry.dungeonIds.size,
+					achievement_count: entry.achievementIds.size,
+					favorite_count: entry.favorite_count,
+					total_duration_seconds: entry.total_duration_seconds
+				})).sort((left, right) => right.fight_count - left.fight_count || right.favorite_count - left.favorite_count || right.achievement_count - left.achievement_count || right.total_duration_seconds - left.total_duration_seconds || left.display_name.localeCompare(right.display_name, 'fr'));
+				send(response, 200, rows.map((row, index) => ({ rank_position: index + 1, ...row })));
+				return;
+			}
+			if (fn === 'list_public_achievements' || fn === 'count_public_achievements') {
+				const needle = normalize(String(body.p_query ?? '').trim());
+				const all = ENCOUNTERS.flatMap((encounter) => encounter.achievements.map((achievement) => ({
+					id: achievement.id, encounter_id: achievement.encounter_id, name: achievement.name, image: achievement.image, encounter_title: encounter.title
+				}))).filter((achievement) => !needle || normalize(`${achievement.name} ${achievement.encounter_title}`).includes(needle))
+					.sort((left, right) => left.encounter_title.localeCompare(right.encounter_title, 'fr') || left.name.localeCompare(right.name, 'fr') || left.id.localeCompare(right.id));
+				if (fn === 'count_public_achievements') {
+					send(response, 200, all.length);
+					return;
+				}
+				const limit = Math.max(1, Math.min(Number(body.p_limit ?? 60) || 60, 100));
+				const offset = Math.max(0, Number(body.p_offset ?? 0) || 0);
+				send(response, 200, all.slice(offset, offset + limit).map((achievement) => ({ ...achievement, total_count: all.length })));
+				return;
+			}
 			if (fn === 'find_duplicate_video') {
 				send(response, 200, []);
 				return;
@@ -748,6 +823,10 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (table === 'user_notifications') {
 				await readTableRows(request, response, state.notifications, params);
+				return;
+			}
+			if (table === 'guide_entries') {
+				await readTableRows(request, response, state.guideEntries, params);
 				return;
 			}
 			if (table === 'classes') {
@@ -886,6 +965,23 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					send(response, 201, [row]);
 					return;
 				}
+				if (table === 'guide_entries') {
+					const item = input[0] ?? {};
+					const row: MockGuideEntry = {
+						id: randomUUID(),
+						target_type: (item.target_type === 'class' || item.target_type === 'achievement' ? item.target_type : 'dungeon'),
+						target_id: String(item.target_id ?? ''),
+						kind: item.kind === 'resource' ? 'resource' : 'tip',
+						title: String(item.title ?? ''),
+						body: String(item.body ?? ''),
+						url: item.url ? String(item.url) : null,
+						author_id: String(item.author_id ?? TEST_USER.id),
+						created_at: now
+					};
+					state.guideEntries.unshift(row);
+					send(response, 201, [row]);
+					return;
+				}
 				if (table === 'fight_favorites') {
 					const item = input[0] ?? {};
 					const userId = String(item.user_id ?? '');
@@ -936,6 +1032,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (table === 'author_follows') {
 				state.follows = state.follows.filter((follow) => !matches(follow as unknown as Record<string, unknown>));
+				send(response, 204);
+				return;
+			}
+			if (table === 'guide_entries') {
+				state.guideEntries = state.guideEntries.filter((entry) => !matches(entry as unknown as Record<string, unknown>));
 				send(response, 204);
 				return;
 			}

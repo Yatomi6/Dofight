@@ -1,8 +1,9 @@
 import { SITE_URL } from '#lib/seo.js';
 import { listSitemapData } from '#lib/server/catalogue.js';
+import { listSitemapGuides } from '#lib/server/explore.js';
 import type { RequestHandler } from './$types';
 
-const staticPaths = ['/', '/combats', '/statistiques', '/mentions-legales', '/confidentialite', '/cgu'];
+const staticPaths = ['/', '/combats', '/statistiques', '/guides', '/donjons', '/classes', '/succes', '/palmares', '/mentions-legales', '/confidentialite', '/cgu'];
 
 function escapeXml(value: string) {
 	return value.replace(/[<>&'"]/g, (character) => ({
@@ -21,11 +22,17 @@ function urlEntry(path: string, lastmod?: string | null) {
 }
 
 export const GET: RequestHandler = async ({ locals }) => {
-	const { fights, authors } = await listSitemapData(locals.supabase);
+	const [{ fights, authors }, guides] = await Promise.all([
+		listSitemapData(locals.supabase),
+		listSitemapGuides(locals.supabase)
+	]);
 	const entries = [
 		...staticPaths.map((path) => urlEntry(path)),
 		...fights.map((fight) => urlEntry('/combats/' + fight.id, fight.lastmod)),
-		...authors.map((author) => urlEntry('/auteurs/' + author.id, author.lastmod))
+		...authors.map((author) => urlEntry('/auteurs/' + author.id, author.lastmod)),
+		...guides.dungeons.map((id) => urlEntry('/donjons/' + encodeURIComponent(id))),
+		...guides.classes.map((id) => urlEntry('/classes/' + encodeURIComponent(id))),
+		...guides.achievements.map((id) => urlEntry('/succes/' + encodeURIComponent(id)))
 	];
 	const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
 	return new Response(body, {

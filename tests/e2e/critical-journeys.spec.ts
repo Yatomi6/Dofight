@@ -136,11 +136,12 @@ test.describe('parcours critiques de la bibliothèque', () => {
 
 		await page.goto('/combats/' + PUBLIC_FIGHT_KOULOSSE_ID);
 		const achievementLink = page.getByRole('link', { name: 'Vaincre le Koulosse', exact: true });
-		await expect(achievementLink).toHaveAttribute('href', '/combats?donjon=caverne-du-koulosse&achievement=Vaincre%20le%20Koulosse');
+		await expect(achievementLink).toHaveAttribute('href', '/succes/succes-koulosse');
 		await achievementLink.click();
-		await expect(page).toHaveURL(/donjon=caverne-du-koulosse&achievement=Vaincre/);
-		await expect(page.locator('.selected-dungeon')).toContainText('Caverne du Koulosse');
-		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await expect(page).toHaveURL(/\/succes\/succes-koulosse$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Vaincre le Koulosse' })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Caverne du Koulosse/, exact: true }).first()).toBeVisible();
+		await expect(page.locator('.guide-resources')).toContainText('Guide du succès Koulosse');
 
 		await page.goto('/combats/' + PUBLIC_FIGHT_KOULOSSE_ID);
 		const authorLink = page.getByRole('link', { name: 'Yatomi', exact: true });
@@ -170,5 +171,63 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.goto('/publier');
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByText('Connecte-toi pour publier ton combat.')).toBeVisible();
+	});
+
+	test('pages guides, palmarès et graphique d’évolution des publications', async ({ page }) => {
+		await page.goto('/guides');
+		await expect(page.getByRole('heading', { level: 1, name: 'Guides et palmarès' })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Donjons/ })).toHaveAttribute('href', '/donjons');
+		await expect(page.getByRole('link', { name: /Palmarès des contributeurs/ })).toHaveAttribute('href', '/palmares');
+
+		await page.goto('/donjons');
+		await expect(page.getByRole('heading', { level: 1, name: 'Donjons' })).toBeVisible();
+		await page.getByRole('link', { name: /Grange du Tournesol Affamé/ }).click();
+		await expect(page).toHaveURL(/\/donjons\/grange-du-tournesol$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Meilleurs combats' })).toBeVisible();
+		await expect(page.locator('.best-fight-list')).toContainText('Grange du Tournesol Affamé');
+		await expect(page.getByRole('link', { name: 'Tous les combats du donjon' })).toHaveAttribute('href', '/combats?donjon=grange-du-tournesol');
+		await page.getByRole('link', { name: 'Moins de tours' }).click();
+		await expect(page).toHaveURL(/critere=tours/);
+		await expect(page.getByRole('heading', { level: 2, name: 'Conseils des joueurs' })).toBeVisible();
+		await expect(page.locator('.guide-section')).toContainText('Astuce boss');
+		await expect(page.locator('.guide-resources a[href="https://exemple.test/guide-grange"]')).toHaveAttribute('target', '_blank');
+		await expect(page.getByText('Connecte-toi pour proposer un conseil ou une ressource.')).toBeVisible();
+
+		await page.goto('/classes');
+		await expect(page.getByRole('heading', { level: 1, name: 'Classes' })).toBeVisible();
+		await page.getByRole('link', { name: /Crâ/ }).click();
+		await expect(page).toHaveURL(/\/classes\/cra$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Crâ' })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Tous les combats avec Crâ/ })).toHaveAttribute('href', '/combats?member=Cr%C3%A2');
+		await expect(page.locator('.guide-section')).toContainText('Positionnement du Crâ');
+		await expect(page.locator('.best-fight-list')).toContainText('Caverne du Koulosse');
+
+		await page.goto('/succes');
+		await expect(page.getByRole('heading', { level: 1, name: 'Succès' })).toBeVisible();
+		await page.getByLabel('Rechercher un succès ou un donjon').fill('Koulosse');
+		await page.getByRole('button', { name: 'Rechercher' }).click();
+		await expect(page).toHaveURL(/q=Koulosse/);
+		await page.getByRole('link', { name: /Vaincre le Koulosse/ }).click();
+		await expect(page).toHaveURL(/\/succes\/succes-koulosse$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Vaincre le Koulosse' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Caverne du Koulosse' }).first()).toHaveAttribute('href', '/donjons/caverne-du-koulosse');
+
+		await page.goto('/palmares?periode=all');
+		await expect(page.getByRole('heading', { level: 1, name: 'Palmarès des contributeurs' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Classement complet — Tout temps' })).toBeVisible();
+		await expect(page.locator('.leaderboard-table')).toContainText('Yatomi');
+		await expect(page.locator('.leaderboard-table')).toContainText('2');
+
+		await page.goto('/statistiques?graphique=6');
+		await expect(page.getByRole('heading', { level: 2, name: 'Évolution des publications' })).toBeVisible();
+		await expect(page.locator('.timeline-chart .timeline-bar')).toHaveCount(6);
+		const positiveBars = await page.locator('.timeline-chart .timeline-bar').evaluateAll((bars) => bars.filter((bar) => Number(bar.getAttribute('height')) > 0).length);
+		expect(positiveBars).toBeGreaterThan(0);
+		await page.getByRole('link', { name: '12 mois' }).click();
+		await expect(page).toHaveURL(/graphique=12/);
+		await expect(page.locator('.timeline-chart .timeline-bar')).toHaveCount(12);
+		await page.locator('.timeline-data summary').click();
+		await expect(page.locator('.timeline-data tbody tr')).toHaveCount(12);
 	});
 });

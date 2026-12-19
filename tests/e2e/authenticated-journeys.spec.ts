@@ -120,6 +120,22 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		expect(mock.state.follows).toHaveLength(0);
 		await expectAccessible(page, '/compte connecté après profil et suivi');
 
+		// Conseil communautaire sur une page donjon : ajout puis suppression de sa propre contribution.
+		await page.goto(`${APP_URL}/donjons/grange-du-tournesol`);
+		await expect(page.getByRole('heading', { level: 2, name: 'Conseils des joueurs' })).toBeVisible();
+		await page.getByLabel('Titre du conseil').fill('Conseil E2E');
+		await page.getByLabel('Conseil', { exact: true }).fill('Vérifie le stuff et les résistances avant de lancer le combat.');
+		await page.getByRole('button', { name: 'Publier le conseil' }).click();
+		await expect(page.getByText('Conseil publié.')).toBeVisible();
+		await expect(page.locator('.guide-section')).toContainText('Conseil E2E');
+		await expectAccessible(page, '/donjons/:id connecté');
+		const ownGuide = page.locator('.guide-section li.guide-entry', { hasText: 'Conseil E2E' });
+		await ownGuide.getByRole('button', { name: /Supprimer/ }).click();
+		await expect(page.getByText('Contribution supprimée.')).toBeVisible();
+		await expect(page.locator('.guide-section')).not.toContainText('Conseil E2E');
+		expect(mock.state.guideEntries.some((entry) => entry.title === 'Conseil E2E')).toBe(false);
+
+		await page.goto(`${APP_URL}/compte`);
 		await page.getByRole('link', { name: 'Publier un combat' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/publier`);
 		await expectAccessible(page, '/publier connecté');

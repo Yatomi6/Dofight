@@ -15,6 +15,8 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 - **Administrateurs** : liste, ajout d'un utilisateur ayant un profil, retrait (sauf soi-même).
 - **Journal** : 150 dernières modifications d'administration (qui, quand, table, ligne, anciennes/nouvelles valeurs).
 
+Les conseils et ressources des pages guides sont modérés directement depuis la page concernée : leur auteur ou un administrateur peut les supprimer.
+
 ## Parcours de modération conseillé
 
 1. Un utilisateur signale un combat depuis sa fiche (`Signaler ce combat`, un ou plusieurs motifs à cocher + message).
@@ -38,6 +40,9 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 | Signalements par combat et par utilisateur | 1 (contrainte unique) | table `fight_reports` |
 | Pseudo obligatoire pour publier | oui | application + `create_fight` |
 | Pseudo unique (casse/espaces ignorés) | oui | index unique `profiles_display_name_unique` |
+| Contributions guides par utilisateur et cible | 10 | trigger `prepare_guide_entry` (base) |
+| Contributions guides par 24 h | 20 | trigger `prepare_guide_entry` (base) |
+| Longueur titre / texte / URL d’une contribution | 120 / 2000 / 500 caractères, URL http(s) obligatoire pour une ressource | contraintes `guide_entries` + validation formulaire |
 
 Pour modifier ces limites, créer une nouvelle migration qui remplace `public.create_fight` ou `public.limit_fight_reports` (ne pas éditer la migration déjà appliquée).
 

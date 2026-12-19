@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
+	import TimelineChart from '#lib/components/TimelineChart.svelte';
 	import statsIcon from '#lib/assets/stats-icon.svg';
 	import achievementIcon from '#lib/assets/achievement-icon.svg';
 	import friendsIcon from '#lib/assets/friends-icon.svg';
@@ -22,6 +23,22 @@
 	<div class="stat-card"><span>Combats publiés</span><strong>{stats.total_fights}</strong></div>
 	<div class="stat-card"><span>Durée moyenne</span><strong>{avgDuration}</strong></div>
 	<div class="stat-card"><span>Classes représentées</span><strong>{stats.durations_by_class.length}</strong></div>
+</section>
+
+<section class="panel timeline-panel" aria-labelledby="timeline-title">
+	<div class="panel-heading-row">
+		<div>
+			<h2 id="timeline-title">Évolution des publications</h2>
+			<p class="field-hint">Nombre de combats publiés par mois sur les {data.timelineMonths} derniers mois.</p>
+		</div>
+		<nav class="guide-tabs" aria-label="Période du graphique">
+			{#each data.timelineOptions as months (months)}
+				<a class="filter-chip" class:current={months === data.timelineMonths} href={'/statistiques?graphique=' + months} aria-current={months === data.timelineMonths ? 'true' : undefined}>{months} mois</a>
+			{/each}
+		</nav>
+	</div>
+	<TimelineChart points={data.timeline} />
+	<p class="field-hint">Retrouve aussi le <a class="muted-link" href="/palmares">palmarès des contributeurs</a> et les <a class="muted-link" href="/guides">pages guides par donjon, classe et succès</a>.</p>
 </section>
 
 <div class="stats-grid">

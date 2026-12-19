@@ -8,9 +8,17 @@
 	let { children, data }: LayoutProps = $props();
 	const links = [
 		{ href: '/combats', label: 'Combats', icon: '▤', image: combatIcon },
+		{ href: '/guides', label: 'Guides', icon: '✦' },
+		{ href: '/palmares', label: 'Palmarès', icon: '★' },
 		{ href: '/publier', label: 'Publier', icon: '+' },
 		{ href: '/statistiques', label: 'Statistiques', icon: '▥', image: statsIcon }
 	];
+	function isActive(href: string) {
+		const path = page.url.pathname;
+		if (href === '/guides') return ['/guides', '/donjons', '/classes', '/succes'].some((prefix) => path === prefix || path.startsWith(prefix + '/'));
+		if (href === '/palmares') return path === '/palmares' || path.startsWith('/palmares/');
+		return path === href || path.startsWith(href + '/');
+	}
 </script>
 
 <svelte:head>
@@ -24,7 +32,7 @@
 		<a class="brand" href="/"><img src={favicon} alt="" width="34" height="34" /> Dofight<span>.</span></a>
 		<nav aria-label="Navigation principale">
 			{#each links as link}
-				{@const active = link.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(link.href)}
+				{@const active = isActive(link.href)}
 				<a href={link.href} class:active aria-current={active ? 'page' : undefined}><span aria-hidden="true">{#if link.image}<img class="nav-icon" src={link.image} alt="" width="22" height="22" />{:else}{link.icon}{/if}</span>{link.label}</a>
 			{/each}
 		</nav>

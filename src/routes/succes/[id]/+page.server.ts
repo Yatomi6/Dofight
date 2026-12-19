@@ -1,0 +1,55 @@
+import { error, fail } from '@sveltejs/kit';
+import { z } from 'zod';
+import { BEST_FIGHT_CRITERIA, parseBestFightCriterion } from '#lib/explore.js';
+import { isAdmin } from '#lib/server/admin.js';
+import { getAchievementDetails, listBestFights } from '#lib/server/explore.js';
+import { deleteGuideEntry, listGuideEntries, submitGuideEntry } from '#lib/server/guides.js';
+import type { Actions, PageServerLoad } from './$types';
+
+const idSchema = z.string().regex(/^[a-z0-9-]+$/).max(120);
+
+function parsePage(raw: string | null) {
+	const value = Number(raw ?? '1');
+	return Number.isInteger(value) && value >= 1 ? Math.min(value, 10000) : 1;
+}
+
+export const load: PageServerLoad = async ({ locals, params, url }) => {
+	const parsedId = idSchema.safeParse(params.id);
+	if (!parsedId.success) error(404, 'Succès introuvable');
+	const id = parsedId.data;
+	const criterion = parseBestFightCriterion(url.searchParams.get('critere'));
+	const page = parsePage(url.searchParams.get('page'));
+	const [details, user] = await Promise.all([
+		getAchievementDetails(locals.supabase, id),
+		locals.getUser()
+	]);
+	if (!details) error(404, 'Succès introuvable');
+	const [best, entries, admin] = await Promise.all([
+		listBestFights(locals.supabase, { type: 'achievement', achievementName: details.achievement.name }, criterion, page),
+		listGuideEntries(locals.supabase, 'achievement', id),
+		user ? isAdmin(locals) : Promise.resolve(false)
+	]);
+	return {
+		achievement: details.achievement,
+		dungeon: details.dungeon,
+		criterion,
+		best,
+		entries,
+		loggedIn: Boolean(user),
+		userId: user?.id ?? null,
+		admin
+	};
+};
+
+export const actions: Actions = {
+	addGuide: async ({ locals, params, request }) => {
+		const parsedId = idSchema.safeParse(params.id);
+		if (!parsedId.success) return fail(404, { message: 'Succès introuvable.' });
+		const user = await locals.getUser();
+		if (!user) return fail(401, { message: 'Connecte-toi pour proposer un conseil ou une ressource.' });
+		const exists = await getAchievementDetails(locals.supabase, parsedId.data);
+		if (!exists) return fail(404, { message: 'Succès introuvable.' });
+		return submitGuideEntry(locals, 'achievement', parsedId.data, request);
+	},
+	removeGuide: async ({ locals, request }) => deleteGuideEntry(locals, request)
+};

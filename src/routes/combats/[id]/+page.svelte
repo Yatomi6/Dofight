@@ -12,14 +12,15 @@
 	let baseEmbedUrl = $derived(videoEmbedUrl(data.fight.video_url));
 	let embedUrl = $derived(videoEmbedUrl(data.fight.video_url, seekSeconds));
 	let videoFile = $derived(directVideoUrl(data.fight.video_url));
-	let achievementDetails = $derived(data.fight.achievement_details ?? data.fight.achievements.map((name) => ({ name, image: null })));
+	let achievementDetails = $derived((data.fight.achievement_details ?? data.fight.achievements.map((name) => ({ name, image: null }))) as { id?: string; name: string; image: string | null }[]);
 	let description = $derived(truncateDescription(`${data.fight.title} : combat niveau ${data.fight.level}, ${data.fight.turns} tours, ${formatDuration(data.fight.duration_seconds)}. ${data.fight.description}`));
 	let descriptionHtml = $derived(renderMarkdown(data.fight.description));
 	let videoElement: HTMLVideoElement | undefined = $state();
 	let descriptionElement: HTMLDivElement | undefined = $state();
 
-	function achievementHref(name: string) {
-		return '/combats?donjon=' + encodeURIComponent(data.fight.encounter_id) + '&achievement=' + encodeURIComponent(name);
+	function achievementHref(achievement: { id?: string; name: string }) {
+		if (achievement.id) return '/succes/' + encodeURIComponent(achievement.id);
+		return '/combats?donjon=' + encodeURIComponent(data.fight.encounter_id) + '&achievement=' + encodeURIComponent(achievement.name);
 	}
 
 	function seekVideo(seconds: number) {
@@ -59,7 +60,7 @@
 	<aside class="panel">
 		<div class="detail-heading">
 			<h1>{data.fight.title}</h1>
-			<p>Niveau {data.fight.level}</p>
+			<p>Niveau {data.fight.level} · <a class="muted-link" href={'/donjons/' + data.fight.encounter_id}>Page du donjon →</a></p>
 		</div>
 		<div class="favorite-bar">
 			{#if data.loggedIn}
@@ -91,7 +92,7 @@
 		{/if}
 		{#if achievementDetails.length}
 			<h2>Succès</h2>
-			<div class="achievement-list detail-achievements">{#each achievementDetails as achievement}<a class="achievement-chip" href={achievementHref(achievement.name)} title={'Voir les combats avec le succès ' + achievement.name}>{#if achievement.image}<img src={achievement.image} alt="" width="26" height="26" loading="lazy" use:hideOnError />{/if}{achievement.name}</a>{/each}</div>
+			<div class="achievement-list detail-achievements">{#each achievementDetails as achievement, index (achievement.id ?? index)}<a class="achievement-chip" href={achievementHref(achievement)} title={'Voir la page du succès ' + achievement.name}>{#if achievement.image}<img src={achievement.image} alt="" width="26" height="26" loading="lazy" use:hideOnError />{/if}{achievement.name}</a>{/each}</div>
 		{/if}
 		<h2>Composition</h2>
 		<div class="participant-list">
@@ -99,7 +100,7 @@
 				<div class="participant-card">
 					<div class="participant-identity">
 						{#if participant.image}<img class="class-icon" src={participant.image} alt="" width="30" height="30" loading="lazy" use:hideOnError />{/if}
-						<strong>{participant.name}</strong>
+						<strong>{#if participant.class_id}<a class="muted-link" href={'/classes/' + participant.class_id}>{participant.name}</a>{:else}{participant.name}{/if}</strong>
 					</div>
 					<span>Niveau {participant.level}</span>
 					{#if participant.stuff}<p>{participant.stuff}</p>{:else}<span class="field-hint">Aucun stuff renseigné</span>{/if}
