@@ -1,5 +1,6 @@
 <script lang="ts">
 	import statsIcon from '#lib/assets/stats-icon.svg';
+	import friendsIcon from '#lib/assets/friends-icon.svg';
 	import { hideOnError } from '#lib/actions.js';
 	import { formatDuration } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
@@ -51,9 +52,18 @@
 			<div class="stat-list">
 				{#each stats.durations_by_dungeon as entry (entry.id)}
 					<div class="stat-row compact">
-						<div class="stat-main">
-							<a class="stat-title" href={'/combats?donjon=' + entry.id}>{entry.title}</a>
-							<span>Niveau {entry.level} · {entry.count} combat{plural(entry.count)}</span>
+						<div class="stat-main" class:stat-main-icon={entry.bosses.some((boss) => boss.image)}>
+							{#if entry.bosses.some((boss) => boss.image)}
+								<div class="stat-bosses">
+									{#each entry.bosses as boss (boss.name)}
+										{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="30" height="30" loading="lazy" use:hideOnError />{/if}
+									{/each}
+								</div>
+							{/if}
+							<div class="stat-copy">
+								<a class="stat-title" href={'/combats?donjon=' + entry.id}>{entry.title}</a>
+								<span>Niveau {entry.level} · {entry.count} combat{plural(entry.count)}</span>
+							</div>
 						</div>
 						<div class="stat-metric"><strong>{formatDuration(entry.avg_duration_seconds)}</strong><span>durée moyenne</span></div>
 					</div>
@@ -116,7 +126,11 @@
 					<thead><tr><th scope="col">Succès</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
 					<tbody>
 						{#each stats.durations_by_achievement as entry (entry.id)}
-							<tr><td>{entry.name}</td><td>{entry.count}</td><td>{formatDuration(entry.avg_duration_seconds)}</td></tr>
+							<tr>
+								<td><span class="bar-label">{#if entry.image}<img class="achievement-icon" src={entry.image} alt="" width="24" height="24" loading="lazy" use:hideOnError />{/if}{entry.name}</span></td>
+								<td>{entry.count}</td>
+								<td>{formatDuration(entry.avg_duration_seconds)}</td>
+							</tr>
 						{/each}
 					</tbody>
 				</table>
@@ -135,7 +149,7 @@
 					<tbody>
 						{#each stats.durations_by_group_size as entry (entry.size)}
 							<tr>
-								<td>{entry.size === 1 ? 'Solo (1 personnage)' : entry.size + ' personnages'}</td>
+								<td><span class="bar-label"><img class="group-size-icon" src={friendsIcon} alt="" width="24" height="24" />{entry.size === 1 ? 'Solo (1 personnage)' : entry.size + ' personnages'}</span></td>
 								<td>{entry.count}</td>
 								<td>{formatDuration(entry.avg_duration_seconds)}</td>
 							</tr>
