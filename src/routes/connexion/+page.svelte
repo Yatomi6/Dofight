@@ -1,10 +1,12 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let signup = $state(false);
 </script>
-<svelte:head><title>Connexion — Dofight</title></svelte:head>
+<Seo title="Connexion — Dofight" description="Connecte-toi à Dofight ou crée un compte pour publier et gérer tes combats DOFUS." noindex />
 <section class="panel publish-form auth-panel">
+	<h1>{signup ? 'Créer un compte' : 'Connexion'}</h1>
 	{#if !data.authAvailable}
 		<p>Les comptes seront disponibles lorsque la base Supabase sera connectée.</p>
 	{:else}

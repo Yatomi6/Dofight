@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import statsIcon from '#lib/assets/stats-icon.svg';
 	import friendsIcon from '#lib/assets/friends-icon.svg';
 	import { hideOnError } from '#lib/actions.js';
@@ -12,7 +13,7 @@
 	let bossImages = (bosses: { name: string; image: string | null }[]) =>
 		bosses.filter((boss): boss is { name: string; image: string } => Boolean(boss.image));
 </script>
-<svelte:head><title>Statistiques — Dofight</title><meta name="description" content="Donjons les plus publiés, durées moyennes par classe, donjon, succès, taille de groupe et niveau." /></svelte:head>
+<Seo title="Statistiques — Dofight" description="Donjons les plus publiés, durées moyennes par classe, donjon, succès, taille de groupe et niveau." />
 
 <div class="page-heading">
 	<h1>Statistiques</h1>

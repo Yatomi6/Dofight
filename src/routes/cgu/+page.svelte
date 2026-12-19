@@ -1,4 +1,7 @@
-<svelte:head><title>Conditions générales d’utilisation — Dofight</title><meta name="description" content="Conditions générales d’utilisation de Dofight." /></svelte:head>
+<script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
+</script>
+<Seo title="Conditions générales d’utilisation — Dofight" description="Conditions générales d’utilisation de Dofight." />
 <article class="panel legal-panel">
 	<h1>Conditions générales d’utilisation</h1>
 	<p>En créant un compte ou en publiant sur Dofight, tu acceptes les présentes conditions. Dofight est un site communautaire indépendant, non affilié à Ankama.</p>

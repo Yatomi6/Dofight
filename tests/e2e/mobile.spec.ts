@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+
+const mobilePaths = ['/', '/combats', '/combats/gardien-des-brumes', '/auteurs/00000000-0000-4000-8000-000000000001', '/statistiques', '/page-introuvable'];
+
+test.describe('affichage mobile tactile', () => {
+	for (const path of mobilePaths) {
+		test(`pas de débordement horizontal sur ${path}`, async ({ page }) => {
+			await page.goto(path);
+			const widths = await page.evaluate(() => ({
+				scroll: document.documentElement.scrollWidth,
+				client: document.documentElement.clientWidth
+			}));
+			expect(widths.scroll).toBeLessThanOrEqual(widths.client + 1);
+			await expect(page.locator('h1').first()).toBeVisible();
+		});
+	}
+
+	test('les filtres répondent au toucher', async ({ page }) => {
+		await page.goto('/combats');
+		await page.getByRole('button', { name: 'Pandawa', exact: true }).tap();
+		await expect(page).toHaveURL(/member=Pandawa/);
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await page.getByRole('button', { name: 'Réinitialiser' }).tap();
+		await expect(page.locator('.result-count')).toContainText('2 combats');
+	});
+
+	test('les boutons principaux ont une taille tactile suffisante', async ({ page }) => {
+		await page.goto('/combats');
+		const boxes = await page.evaluate(() => [...document.querySelectorAll('.filter-panel .filter-chip, .header-action, .pagination-link')]
+			.map((element) => {
+				const rect = element.getBoundingClientRect();
+				return { width: rect.width, height: rect.height };
+			}));
+		for (const box of boxes) {
+			expect(box.height).toBeGreaterThanOrEqual(36);
+			expect(box.width).toBeGreaterThanOrEqual(36);
+		}
+	});
+});

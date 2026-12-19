@@ -1,4 +1,7 @@
-<svelte:head><title>Mentions légales — Dofight</title><meta name="description" content="Mentions légales du site Dofight." /></svelte:head>
+<script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
+</script>
+<Seo title="Mentions légales — Dofight" description="Mentions légales du site Dofight." />
 <article class="panel legal-panel">
 	<h1>Mentions légales</h1>
 	<h2>Éditeur du site</h2>

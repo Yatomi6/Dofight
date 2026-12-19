@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FightRow from '#lib/components/FightRow.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { formatDuration } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
@@ -8,10 +9,7 @@
 	let initials = $derived(data.author.name.trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]?.toUpperCase() ?? '').join('') || '?');
 	let plural = (count: number) => count === 1 ? '' : 's';
 </script>
-<svelte:head>
-	<title>{data.author.name} — Dofight</title>
-	<meta name="description" content={'Découvre les combats publiés et les statistiques de ' + data.author.name + ' sur Dofight.'} />
-</svelte:head>
+<Seo title={`${data.author.name} — Dofight`} description={'Découvre les combats publiés et les statistiques de ' + data.author.name + ' sur Dofight.'} type="profile" />
 <p class="detail-back"><a class="muted-link" href="/combats">← Tous les combats</a></p>
 
 <section class="panel author-hero">

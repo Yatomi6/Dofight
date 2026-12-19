@@ -4,6 +4,10 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Qualité : tests automatisés Vitest (filtres, tris, sitemap, actions connexion/inscription/publication/modification) et Playwright (filtres, recherche clavier, liens auteur/boss/succès, parcours connecté connexion → publication → modification avec Supabase simulé, SEO, 404, mobile tactile).
+- [x] Accessibilité : lien d'évitement, `aria-current`, titres `h1` uniques, textes alternatifs, contrastes corrigés et audit axe WCAG A/AA automatisé sur les pages publiques et connectées (voir `docs/QUALITE.md`).
+- [x] SEO et partage : balises Open Graph/Twitter avec image 1200×630, `robots.txt`, `sitemap.xml` dynamique et page 404 personnalisée avec liens de retour.
+- [x] Vérifications mobiles en émulation Pixel 7 tactile (débordement horizontal, filtres au toucher, tailles tactiles) ; tests sur téléphones physiques à faire avec la checklist de `docs/QUALITE.md`.
 - [x] Pages auteur : retrait du widget « Toi aussi, partage tes combats ».
 - [x] Icônes des statistiques : images des boss dans « Durées moyennes par donjon », trophées dans « Durée moyenne par succès » et icône en jeu de l'onglet Amis pour la taille de groupe (`get_public_statistics` enrichie).
 - [x] Bibliothèque : sélection multiple de classes (toutes requises), tris par nombre de personnages et par niveau minimum/maximum des personnages, nombre de personnages et plage de niveaux affichés sur chaque ligne.
@@ -68,8 +72,8 @@ Mise à jour : décembre 2026.
 - [ ] Supprimer ou masquer les 2 combats de démonstration quand du contenu réel existe (ils sont déjà exclus des statistiques de classes).
 - [x] Synchroniser tous les filtres de la bibliothèque avec l'URL (`q`, `donjon`, `achievement`, `member` répétable, `tri` répétable pour plusieurs tris cumulés, `page`).
 - [ ] Réactiver les quêtes plus tard : modifier `PUBLIC_FIGHT_KINDS` dans `src/lib/catalogue.ts` et créer une migration pour les RPC `create_fight`/`update_fight`, `search_dungeons` et `get_public_stats` (filtre `Donjon` en dur en base).
-- [ ] Qualité : ajouter des tests automatisés des parcours critiques (connexion, publication, édition, filtres, liens auteur/boss/succès), faire un audit d'accessibilité et tester sur de vrais téléphones.
-- [ ] SEO et partage : ajouter les balises Open Graph avec image, `robots.txt`, `sitemap.xml` et une page 404 personnalisée.
+- [ ] Tester le site sur de vrais téléphones (iOS Safari et Android Chrome, tactile, vitesse, affichage, vidéo) avec la checklist de `docs/QUALITE.md` — non réalisé dans l'environnement de développement sans appareil physique.
+- [ ] Faire un passage manuel avec un lecteur d'écran (VoiceOver/NVDA) et vérifier les contrastes des nouveaux états (survol, focus, désactivé, erreur) — l'audit axe automatisé est en place, voir `docs/QUALITE.md`.
 - [x] Extraire les composants dupliqués : `SearchCombobox`, `FightRow`, styles découpés dans `src/lib/styles/`.
 - [ ] Regrouper dans un helper l'état et le debounce des suggestions (ouverture, clavier, fetch) encore gérés dans `combats/+page.svelte` et `PublicationForm.svelte` ; `SearchCombobox` ne partage pour l'instant que le rendu.
 - [ ] Si le volume dépasse quelques milliers de combats : ajouter `pg_trgm` + index GIN sur le texte de recherche (le filtre `ilike`/`strpos` reste séquentiel aujourd'hui).
@@ -79,4 +83,5 @@ Mise à jour : décembre 2026.
 
 - [x] `AGENTS.md` créé (architecture, vue/RPC, API, pagination, conventions) ; `README.md`, `docs/TRAVAILLER.md` et ce `TODO.md` mis à jour.
 - [ ] Mettre à jour `docs/` et ce `TODO.md` à chaque changement de règle métier, de limite ou de procédure.
+- [x] `docs/QUALITE.md` créé (tests, accessibilité, SEO/partage, checklist mobile réelle) ; `AGENTS.md`, `README.md` et `docs/TRAVAILLER.md` mis à jour.
 - [ ] Ne jamais committer de secrets ni de données personnelles (e-mails d'utilisateurs, jetons).

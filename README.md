@@ -14,6 +14,8 @@ Bibliothèque communautaire de combats DOFUS. Dofight permet d’explorer des co
 - Comptes : inscription avec confirmation d’e-mail, connexion, pseudo unique obligatoire pour publier, mot de passe oublié, changement d’e-mail, changement de mot de passe, suppression définitive du compte.
 - Modération : signalement d’un combat par les utilisateurs connectés ; espace `/administration` réservé aux administrateurs (publications, signalements, utilisateurs suspendus, catalogue, administrateurs, journal des modifications).
 - Limites anti-spam : 60 s entre deux publications, 5 publications par 24 h, 100 par compte, 1 signalement par combat et par utilisateur, 20 signalements par 24 h.
+- Partage et référencement : balises Open Graph et Twitter avec image de partage 1200×630, `robots.txt`, `sitemap.xml` dynamique (pages publiques, combats et auteurs) et page 404 personnalisée avec liens de retour.
+- Qualité : tests Vitest des filtres/tris et actions serveur, tests Playwright des parcours critiques (dont connexion, publication et modification avec Supabase simulé, liens auteur/boss/succès), audit d'accessibilité axe WCAG A/AA et vérifications tactiles en émulation mobile.
 
 La base Supabase contient le catalogue, les classes (avec leur icône), boss et succès, les profils, les publications, les signalements, les bannissements et le journal d’audit. Les références des donjons, des combats de quête, des succès et des images sont importées depuis [Dofindex](https://api.dofindex.com/), API gratuite en lecture seule. Seuls les donjons sont proposés sur le site ; les combats de quête restent importés en base mais masqués côté site.
 
@@ -31,9 +33,12 @@ Le serveur de développement est disponible sur http://localhost:5173.
 ```bash
 npm run check
 npm run build
+npm run test:unit
+npm run test:e2e   # installer Chromium une fois : npx playwright install chromium
+npm test           # unit puis e2e
 ```
 
-Le premier script vérifie les types et les composants Svelte. Le second génère l’application de production pour Vercel.
+`check` vérifie les types et les composants Svelte, `build` génère l’application de production pour Vercel, `test:unit` lance Vitest et `test:e2e` lance Playwright (parcours critiques, accessibilité axe, SEO, mobile tactile) sans jamais toucher la base de production. Détails et checklist des tests sur de vrais téléphones : [`docs/QUALITE.md`](docs/QUALITE.md).
 
 ## Supabase et sécurité
 
@@ -55,6 +60,7 @@ Pour que l’inscription publique, le mot de passe oublié et le changement d’
 - [`docs/MODERATION.md`](docs/MODERATION.md) — guide administrateur, signalements, sanctions, limites.
 - [`docs/EMAIL.md`](docs/EMAIL.md) — configuration SMTP Brevo + Supabase Auth.
 - [`docs/LEGAL.md`](docs/LEGAL.md) — pages légales en place et éléments à compléter.
+- [`docs/QUALITE.md`](docs/QUALITE.md) — tests automatisés, audit d'accessibilité, SEO/partage et checklist des tests sur de vrais téléphones.
 - [`docs/TRAVAILLER.md`](docs/TRAVAILLER.md) — comment travailler : cycle, migrations, règles d'architecture, vérifications.
 - [`TODO.md`](TODO.md) — liste des travaux restants.
 
@@ -68,8 +74,10 @@ src/
   routes/           Pages SvelteKit, actions serveur et API
   app.css           Point d’entrée des styles
   hooks.server.ts   Session Supabase et en-têtes de sécurité
+tests/            Tests Vitest (unitaires/serveur) et Playwright (E2E)
+static/           robots.txt, image Open Graph og-image.png, ressources publiques
 supabase/migrations/  Schéma, sécurité, vues/RPC et données versionnés
-docs/             Guides d’exploitation, sécurité, modération, e-mail, légal
+docs/             Guides d’exploitation, sécurité, modération, e-mail, légal, qualité
 scripts/          Import Dofindex
 AGENTS.md         Référence d’architecture pour les agents et développeurs
 ```
@@ -84,7 +92,7 @@ Le projet Vercel s’appelle `dofight`. Depuis le répertoire du projet, après 
 npx vercel deploy --prod
 ```
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) vérifie `check` et `build` sur chaque pull request et sur `main`. Le branchement du dépôt GitHub à Vercel pour les déploiements automatiques est suivi dans `TODO.md`. Les fichiers d’environnement locaux et le dossier `.vercel/` sont exclus de Git.
+La CI GitHub Actions (`.github/workflows/ci.yml`) vérifie `check`, `build`, `test:unit` et `test:e2e` sur chaque pull request et sur `main`. Le branchement du dépôt GitHub à Vercel pour les déploiements automatiques est suivi dans `TODO.md`. Les fichiers d’environnement locaux et le dossier `.vercel/` sont exclus de Git.
 
 ## Actualisation du catalogue
 

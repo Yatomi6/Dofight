@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FightRow from '#lib/components/FightRow.svelte';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { addFightSort, fightSortKey, fightSortLabel, fightSortOptions, isFightSort, removeFightSort, setFightSort, type FightSuggestion, type FightSort } from '#lib/catalogue.js';
 	import { goto } from '$app/navigation';
@@ -280,7 +281,11 @@
 		void navigateTo({ page: number }, false);
 	}
 </script>
-<svelte:head><title>Combats — Dofight</title></svelte:head>
+<Seo title="Combats — Dofight" description="Recherche et filtre les combats DOFUS publiés par la communauté : donjon, classe, succès, durée et niveau." />
+<div class="page-heading">
+	<h1>Combats</h1>
+	<p>Recherche et filtre les combats publiés par la communauté.</p>
+</div>
 <div class="filter-panel">
 	{#if data.selectedDungeon}
 		<div class="selected-dungeon">

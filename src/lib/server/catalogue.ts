@@ -210,10 +210,21 @@ export async function getDungeonDetails(supabase: App.Locals['supabase'], id: st
 	if (!supabase) {
 		const fight = demoFights.find((entry) => entry.encounter_id === id);
 		if (!fight) return undefined;
+		const achievements = fight.achievement_details?.map((achievement, index) => ({
+			id: achievement.id ?? `${fight.encounter_id}-${index + 1}`,
+			encounter_id: fight.encounter_id,
+			name: achievement.name,
+			image: achievement.image
+		})) ?? fight.achievements.map((name, index) => ({
+			id: `${fight.encounter_id}-${index + 1}`,
+			encounter_id: fight.encounter_id,
+			name,
+			image: null
+		}));
 		return {
 			encounter: { id: fight.encounter_id, title: fight.title, kind: fight.kind, level: fight.level, is_demo: fight.is_demo },
 			bosses: fight.boss_details,
-			achievements: []
+			achievements
 		};
 	}
 	const { data: raw, error: failure } = await supabase.from('encounters')
@@ -260,6 +271,46 @@ export async function getPublicStatistics(supabase: App.Locals['supabase']): Pro
 	const { data, error: failure } = await supabase.rpc('get_public_statistics');
 	if (failure) error(503, 'Les statistiques sont temporairement indisponibles.');
 	return publicStatisticsSchema.parse(data);
+}
+
+export async function listSitemapData(supabase: App.Locals['supabase']) {
+	if (!supabase) {
+		const fights = demoPublicFights();
+		const authors = new Map<string, string>();
+		for (const fight of fights) {
+			if (fight.author_id) {
+				const previous = authors.get(fight.author_id);
+				if (!previous || fight.created_at > previous) authors.set(fight.author_id, fight.created_at);
+			}
+		}
+		return {
+			fights: fights.map((fight) => ({ id: fight.id, lastmod: fight.created_at })),
+			authors: [...authors].sort(([left], [right]) => left.localeCompare(right)).map(([id, lastmod]) => ({ id, lastmod }))
+		};
+	}
+	const fights: { id: string; lastmod: string }[] = [];
+	const authors = new Map<string, string>();
+	const pageSize = 1000;
+	const rowSchema = z.object({ id: z.string(), author_id: z.string().nullable().optional(), created_at: z.string() });
+	for (let offset = 0; ; offset += pageSize) {
+		const { data, error: failure } = await supabase.from('fight_catalogue')
+			.select('id,author_id,created_at').in('kind', PUBLIC_FIGHT_KINDS)
+			.order('id', { ascending: true }).range(offset, offset + pageSize - 1);
+		if (failure) error(503, 'Le plan du site est temporairement indisponible.');
+		const rows = z.array(rowSchema).parse(data ?? []);
+		for (const row of rows) {
+			fights.push({ id: row.id, lastmod: row.created_at });
+			if (row.author_id) {
+				const previous = authors.get(row.author_id);
+				if (!previous || row.created_at > previous) authors.set(row.author_id, row.created_at);
+			}
+		}
+		if (rows.length < pageSize) break;
+	}
+	return {
+		fights,
+		authors: [...authors].sort(([left], [right]) => left.localeCompare(right)).map(([id, lastmod]) => ({ id, lastmod }))
+	};
 }
 
 export async function findFightByVideoUrl(supabase: App.Locals['supabase'], videoUrl: string, excludeId = ''): Promise<{ id: string; title: string } | null> {

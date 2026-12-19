@@ -1,4 +1,7 @@
-<svelte:head><title>Politique de confidentialité — Dofight</title><meta name="description" content="Politique de confidentialité et données personnelles de Dofight." /></svelte:head>
+<script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
+</script>
+<Seo title="Politique de confidentialité — Dofight" description="Politique de confidentialité et données personnelles de Dofight." />
 <article class="panel legal-panel">
 	<h1>Politique de confidentialité</h1>
 	<p>Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>[À compléter : nom de l’éditeur]</strong>. Contact : <strong>[À compléter : adresse e-mail de contact]</strong>.</p>

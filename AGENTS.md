@@ -17,12 +17,16 @@ npm ci
 npm run dev       # http://localhost:5173
 npm run check     # svelte-check : doit afficher 0 erreur / 0 avertissement
 npm run build     # build de production
+npm run test:unit # Vitest : filtres, tris, sitemap, actions serveur (Supabase simulé)
+npm run test:e2e  # Playwright : parcours critiques, accessibilité axe, SEO, mobile tactile
+npm test          # unit puis e2e
 node --check scripts/import-dofindex.mjs
 ```
 
 - Variables d'application : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`), lues dans `src/env.ts` et `src/hooks.server.ts`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` ni `SUPABASE_JWT_SECRET` dans l'application (uniquement en local pour les scripts).
 - Migrations : appliquer avec `psql "$POSTGRES_URL_NON_POOLING" -v ON_ERROR_STOP=1 -f supabase/migrations/<fichier>.sql` après avoir chargé l'environnement de production avec `vercel env pull`, puis `psql "$POSTGRES_URL_NON_POOLING" -c "notify pgrst, 'reload schema';"`. Ne jamais modifier une migration déjà appliquée. Voir `docs/EXPLOITATION.md`.
 - Déploiement : `npx --no-install vercel deploy --prod --yes`, puis vérifier `https://dofight.vercel.app/api/health`.
+- Tests : la CI (`ci.yml`) exécute `check`, `build`, `test:unit` puis `test:e2e`. Playwright construit l'application et lance `npm run preview` sur `127.0.0.1:4173` avec les variables Supabase forcées à vide ; `tests/e2e/authenticated-journeys.spec.ts` lance en plus un serveur Supabase simulé local (`tests/e2e/mock-supabase.ts`) et une prévisualisation sur `127.0.0.1:4174`. Ne jamais faire pointer les tests vers la base de production. Détails et checklist mobile réelle : `docs/QUALITE.md`.
 
 ## 3. Structure des fichiers
 
@@ -35,8 +39,9 @@ src/
   lib/
     catalogue.ts          schémas Zod, types, filtres/tri de secours, formatage, PUBLIC_FIGHT_KINDS (client + serveur)
     fights.ts             combats de démonstration (fallback sans Supabase)
+    seo.ts                constantes SEO/Open Graph et troncature des descriptions
     actions.ts            actions Svelte (hideOnError)
-    components/           FightRow, SearchCombobox, PublicationForm, etc.
+    components/           FightRow, SearchCombobox, PublicationForm, Seo.svelte, etc.
     styles/               base.css, catalogue.css, pages.css, components.css (importés dans l'ordre par app.css)
     server/
       catalogue.ts        lectures publiques : vue fight_catalogue, RPC, classes, donjons, stats
@@ -45,6 +50,8 @@ src/
       supabase.ts         clients serveur
   routes/
     +page.*               accueil (3 derniers combats + stats)
+    +error.svelte         page 404/erreur personnalisée avec liens de retour
+    sitemap.xml/          plan du site dynamique (pages publiques, combats, auteurs)
     combats/              bibliothèque paginée côté serveur + fiche combat
     publier/              formulaire de publication allégé
     compte/               espace utilisateur, édition de ses publications, export
@@ -52,9 +59,14 @@ src/
     statistiques/         statistiques agrégées en base
     administration/       espace admin (réservé)
     api/                  API publique (voir § 5)
+static/robots.txt         règles d'exploration et lien vers le sitemap
+static/og-image.png       image Open Graph 1200×630
+tests/unit/               tests Vitest des filtres/tris (repli local)
+tests/server/             tests Vitest des actions serveur (connexion, publication, modification)
+tests/e2e/                tests Playwright (parcours, Supabase simulé, accessibilité, SEO, mobile)
 supabase/migrations/      schéma, vues, RPC, RLS et données versionnés
 scripts/import-dofindex.mjs  import local du catalogue Dofindex
-docs/                     exploitation, sécurité, modération, e-mail, légal, travailler
+docs/                     exploitation, sécurité, modération, e-mail, légal, qualité, travailler
 ```
 
 ## 4. Modèle de données et sécurité
@@ -137,11 +149,13 @@ Les réponses publiques de catalogue/donjons portent `Cache-Control: public, max
 - Utiliser les helpers de `src/lib/server/catalogue.ts` plutôt que d'interroger `fights` directement dans les pages publiques.
 - Garder les types partagés dans `src/lib/catalogue.ts` ; les imports serveur utilisent `#lib/server/...`.
 - Styles : les règles communes sont dans `src/lib/styles/` ; ne pas recréer un monolithe `app.css`.
-- Accessibilité : labels associés, `aria-expanded`/`aria-activedescendant` pour les combobox, `aria-busy` pendant les navigations, `aria-current` pour la pagination.
+- Accessibilité : labels associés, `aria-expanded`/`aria-activedescendant` pour les combobox, `aria-busy` pendant les navigations, `aria-current` pour la pagination, lien d'évitement vers `main#contenu`, un seul `h1` par page, `alt` sur les images porteuses de sens (`alt=""` pour les décoratives), contrastes WCAG AA. `tests/e2e/accessibility.spec.ts` (et le test authentifié pour `/compte`, `/publier`, édition) vérifie axe WCAG A/AA : toute nouvelle page doit y être ajoutée si elle est publique.
+- SEO : chaque page utilise `<Seo>` (titre, description, canonical, Open Graph/Twitter ; `noindex` pour les pages privées). Une nouvelle page publique doit être ajoutée au `sitemap.xml` (`src/routes/sitemap.xml/+server.ts`) et ne pas être bloquée par `static/robots.txt`.
+- Tests : toute règle de filtre/tri ou action serveur modifiée doit être couverte par Vitest ; tout parcours critique (connexion, publication, modification, filtres, liens auteur/boss/succès) doit rester couvert par Playwright. Ne jamais utiliser la base de production dans les tests ; utiliser le repli local ou `tests/e2e/mock-supabase.ts`.
 - Ne jamais committer `.env.local`, `.vercel/`, des jetons, clés SMTP/`service_role` ou des e-mails d'utilisateurs ; ne jamais exposer l'e-mail d'un compte de test dans les réponses ou la documentation.
-- Après une modification : `npm run check` doit rester à 0 erreur / 0 avertissement, puis `npm run build`. Vérifier la page/API touchée et les règles SQL dans une transaction `begin; ... rollback;`.
+- Après une modification : `npm run check` doit rester à 0 erreur / 0 avertissement, puis `npm test` et `npm run build`. Vérifier la page/API touchée et les règles SQL dans une transaction `begin; ... rollback;`.
 - Mettre à jour `AGENTS.md`, `README.md`, `docs/` et `TODO.md` quand l'architecture, les règles, les limites ou les procédures changent.
 
 ## 8. Limites et travaux connus
 
-Voir `TODO.md` pour la liste à jour : SMTP Supabase, mentions légales à compléter, staging/sauvegardes/supervision, planification et purge de l'import Dofindex, cache/proxy d'images, tests automatisés, pagination éventuelle de l'administration, CSP par nonces.
+Voir `TODO.md` pour la liste à jour : SMTP Supabase, mentions légales à compléter, staging/sauvegardes/supervision, planification et purge de l'import Dofindex, cache/proxy d'images, tests sur de vrais téléphones et test manuel avec lecteur d'écran (checklist dans `docs/QUALITE.md`), pagination éventuelle de l'administration, CSP par nonces.

@@ -1,10 +1,15 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
-<svelte:head><title>Mon compte — Dofight</title></svelte:head>
+<Seo title="Mon compte — Dofight" description="Gère ton profil, tes publications et la sécurité de ton compte Dofight." noindex />
+<div class="page-heading">
+	<h1>Mon compte</h1>
+	<p>Gère ton profil, tes publications et la sécurité de ton compte.</p>
+</div>
 {#if data.banned !== null}
 	<p class="notice" role="alert">Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu ne peux pas publier ni signaler de combat.</p>
 {/if}

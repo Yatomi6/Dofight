@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Seo from '#lib/components/Seo.svelte';
 	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -25,7 +26,7 @@
 	let selected = $derived(entries.find((entry) => entry.id === selectedId));
 	let promotable = $derived(data.users.filter((user) => !user.admin));
 </script>
-<svelte:head><title>Administration — Dofight</title></svelte:head>
+<Seo title="Administration — Dofight" description="Espace d’administration de Dofight." noindex />
 <div class="admin-page">
 	<div class="section-heading">
 		<div>

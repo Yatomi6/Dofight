@@ -9,6 +9,11 @@ build/
 .env.*
 !.env.example
 
+# Tests
+playwright-report/
+test-results/
+coverage/
+
 # Fichiers temporaires
 *.tmp
 *.log

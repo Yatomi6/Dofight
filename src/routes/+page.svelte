@@ -1,12 +1,13 @@
 <script lang="ts">
 	import FightRow from '#lib/components/FightRow.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 	import statsIcon from '#lib/assets/stats-icon.svg';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let query = $state('');
 </script>
 
-<svelte:head><title>Dofight — Bibliothèque de combats</title><meta name="description" content="Explore les combats et découvre des compositions adaptées à tes personnages." /></svelte:head>
+<Seo title="Dofight — Bibliothèque de combats" description="Explore les combats et découvre des compositions adaptées à tes personnages." />
 
 <section class="hero">
 	<div class="hero-copy">

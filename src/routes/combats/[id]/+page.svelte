@@ -1,17 +1,20 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
+	import { truncateDescription } from '#lib/seo.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let embedUrl = $derived(videoEmbedUrl(data.fight.video_url));
 	let videoFile = $derived(directVideoUrl(data.fight.video_url));
 	let achievementDetails = $derived(data.fight.achievement_details ?? data.fight.achievements.map((name) => ({ name, image: null })));
+	let description = $derived(truncateDescription(`${data.fight.title} : combat niveau ${data.fight.level}, ${data.fight.turns} tours, ${formatDuration(data.fight.duration_seconds)}. ${data.fight.description}`));
 
 	function achievementHref(name: string) {
 		return '/combats?donjon=' + encodeURIComponent(data.fight.encounter_id) + '&achievement=' + encodeURIComponent(name);
 	}
 </script>
-<svelte:head><title>{data.fight.title} — Dofight</title></svelte:head>
+<Seo title={`${data.fight.title} — Dofight`} {description} type="article" />
 <p class="detail-back"><a class="muted-link" href="/combats">← Tous les combats</a></p>
 <div class="detail-grid">
 	<aside class="panel">

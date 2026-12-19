@@ -3,17 +3,18 @@
 ## Cycle de travail
 
 1. Choisir un élément de `TODO.md` (ou une demande précise). Une branche par changement cohérent : `git switch -c feat/mon-sujet`.
-2. Lire les docs concernées (`docs/SECURITE.md`, `docs/MODERATION.md`, `docs/EXPLOITATION.md`, `docs/EMAIL.md`, `docs/LEGAL.md`).
+2. Lire les docs concernées (`docs/SECURITE.md`, `docs/MODERATION.md`, `docs/EXPLOITATION.md`, `docs/EMAIL.md`, `docs/LEGAL.md`, `docs/QUALITE.md`).
 3. Modifier le code, puis lancer :
 
    ```bash
    npm run check
+   npm test
    npm run build
    ```
 
-   `npm run check` doit finir avec 0 erreur et 0 avertissement.
+   `npm run check` doit finir avec 0 erreur et 0 avertissement. `npm test` lance Vitest puis Playwright (sans toucher la production) ; voir `docs/QUALITE.md` pour la couverture, l'accessibilité, le SEO et la checklist mobile réelle.
 4. Si la base change : ajouter un fichier `supabase/migrations/AAAAMMJJHHMMSS_description.sql` dans une transaction `begin; ... commit;`, l'appliquer sur la base de staging d'abord, puis en production avec la procédure de `docs/EXPLOITATION.md`, terminer par `notify pgrst, 'reload schema';`. Ne jamais modifier une migration déjà appliquée.
-5. Vérifier le comportement concerné (au minimum la page ou l'action modifiée, et les règles RLS/RPC touchées dans une transaction annulée avec `rollback`).
+5. Vérifier le comportement concerné (au minimum la page ou l'action modifiée, et les règles RLS/RPC touchées dans une transaction annulée avec `rollback`). Mettre à jour ou ajouter les tests Vitest/Playwright et l'audit axe si une page, un filtre, une action ou un parcours change.
 6. Mettre à jour la documentation et `TODO.md` si les règles, limites, procédures ou l'état d'avancement changent.
 7. Commit clair, puis push sur `main` ou pull request. Ne jamais committer `.env.local`, `.vercel/`, un jeton, un mot de passe, une clé SMTP/service_role ou un e-mail d'utilisateur.
 
@@ -57,4 +58,5 @@ Voir `docs/MODERATION.md` : onglets de `/administration`, traitement des signale
 - `/combats` : recherche, sélection d'un donjon par autocomplete, succès du donjon, filtre par plusieurs classes (toutes requises), tris multiples cumulables par date, nombre de personnages et niveau minimum/maximum des personnages (priorité dans l'ordre choisi), pagination serveur (20 par page), état complet dans l'URL (`q`, `donjon`, `achievement`, `member` répétable, `tri` répétable, `page`).
 - `/publier` et l'édition chargent le catalogue à la demande (`/api/dungeons`, `/api/dungeons/[id]`) ; seule la liste des classes est envoyée au client.
 - `/administration` : publications, signalements, utilisateurs, catalogue, administrateurs, journal (chargement complet des références, réservé aux admins).
-- `README.md` liste les fonctionnalités, `AGENTS.md` documente l'architecture, `TODO.md` liste ce qui reste (SMTP Supabase, mentions légales à compléter, staging, supervision, etc.).
+- Qualité et partage : `docs/QUALITE.md` détaille les tests Vitest/Playwright (dont Supabase simulé pour le parcours connecté), l'audit axe WCAG A/AA, le SEO (`Seo.svelte`, `og-image.png`, `robots.txt`, `sitemap.xml`, page 404) et la checklist des tests sur de vrais téléphones (non réalisés sans appareil physique).
+- `README.md` liste les fonctionnalités, `AGENTS.md` documente l'architecture, `TODO.md` liste ce qui reste (SMTP Supabase, mentions légales à compléter, staging, supervision, tests réels sur téléphone, etc.).

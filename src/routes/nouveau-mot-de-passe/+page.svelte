@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
-<svelte:head><title>Nouveau mot de passe — Dofight</title></svelte:head>
+<Seo title="Nouveau mot de passe — Dofight" description="Choisis un nouveau mot de passe pour ton compte Dofight." noindex />
 <section class="panel publish-form auth-panel">
 	<h1>Nouveau mot de passe</h1>
 	<p>Compte : {data.email}</p>

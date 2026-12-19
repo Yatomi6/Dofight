@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 	let { form }: PageProps = $props();
 </script>
-<svelte:head><title>Mot de passe oublié — Dofight</title></svelte:head>
+<Seo title="Mot de passe oublié — Dofight" description="Demande un lien sécurisé pour choisir un nouveau mot de passe Dofight." noindex />
 <section class="panel publish-form auth-panel">
 	<h1>Mot de passe oublié</h1>
 	<p>Indique l’adresse e-mail de ton compte. Un lien sécurisé te permettra de choisir un nouveau mot de passe.</p>

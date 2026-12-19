@@ -15,20 +15,23 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	<meta name="theme-color" content="#275b48" />
 </svelte:head>
 
+<a class="skip-link" href="#contenu">Aller au contenu principal</a>
 <header class="site-header">
 	<div class="header-inner">
 		<a class="brand" href="/"><img src={favicon} alt="" width="34" height="34" /> Dofight<span>.</span></a>
 		<nav aria-label="Navigation principale">
 			{#each links as link}
-				<a href={link.href} class:active={link.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(link.href)}><span aria-hidden="true">{#if link.image}<img class="nav-icon" src={link.image} alt="" width="22" height="22" />{:else}{link.icon}{/if}</span>{link.label}</a>
+				{@const active = link.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(link.href)}
+				<a href={link.href} class:active aria-current={active ? 'page' : undefined}><span aria-hidden="true">{#if link.image}<img class="nav-icon" src={link.image} alt="" width="22" height="22" />{:else}{link.icon}{/if}</span>{link.label}</a>
 			{/each}
 		</nav>
 		<div class="header-actions"><a class="header-action" href={data.user ? '/compte' : '/connexion'}>{data.user ? 'Mon compte' : 'Connexion'}</a></div>
 	</div>
 </header>
-<main class="container">
+<main id="contenu" class="container" tabindex="-1">
 	{@render children()}
 </main>
 <footer class="site-footer">

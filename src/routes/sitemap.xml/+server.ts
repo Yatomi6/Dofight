@@ -1,0 +1,37 @@
+import { SITE_URL } from '#lib/seo.js';
+import { listSitemapData } from '#lib/server/catalogue.js';
+import type { RequestHandler } from './$types';
+
+const staticPaths = ['/', '/combats', '/statistiques', '/mentions-legales', '/confidentialite', '/cgu'];
+
+function escapeXml(value: string) {
+	return value.replace(/[<>&'"]/g, (character) => ({
+		'<': '&lt;',
+		'>': '&gt;',
+		'&': '&amp;',
+		"'": '&apos;',
+		'"': '&quot;'
+	})[character] ?? character);
+}
+
+function urlEntry(path: string, lastmod?: string | null) {
+	const modified = lastmod ? new Date(lastmod) : null;
+	const lastmodTag = modified && !Number.isNaN(modified.getTime()) ? `<lastmod>${modified.toISOString()}</lastmod>` : '';
+	return `<url><loc>${escapeXml(SITE_URL + path)}</loc>${lastmodTag}</url>`;
+}
+
+export const GET: RequestHandler = async ({ locals }) => {
+	const { fights, authors } = await listSitemapData(locals.supabase);
+	const entries = [
+		...staticPaths.map((path) => urlEntry(path)),
+		...fights.map((fight) => urlEntry('/combats/' + fight.id, fight.lastmod)),
+		...authors.map((author) => urlEntry('/auteurs/' + author.id, author.lastmod))
+	];
+	const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
+	return new Response(body, {
+		headers: {
+			'content-type': 'application/xml; charset=utf-8',
+			'cache-control': 'public, max-age=3600'
+		}
+	});
+};
