@@ -5,7 +5,7 @@ Mise à jour : décembre 2026.
 ## Fait récemment
 
 - [x] Bibliothèque paginée côté serveur (20 par page, filtres SQL sur la vue) et état complet dans l'URL (`page` inclus).
-- [x] Vue `fight_catalogue` enrichie (class_id, images, identifiants des succès, texte de recherche normalisé) et RPC `search_dungeons` / `get_public_stats` ; plus de correspondance par nom dans l'application.
+- [x] Vue `fight_catalogue` enrichie (class_id, images, identifiants des succès, texte de recherche normalisé) et RPC `search_dungeons` / `count_dungeons` / `get_public_stats` ; plus de correspondance par nom dans l'application.
 - [x] `/publier` et l'édition allégés : recherche de donjons via `/api/dungeons`, détails via `/api/dungeons/[id]` ; `/api/catalogue` paginé et allégé.
 - [x] Accueil limité aux 3 derniers combats ; page auteur filtrée en base ; statistiques agrégées en SQL avec démos exclues des classes.
 - [x] Composant `SearchCombobox` partagé (bibliothèque + publication), `FightRow` unique, styles découpés dans `src/lib/styles/`, repli visuel `hideOnError` pour les images externes.
@@ -65,6 +65,8 @@ Mise à jour : décembre 2026.
 - [ ] Vérifier l'accessibilité (audit axe/Lighthouse, navigation clavier, contrastes) et le rendu mobile réel.
 - [ ] Pages 404 personnalisée, `robots.txt`, `sitemap.xml`, Open Graph.
 - [x] Extraire les composants dupliqués : `SearchCombobox`, `FightRow`, styles découpés dans `src/lib/styles/`.
+- [ ] Regrouper dans un helper l'état et le debounce des suggestions (ouverture, clavier, fetch) encore gérés dans `combats/+page.svelte` et `PublicationForm.svelte` ; `SearchCombobox` ne partage pour l'instant que le rendu.
+- [ ] Si le volume dépasse quelques milliers de combats : ajouter `pg_trgm` + index GIN sur le texte de recherche (le filtre `ilike`/`strpos` reste séquentiel aujourd'hui).
 - [ ] Style plus « DOFUS » (parchemin/or) si souhaité.
 
 ## Mise à jour de la documentation

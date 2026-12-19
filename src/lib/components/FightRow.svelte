@@ -9,7 +9,7 @@
 <a href={'/combats/' + fight.id} class="fight-row">
 	<span class="fight-mark" aria-hidden="true">
 		{#if mark}
-			<img src={mark} alt="" width="34" height="34" loading="lazy" />
+			<img src={mark} alt="" width="34" height="34" loading="lazy" use:hideOnError />
 		{:else}
 			<img src={questBook} alt="" width="30" height="30" loading="lazy" />
 		{/if}

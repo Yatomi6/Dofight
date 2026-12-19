@@ -65,7 +65,7 @@ docs/                     exploitation, sécurité, modération, e-mail, légal,
 - **Ne jamais** rétablir d'insert/update/delete direct sur `fights` pour les utilisateurs, ni contourner `requireAdmin`.
 - **Vue publique `fight_catalogue`** (`security_invoker = true`, grant `select` à `anon`/`authenticated`) : expose les combats publiés avec `team`, `bosses`, `achievements` (noms pour filtres) ainsi que `participants` (jsonb avec `class_id`, `name`, `level`, `stuff`, `image`), `boss_details` (jsonb `name`, `image`), `achievement_details` (jsonb `id`, `name`, `image`) et `search_text` (titre + boss normalisés sans accents via `public.search_norm(text)`). L'application ne fait plus de correspondance par nom pour retrouver les images/ids.
 - **Fonctions SQL publiques** (grant `execute` à `anon`/`authenticated`) :
-  - `search_dungeons(p_query, p_limit, p_offset)` : donjons non-démo uniquement, recherche normalisée sur titre ou boss, retourne `id, title, level, is_demo, bosses(jsonb), total_count` ; limite max 50.
+  - `search_dungeons(p_query, p_limit, p_offset)` : donjons non-démo uniquement, recherche normalisée sur titre ou boss, retourne `id, title, level, is_demo, bosses(jsonb), total_count` ; limite max 50. Quand aucun ligne n'est retournée (offset hors limites ou aucun résultat), `total_count` est absent : `searchDungeons()` appelle alors `count_dungeons(p_query)` (même filtre) pour renvoyer le total exact.
   - `get_public_stats()` : jsonb `{ total_fights, demo_fights, real_fights, classes: [{ name, count }] }`. `total_fights` inclut les démos, `demo_fights` et `real_fights` les séparent, et `classes` **exclut les démos**.
   - `search_norm(text)` : minuscules + suppression des accents français (miroir SQL de `normalize()` côté TypeScript).
 - **Index utiles** : `fights(published, created_at desc)`, `fights(author_id, created_at desc)`, `fights(encounter_id)`, `bosses(encounter_id)`, `bosses(lower(name))`, `achievements(encounter_id)`, `encounters(kind, title)`, index de clés primaires composites pour participants/succès.
@@ -76,12 +76,12 @@ docs/                     exploitation, sécurité, modération, e-mail, légal,
 
 ### Types de combats publics (feature flag)
 
-`PUBLIC_FIGHT_KINDS = ['Donjon']` et `isPublicFightKind()` dans `src/lib/catalogue.ts` sont la **source unique** côté application. Toutes les requêtes publiques et `listEncounters` (admin) filtrent avec `.in('kind', PUBLIC_FIGHT_KINDS)`. Les quêtes restent importées en base mais masquées. Les RPC `create_fight`/`update_fight` et `search_dungeons`/`get_public_stats` n'acceptent que `Donjon`. Pour réactiver un type, modifier la constante **et** créer une migration mettant à jour les fonctions SQL concernées.
+`PUBLIC_FIGHT_KINDS = ['Donjon']` et `isPublicFightKind()` dans `src/lib/catalogue.ts` sont la **source unique** côté application : requêtes sur `fight_catalogue`, `listEncounters`, API `/api/combats`, page compte, administration et `fightMarkImage` s'appuient dessus (aucune chaîne `'Donjon'` en dur hors de `catalogue.ts`, des données de démo et des filtres SQL). Les RPC `create_fight`/`update_fight`, `search_dungeons`, `count_dungeons` et `get_public_stats` n'acceptent que `Donjon` (filtre en dur en base). Pour réactiver un type, modifier la constante **et** créer une migration mettant à jour les fonctions SQL concernées.
 
 ### Bibliothèque `/combats`
 
 - `src/routes/combats/+page.server.ts` lit l'URL (`q`, `member`, `donjon`, `achievement`, `tri`, `page`), valide chaque paramètre avec `filterSchema` (repli `''` si invalide), vérifie le donjon sélectionné via `getDungeonDetails` (titre + succès du donjon), puis appelle `listFightsPage` et `listClasses` en parallèle.
-- `listFightsPage(supabase, filters, page, pageSize = 20)` interroge `fight_catalogue` : `.ilike('search_text', '%...%')` pour `q` (normalisé via `normalize()`), `.contains('team', [member])`, `.contains('achievements', [achievement])`, `.eq('encounter_id', donjon)`, tri `created_at` + `id`, `count: 'exact'`, `.range(start, start + size - 1)`. La page demandée est bornée à `totalPages` (si PostgREST renvoie `PGRST103` pour un décalage hors limites, le helper relit la première page pour obtenir le total puis la dernière page) ; `listFightsPage` retourne `{ fights, total, page }`. Le fallback sans Supabase filtre les démos en mémoire.
+- `listFightsPage(supabase, filters, page, pageSize = 20)` interroge `fight_catalogue` : `.ilike('search_text', '%...%')` pour `q` (normalisé via `normalize()`), `.contains('team', [member])`, `.contains('achievements', [achievement])`, `.eq('encounter_id', donjon)`, tri `created_at` + `id`, `count: 'exact'`, `.range(start, start + size - 1)`. La page demandée est bornée à `totalPages` (si PostgREST renvoie `PGRST103` pour un décalage hors limites, le helper relit la première page pour obtenir le total puis la dernière page) ; `listFightsPage` retourne `{ fights, total, page }`. `parseLibraryFilters()` et `parsePageParam()` (dans `src/lib/server/catalogue.ts`) sont partagés entre la page et `/api/combats`. Le donjon sélectionné est résolu avec `getDungeonDetails(..., true)` pour accepter aussi les démos visibles dans la bibliothèque. Si l'URL contient un filtre ignoré (donjon/succès inconnu), un tri par défaut, `page=1` ou un paramètre inconnu, le load redirige (307) vers l'URL canonique. Le fallback sans Supabase filtre les démos en mémoire.
 - Côté client (`+page.svelte`), les changements de filtres utilisent `goto(url, { replace: true, reset: false })` (recherche texte debouncée à 300 ms, suggestions à 180 ms) ; la pagination utilise des liens `<a href>` + `goto(..., { replace: false })`. Tous les filtres et `page` sont dans l'URL.
 - Les suggestions viennent de `GET /api/combats/suggestions` (max 20 donjons distincts, dédupliqués par `encounter_id`, `total` exact). `SearchCombobox` est le composant partagé avec `/publier`.
 - `FightRow` est l'unique ligne de combat (accueil, bibliothèque, auteur) ; elle lit les images des classes dans `fight.participants`.
@@ -90,12 +90,12 @@ docs/                     exploitation, sécurité, modération, e-mail, légal,
 
 - `/publier` ne charge que `classes` (petit) et le profil ; `PublicationForm` cherche les donjons via `GET /api/dungeons?q=&limit=20&offset=0` et charge boss + succès du donjon choisi via `GET /api/dungeons/[id]`. Le brouillon local est restauré en revalidant les identifiants via ces API.
 - L'édition (`/compte/combats/[id]`) ne charge que les classes, les participants/succès de la publication et les détails du donjon courant (`getDungeonDetails(..., true)` pour tolérer une démo existante).
-- `/api/catalogue` est allégé et paginé : `{ classes, dungeons, total, limit, offset }` (les détails d'un donjon s'obtiennent via `/api/dungeons/[id]`). L'administration utilise encore `listReferences` (références complètes, réservée aux admins).
-- Images : les URLs Dofindex externes sont utilisées directement ; l'action `use:hideOnError` masque une image cassée sans casser la mise en page (le texte reste). Un cache/proxy local reste à prévoir (`TODO.md`).
+- `/api/catalogue` est allégé et paginé : `{ classes, dungeons, total, limit, offset }` (changement de contrat : plus de `encounters`/`bosses`/`achievements` complets ; les détails d'un donjon s'obtiennent via `/api/dungeons/[id]`). L'administration utilise encore `listReferences` (références complètes, réservée aux admins).
+- Images : les URLs Dofindex externes sont utilisées directement ; l'action `use:hideOnError` masque une image cassée sans casser la mise en page (le texte reste) dans `FightRow`, la fiche combat, `/compte`, `/statistiques`, `SearchCombobox` et `PublicationForm`. Un cache/proxy local reste à prévoir (`TODO.md`).
 
 ### Autres pages
 
-- Accueil : `listLatestFights(3)` + `getPublicStats()`.
+- Accueil : `listLatestFights(3)` + `getPublicStats()` (le fallback sans Supabase renvoie `classes: []` et `real_fights: 0`, comme la RPC SQL qui exclut les démos).
 - Statistiques : `getPublicStats()` (classes hors démos) + images des classes depuis `listClasses()`.
 - Auteur : profil + `listAuthorFights(authorId)` (requête `fight_catalogue` filtrée `author_id`, limitée à 200 ; le plafond de 100 publications par compte garantit l'exhaustivité).
 - Fiche combat : `getFight(id)` lit directement la vue enrichie, sans enrichissement applicatif.
@@ -105,13 +105,13 @@ docs/                     exploitation, sécurité, modération, e-mail, légal,
 | Route | Paramètres | Réponse |
 | --- | --- | --- |
 | `GET /api/health` | — | `{ ok, database, timestamp }`, 200/503 |
-| `GET /api/combats` | `q`, `member`, `donjon`, `achievement`, `tri` (`recent`/`ancien`), `page` (≥1, bornée à la dernière page), `limit` (1–50, défaut 20), `kind` (`Donjon`) | `{ fights, total, page, limit }` |
+| `GET /api/combats` | `q`, `member`, `donjon`, `achievement`, `tri` (`recent`/`ancien`), `page` (≥1, bornée à la dernière page), `limit` (1–50, défaut 20), `kind` (`Donjon`, sinon liste vide) | `{ fights, total, page, limit }` |
 | `GET /api/combats/suggestions` | `q`, `member`, `donjon`, `achievement`, `tri` | `{ suggestions, total }` (20 donjons max) |
-| `GET /api/dungeons` | `q`, `limit` (1–50, défaut 20), `offset` | `{ dungeons, total }` |
+| `GET /api/dungeons` | `q`, `limit` (1–50, défaut 20), `offset` (même hors limites : `total` exact via `count_dungeons`) | `{ dungeons, total }` |
 | `GET /api/dungeons/[id]` | — | `{ encounter, bosses, achievements }` ou 404 (démos exclues) |
 | `GET /api/catalogue` | `q`, `limit` (1–50, défaut 20), `offset` | `{ classes, dungeons, total, limit, offset }` |
 
-Les réponses publiques de catalogue/donjons portent `Cache-Control: public, max-age=60, stale-while-revalidate=300`. Les erreurs de lecture Supabase renvoient 503 avec un message français générique.
+Les réponses publiques de catalogue/donjons portent `Cache-Control: public, max-age=60` (Vercel peut normaliser l'en-tête). Les erreurs de lecture Supabase renvoient 503 avec un message français générique.
 
 ## 6. Import Dofindex
 

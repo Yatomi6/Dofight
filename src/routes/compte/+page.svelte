@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hideOnError } from '#lib/actions.js';
 	import { formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -34,7 +35,7 @@
 								<strong>{publication.title}{#if !publication.published} <span class="sample">Masquée</span>{/if}</strong>
 								<span>Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)} · Publié le {formatPublicationDate(publication.created_at)}</span>
 								{#if publication.bosses.some(boss => boss.image)}
-									<span class="boss-thumbs">{#each publication.bosses as boss}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" />{/if}{/each}</span>
+									<span class="boss-thumbs">{#each publication.bosses as boss}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}</span>
 								{/if}
 							</div>
 							<div class="account-actions">

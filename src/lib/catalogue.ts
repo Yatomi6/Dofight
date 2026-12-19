@@ -149,7 +149,7 @@ export function formatDuration(totalSeconds: number) {
 }
 
 export function fightMarkImage(fight: Fight) {
-	return fight.kind === 'Donjon' ? fight.boss_details.find((boss) => boss.image)?.image ?? null : null;
+	return isPublicFightKind(fight.kind) ? fight.boss_details.find((boss) => boss.image)?.image ?? null : null;
 }
 
 export function directVideoUrl(value: string) {

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
-	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, fightSchema,
+	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
 	fightSuggestionSchema, normalize, publicStatsSchema, sortFights, filterFights,
 	type ClassOption, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
 	type FightSort, type PublicStats
@@ -20,6 +20,27 @@ export type LibraryFilters = {
 
 export type LibraryPage = { fights: Fight[]; total: number; page: number };
 export type FightSuggestions = { suggestions: z.infer<typeof fightSuggestionSchema>[]; total: number };
+
+function pickParam<T>(schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } }, value: string | null, fallback: T): T {
+	const parsed = schema.safeParse(value ?? undefined);
+	return parsed.success ? parsed.data : fallback;
+}
+
+export function parseLibraryFilters(searchParams: URLSearchParams): LibraryFilters {
+	const shape = filterSchema.shape;
+	return {
+		q: pickParam(shape.q, searchParams.get('q'), ''),
+		member: pickParam(shape.member, searchParams.get('member'), ''),
+		donjon: pickParam(shape.donjon, searchParams.get('donjon'), ''),
+		achievement: pickParam(shape.achievement, searchParams.get('achievement'), ''),
+		tri: searchParams.get('tri') === 'ancien' ? 'ancien' : 'recent'
+	};
+}
+
+export function parsePageParam(searchParams: URLSearchParams): number {
+	const raw = Number(searchParams.get('page') ?? '1');
+	return Number.isInteger(raw) && raw >= 1 ? Math.min(raw, 10000) : 1;
+}
 const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,achievement_details,encounter_id,is_demo,author_id,author_name,created_at';
 
 function demoPublicFights() {
@@ -134,17 +155,6 @@ export async function listClasses(supabase: App.Locals['supabase']): Promise<Cla
 	return z.array(classOptionSchema).parse(data ?? []);
 }
 
-export async function getEncounter(supabase: App.Locals['supabase'], id: string): Promise<Encounter | undefined> {
-	if (!supabase) {
-		const fight = demoPublicFights().find((entry) => entry.encounter_id === id || entry.id === id);
-		return fight ? { id: fight.encounter_id, title: fight.title, kind: fight.kind, level: fight.level, is_demo: fight.is_demo } : undefined;
-	}
-	const { data, error: failure } = await supabase.from('encounters')
-		.select('id,title,kind,level,is_demo').eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle();
-	if (failure) error(503, 'Le catalogue des combats est temporairement indisponible.');
-	return data ? encounterSchema.parse(data) : undefined;
-}
-
 export async function searchDungeons(supabase: App.Locals['supabase'], query: string, limit = 20, offset = 0): Promise<{ dungeons: DungeonOption[]; total: number }> {
 	if (!supabase) {
 		const needle = normalize(query.trim());
@@ -163,9 +173,15 @@ export async function searchDungeons(supabase: App.Locals['supabase'], query: st
 		id: z.string(), title: z.string(), level: z.coerce.number().int(), is_demo: z.boolean(),
 		bosses: z.array(bossDetailSchema), total_count: z.coerce.number().int()
 	})).parse(data ?? []);
+	let total = rows[0]?.total_count;
+	if (total === undefined) {
+		const { data: countData, error: countFailure } = await supabase.rpc('count_dungeons', { p_query: query });
+		if (countFailure) error(503, 'La recherche de donjons est temporairement indisponible.');
+		total = Number(countData ?? 0);
+	}
 	return {
 		dungeons: rows.map(({ total_count: _total, ...dungeon }) => dungeon),
-		total: rows[0]?.total_count ?? 0
+		total
 	};
 }
 
@@ -198,12 +214,8 @@ export async function getDungeonDetails(supabase: App.Locals['supabase'], id: st
 export async function getPublicStats(supabase: App.Locals['supabase']): Promise<PublicStats> {
 	if (!supabase) {
 		const visible = demoPublicFights();
-		const counts = new Map<string, number>();
-		for (const fight of visible) for (const name of new Set(fight.team)) counts.set(name, (counts.get(name) ?? 0) + 1);
-		return {
-			total_fights: visible.length, demo_fights: visible.length, real_fights: 0,
-			classes: [...counts.entries()].sort(([a], [b]) => a.localeCompare(b, 'fr')).map(([name, count]) => ({ name, count }))
-		};
+		// Même règle que la RPC SQL : les démos sont comptées à part et exclues des classes.
+		return { total_fights: visible.length, demo_fights: visible.length, real_fights: 0, classes: [] };
 	}
 	const { data, error: failure } = await supabase.rpc('get_public_stats');
 	if (failure) error(503, 'Les statistiques sont temporairement indisponibles.');

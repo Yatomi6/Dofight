@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { isPublicFightKind } from '#lib/catalogue.js';
 import { isAdmin } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -32,7 +33,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				image: (boss.image as string | null) ?? null
 			}))
 		};
-	}).filter((fight) => fight.kind === 'Donjon');
+	}).filter((fight) => isPublicFightKind(fight.kind));
 	return {
 		email: user.email ?? '',
 		displayName: profile.data?.display_name ?? '',

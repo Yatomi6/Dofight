@@ -22,6 +22,6 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	]);
 	return json(
 		{ classes, dungeons: dungeons.dungeons, total: dungeons.total, limit: parsed.data.limit, offset: parsed.data.offset },
-		{ headers: { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' } }
+		{ headers: { 'cache-control': 'public, max-age=60' } }
 	);
 };

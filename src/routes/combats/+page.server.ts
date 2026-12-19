@@ -1,32 +1,19 @@
-import { filterSchema, type FightSort } from '#lib/catalogue.js';
+import { redirect } from '@sveltejs/kit';
 import {
 	LIBRARY_PAGE_SIZE, getDungeonDetails, listClasses, listFightsPage,
-	type LibraryFilters
+	parseLibraryFilters, parsePageParam, type LibraryFilters
 } from '#lib/server/catalogue.js';
 import type { PageServerLoad } from './$types';
 
-const shape = filterSchema.shape;
-const pick = <T>(schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } }, value: string | null, fallback: T): T => {
-	const parsed = schema.safeParse(value ?? undefined);
-	return parsed.success ? parsed.data : fallback;
-};
-
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const rawPage = Number(url.searchParams.get('page') ?? '1');
-	const requestedPage = Number.isInteger(rawPage) && rawPage >= 1 ? Math.min(rawPage, 10000) : 1;
-	const tri: FightSort = url.searchParams.get('tri') === 'ancien' ? 'ancien' : 'recent';
-	const filters: LibraryFilters = {
-		q: pick(shape.q, url.searchParams.get('q'), ''),
-		member: pick(shape.member, url.searchParams.get('member'), ''),
-		donjon: pick(shape.donjon, url.searchParams.get('donjon'), ''),
-		achievement: pick(shape.achievement, url.searchParams.get('achievement'), ''),
-		tri
-	};
+	const filters: LibraryFilters = parseLibraryFilters(url.searchParams);
+	const requestedPage = parsePageParam(url.searchParams);
 
 	let selectedDungeon: { id: string; title: string } | null = null;
 	let dungeonAchievements: string[] = [];
 	if (filters.donjon) {
-		const details = await getDungeonDetails(locals.supabase, filters.donjon);
+		// La bibliothèque inclut les démos : le filtre donjon doit aussi les reconnaître.
+		const details = await getDungeonDetails(locals.supabase, filters.donjon, true);
 		if (details) {
 			selectedDungeon = { id: details.encounter.id, title: details.encounter.title };
 			dungeonAchievements = details.achievements.map((achievement) => achievement.name);
@@ -41,12 +28,26 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		listFightsPage(locals.supabase, filters, requestedPage)
 	]);
 	const totalPages = Math.max(1, Math.ceil(result.total / LIBRARY_PAGE_SIZE));
+	const page = Math.min(result.page, totalPages);
+
+	// URL canonique : filtre ignoré, tri par défaut, page 1 et paramètres inconnus sont retirés.
+	const params = new URLSearchParams();
+	if (filters.q) params.set('q', filters.q);
+	if (filters.member) params.set('member', filters.member);
+	if (filters.donjon) params.set('donjon', filters.donjon);
+	if (filters.achievement) params.set('achievement', filters.achievement);
+	if (filters.tri === 'ancien') params.set('tri', 'ancien');
+	if (page > 1) params.set('page', String(page));
+	const canonicalSearch = params.toString();
+	if (url.search !== (canonicalSearch ? '?' + canonicalSearch : '')) {
+		redirect(307, url.pathname + (canonicalSearch ? '?' + canonicalSearch : ''));
+	}
+
 	return {
 		fights: result.fights,
 		total: result.total,
-		page: Math.min(result.page, totalPages),
+		page,
 		totalPages,
-		pageSize: LIBRARY_PAGE_SIZE,
 		filters,
 		classes,
 		selectedDungeon,

@@ -1,10 +1,12 @@
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
+import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
 import { listReferences } from '#lib/server/catalogue.js';
 import { requireAdmin } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const id = z.string().regex(/^[a-z0-9-]+$/).max(100);
+const publicKind = PUBLIC_FIGHT_KINDS[0];
 const name = z.string().trim().min(1).max(80);
 const image = z.string().trim().max(500).refine((value) => value === '' || /^https?:\/\//i.test(value), 'URL d’image invalide.');
 const table = z.enum(['classes', 'encounters', 'bosses', 'achievements']);
@@ -120,8 +122,8 @@ export const actions: Actions = {
 		if (parsed.data.table === 'encounters') {
 			const { id, name, level, is_demo } = parsed.data;
 			const { data: existing } = await supabase.from('encounters').select('kind').eq('id', id).maybeSingle();
-			if (existing && existing.kind !== 'Donjon') return fail(409, { message: 'Cette entrée n’est pas un donjon.' });
-			row = { id, title: name, kind: 'Donjon', level, is_demo: is_demo === 'true' };
+			if (existing && existing.kind !== publicKind) return fail(409, { message: 'Cette entrée n’est pas un donjon.' });
+			row = { id, title: name, kind: publicKind, level, is_demo: is_demo === 'true' };
 		}
 		const { error: failure } = await supabase.from(target).upsert(row);
 		if (failure) return fail(400, { message: 'Enregistrement impossible. Vérifie les valeurs et les références.' });
@@ -133,7 +135,7 @@ export const actions: Actions = {
 		if (!parsed.success) return fail(400, { message: 'Entrée invalide.' });
 		if (parsed.data.table === 'encounters') {
 			const { data: existing } = await supabase.from('encounters').select('kind').eq('id', parsed.data.id).maybeSingle();
-			if (existing && existing.kind !== 'Donjon') return fail(409, { message: 'Cette entrée n’est pas un donjon.' });
+			if (existing && existing.kind !== publicKind) return fail(409, { message: 'Cette entrée n’est pas un donjon.' });
 		}
 		const { error: failure } = await supabase.from(parsed.data.table).delete().eq('id', parsed.data.id);
 		if (failure) return fail(409, { message: 'Suppression impossible. Cette entrée est peut-être utilisée par un combat.' });
