@@ -1,0 +1,21 @@
+import { json } from '@sveltejs/kit';
+import { z } from 'zod';
+import { searchDungeons } from '#lib/server/catalogue.js';
+import type { RequestHandler } from './$types';
+
+const paramsSchema = z.object({
+	q: z.string().trim().max(120).default(''),
+	limit: z.coerce.number().int().min(1).max(50).default(20),
+	offset: z.coerce.number().int().min(0).max(100000).default(0)
+});
+
+export const GET: RequestHandler = async ({ locals, url }) => {
+	const parsed = paramsSchema.safeParse({
+		q: url.searchParams.get('q') ?? undefined,
+		limit: url.searchParams.get('limit') ?? undefined,
+		offset: url.searchParams.get('offset') ?? undefined
+	});
+	if (!parsed.success) return json({ error: 'Paramètres invalides.' }, { status: 400 });
+	const result = await searchDungeons(locals.supabase, parsed.data.q, parsed.data.limit, parsed.data.offset);
+	return json(result, { headers: { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' } });
+};

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { normalize, type Boss, type Encounter } from '#lib/catalogue.js';
+	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
+	import { hideOnError } from '#lib/actions.js';
+	import type { ClassOption, DungeonDetails, DungeonOption } from '#lib/catalogue.js';
 
-	type ClassOption = { id: string; name: string; image: string | null };
-	type AchievementOption = { id: string; encounter_id: string; name: string; image?: string | null };
 	type Slot = { key: number; classId: string; level: number; stuff: string };
 	type InitialPublication = {
 		encounterId: string;
@@ -17,24 +17,21 @@
 	};
 	type Props = {
 		data: {
-			encounters: Encounter[];
-			bosses: Boss[];
 			classes: ClassOption[];
-			achievements: AchievementOption[];
 			loggedIn: boolean;
 			hasPseudo?: boolean;
 		};
 		initial?: InitialPublication;
+		initialDungeon?: DungeonDetails;
 		submitLabel?: string;
 		savingLabel?: string;
 		formMessage?: string;
 	};
 
-	let { data, initial, submitLabel = 'Publier le combat', savingLabel = 'Publication...', formMessage }: Props = $props();
+	let { data, initial, initialDungeon, submitLabel = 'Publier le combat', savingLabel = 'Publication...', formMessage }: Props = $props();
 	let nextKey = 1;
 	const setup = untrack(() => {
 		const source = initial;
-		const encounter = source ? data.encounters.find((item) => item.id === source.encounterId) : undefined;
 		const durationSeconds = source?.durationSeconds ?? 300;
 		const slots: Slot[] = source
 			? source.participants.map((participant) => ({
@@ -52,10 +49,11 @@
 			videoUrl: source?.videoUrl ?? '',
 			slots,
 			achievements: source ? [...source.achievements] : [],
-			search: encounter?.title ?? ''
+			search: initialDungeon?.encounter.title ?? ''
 		};
 	});
 	let encounterId = $state(setup.encounterId);
+	let selectedDungeon = $state<DungeonDetails | undefined>(untrack(() => initialDungeon));
 	let description = $state(setup.description);
 	let turns = $state(setup.turns);
 	let hours = $state(Math.floor(setup.durationSeconds / 3600));
@@ -68,44 +66,82 @@
 	let message = $state('');
 	let saving = $state(false);
 	let mounted = $state(false);
-	let classes = $derived(data.classes as ClassOption[]);
-	let allAchievements = $derived(data.achievements as AchievementOption[]);
-	let selected = $derived(data.encounters.find((item) => item.id === encounterId));
-	let bossesByEncounter = $derived.by(() => {
-		const map = new Map<string, Boss[]>();
-		for (const boss of data.bosses) {
-			const list = map.get(boss.encounter_id);
-			if (list) list.push(boss);
-			else map.set(boss.encounter_id, [boss]);
-		}
-		return map;
-	});
-	let selectedBosses = $derived(selected ? bossesByEncounter.get(selected.id) ?? [] : []);
-	let encounterAchievements = $derived(selected ? allAchievements.filter((item) => item.encounter_id === selected.id) : []);
-	let results = $derived(data.encounters.filter((item) => {
-		const query = normalize(selected ? '' : search.trim());
-		if (!query) return true;
-		if (normalize(item.title).includes(query)) return true;
-		return (bossesByEncounter.get(item.id) ?? []).some((boss) => normalize(boss.name).includes(query));
-	}));
+	let suggestions = $state<DungeonOption[]>([]);
+	let suggestionTotal = $state(0);
+	let loadingSuggestions = $state(false);
+	let loadingDungeon = $state(false);
 	let open = $state(false);
 	let activeIndex = $state(-1);
-	let visibleResults = $derived(results.slice(0, 60));
+	let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
+	let suggestionSeq = 0;
+	let detailsSeq = 0;
+	let classes = $derived(data.classes as ClassOption[]);
+	let selected = $derived(selectedDungeon?.encounter);
+	let selectedBosses = $derived(selectedDungeon?.bosses ?? []);
+	let encounterAchievements = $derived(selectedDungeon?.achievements ?? []);
+	let comboOptions = $derived(suggestions);
 
-	function selectEncounter(entry: Encounter) {
+	onDestroy(() => clearTimeout(suggestionTimer));
+
+	async function loadSuggestions(query: string) {
+		const seq = ++suggestionSeq;
+		loadingSuggestions = true;
+		clearTimeout(suggestionTimer);
+		suggestionTimer = setTimeout(async () => {
+			try {
+				const response = await fetch('/api/dungeons?q=' + encodeURIComponent(query.trim()) + '&limit=20');
+				if (!response.ok) throw new Error();
+				const payload = await response.json() as { dungeons?: DungeonOption[]; total?: number };
+				if (seq !== suggestionSeq) return;
+				suggestions = Array.isArray(payload.dungeons) ? payload.dungeons : [];
+				suggestionTotal = Number(payload.total ?? suggestions.length);
+			} catch {
+				if (seq !== suggestionSeq) return;
+				suggestions = [];
+				suggestionTotal = 0;
+			} finally {
+				if (seq === suggestionSeq) loadingSuggestions = false;
+			}
+		}, 180);
+	}
+
+	async function selectEncounter(entry: { id: string; title: string }) {
+		const seq = ++detailsSeq;
 		encounterId = entry.id;
+		selectedDungeon = undefined;
 		search = entry.title;
 		open = false;
 		activeIndex = -1;
 		achievements = [];
+		message = '';
+		loadingDungeon = true;
+		try {
+			const response = await fetch('/api/dungeons/' + encodeURIComponent(entry.id));
+			if (!response.ok) throw new Error();
+			const details = await response.json() as DungeonDetails;
+			if (seq !== detailsSeq) return;
+			selectedDungeon = details;
+			encounterId = details.encounter.id;
+			search = details.encounter.title;
+		} catch {
+			if (seq !== detailsSeq) return;
+			encounterId = '';
+			message = 'Impossible de charger ce donjon. Réessaie.';
+		} finally {
+			if (seq === detailsSeq) loadingDungeon = false;
+		}
 	}
 
 	function clearSelection() {
+		detailsSeq += 1;
+		loadingDungeon = false;
+		selectedDungeon = undefined;
 		encounterId = '';
 		search = '';
 		open = true;
 		activeIndex = -1;
 		achievements = [];
+		loadSuggestions('');
 	}
 
 	function addSlot(classId: string) {
@@ -135,12 +171,18 @@
 		if (slot) slot.stuff = value;
 	}
 
-	function handleSearch(event: Event & { currentTarget: HTMLInputElement }) {
-		search = event.currentTarget.value;
+	function handleSearch(value: string) {
+		search = value;
+		detailsSeq += 1;
+		loadingDungeon = false;
+		selectedDungeon = undefined;
 		encounterId = '';
 		open = true;
 		activeIndex = -1;
 		achievements = [];
+		suggestions = [];
+		suggestionTotal = 0;
+		loadSuggestions(search);
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -150,19 +192,35 @@
 		} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			open = true;
-			if (visibleResults.length) {
+			if (comboOptions.length) {
 				const next = activeIndex + (event.key === 'ArrowDown' ? 1 : -1);
-				activeIndex = Math.max(0, Math.min(visibleResults.length - 1, next));
-				document.getElementById('encounter-option-' + visibleResults[activeIndex].id)?.scrollIntoView({ block: 'nearest' });
+				activeIndex = Math.max(0, Math.min(comboOptions.length - 1, next));
+				document.getElementById('encounter-option-' + comboOptions[activeIndex].id)?.scrollIntoView({ block: 'nearest' });
 			}
 		} else if (event.key === 'Enter' && open) {
 			event.preventDefault();
-			const entry = visibleResults[activeIndex] ?? (visibleResults.length === 1 ? visibleResults[0] : undefined);
-			if (entry) selectEncounter(entry);
+			const entry = comboOptions[activeIndex] ?? (comboOptions.length === 1 ? comboOptions[0] : undefined);
+			if (entry) void selectEncounter(entry);
 		}
 	}
 
-	function restoreDraft() {
+	function openSuggestions() {
+		open = true;
+		activeIndex = -1;
+		if (!suggestions.length) loadSuggestions(selectedDungeon ? '' : search);
+	}
+
+	async function fetchDungeon(id: string): Promise<DungeonDetails | undefined> {
+		try {
+			const response = await fetch('/api/dungeons/' + encodeURIComponent(id));
+			if (!response.ok) return undefined;
+			return await response.json() as DungeonDetails;
+		} catch {
+			return undefined;
+		}
+	}
+
+	async function restoreDraft() {
 		try {
 			const stored = localStorage.getItem('dofight-draft');
 			if (!stored) return;
@@ -196,23 +254,41 @@
 				for (const id of draft.team) addRestored(id, draft.levels?.[id], draft.stuffs?.[id]);
 			}
 			slots = restored;
-			// Les anciens brouillons utilisaient un titre libre. Préserver le texte et réconcilier le combat si possible.
-			const entry = data.encounters.find((item) => item.id === draft.encounterId) ??
-				data.encounters.find((item) => item.title === draft.title && item.kind === draft.kind);
-			if (entry) {
-				selectEncounter(entry);
-				if (Array.isArray(draft.achievements)) {
-					const valid = allAchievements.filter((item) => item.encounter_id === entry.id).map((item) => item.id);
-					achievements = draft.achievements.filter((id: unknown) => typeof id === 'string' && valid.includes(id));
+			const draftEntryId = typeof draft.encounterId === 'string' ? draft.encounterId : '';
+			const draftTitle = typeof draft.title === 'string' ? draft.title : '';
+			const wanted: string[] = Array.isArray(draft.achievements)
+				? draft.achievements.filter((id: unknown): id is string => typeof id === 'string')
+				: [];
+			let details: DungeonDetails | undefined;
+			if (draftEntryId) details = await fetchDungeon(draftEntryId);
+			if (!details && draftTitle) {
+				try {
+					const response = await fetch('/api/dungeons?q=' + encodeURIComponent(draftTitle) + '&limit=20');
+					if (response.ok) {
+						const payload = await response.json() as { dungeons?: DungeonOption[] };
+						const match = payload.dungeons?.find((item) => item.title === draftTitle);
+						if (match) details = await fetchDungeon(match.id);
+					}
+				} catch {
+					// Recherche du donjon de l'ancien brouillon impossible.
 				}
-			} else if (draft.encounterId || draft.title) message = 'Ton ancien brouillon a été restauré. Choisis un combat du catalogue.';
+			}
+			if (details) {
+				selectedDungeon = details;
+				encounterId = details.encounter.id;
+				search = details.encounter.title;
+				const valid = new Set(details.achievements.map((item) => item.id));
+				achievements = wanted.filter((id) => valid.has(id));
+			} else if (draftEntryId || draftTitle) {
+				message = 'Ton ancien brouillon a été restauré. Choisis un combat du catalogue.';
+			}
 		} catch {
 			message = 'Le brouillon local est indisponible.';
 		}
 	}
 
 	onMount(() => {
-		if (!initial) restoreDraft();
+		if (!initial) void restoreDraft();
 		mounted = true;
 	});
 
@@ -241,51 +317,20 @@
 }}>
 	<section class="panel publish-form">
 		<h2>Choisir le donjon</h2>
-		{#if data.encounters.length > 0 && data.encounters.every(item => item.is_demo)}
-			<p class="notice">Le catalogue contient actuellement des combats de démonstration.</p>
-		{/if}
 		<div class="encounter-filters">
-			<div class="encounter-search">
-				<label for="encounter-search"><span class="label-text">Rechercher un donjon <span class="required" aria-hidden="true">*</span></span></label>
-				<input id="encounter-search" type="text" role="combobox" aria-autocomplete="list"
-					aria-expanded={open} aria-controls={open ? 'encounter-suggestions' : undefined}
-					aria-activedescendant={open && activeIndex >= 0 ? 'encounter-option-' + visibleResults[activeIndex]?.id : undefined}
-					autocomplete="off" value={search} oninput={handleSearch}
-					onfocus={() => { open = true; activeIndex = -1; }}
-					onblur={() => { open = false; activeIndex = -1; }}
-					onkeydown={handleKeydown}
-					placeholder="Nom du donjon" />
-				{#if open}
-					<div class="encounter-suggestions">
-						<div class="suggestion-count" role="status">{results.length} résultat{results.length === 1 ? '' : 's'}{results.length > visibleResults.length ? ' · Affine ta recherche pour voir les autres' : ''}</div>
-						<div id="encounter-suggestions" role="listbox" aria-label="Combats proposés">
-							{#each visibleResults as entry, index (entry.id)}
-								<button type="button" role="option" id={'encounter-option-' + entry.id}
-									aria-selected={entry.id === encounterId} tabindex="-1"
-									class:highlighted={index === activeIndex} onpointerdown={(event) => event.preventDefault()}
-									onclick={() => selectEncounter(entry)}>
-									<span class="suggestion-main">
-										<strong>{entry.title}</strong>
-										{#each bossesByEncounter.get(entry.id) ?? [] as boss}
-											<span class="suggestion-boss">
-												{#if boss.image}<img src={boss.image} alt="" width="24" height="24" loading="lazy" />{/if}
-												<small>{boss.name}</small>
-											</span>
-										{:else}<small>Donjon{entry.is_demo ? ' · Démo' : ''}</small>{/each}
-									</span>
-									<span class="suggestion-level">Niv. {entry.level}</span>
-								</button>
-							{:else}<p class="empty-suggestion">Aucun donjon ne correspond à ta recherche.</p>{/each}
-						</div>
-					</div>
-				{/if}
-			</div>
+			<SearchCombobox inputId="encounter-search" listId="encounter-suggestions" optionPrefix="encounter-option"
+				label="Rechercher un donjon" showRequired ariaLabel="Donjons proposés" placeholder="Nom du donjon"
+				value={search} options={comboOptions} total={suggestionTotal} loading={loadingSuggestions}
+				{open} {activeIndex} hint={loadingDungeon ? 'Chargement du donjon…' : ''}
+				emptyText="Aucun donjon ne correspond à ta recherche."
+				onsearch={handleSearch} onselect={(entry) => void selectEncounter(entry)}
+				onfocus={openSuggestions} onblur={() => { open = false; activeIndex = -1; }} onkeydown={handleKeydown} />
 		</div>
 		<input type="hidden" name="encounterId" value={encounterId} />
 
 		{#if selected}
 			<div class="selected-encounter">
-				<div><strong>{selected.title}</strong><p>Niveau {selected.level}{selected.is_demo ? ' · Démonstration' : ''}</p>{#each selectedBosses as boss}<span class="suggestion-boss selected-boss">{#if boss.image}<img src={boss.image} alt="" width="24" height="24" />{/if}<span>{boss.name}</span></span>{/each}</div>
+				<div><strong>{selected.title}</strong><p>Niveau {selected.level}{selected.is_demo ? ' · Démonstration' : ''}</p>{#each selectedBosses as boss}<span class="suggestion-boss selected-boss">{#if boss.image}<img src={boss.image} alt="" width="24" height="24" use:hideOnError />{/if}<span>{boss.name}</span></span>{/each}</div>
 				<button type="button" class="secondary" onclick={() => { clearSelection(); document.getElementById('encounter-search')?.focus(); }}>Changer</button>
 			</div>
 		{/if}
@@ -321,7 +366,7 @@
 						disabled={slots.length >= 8}
 						aria-label={'Ajouter ' + option.name}
 						onclick={() => addSlot(option.id)}>
-						{#if option.image}<img class="class-icon" src={option.image} alt="" width="22" height="22" loading="lazy" />{/if}
+						{#if option.image}<img class="class-icon" src={option.image} alt="" width="22" height="22" loading="lazy" use:hideOnError />{/if}
 						{option.name}
 					</button>
 				{/each}
@@ -330,7 +375,7 @@
 				<div class="participant-row">
 					<input type="hidden" name="team" value={slot.classId} />
 					<span class="participant-identity">
-						{#if classImage(slot.classId)}<img class="class-icon" src={classImage(slot.classId)} alt="" width="30" height="30" />{/if}
+						{#if classImage(slot.classId)}<img class="class-icon" src={classImage(slot.classId)} alt="" width="30" height="30" use:hideOnError />{/if}
 						<strong>{classLabel(slot.classId)}</strong>
 					</span>
 					<label><span class="label-text">Niveau <span class="required" aria-hidden="true">*</span></span><input name="level" type="number" min="1" max="200" value={slot.level} oninput={(event) => updateLevel(slot.key, event.currentTarget.value)} required /></label>
@@ -344,13 +389,13 @@
 				<p class="field-label">Succès obtenus <span class="field-hint">facultatif</span></p>
 				<div class="achievement-list">
 					{#each encounterAchievements as achievement}
-						<label><input type="checkbox" value={achievement.id} bind:group={achievements} />{#if achievement.image}<img class="achievement-icon" src={achievement.image} alt="" width="24" height="24" loading="lazy" />{/if}{achievement.name}</label>
+						<label><input type="checkbox" value={achievement.id} bind:group={achievements} />{#if achievement.image}<img class="achievement-icon" src={achievement.image} alt="" width="24" height="24" loading="lazy" use:hideOnError />{/if}{achievement.name}</label>
 					{/each}
 				</div>
 				{#each achievements as achievementId}<input type="hidden" name="achievements" value={achievementId} />{/each}
 			</div>
 		{/if}
-		<button class="button" type="submit" disabled={!selected || !description.trim() || !videoUrl.trim() || !slots.length || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
+		<button class="button" type="submit" disabled={!selected || loadingDungeon || !description.trim() || !videoUrl.trim() || !slots.length || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
 		{#if message || formMessage}<p role="status">{message || formMessage}</p>{/if}
 	</section>
 </form>

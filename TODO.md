@@ -4,6 +4,12 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Bibliothèque paginée côté serveur (20 par page, filtres SQL sur la vue) et état complet dans l'URL (`page` inclus).
+- [x] Vue `fight_catalogue` enrichie (class_id, images, identifiants des succès, texte de recherche normalisé) et RPC `search_dungeons` / `get_public_stats` ; plus de correspondance par nom dans l'application.
+- [x] `/publier` et l'édition allégés : recherche de donjons via `/api/dungeons`, détails via `/api/dungeons/[id]` ; `/api/catalogue` paginé et allégé.
+- [x] Accueil limité aux 3 derniers combats ; page auteur filtrée en base ; statistiques agrégées en SQL avec démos exclues des classes.
+- [x] Composant `SearchCombobox` partagé (bibliothèque + publication), `FightRow` unique, styles découpés dans `src/lib/styles/`, repli visuel `hideOnError` pour les images externes.
+- [x] Types publics centralisés (`PUBLIC_FIGHT_KINDS`), import Dofindex avec `--dry-run` et journal `catalogue_imports`, documentation d'architecture dans `AGENTS.md`.
 - [x] Administrateur `87e04ad3-ec47-493b-821b-91c7387930b4` ajouté à `admin_users`.
 - [x] Administration complète : publications (masquer/publier/supprimer), signalements, utilisateurs (suspendre/réactiver), catalogue, administrateurs, journal d'audit.
 - [x] Journal d'audit des modifications d'administration (table + triggers + onglet Journal).
@@ -28,6 +34,7 @@ Mise à jour : décembre 2026.
 
 ## Exploitation et fiabilité
 
+- [ ] Planifier l'import Dofindex (cron Vercel/GitHub Action avec secret `SUPABASE_SERVICE_ROLE_KEY` ou bouton admin) et alerter en cas d'échec ; prévoir une purge contrôlée des entrées obsolètes (les suppressions peuvent être bloquées par des combats existants).
 - [ ] Créer un projet Supabase de **staging** séparé et y appliquer toutes les migrations ; ne plus développer sur la base de production.
 - [ ] Brancher le dépôt GitHub sur Vercel pour les déploiements automatiques (preview + production sur `main`) et protéger `main`.
 - [ ] Activer et vérifier les **sauvegardes** Supabase ; tester une restauration sur staging ; documenter la fréquence.
@@ -38,25 +45,30 @@ Mise à jour : décembre 2026.
 
 ## Sécurité (améliorations)
 
+- [ ] Purger les vieilles lignes de `catalogue_imports` ou définir une durée de conservation (aujourd'hui conservées indéfiniment, accès réservé au service_role).
 - [ ] Remplacer `'unsafe-inline'` de la CSP par des nonces SvelteKit (`csp` config) pour scripts et styles.
 - [ ] Ajouter un CAPTCHA (Turnstile/hCaptcha) sur l'inscription et la connexion si le spam devient un problème.
 - [ ] Ajouter une limitation de débit serveur sur les tentatives de connexion et actions de compte.
 - [ ] Journaliser les connexions et ajouter la MFA (option Supabase).
 - [ ] Auditer les policies RLS après chaque migration (script de vérification à automatiser).
-- [ ] Prévoir un cache/proxy local pour les images Dofindex (et mettre la CSP à jour).
-- [ ] Si le trafic augmente : passer la liste des combats à une pagination serveur (PostgREST coupe à 1000 lignes) et la recherche d'admin/partenaire côté serveur.
+- [ ] Prévoir un cache/proxy local pour les images Dofindex (et mettre la CSP à jour) ; en attendant, les images cassées sont masquées par `hideOnError`.
+- [x] Liste des combats paginée côté serveur et filtres en SQL (PostgREST coupe à 1000 lignes).
+- [ ] Paginer le catalogue de l'onglet Administration (références complètes encore envoyées au client admin uniquement) et la recherche admin si le volume augmente.
 
 ## Produit et qualité
 
-- [ ] Supprimer ou masquer les 2 combats de démonstration quand du contenu réel existe, et les exclure des statistiques.
-- [ ] Synchroniser tous les filtres de la bibliothèque avec l'URL (actuellement q, donjon, achievement, member, tri sont déjà dans l'URL).
+- [x] Exclure les combats de démonstration des statistiques de classes (`get_public_stats`) et les signaler ; les retirer ou les masquer reste à faire dès qu'il y a assez de contenu réel.
+- [ ] Supprimer ou masquer les 2 combats de démonstration quand du contenu réel existe (ils sont déjà exclus des statistiques de classes).
+- [x] Synchroniser tous les filtres de la bibliothèque avec l'URL (`q`, `donjon`, `achievement`, `member`, `tri`, `page`).
+- [ ] Réactiver les quêtes plus tard : modifier `PUBLIC_FIGHT_KINDS` dans `src/lib/catalogue.ts` et créer une migration pour les RPC `create_fight`/`update_fight`, `search_dungeons` et `get_public_stats` (filtre `Donjon` en dur en base).
 - [ ] Ajouter des tests automatisés : parcours publication/modération/compte, RPC de sécurité, formatage des dates.
 - [ ] Vérifier l'accessibilité (audit axe/Lighthouse, navigation clavier, contrastes) et le rendu mobile réel.
 - [ ] Pages 404 personnalisée, `robots.txt`, `sitemap.xml`, Open Graph.
-- [ ] Extraire les composants dupliqués restants (combobox de recherche).
+- [x] Extraire les composants dupliqués : `SearchCombobox`, `FightRow`, styles découpés dans `src/lib/styles/`.
 - [ ] Style plus « DOFUS » (parchemin/or) si souhaité.
 
 ## Mise à jour de la documentation
 
+- [x] `AGENTS.md` créé (architecture, vue/RPC, API, pagination, conventions) ; `README.md`, `docs/TRAVAILLER.md` et ce `TODO.md` mis à jour.
 - [ ] Mettre à jour `docs/` et ce `TODO.md` à chaque changement de règle métier, de limite ou de procédure.
 - [ ] Ne jamais committer de secrets ni de données personnelles (e-mails d'utilisateurs, jetons).

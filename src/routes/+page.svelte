@@ -3,8 +3,6 @@
 	import statsIcon from '#lib/assets/stats-icon.svg';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
-	let fights = $derived(data.fights);
-	let classes = $derived([...new Set(fights.flatMap((fight) => fight.team))].sort());
 	let query = $state('');
 </script>
 
@@ -24,8 +22,8 @@
 		<div class="hero-links"><a href="/combats">Tous les combats <span>↗</span></a><a href="/publier">Partager mon expérience <span>↗</span></a></div>
 	</div>
 	<div class="hero-data">
-		<div class="data-heading"><span>Bibliothèque</span>{#if fights.some(f => f.is_demo)}<span class="sample">Démo</span>{/if}</div>
-		<div class="metric-row"><div><strong>{fights.length}</strong><span>Combats au catalogue</span></div><div><strong>{classes.length}</strong><span>Classes représentées</span></div></div>
+		<div class="data-heading"><span>Bibliothèque</span>{#if data.stats.demo_fights > 0}<span class="sample">Démo</span>{/if}</div>
+		<div class="metric-row"><div><strong>{data.stats.total_fights}</strong><span>Combats au catalogue</span></div><div><strong>{data.stats.classes.length}</strong><span>Classes représentées</span></div></div>
 		<a class="muted-link" href="/statistiques">Voir les statistiques ↗</a>
 	</div>
 </section>
@@ -38,10 +36,10 @@
 	</div>
 </section>
 <section class="section">
-	<div class="section-heading"><div><h2>Combats à découvrir</h2><p>Parcours les compositions et stratégies disponibles.</p></div><a class="muted-link" href="/combats">Tout voir →</a></div>
+	<div class="section-heading"><div><h2>Derniers combats</h2><p>Parcours les compositions et stratégies disponibles.</p></div><a class="muted-link" href="/combats">Tout voir →</a></div>
 	<div class="fight-list">
-		{#each fights.slice(0, 3) as fight (fight.id)}
-			<FightRow {fight} classImages={data.classImages} />
-		{/each}
+		{#each data.fights as fight (fight.id)}
+			<FightRow {fight} />
+		{:else}<div class="empty">Aucun combat publié pour le moment.</div>{/each}
 	</div>
 </section>

@@ -12,7 +12,7 @@
 {#if data.fights.length}
 	<div class="fight-list">
 		{#each data.fights as fight (fight.id)}
-			<FightRow {fight} classImages={data.classImages} />
+			<FightRow {fight} />
 		{/each}
 	</div>
 {:else}

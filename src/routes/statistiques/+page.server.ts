@@ -1,7 +1,12 @@
-import { listClassImages, listFights } from '#lib/server/catalogue.js';
+import { getPublicStats, listClasses } from '#lib/server/catalogue.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	const [fights, classImages] = await Promise.all([listFights(locals.supabase), listClassImages(locals.supabase)]);
-	return { fights, classImages };
+	const [stats, classes] = await Promise.all([
+		getPublicStats(locals.supabase),
+		listClasses(locals.supabase)
+	]);
+	const classImages: Record<string, string> = {};
+	for (const entry of classes) if (entry.image) classImages[entry.name] = entry.image;
+	return { stats, classImages };
 };

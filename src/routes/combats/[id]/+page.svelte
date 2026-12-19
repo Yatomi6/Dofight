@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hideOnError } from '#lib/actions.js';
 	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -28,21 +29,21 @@
 		</dl>
 		{#if data.fight.boss_details.length}
 			<h2>Boss</h2>
-			<div class="boss-list">{#each data.fight.boss_details as boss}<a class="boss-card" href={'/combats?q=' + encodeURIComponent(boss.name)} title={'Voir les combats avec ' + boss.name}>{#if boss.image}<img src={boss.image} alt="" width="32" height="32" loading="lazy" />{/if}{boss.name}</a>{/each}</div>
+			<div class="boss-list">{#each data.fight.boss_details as boss}<a class="boss-card" href={'/combats?q=' + encodeURIComponent(boss.name)} title={'Voir les combats avec ' + boss.name}>{#if boss.image}<img src={boss.image} alt="" width="32" height="32" loading="lazy" use:hideOnError />{/if}{boss.name}</a>{/each}</div>
 		{:else if data.fight.bosses.length}
 			<h2>Boss</h2>
 			<div class="boss-list">{#each data.fight.bosses as boss}<a class="boss-card" href={'/combats?q=' + encodeURIComponent(boss)} title={'Voir les combats avec ' + boss}>{boss}</a>{/each}</div>
 		{/if}
 		{#if achievementDetails.length}
 			<h2>Succès</h2>
-			<div class="achievement-list detail-achievements">{#each achievementDetails as achievement}<a class="achievement-chip" href={achievementHref(achievement.name)} title={'Voir les combats avec le succès ' + achievement.name}>{#if achievement.image}<img src={achievement.image} alt="" width="26" height="26" loading="lazy" />{/if}{achievement.name}</a>{/each}</div>
+			<div class="achievement-list detail-achievements">{#each achievementDetails as achievement}<a class="achievement-chip" href={achievementHref(achievement.name)} title={'Voir les combats avec le succès ' + achievement.name}>{#if achievement.image}<img src={achievement.image} alt="" width="26" height="26" loading="lazy" use:hideOnError />{/if}{achievement.name}</a>{/each}</div>
 		{/if}
 		<h2>Composition</h2>
 		<div class="participant-list">
 			{#each data.fight.participants as participant}
 				<div class="participant-card">
 					<div class="participant-identity">
-						{#if participant.image}<img class="class-icon" src={participant.image} alt="" width="30" height="30" loading="lazy" />{/if}
+						{#if participant.image}<img class="class-icon" src={participant.image} alt="" width="30" height="30" loading="lazy" use:hideOnError />{/if}
 						<strong>{participant.name}</strong>
 					</div>
 					<span>Niveau {participant.level}</span>

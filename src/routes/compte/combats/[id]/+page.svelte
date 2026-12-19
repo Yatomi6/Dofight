@@ -8,5 +8,5 @@
 <p class="edit-back"><a class="muted-link" href="/compte">← Mon compte</a></p>
 
 {#key data.current.id}
-	<PublicationForm {data} initial={data.current} formMessage={form?.message} submitLabel="Enregistrer les modifications" savingLabel="Enregistrement..." />
+	<PublicationForm {data} initial={data.current} initialDungeon={data.initialDungeon} formMessage={form?.message} submitLabel="Enregistrer les modifications" savingLabel="Enregistrement..." />
 {/key}

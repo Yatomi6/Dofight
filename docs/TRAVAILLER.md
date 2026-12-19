@@ -19,13 +19,16 @@
 
 ## Règles d'architecture
 
-- `src/lib/catalogue.ts` : schémas Zod, filtres, tri, formatage partagés (date, durée, vidéo).
-- `src/lib/server/` : accès Supabase côté serveur uniquement (`catalogue.ts`, `publication.ts`, `admin.ts`).
+Voir `AGENTS.md` pour la référence complète (structure, vue `fight_catalogue`, RPC, API, pagination, conventions). En résumé :
+
+- `src/lib/catalogue.ts` : schémas Zod, types, filtres/tri de secours, formatage partagés, et `PUBLIC_FIGHT_KINDS` (source unique du filtre « donjons uniquement »).
+- `src/lib/server/` : accès Supabase côté serveur uniquement (`catalogue.ts`, `publication.ts`, `admin.ts`). Les pages publiques passent par ces helpers, jamais par une lecture brute de `fights`.
 - `src/routes/` : pages et actions SvelteKit. Les actions vérifient l'utilisateur et les droits ; les règles critiques sont aussi en base (RLS, RPC, triggers).
 - Toute écriture de publication passe par les RPC `create_fight` / `update_fight` ; ne jamais rétablir d'insert/update direct sur `fights` pour les utilisateurs.
-- Toute action d'administration doit être autorisée par `requireAdmin` + RLS `public.is_admin(auth.uid())`, et laisser une trace via les triggers d'audit.
+- Toute action d'administration doit être autorisée par `requireAdmin` + RLS `public.is_admin()`, et laisser une trace via les triggers d'audit.
 - Ne pas importer `SUPABASE_SERVICE_ROLE_KEY` dans l'application déployée. Elle sert uniquement aux scripts locaux (`scripts/import-dofindex.mjs`).
-- Les pages publiques n'affichent que les donjons publiés ; garder ce filtre centralisé et documenté.
+- Pagination obligatoire pour toute liste publique (PostgREST coupe à 1000 lignes) : `listFightsPage` (20 par page, filtres SQL sur `fight_catalogue`), `search_dungeons` (max 50), `get_public_stats` (agrégat SQL). Ne jamais charger tout le catalogue dans une page ou l'envoyer au client.
+- Les pages publiques n'affichent que les donjons publiés via `PUBLIC_FIGHT_KINDS` ; garder ce filtre centralisé et documenté.
 
 ## Administration et modération
 
@@ -51,6 +54,7 @@ Voir `docs/MODERATION.md` : onglets de `/administration`, traitement des signale
 
 ## Situation actuelle à connaître
 
-- `/combats` : recherche, sélection d'un donjon par autocomplete, succès du donjon, filtre classe, tri par date, état dans l'URL (`q`, `donjon`, `achievement`, `member`, `tri`).
-- `/administration` : publications, signalements, utilisateurs, catalogue, administrateurs, journal.
-- `README.md` liste les fonctionnalités ; `TODO.md` liste ce qui reste (SMTP Supabase, mentions légales à compléter, staging, supervision, etc.).
+- `/combats` : recherche, sélection d'un donjon par autocomplete, succès du donjon, filtre classe, tri par date, pagination serveur (20 par page), état complet dans l'URL (`q`, `donjon`, `achievement`, `member`, `tri`, `page`).
+- `/publier` et l'édition chargent le catalogue à la demande (`/api/dungeons`, `/api/dungeons/[id]`) ; seule la liste des classes est envoyée au client.
+- `/administration` : publications, signalements, utilisateurs, catalogue, administrateurs, journal (chargement complet des références, réservé aux admins).
+- `README.md` liste les fonctionnalités, `AGENTS.md` documente l'architecture, `TODO.md` liste ce qui reste (SMTP Supabase, mentions légales à compléter, staging, supervision, etc.).

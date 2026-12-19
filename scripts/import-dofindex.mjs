@@ -2,10 +2,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
 
 const api = 'https://api.dofindex.com';
+const dryRun = process.argv.includes('--dry-run');
 const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!url || !key) throw new Error('SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont nécessaires pour importer le catalogue.');
-const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+if (!dryRun && (!url || !key)) throw new Error('SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont nécessaires pour importer le catalogue.');
+const supabase = url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+if (dryRun) console.log('Mode simulation : aucune écriture en base.');
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 let nextRequest = 0;
 
@@ -50,6 +52,11 @@ function level(...values) {
 
 const text = (value, limit = 160) => Array.from((value ?? '').trim()).slice(0, limit).join('');
 async function upsert(table, rows) {
+	if (dryRun) {
+		console.log('[simulation] ' + table + ' : ' + rows.length + ' ligne(s) à enregistrer');
+		return;
+	}
+	if (!supabase) throw new Error('Client Supabase indisponible.');
 	for (let offset = 0; offset < rows.length; offset += 100) {
 		const { error } = await supabase.from(table).upsert(rows.slice(offset, offset + 100));
 		if (error) throw new Error('Import ' + table + ' : ' + error.message);
@@ -146,14 +153,29 @@ const breeds = await request('/fr/breeds');
 let breedImages = 0;
 for (const breed of breeds.results ?? []) {
 	if (!breed.image || !breed.image.startsWith('/images/')) continue;
+	if (dryRun) { breedImages++; continue; }
+	if (!supabase) throw new Error('Client Supabase indisponible.');
 	const { data, error } = await supabase.from('classes')
 		.update({ image: api + breed.image }).eq('name', breed.name).select('id');
 	if (error) throw new Error('Import classes : ' + error.message);
 	breedImages += data?.length ?? 0;
 }
-console.log('Images de classes importées : ' + breedImages);
+console.log((dryRun ? '[simulation] ' : '') + 'Images de classes ' + (dryRun ? 'concernées' : 'importées') + ' : ' + breedImages);
 
-if (process.argv.includes('--dungeons-only')) process.exit(0);
+async function recordImport(mode) {
+	if (dryRun) return;
+	if (!supabase) throw new Error('Client Supabase indisponible.');
+	const { error } = await supabase.from('catalogue_imports').insert({
+		source: 'dofindex', game_version: version, mode,
+		dungeons: dungeonRows.length, bosses: bosses.length, achievements: achievementRows.length
+	});
+	if (error) throw new Error('Suivi import : ' + error.message);
+}
+
+if (process.argv.includes('--dungeons-only')) {
+	await recordImport('dungeons-only');
+	process.exit(0);
+}
 
 await mkdir(cache + '/details', { recursive: true });
 const quests = await list('/fr/quests');
@@ -228,3 +250,4 @@ for (let index = 0; index < quests.length; index += 50) {
 	console.log('Quêtes analysées : ' + processed + '/' + quests.length + ' ; combats importés : ' + imported);
 }
 console.log('Import terminé : ' + imported + ' objectifs de combat, ' + withoutLevel + ' objectifs sans niveau/nom valide.');
+await recordImport('full');

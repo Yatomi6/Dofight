@@ -1,5 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { getEncounter, listReferences } from '#lib/server/catalogue.js';
+import { getDungeonDetails, listClasses } from '#lib/server/catalogue.js';
 import { publicationRpcError, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -17,28 +17,24 @@ async function requireOwnFight(locals: App.Locals, id: string) {
 	const isAdmin = Boolean(adminResult.data);
 	const data = fightResult.data;
 	if (!data || (data.author_id !== user.id && !isAdmin)) error(404, 'Publication introuvable');
-	const encounter = await getEncounter(supabase, data.encounter_id);
-	if (!encounter) error(404, 'Publication introuvable');
 	return { user, supabase, fight: data, isAdmin };
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const { supabase, fight } = await requireOwnFight(locals, params.id);
-	const [references, participants, achievements] = await Promise.all([
-		listReferences(supabase),
+	const [dungeon, classes, participants, achievements] = await Promise.all([
+		getDungeonDetails(supabase, fight.encounter_id, true),
+		listClasses(supabase),
 		supabase.from('fight_participants').select('position,class_id,level,stuff').eq('fight_id', fight.id).order('position'),
 		supabase.from('fight_achievements').select('achievement_id').eq('fight_id', fight.id)
 	]);
+	if (!dungeon) error(404, 'Publication introuvable');
 	if (participants.error || achievements.error) error(503, 'La publication est temporairement indisponible.');
-	const encounters = references.encounters.filter((entry) => !entry.is_demo);
-	const ids = new Set(encounters.map((entry) => entry.id));
 	return {
-		encounters,
-		bosses: references.bosses.filter((boss) => ids.has(boss.encounter_id)),
-		classes: references.classes,
-		achievements: references.achievements.filter((achievement) => ids.has(achievement.encounter_id)),
+		classes,
 		loggedIn: true,
 		hasPseudo: true,
+		initialDungeon: dungeon,
 		current: {
 			id: fight.id,
 			encounterId: fight.encounter_id,

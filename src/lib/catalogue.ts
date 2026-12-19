@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 export const fightKinds = ['Donjon', 'Quête', 'Défi'] as const;
 
+// Types réellement proposés sur le site public (les quêtes restent importées en base).
+export const PUBLIC_FIGHT_KINDS = ['Donjon'] as const;
+export const isPublicFightKind = (kind: string) => (PUBLIC_FIGHT_KINDS as readonly string[]).includes(kind);
+
 export const encounterSchema = z.object({
 	id: z.string().regex(/^[a-z0-9-]+$/).max(100),
 	title: z.string().min(1).max(160),
@@ -21,7 +25,15 @@ export const bossSchema = z.object({
 
 export type Boss = z.infer<typeof bossSchema>;
 
+export const classOptionSchema = z.object({
+	id: z.string(),
+	name: z.string(),
+	image: z.string().nullable()
+});
+export type ClassOption = z.infer<typeof classOptionSchema>;
+
 export const participantSchema = z.object({
+	class_id: z.string().optional(),
 	name: z.string(),
 	level: z.number().int().min(1).max(200),
 	stuff: z.string().nullable(),
@@ -34,9 +46,52 @@ export const bossDetailSchema = z.object({
 });
 
 export const achievementDetailSchema = z.object({
+	id: z.string().optional(),
 	name: z.string(),
 	image: z.string().nullable()
 });
+
+export const dungeonOptionSchema = z.object({
+	id: z.string(),
+	title: z.string(),
+	level: z.number().int().min(1).max(200),
+	is_demo: z.boolean(),
+	bosses: z.array(bossDetailSchema)
+});
+export type DungeonOption = z.infer<typeof dungeonOptionSchema>;
+
+export const achievementOptionSchema = z.object({
+	id: z.string(),
+	encounter_id: z.string(),
+	name: z.string(),
+	image: z.string().nullable()
+});
+export type AchievementOption = z.infer<typeof achievementOptionSchema>;
+
+export const dungeonDetailsSchema = z.object({
+	encounter: encounterSchema,
+	bosses: z.array(bossDetailSchema),
+	achievements: z.array(achievementOptionSchema)
+});
+export type DungeonDetails = z.infer<typeof dungeonDetailsSchema>;
+
+export const fightSuggestionSchema = z.object({
+	id: z.string(),
+	title: z.string(),
+	level: z.number().int().min(1).max(200),
+	encounter_id: z.string(),
+	boss_details: z.array(bossDetailSchema),
+	is_demo: z.boolean()
+});
+export type FightSuggestion = z.infer<typeof fightSuggestionSchema>;
+
+export const publicStatsSchema = z.object({
+	total_fights: z.coerce.number().int().nonnegative(),
+	demo_fights: z.coerce.number().int().nonnegative(),
+	real_fights: z.coerce.number().int().nonnegative(),
+	classes: z.array(z.object({ name: z.string(), count: z.coerce.number().int().nonnegative() }))
+});
+export type PublicStats = z.infer<typeof publicStatsSchema>;
 
 export const fightSchema = encounterSchema.extend({
 	team: z.array(z.string()),

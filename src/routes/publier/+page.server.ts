@@ -1,26 +1,19 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { listReferences } from '#lib/server/catalogue.js';
+import { listClasses } from '#lib/server/catalogue.js';
 import { publicationRpcError, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	let user = null;
 	if (locals.supabase) user = await locals.getUser();
-	const [references, profile] = await Promise.all([
-		listReferences(locals.supabase),
+	const [classes, profile] = await Promise.all([
+		listClasses(locals.supabase),
 		user && locals.supabase
 			? locals.supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
 			: Promise.resolve({ data: null, error: null })
 	]);
-	const encounters = locals.supabase
-		? references.encounters.filter((entry) => !entry.is_demo)
-		: references.encounters;
-	const ids = new Set(encounters.map((entry) => entry.id));
 	return {
-		encounters,
-		bosses: references.bosses.filter((boss) => ids.has(boss.encounter_id)),
-		classes: references.classes,
-		achievements: references.achievements.filter((achievement) => ids.has(achievement.encounter_id)),
+		classes,
 		loggedIn: Boolean(user && locals.supabase),
 		hasPseudo: Boolean(profile.data?.display_name && profile.data.display_name.trim().length >= 2)
 	};

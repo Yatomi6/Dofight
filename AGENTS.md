@@ -1,0 +1,140 @@
+# AGENTS.md — Architecture et conventions de Dofight
+
+Ce document est la référence pour toute personne ou tout agent qui modifie Dofight. Il complète `README.md`, `TODO.md` et `docs/`.
+
+## 1. Vue d'ensemble
+
+- **Application** : SvelteKit 3 (Svelte 5 runes, TypeScript, Vite), déployée sur Vercel (`https://dofight.vercel.app`, projet `dofight`).
+- **Base, auth et API** : Supabase (PostgreSQL + PostgREST + Auth), projet `kxjwnauxlysevrqeozfv`.
+- **Dépôt** : GitHub `Yatomi6/Dofight`, branche `main`.
+- **Langue** : interface, messages et documentation en français.
+- **Fallback local** : sans variables Supabase (`SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`), l'application sert le catalogue de démonstration `src/lib/fights.ts` et désactive les comptes. Toutes les fonctions de lecture ont ce chemin de repli.
+
+## 2. Commandes et variables
+
+```bash
+npm ci
+npm run dev       # http://localhost:5173
+npm run check     # svelte-check : doit afficher 0 erreur / 0 avertissement
+npm run build     # build de production
+node --check scripts/import-dofindex.mjs
+```
+
+- Variables d'application : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`), lues dans `src/env.ts` et `src/hooks.server.ts`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` ni `SUPABASE_JWT_SECRET` dans l'application (uniquement en local pour les scripts).
+- Migrations : appliquer avec `psql "$POSTGRES_URL_NON_POOLING" -v ON_ERROR_STOP=1 -f supabase/migrations/<fichier>.sql` après avoir chargé l'environnement de production avec `vercel env pull`, puis `psql "$POSTGRES_URL_NON_POOLING" -c "notify pgrst, 'reload schema';"`. Ne jamais modifier une migration déjà appliquée. Voir `docs/EXPLOITATION.md`.
+- Déploiement : `npx --no-install vercel deploy --prod --yes`, puis vérifier `https://dofight.vercel.app/api/health`.
+
+## 3. Structure des fichiers
+
+```text
+src/
+  app.css                 imports des feuilles de style
+  app.css / routes        pages, layouts, actions serveur et API
+  hooks.server.ts         client Supabase par requête (locals.supabase), session, en-têtes de sécurité (CSP)
+  env.ts                  variables d'environnement validées
+  lib/
+    catalogue.ts          schémas Zod, types, filtres/tri de secours, formatage, PUBLIC_FIGHT_KINDS (client + serveur)
+    fights.ts             combats de démonstration (fallback sans Supabase)
+    actions.ts            actions Svelte (hideOnError)
+    components/           FightRow, SearchCombobox, PublicationForm, etc.
+    styles/               base.css, catalogue.css, pages.css, components.css (importés dans l'ordre par app.css)
+    server/
+      catalogue.ts        lectures publiques : vue fight_catalogue, RPC, classes, donjons, stats
+      publication.ts      lecture/validation du formulaire de publication
+      admin.ts            requireAdmin, helpers d'administration
+      supabase.ts         clients serveur
+  routes/
+    +page.*               accueil (3 derniers combats + stats)
+    combats/              bibliothèque paginée côté serveur + fiche combat
+    publier/              formulaire de publication allégé
+    compte/               espace utilisateur, édition de ses publications, export
+    auteurs/[id]/         profil auteur
+    statistiques/         statistiques agrégées en base
+    administration/       espace admin (réservé)
+    api/                  API publique (voir § 5)
+supabase/migrations/      schéma, vues, RPC, RLS et données versionnés
+scripts/import-dofindex.mjs  import local du catalogue Dofindex
+docs/                     exploitation, sécurité, modération, e-mail, légal, travailler
+```
+
+## 4. Modèle de données et sécurité
+
+- **Tables principales** : `encounters`, `bosses`, `achievements`, `classes`, `fights`, `fight_participants`, `fight_achievements`, `profiles`, `fight_reports`, `banned_users`, `admin_users`, `admin_audit_log`, `catalogue_imports`.
+- **RLS** : activée partout. Les lectures publiques passent par des policies `select` (combats publiés, catalogue). Les écritures de publications passent **uniquement** par les RPC `create_fight` et `update_fight` (security definer + validations + limites anti-spam : 60 s, 5/24 h, 100 au total). Les actions de compte passent par `delete_own_account()` et les fonctions d'administration par `requireAdmin` + `public.is_admin()`.
+- **Administration** : les policies d'écriture admin utilisent `public.is_admin()` (sans argument, lit `auth.uid()`). Toute action admin est tracée par les triggers dans `admin_audit_log`.
+- **Ne jamais** rétablir d'insert/update/delete direct sur `fights` pour les utilisateurs, ni contourner `requireAdmin`.
+- **Vue publique `fight_catalogue`** (`security_invoker = true`, grant `select` à `anon`/`authenticated`) : expose les combats publiés avec `team`, `bosses`, `achievements` (noms pour filtres) ainsi que `participants` (jsonb avec `class_id`, `name`, `level`, `stuff`, `image`), `boss_details` (jsonb `name`, `image`), `achievement_details` (jsonb `id`, `name`, `image`) et `search_text` (titre + boss normalisés sans accents via `public.search_norm(text)`). L'application ne fait plus de correspondance par nom pour retrouver les images/ids.
+- **Fonctions SQL publiques** (grant `execute` à `anon`/`authenticated`) :
+  - `search_dungeons(p_query, p_limit, p_offset)` : donjons non-démo uniquement, recherche normalisée sur titre ou boss, retourne `id, title, level, is_demo, bosses(jsonb), total_count` ; limite max 50.
+  - `get_public_stats()` : jsonb `{ total_fights, demo_fights, real_fights, classes: [{ name, count }] }`. `total_fights` inclut les démos, `demo_fights` et `real_fights` les séparent, et `classes` **exclut les démos**.
+  - `search_norm(text)` : minuscules + suppression des accents français (miroir SQL de `normalize()` côté TypeScript).
+- **Index utiles** : `fights(published, created_at desc)`, `fights(author_id, created_at desc)`, `fights(encounter_id)`, `bosses(encounter_id)`, `bosses(lower(name))`, `achievements(encounter_id)`, `encounters(kind, title)`, index de clés primaires composites pour participants/succès.
+- **Limite PostgREST** : 1000 lignes max par requête. Ne jamais réintroduire de lecture « tout le catalogue » côté public ; paginer ou agréger en SQL.
+- **Suivi d'import** : `catalogue_imports` (RLS activée, aucun accès `anon`/`authenticated`, écrite par le script avec `service_role`) enregistre version de jeu, mode, compteurs et date.
+
+## 5. Flux de lecture et API
+
+### Types de combats publics (feature flag)
+
+`PUBLIC_FIGHT_KINDS = ['Donjon']` et `isPublicFightKind()` dans `src/lib/catalogue.ts` sont la **source unique** côté application. Toutes les requêtes publiques et `listEncounters` (admin) filtrent avec `.in('kind', PUBLIC_FIGHT_KINDS)`. Les quêtes restent importées en base mais masquées. Les RPC `create_fight`/`update_fight` et `search_dungeons`/`get_public_stats` n'acceptent que `Donjon`. Pour réactiver un type, modifier la constante **et** créer une migration mettant à jour les fonctions SQL concernées.
+
+### Bibliothèque `/combats`
+
+- `src/routes/combats/+page.server.ts` lit l'URL (`q`, `member`, `donjon`, `achievement`, `tri`, `page`), valide chaque paramètre avec `filterSchema` (repli `''` si invalide), vérifie le donjon sélectionné via `getDungeonDetails` (titre + succès du donjon), puis appelle `listFightsPage` et `listClasses` en parallèle.
+- `listFightsPage(supabase, filters, page, pageSize = 20)` interroge `fight_catalogue` : `.ilike('search_text', '%...%')` pour `q` (normalisé via `normalize()`), `.contains('team', [member])`, `.contains('achievements', [achievement])`, `.eq('encounter_id', donjon)`, tri `created_at` + `id`, `count: 'exact'`, `.range(start, start + size - 1)`. La page demandée est bornée à `totalPages` (si PostgREST renvoie `PGRST103` pour un décalage hors limites, le helper relit la première page pour obtenir le total puis la dernière page) ; `listFightsPage` retourne `{ fights, total, page }`. Le fallback sans Supabase filtre les démos en mémoire.
+- Côté client (`+page.svelte`), les changements de filtres utilisent `goto(url, { replace: true, reset: false })` (recherche texte debouncée à 300 ms, suggestions à 180 ms) ; la pagination utilise des liens `<a href>` + `goto(..., { replace: false })`. Tous les filtres et `page` sont dans l'URL.
+- Les suggestions viennent de `GET /api/combats/suggestions` (max 20 donjons distincts, dédupliqués par `encounter_id`, `total` exact). `SearchCombobox` est le composant partagé avec `/publier`.
+- `FightRow` est l'unique ligne de combat (accueil, bibliothèque, auteur) ; elle lit les images des classes dans `fight.participants`.
+
+### Catalogue allégé et publication
+
+- `/publier` ne charge que `classes` (petit) et le profil ; `PublicationForm` cherche les donjons via `GET /api/dungeons?q=&limit=20&offset=0` et charge boss + succès du donjon choisi via `GET /api/dungeons/[id]`. Le brouillon local est restauré en revalidant les identifiants via ces API.
+- L'édition (`/compte/combats/[id]`) ne charge que les classes, les participants/succès de la publication et les détails du donjon courant (`getDungeonDetails(..., true)` pour tolérer une démo existante).
+- `/api/catalogue` est allégé et paginé : `{ classes, dungeons, total, limit, offset }` (les détails d'un donjon s'obtiennent via `/api/dungeons/[id]`). L'administration utilise encore `listReferences` (références complètes, réservée aux admins).
+- Images : les URLs Dofindex externes sont utilisées directement ; l'action `use:hideOnError` masque une image cassée sans casser la mise en page (le texte reste). Un cache/proxy local reste à prévoir (`TODO.md`).
+
+### Autres pages
+
+- Accueil : `listLatestFights(3)` + `getPublicStats()`.
+- Statistiques : `getPublicStats()` (classes hors démos) + images des classes depuis `listClasses()`.
+- Auteur : profil + `listAuthorFights(authorId)` (requête `fight_catalogue` filtrée `author_id`, limitée à 200 ; le plafond de 100 publications par compte garantit l'exhaustivité).
+- Fiche combat : `getFight(id)` lit directement la vue enrichie, sans enrichissement applicatif.
+
+### API publiques
+
+| Route | Paramètres | Réponse |
+| --- | --- | --- |
+| `GET /api/health` | — | `{ ok, database, timestamp }`, 200/503 |
+| `GET /api/combats` | `q`, `member`, `donjon`, `achievement`, `tri` (`recent`/`ancien`), `page` (≥1, bornée à la dernière page), `limit` (1–50, défaut 20), `kind` (`Donjon`) | `{ fights, total, page, limit }` |
+| `GET /api/combats/suggestions` | `q`, `member`, `donjon`, `achievement`, `tri` | `{ suggestions, total }` (20 donjons max) |
+| `GET /api/dungeons` | `q`, `limit` (1–50, défaut 20), `offset` | `{ dungeons, total }` |
+| `GET /api/dungeons/[id]` | — | `{ encounter, bosses, achievements }` ou 404 (démos exclues) |
+| `GET /api/catalogue` | `q`, `limit` (1–50, défaut 20), `offset` | `{ classes, dungeons, total, limit, offset }` |
+
+Les réponses publiques de catalogue/donjons portent `Cache-Control: public, max-age=60, stale-while-revalidate=300`. Les erreurs de lecture Supabase renvoient 503 avec un message français générique.
+
+## 6. Import Dofindex
+
+`scripts/import-dofindex.mjs` (local uniquement, `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`) :
+
+- throttle 250 ms/requête (5 req/s), cache `.cache/dofindex/<version>`, upserts par lots de 100 ;
+- options : `--dungeons-only` (donjons, boss, succès de donjons, images de classes) et `--dry-run` (aucune écriture, aucune clé requise) ;
+- enregistre chaque import réussi dans `catalogue_imports` (version de jeu, mode, compteurs) ; `--dry-run` n'écrit rien ;
+- ne supprime pas les entrées obsolètes et n'est pas planifié (voir `TODO.md`).
+
+## 7. Conventions de développement
+
+- Valider les entrées serveur avec Zod ; ne jamais faire confiance aux paramètres d'URL ou de formulaire.
+- Les écritures critiques et règles métier (limites, rôles, appartenance) sont en base (RLS/RPC/triggers), pas seulement dans les actions SvelteKit.
+- Les actions d'administration appellent `requireAdmin` et vérifient l'utilisateur ; l'UI admin est un confort, pas la sécurité.
+- Utiliser les helpers de `src/lib/server/catalogue.ts` plutôt que d'interroger `fights` directement dans les pages publiques.
+- Garder les types partagés dans `src/lib/catalogue.ts` ; les imports serveur utilisent `#lib/server/...`.
+- Styles : les règles communes sont dans `src/lib/styles/` ; ne pas recréer un monolithe `app.css`.
+- Accessibilité : labels associés, `aria-expanded`/`aria-activedescendant` pour les combobox, `aria-busy` pendant les navigations, `aria-current` pour la pagination.
+- Ne jamais committer `.env.local`, `.vercel/`, des jetons, clés SMTP/`service_role` ou des e-mails d'utilisateurs ; ne jamais exposer l'e-mail d'un compte de test dans les réponses ou la documentation.
+- Après une modification : `npm run check` doit rester à 0 erreur / 0 avertissement, puis `npm run build`. Vérifier la page/API touchée et les règles SQL dans une transaction `begin; ... rollback;`.
+- Mettre à jour `AGENTS.md`, `README.md`, `docs/` et `TODO.md` quand l'architecture, les règles, les limites ou les procédures changent.
+
+## 8. Limites et travaux connus
+
+Voir `TODO.md` pour la liste à jour : SMTP Supabase, mentions légales à compléter, staging/sauvegardes/supervision, planification et purge de l'import Dofindex, cache/proxy d'images, tests automatisés, pagination éventuelle de l'administration, CSP par nonces.
