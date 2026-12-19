@@ -146,10 +146,16 @@ export type Filters = z.infer<typeof filterSchema> & { members: string[] };
 export const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
 
 const publicationDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' });
+const publicationTime = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' });
+
+export function formatDate(value: string) {
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? '' : publicationDate.format(date);
+}
 
 export function formatPublicationDate(value: string) {
 	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? '' : publicationDate.format(date);
+	return Number.isNaN(date.getTime()) ? '' : `${publicationDate.format(date)} à ${publicationTime.format(date)}`;
 }
 
 const publicationDateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' });

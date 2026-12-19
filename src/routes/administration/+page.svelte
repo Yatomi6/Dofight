@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
+	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	type Table = 'classes' | 'encounters' | 'bosses' | 'achievements';
@@ -53,7 +53,7 @@
 							<div class="fight-name">
 								<strong>{publication.title}{#if publication.openReports} <span class="sample">{publication.openReports} signalement{publication.openReports === 1 ? '' : 's'}</span>{/if}</strong>
 								<span>{publication.authorName}{publication.isDemo ? ' · démo' : ''} · Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.durationSeconds)}</span>
-								<span>Publié le {formatPublicationDate(publication.createdAt)}</span>
+								<span>{formatPublicationDate(publication.createdAt)}</span>
 							</div>
 							<span class="status-pill" class:online={publication.published}>{publication.published ? 'En ligne' : 'Masquée'}</span>
 							<div class="admin-row-actions">
@@ -124,7 +124,7 @@
 						<article class="admin-row">
 							<div class="admin-row-main">
 								<strong>{user.displayName || 'Sans pseudo'}{#if user.admin} <span class="status-pill online">Admin</span>{/if}{#if user.banned} <span class="status-pill">Suspendu</span>{/if}</strong>
-								<span>{user.email || 'E-mail indisponible'} · {user.publications} publication{user.publications === 1 ? '' : 's'} · inscrit le {formatPublicationDate(user.createdAt)}</span>
+								<span>{user.email || 'E-mail indisponible'} · {user.publications} publication{user.publications === 1 ? '' : 's'} · inscrit le {formatDate(user.createdAt)}</span>
 								<span class="admin-meta">{user.id}</span>
 								{#if user.banned}<span>Motif : {user.banned.reason || 'non précisé'}</span>{/if}
 							</div>

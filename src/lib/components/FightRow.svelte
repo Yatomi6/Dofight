@@ -20,6 +20,6 @@
 		<span>Niveau {fight.level}{fight.is_demo ? ' · Démo' : ''}</span>
 	</div>
 	<div class="team">{#each fight.team as name}<span>{#if classImages[name]}<img src={classImages[name]} alt="" width="18" height="18" loading="lazy" use:hideOnError />{/if}{name}</span>{/each}</div>
-	<span class="fight-meta"><span>{fight.turns} tours</span><span>{formatDuration(fight.duration_seconds)}</span>{#if groupStats.size > 0}<span>{groupStats.size} perso{groupStats.size === 1 ? '' : 's'} · Niv. {groupStats.min === groupStats.max ? groupStats.min : `${groupStats.min}–${groupStats.max}`}</span>{/if}<span>Publié le {formatPublicationDate(fight.created_at)}</span></span>
+	<span class="fight-meta"><span>{fight.turns} tours</span><span>{formatDuration(fight.duration_seconds)}</span>{#if groupStats.size > 0}<span>{groupStats.size} perso{groupStats.size === 1 ? '' : 's'} · Niv. {groupStats.min === groupStats.max ? groupStats.min : `${groupStats.min}–${groupStats.max}`}</span>{/if}<span>{formatPublicationDate(fight.created_at)}</span></span>
 	<span class="arrow">→</span>
 </a>
