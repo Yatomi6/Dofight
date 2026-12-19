@@ -27,3 +27,13 @@
 .author-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 16px; }
 .author-heading h1 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.8px; }
 .author-heading span { color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) {
+	.fight-row { flex-wrap: wrap; }
+	.fight-name { flex: 1; min-width: 150px; }
+	.fight-row .team { order: 2; flex: 1 1 100%; padding-left: 54px; }
+}
+@media (max-width: 700px) {
+	.fight-row { gap: 10px 16px; }
+	.fight-meta { order: 1; flex: 1 1 100%; margin-left: 0; justify-content: flex-start; gap: 4px 8px; }
+	.fight-row .team { padding-left: 0; }
+}
