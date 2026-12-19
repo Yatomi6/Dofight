@@ -25,6 +25,30 @@
 	let entries = $derived(data[selectedTable]);
 	let selected = $derived(entries.find((entry) => entry.id === selectedId));
 	let promotable = $derived(data.users.filter((user) => !user.admin));
+	let tabs = $derived([
+		{ id: 'publications' as const, label: `Publications (${data.publications.length})` },
+		{ id: 'reports' as const, label: `Signalements (${data.openReports})` },
+		{ id: 'users' as const, label: `Utilisateurs (${data.users.length})` },
+		{ id: 'catalogue' as const, label: 'Catalogue' },
+		{ id: 'admins' as const, label: `Administrateurs (${data.admins.length})` },
+		{ id: 'audit' as const, label: `Journal (${data.audit.length})` }
+	]);
+
+	function selectTab(next: Tab, focus = false) {
+		tab = next;
+		if (focus) requestAnimationFrame(() => document.getElementById('admin-tab-' + next)?.focus());
+	}
+
+	function handleTabKeydown(event: KeyboardEvent, index: number) {
+		let nextIndex = index;
+		if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % tabs.length;
+		else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + tabs.length) % tabs.length;
+		else if (event.key === 'Home') nextIndex = 0;
+		else if (event.key === 'End') nextIndex = tabs.length - 1;
+		else return;
+		event.preventDefault();
+		selectTab(tabs[nextIndex].id, true);
+	}
 </script>
 <Seo title="Administration — Dofight" description="Espace d’administration de Dofight." noindex />
 <div class="admin-page">
@@ -36,14 +60,15 @@
 	</div>
 	{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
 	<div class="auth-tabs admin-tabs" role="tablist" aria-label="Sections d’administration">
-		<button type="button" role="tab" aria-selected={tab === 'publications'} class:current={tab === 'publications'} onclick={() => tab = 'publications'}>Publications ({data.publications.length})</button>
-		<button type="button" role="tab" aria-selected={tab === 'reports'} class:current={tab === 'reports'} onclick={() => tab = 'reports'}>Signalements ({data.openReports})</button>
-		<button type="button" role="tab" aria-selected={tab === 'users'} class:current={tab === 'users'} onclick={() => tab = 'users'}>Utilisateurs ({data.users.length})</button>
-		<button type="button" role="tab" aria-selected={tab === 'catalogue'} class:current={tab === 'catalogue'} onclick={() => tab = 'catalogue'}>Catalogue</button>
-		<button type="button" role="tab" aria-selected={tab === 'admins'} class:current={tab === 'admins'} onclick={() => tab = 'admins'}>Administrateurs ({data.admins.length})</button>
-		<button type="button" role="tab" aria-selected={tab === 'audit'} class:current={tab === 'audit'} onclick={() => tab = 'audit'}>Journal ({data.audit.length})</button>
+		{#each tabs as entry, index (entry.id)}
+			<button type="button" role="tab" id={'admin-tab-' + entry.id}
+				aria-selected={tab === entry.id} aria-controls={'admin-panel-' + entry.id}
+				tabindex={tab === entry.id ? 0 : -1} class:current={tab === entry.id}
+				onclick={() => selectTab(entry.id)} onkeydown={(event) => handleTabKeydown(event, index)}>{entry.label}</button>
+		{/each}
 	</div>
 
+	<div role="tabpanel" id={'admin-panel-' + tab} aria-labelledby={'admin-tab-' + tab} tabindex="0">
 	{#if tab === 'publications'}
 		<section class="panel">
 			<h2>Publications</h2>
@@ -239,4 +264,5 @@
 			{/if}
 		</section>
 	{/if}
+	</div>
 </div>

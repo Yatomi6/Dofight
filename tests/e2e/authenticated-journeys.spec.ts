@@ -1,24 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { offlineEnvKeys } from './env';
 import { MOCK_URL, TEST_FIGHT_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
-
-async function expectAccessible(page: Page, label: string) {
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	const summary = results.violations
-		.map((violation) => `${violation.id}: ${violation.help} — ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)
-		.join('\n');
-	expect(results.violations, `${label}\n${summary}`).toEqual([]);
-}
+import { expectAccessible } from './support';
 
 const APP_PORT = 4174;
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
-const offlineKeys = [
-	'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY',
-	'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'
-];
 
 let mock: MockSupabase;
 let preview: ChildProcess;
@@ -27,7 +14,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 	test.beforeAll(async () => {
 		mock = await startMockSupabase();
 		const env: NodeJS.ProcessEnv = { ...process.env };
-		for (const key of offlineKeys) env[key] = '';
+		for (const key of offlineEnvKeys) env[key] = '';
 		env.SUPABASE_URL = MOCK_URL;
 		env.SUPABASE_PUBLISHABLE_KEY = 'test-anon-key';
 		let output = '';
@@ -143,5 +130,20 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 			turns: 11,
 			description: 'Description modifiée depuis le navigateur.'
 		});
+
+		mock.state.admin = true;
+		await page.goto(`${APP_URL}/administration`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Administration' })).toBeVisible();
+		await expectAccessible(page, '/administration');
+		const publicationsTab = page.getByRole('tab', { name: /Publications/ });
+		const reportsTab = page.getByRole('tab', { name: /Signalements/ });
+		await publicationsTab.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(reportsTab).toBeFocused();
+		await expect(reportsTab).toHaveAttribute('aria-selected', 'true');
+		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-reports');
+		await page.keyboard.press('End');
+		await expect(page.getByRole('tab', { name: /Journal/ })).toBeFocused();
+		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-audit');
 	});
 });

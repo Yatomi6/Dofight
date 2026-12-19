@@ -32,9 +32,9 @@ Les actions serveur sont testées avec un client Supabase simulé (fonctions `vi
 | Fichier | Ce qui est vérifié |
 | --- | --- |
 | `critical-journeys.spec.ts` | Filtrer par classes (intersection), rechercher un donjon au clavier (combobox, flèches, Entrée), filtrer par succès, réinitialiser, trier, cliquer sur les liens boss, succès et auteur depuis une fiche combat (y compris la page auteur en repli local), navigation accueil → combats et pages publiques principales. |
-| `authenticated-journeys.spec.ts` | Parcours complet dans un vrai navigateur : se connecter, publier un combat (recherche de donjon, composition, succès, vidéo, description) puis modifier sa publication (tours, description) et vérifier la mise à jour sur la fiche. Le test lance un serveur Supabase simulé local (`mock-supabase.ts`) sur un port dédié et une seconde prévisualisation sur `127.0.0.1:4174` ; il vérifie aussi l'accessibilité axe des pages connectées (`/compte`, `/publier`, fiche publiée, formulaire de modification). Aucune donnée de production n'est utilisée. |
-| `seo.spec.ts` | Balises Open Graph, Twitter et canonical de l'accueil et d'une fiche, image `/og-image.png` servie en PNG (1200×630), `noindex` sur une page privée, contenu de `robots.txt`, entrées de `sitemap.xml`, page 404 personnalisée et fiche introuvable. |
-| `accessibility.spec.ts` | Axe-core (WCAG 2.0/2.1 A et AA) sur 12 pages publiques : accueil, combats, fiche combat, auteur, statistiques, publier, connexion, mot de passe oublié, CGU, confidentialité, mentions légales, page 404. Vérifie aussi le lien d'évitement au clavier, un seul `h1` par page, les images avec attribut `alt`, `main#contenu`, la navigation nommée et `aria-current="page"`. |
+| `authenticated-journeys.spec.ts` | Parcours complet dans un vrai navigateur : se connecter, publier un combat (recherche de donjon, composition, succès, vidéo, description) puis modifier sa publication (tours, description) et vérifier la mise à jour sur la fiche. Le test lance un serveur Supabase simulé local (`mock-supabase.ts`) sur un port dédié et une seconde prévisualisation sur `127.0.0.1:4174`. Il vérifie aussi l'accessibilité axe des pages connectées (`/compte`, `/publier`, fiche publiée, formulaire de modification, `/administration` avec un compte admin simulé) et la navigation clavier des onglets d'administration (flèches, Début/Fin, `role="tabpanel"`). Aucune donnée de production n'est utilisée. |
+| `seo.spec.ts` | Balises Open Graph, Twitter et canonical de l'accueil et d'une fiche, image `/og-image.png` servie en PNG (1200×630), `noindex` sur une page privée, contenu de `robots.txt`, entrées de `sitemap.xml`, page 404 personnalisée et fiche introuvable. Les tests importent `SITE_URL` depuis `src/lib/seo.ts`. |
+| `accessibility.spec.ts` | Axe-core (WCAG 2.0/2.1 A et AA) sur 12 pages (publiques et privées accessibles sans compte) : accueil, combats, fiche combat, auteur, statistiques, publier, connexion, mot de passe oublié, CGU, confidentialité, mentions légales, page 404. Le helper partagé `support.ts` vérifie aussi sur chaque page auditée un seul `h1`, les images avec attribut `alt` et `main#contenu` ; le test contrôle le lien d'évitement au clavier et `aria-current="page"`. |
 | `mobile.spec.ts` | Émulation Pixel 7 tactile : absence de débordement horizontal sur 6 pages, filtres utilisables au toucher (`tap()`), taille tactile minimale de 36×36 px des contrôles principaux. |
 
 ## Audit d'accessibilité
@@ -43,10 +43,11 @@ Mesures en place :
 
 - lien d'évitement « Aller au contenu principal » vers `main#contenu` focalisable, visible au clavier ;
 - `aria-current="page"` sur la navigation, navigation nommée, landmark `main` ;
-- un seul titre `h1` par page, titres hiérarchisés ;
+- un seul titre `h1` par page auditée, titres hiérarchisés ;
 - textes alternatifs sur les images porteuses de sens ; images décoratives avec `alt=""` ; `hideOnError` pour les images externes cassées ;
 - contrastes corrigés (`.notice` et trophées non débloqués sur les profils auteurs) et vérifiés par axe ;
 - combobox de recherche utilisable au clavier (`aria-expanded`, `aria-activedescendant`, flèches, Entrée, Échap) ;
+- onglets de `/administration` avec `role="tablist"`/`role="tab"`/`role="tabpanel"`, `aria-selected`, `aria-controls`, tabindex mobile et navigation par flèches, Début et Fin ;
 - libellés associés aux champs, messages de statut/erreur avec `role="status"` ou `role="alert"` ;
 - formulaires et boutons nommés, focus visible.
 
@@ -72,6 +73,8 @@ Après un déploiement, vérifier en production : `/`, `/og-image.png`, `/robots
 ## Tests sur de vrais téléphones
 
 **État : non réalisés dans cet environnement de développement.** Aucun téléphone physique n'est disponible ici ; les tests Playwright en Pixel 7 émulé vérifient le tactile, l'absence de débordement horizontal et la taille des cibles, mais ne remplacent pas un essai réel (performances réseau, moteur Safari iOS, clavier virtuel, vidéo plein écran, etc.).
+
+Mesure indicative de vitesse en émulation mobile (Lighthouse, Chromium headless, throttling mobile par défaut) sur `https://dofight.vercel.app` le 19 décembre 2026 : performance **99**, accessibilité **100**, bonnes pratiques **96**, SEO **100** ; FCP 1,0 s, LCP 1,0 s, TBT 100 ms, CLS 0, TTFB 20 ms. Cette mesure ne remplace pas un essai sur téléphone réel et doit être refaite après une évolution importante du front.
 
 Checklist à faire sur au moins un iPhone (Safari récent) et un Android (Chrome récent), en Wi-Fi et en 4G/5G si possible :
 

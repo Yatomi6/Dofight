@@ -64,12 +64,11 @@ type MockFight = {
 };
 
 export type MockSupabase = {
-	state: { fight: MockFight | null };
-	reset: () => void;
+	state: { fight: MockFight | null; admin: boolean };
 	close: () => Promise<void>;
 };
 
-async function readJson(request: IncomingMessage): Promise<Record<string, any>> {
+async function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
 	const chunks: Buffer[] = [];
 	for await (const chunk of request) chunks.push(Buffer.from(chunk));
 	const raw = Buffer.concat(chunks).toString('utf8');
@@ -94,6 +93,26 @@ function send(response: ServerResponse, status: number, payload?: unknown) {
 		'content-length': Buffer.byteLength(body)
 	});
 	response.end(body);
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+	return value && typeof value === 'object' ? value as Record<string, unknown> : {};
+}
+
+function participantsFrom(value: unknown): MockParticipant[] {
+	return (Array.isArray(value) ? value : []).map((raw, index) => {
+		const participant = asRecord(raw);
+		return {
+			position: index + 1,
+			class_id: String(participant.class_id ?? ''),
+			level: Number(participant.level),
+			stuff: typeof participant.stuff === 'string' && participant.stuff ? participant.stuff : null
+		};
+	});
+}
+
+function achievementIdsFrom(value: unknown): string[] {
+	return (Array.isArray(value) ? value : []).map(String);
 }
 
 function className(classId: string) {
@@ -154,6 +173,7 @@ function ownFightRow(fight: MockFight) {
 			title: ENCOUNTER.title,
 			kind: ENCOUNTER.kind,
 			level: ENCOUNTER.level,
+			is_demo: ENCOUNTER.is_demo,
 			bosses: BOSSES
 		}
 	};
@@ -171,7 +191,7 @@ function sessionPayload() {
 }
 
 export async function startMockSupabase(): Promise<MockSupabase> {
-	const state: { fight: MockFight | null } = { fight: null };
+	const state: { fight: MockFight | null; admin: boolean } = { fight: null, admin: false };
 
 	const server = createServer(async (request, response) => {
 		const method = request.method ?? 'GET';
@@ -228,46 +248,49 @@ export async function startMockSupabase(): Promise<MockSupabase> {
 			if (fn === 'create_fight') {
 				state.fight = {
 					id: TEST_FIGHT_ID,
-					encounter_id: String(body.p_encounter_id),
+					encounter_id: String(body.p_encounter_id ?? ''),
 					author_id: TEST_USER.id,
 					turns: Number(body.p_turns),
 					duration_seconds: Number(body.p_duration_seconds),
-					video_url: String(body.p_video_url),
-					description: String(body.p_description),
+					video_url: String(body.p_video_url ?? ''),
+					description: String(body.p_description ?? ''),
 					published: true,
 					created_at: CREATED_AT,
-					participants: (Array.isArray(body.p_participants) ? body.p_participants : []).map((participant: any, index: number) => ({
-						position: index + 1,
-						class_id: String(participant.class_id),
-						level: Number(participant.level),
-						stuff: typeof participant.stuff === 'string' && participant.stuff ? participant.stuff : null
-					})),
-					achievement_ids: (Array.isArray(body.p_achievement_ids) ? body.p_achievement_ids : []).map(String)
+					participants: participantsFrom(body.p_participants),
+					achievement_ids: achievementIdsFrom(body.p_achievement_ids)
 				};
 				send(response, 200, TEST_FIGHT_ID);
 				return;
 			}
 			if (fn === 'update_fight') {
-				if (!state.fight || state.fight.id !== body.p_fight_id) {
+				if (!state.fight || state.fight.id !== String(body.p_fight_id ?? '')) {
 					send(response, 404, { code: 'P0002', message: 'NOT_FOUND' });
 					return;
 				}
 				state.fight = {
 					...state.fight,
-					encounter_id: String(body.p_encounter_id),
+					encounter_id: String(body.p_encounter_id ?? ''),
 					turns: Number(body.p_turns),
 					duration_seconds: Number(body.p_duration_seconds),
-					video_url: String(body.p_video_url),
-					description: String(body.p_description),
-					participants: (Array.isArray(body.p_participants) ? body.p_participants : []).map((participant: any, index: number) => ({
-						position: index + 1,
-						class_id: String(participant.class_id),
-						level: Number(participant.level),
-						stuff: typeof participant.stuff === 'string' && participant.stuff ? participant.stuff : null
-					})),
-					achievement_ids: (Array.isArray(body.p_achievement_ids) ? body.p_achievement_ids : []).map(String)
+					video_url: String(body.p_video_url ?? ''),
+					description: String(body.p_description ?? ''),
+					participants: participantsFrom(body.p_participants),
+					achievement_ids: achievementIdsFrom(body.p_achievement_ids)
 				};
 				send(response, 200, null);
+				return;
+			}
+			if (fn === 'admin_list_users') {
+				send(response, 200, state.admin ? [{
+					id: TEST_USER.id,
+					email: null,
+					display_name: TEST_USER.displayName,
+					created_at: CREATED_AT,
+					publications: state.fight ? 1 : 0,
+					banned: false,
+					ban_reason: null,
+					admin: true
+				}] : []);
 				return;
 			}
 			send(response, 404, { message: `RPC inconnue dans le mock : ${fn}` });
@@ -300,7 +323,15 @@ export async function startMockSupabase(): Promise<MockSupabase> {
 				send(response, 200, [ACHIEVEMENT]);
 				return;
 			}
-			if (table === 'admin_users' || table === 'banned_users') {
+			if (table === 'bosses') {
+				send(response, 200, [{ id: 'tournesol-affame', encounter_id: ENCOUNTER.id, name: BOSSES[0].name, image: null }]);
+				return;
+			}
+			if (table === 'admin_users') {
+				send(response, 200, state.admin ? [{ id: TEST_USER.id }] : []);
+				return;
+			}
+			if (table === 'banned_users' || table === 'fight_reports' || table === 'admin_audit_log') {
 				send(response, 200, []);
 				return;
 			}
@@ -344,7 +375,6 @@ export async function startMockSupabase(): Promise<MockSupabase> {
 
 	return {
 		state,
-		reset: () => { state.fight = null; },
 		close: () => new Promise<void>((resolve, reject) => {
 			server.close((error) => error ? reject(error) : resolve());
 		})

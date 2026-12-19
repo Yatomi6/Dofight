@@ -1,9 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-
-const offlineEnvKeys = [
-	'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY',
-	'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'
-];
+import { offlineEnvKeys } from './tests/e2e/env';
 
 const testEnv = Object.fromEntries([
 	...Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),

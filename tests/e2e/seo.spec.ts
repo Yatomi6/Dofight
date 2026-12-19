@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SITE_URL } from '../../src/lib/seo.js';
 
-const siteUrl = 'https://dofight.vercel.app';
+const siteUrl = SITE_URL;
 
 async function meta(page: Page, attribute: 'name' | 'property', key: string) {
 	return page.locator(`meta[${attribute}="${key}"]`).getAttribute('content');
