@@ -16,5 +16,5 @@
 	<h2>Signalement de contenu</h2>
 	<p>Chaque fiche de combat permet de signaler un contenu aux administrateurs. Pour toute demande relative à un contenu, utilise aussi l’adresse de contact indiquée ci-dessus.</p>
 	<h2>Liens externes</h2>
-	<p>Les vidéos sont fournies par des services tiers (YouTube, Dailymotion, ou fichiers directs) et leurs propres conditions s’appliquent. La page <a class="muted-link" href="/soutenir">/soutenir</a> peut afficher des liens vers des services de cagnotte ou de soutien tiers et, après accord du visiteur, des publicités de partenaires. Dofight n’est pas responsable du contenu, des conditions ni des pratiques de ces services tiers.</p>
+	<p>Les vidéos sont fournies par des services tiers (YouTube, Dailymotion, ou fichiers directs) et leurs propres conditions s’appliquent. La page <a class="muted-link" href="/soutenir">/soutenir</a> peut afficher des liens vers des services de cagnotte ou de soutien tiers et, après accord du visiteur, des publicités de partenaires (par exemple Google AdSense le cas échéant). Dofight n’est pas responsable du contenu, des conditions ni des pratiques de ces services tiers.</p>
 </article>

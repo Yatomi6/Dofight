@@ -125,7 +125,7 @@ type MockFollow = { follower_id: string; author_id: string; created_at: string }
 type MockNotification = { id: string; user_id: string; author_id: string | null; fight_id: string; type: 'new_fight' | 'fight_updated'; changes: string[]; created_at: string; read_at: string | null };
 type MockGuideEntry = { id: string; target_type: 'dungeon' | 'class' | 'achievement'; target_id: string; kind: 'tip' | 'resource'; title: string; body: string; url: string | null; author_id: string; created_at: string };
 type MockSavedFilter = { id: string; user_id: string; name: string; query: string; summary: string; created_at: string };
-type MockSupportEntry = { id: string; kind: 'link' | 'ad'; title: string; description: string; url: string | null; image_url: string | null; embed_url: string | null; active: boolean; sort_order: number; created_at: string; updated_at: string };
+type MockSupportEntry = { id: string; kind: 'link' | 'ad'; title: string; description: string; url: string | null; image_url: string | null; embed_url: string | null; adsense_client: string | null; adsense_slot: string | null; active: boolean; sort_order: number; created_at: string; updated_at: string };
 
 const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
 	id: '33333333-3333-4333-8333-333333333331',
@@ -612,12 +612,17 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				{
 					id: '66666666-6666-4666-8666-666666666661', kind: 'link', title: 'Cagnotte de test',
 					description: 'Aide à financer l’hébergement de Dofight.', url: 'https://exemple.test/cagnotte',
-					image_url: null, embed_url: null, active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT
+					image_url: null, embed_url: null, adsense_client: null, adsense_slot: null, active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT
 				},
 				{
 					id: '66666666-6666-4666-8666-666666666662', kind: 'ad', title: 'Publicité partenaire',
 					description: 'Emplacement publicitaire simulé.', url: null,
-					image_url: null, embed_url: 'https://pub.exemple.test/emplacement', active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT
+					image_url: null, embed_url: 'https://pub.exemple.test/emplacement', adsense_client: null, adsense_slot: null, active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT
+				},
+				{
+					id: '66666666-6666-4666-8666-666666666663', kind: 'ad', title: 'Annonce AdSense de test',
+					description: '', url: null, image_url: null, embed_url: null,
+					adsense_client: 'ca-pub-1234567890123456', adsense_slot: '1234567890', active: true, sort_order: 1, created_at: GRANGE_AT, updated_at: GRANGE_AT
 				}
 			]
 		};
@@ -960,10 +965,15 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			if (method === 'PATCH') {
 				const body = await readJson(request);
 				if (table === 'support_entries') {
-					state.supportEntries = state.supportEntries.map((entry) => matches(entry as unknown as Record<string, unknown>)
-						? { ...entry, ...body, updated_at: new Date().toISOString() } as MockSupportEntry
-						: entry);
-					send(response, 204);
+					const updated: MockSupportEntry[] = [];
+					state.supportEntries = state.supportEntries.map((entry) => {
+						if (!matches(entry as unknown as Record<string, unknown>)) return entry;
+						const next = { ...entry, ...body, updated_at: new Date().toISOString() } as MockSupportEntry;
+						updated.push(next);
+						return next;
+					});
+					if (params.has('select')) send(response, 200, updated);
+					else send(response, 204);
 					return;
 				}
 				if (table === 'user_notifications') {
@@ -1040,12 +1050,23 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					const url = item.url ? String(item.url).trim() : null;
 					const imageUrl = item.image_url ? String(item.image_url).trim() : null;
 					const embedUrl = item.embed_url ? String(item.embed_url).trim() : null;
-					const validUrl = (value: string | null) => value === null || (/^https?:\/\/[^\s]+$/i.test(value) && value.length <= 500);
+					const adsenseClient = item.adsense_client ? String(item.adsense_client).trim() : null;
+					const adsenseSlot = item.adsense_slot ? String(item.adsense_slot).trim() : null;
+					const httpsUrl = /^https:\/\/[^\s]+$/i;
+					const validUrl = (value: string | null, max: number) => value === null || (httpsUrl.test(value) && value.length <= max);
+					const adsenseOk = (adsenseClient === null && adsenseSlot === null)
+						|| (Boolean(adsenseClient && /^ca-pub-[0-9]{16}$/.test(adsenseClient)) && Boolean(adsenseSlot && /^[0-9]{6,20}$/.test(adsenseSlot)));
 					const shapeOk = kind === 'link'
-						? Boolean(url) && imageUrl === null && embedUrl === null
-						: (Boolean(embedUrl) && url === null && imageUrl === null) || (embedUrl === null && Boolean(url) && Boolean(imageUrl));
-					if (!title || title.length > 120 || description.length > 500 || !shapeOk || !validUrl(url) || !validUrl(imageUrl) || (embedUrl !== null && (!/^https?:\/\/[^\s]+$/i.test(embedUrl) || embedUrl.length > 1000))) {
+						? Boolean(url) && imageUrl === null && embedUrl === null && adsenseClient === null && adsenseSlot === null
+						: (Boolean(embedUrl) && url === null && imageUrl === null && adsenseClient === null && adsenseSlot === null)
+							|| (embedUrl === null && Boolean(url) && Boolean(imageUrl) && adsenseClient === null && adsenseSlot === null)
+							|| (embedUrl === null && url === null && imageUrl === null && Boolean(adsenseClient) && Boolean(adsenseSlot));
+					if (!title || title.length > 120 || description.length > 500 || !shapeOk || !adsenseOk || !validUrl(url, 500) || !validUrl(imageUrl, 500) || !validUrl(embedUrl, 1000)) {
 						send(response, 400, { code: '23514', message: 'support_entries_invalid' });
+						return;
+					}
+					if (state.supportEntries.length >= 100) {
+						send(response, 400, { code: 'P0001', message: 'SUPPORT_LIMIT_REACHED' });
 						return;
 					}
 					const sortOrder = Number(item.sort_order ?? 0);
@@ -1055,6 +1076,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					}
 					const row: MockSupportEntry = {
 						id: randomUUID(), kind, title, description, url, image_url: imageUrl, embed_url: embedUrl,
+						adsense_client: adsenseClient, adsense_slot: adsenseSlot,
 						active: Boolean(item.active), sort_order: sortOrder, created_at: now, updated_at: now
 					};
 					state.supportEntries.push(row);

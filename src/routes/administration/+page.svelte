@@ -3,14 +3,14 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import { reportReasonLabel } from '#lib/reports.js';
-	import { SUPPORT_DESCRIPTION_MAX, SUPPORT_EMBED_URL_MAX, SUPPORT_TITLE_MAX, SUPPORT_URL_MAX } from '#lib/support.js';
+	import { SUPPORT_ADSENSE_CLIENT_MAX, SUPPORT_ADSENSE_SLOT_MAX, SUPPORT_DESCRIPTION_MAX, SUPPORT_EMBED_URL_MAX, SUPPORT_ENTRY_LIMIT, SUPPORT_TITLE_MAX, SUPPORT_URL_MAX } from '#lib/support.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	type Table = 'classes' | 'encounters' | 'bosses' | 'achievements';
 	type Tab = 'publications' | 'reports' | 'users' | 'catalogue' | 'support' | 'admins' | 'audit';
 	let supportSelectedId = $state('');
 	let supportKind = $state<'link' | 'ad'>('link');
-	let supportFormat = $state<'iframe' | 'banner'>('banner');
+	let supportFormat = $state<'iframe' | 'banner' | 'adsense'>('banner');
 	let supportFormVersion = $state(0);
 	let selectedSupport = $derived(data.supportEntries.find((entry) => entry.id === supportSelectedId));
 	const tables: { id: Table; label: string }[] = [
@@ -44,7 +44,7 @@
 		supportSelectedId = id;
 		const entry = data.supportEntries.find((item) => item.id === id);
 		supportKind = entry?.kind ?? 'link';
-		supportFormat = entry?.embedUrl ? 'iframe' : 'banner';
+		supportFormat = entry?.kind === 'ad' ? (entry.adsenseClient ? 'adsense' : entry.embedUrl ? 'iframe' : 'banner') : 'banner';
 	}
 
 	function handleTabKeydown(event: KeyboardEvent, index: number) {
@@ -226,8 +226,8 @@
 		<div class="detail-grid">
 			<section class="panel publish-form">
 				<h2>Page Soutenir Dofight</h2>
-				<p class="field-hint">Ces contenus s’affichent uniquement sur <a class="muted-link" href="/soutenir" target="_blank">/soutenir</a>. Les publicités ne se chargent qu’après l’accord du visiteur.</p>
-				<label>Entrée de soutien<select value={supportSelectedId} onchange={(event) => chooseSupport((event.currentTarget as HTMLSelectElement).value)}><option value="">Nouvelle entrée</option>{#each data.supportEntries as entry (entry.id)}<option value={entry.id}>{entry.kind === 'link' ? 'Lien' : entry.embedUrl ? 'Publicité iframe' : 'Publicité bannière'} — {entry.title}{entry.active ? '' : ' (masqué)'}</option>{/each}</select></label>
+				<p class="field-hint">Ces contenus s’affichent uniquement sur <a class="muted-link" href="/soutenir" target="_blank">/soutenir</a>. Les publicités ne se chargent qu’après l’accord du visiteur. Toutes les URL doivent être en https, et la page accepte jusqu’à {SUPPORT_ENTRY_LIMIT} entrées.</p>
+				<label>Entrée de soutien<select value={supportSelectedId} onchange={(event) => chooseSupport((event.currentTarget as HTMLSelectElement).value)}><option value="">Nouvelle entrée</option>{#each data.supportEntries as entry (entry.id)}<option value={entry.id}>{entry.kind === 'link' ? 'Lien' : entry.adsenseClient ? 'Publicité AdSense' : entry.embedUrl ? 'Publicité iframe' : 'Publicité bannière'} — {entry.title}{entry.active ? '' : ' (masqué)'}</option>{/each}</select></label>
 				<form class="publish-form" method="POST" action="?/saveSupport" use:enhance={() => async ({ result, update }) => {
 					await update({ reset: false });
 					if (result.type === 'success') supportFormVersion += 1;
@@ -235,7 +235,7 @@
 					{#if supportSelectedId}<input type="hidden" name="id" value={supportSelectedId} />{/if}
 					<label>Type<select name="kind" bind:value={supportKind}><option value="link">Lien de cagnotte ou de soutien</option><option value="ad">Publicité</option></select></label>
 					{#if supportKind === 'ad'}
-						<label>Format publicitaire<select bind:value={supportFormat}><option value="banner">Bannière cliquable (URL cible + image)</option><option value="iframe">Iframe d’un réseau publicitaire (URL d’iframe)</option></select></label>
+						<label>Format publicitaire<select bind:value={supportFormat}><option value="banner">Bannière cliquable (URL cible + image)</option><option value="iframe">Iframe d’un réseau publicitaire (URL d’iframe)</option><option value="adsense">Google AdSense (script)</option></select></label>
 					{/if}
 					{#key supportSelectedId + '/' + supportKind + '/' + supportFormat + '/' + supportFormVersion}
 						<label>Titre<input name="title" value={selectedSupport?.title ?? ''} maxlength={SUPPORT_TITLE_MAX} required placeholder={supportKind === 'ad' ? 'Ex. : Partenaire Dofight' : 'Ex. : Cagnotte Dofight'} /></label>
@@ -244,6 +244,10 @@
 							<label>URL du lien<input name="url" type="url" value={selectedSupport?.kind === 'link' ? selectedSupport.url ?? '' : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://exemple.fr/cagnotte" /></label>
 						{:else if supportFormat === 'iframe'}
 							<label>URL de l’iframe publicitaire<input name="embedUrl" type="url" value={selectedSupport?.kind === 'ad' ? selectedSupport.embedUrl ?? '' : ''} maxlength={SUPPORT_EMBED_URL_MAX} required placeholder="https://reseau-publicitaire.example/emplacement" /></label>
+						{:else if supportFormat === 'adsense'}
+							<label>Identifiant éditeur AdSense<input name="adsenseClient" value={selectedSupport?.kind === 'ad' ? selectedSupport.adsenseClient ?? '' : ''} maxlength={SUPPORT_ADSENSE_CLIENT_MAX} required pattern={'ca-pub-[0-9]{16}'} placeholder="ca-pub-1234567890123456" /></label>
+							<label>Identifiant d’emplacement AdSense<input name="adsenseSlot" value={selectedSupport?.kind === 'ad' ? selectedSupport.adsenseSlot ?? '' : ''} maxlength={SUPPORT_ADSENSE_SLOT_MAX} required pattern={'[0-9]{6,20}'} inputmode="numeric" placeholder="1234567890" /></label>
+							<p class="field-hint">Colle l’identifiant éditeur et l’identifiant d’emplacement fournis par Google AdSense. Le script n’est chargé que sur /soutenir, après accord du visiteur.</p>
 						{:else}
 							<label>URL cible de la bannière<input name="url" type="url" value={selectedSupport?.kind === 'ad' ? selectedSupport.url ?? '' : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://partenaire.example" /></label>
 							<label>URL de l’image de la bannière<input name="imageUrl" type="url" value={selectedSupport?.kind === 'ad' ? selectedSupport.imageUrl ?? '' : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://partenaire.example/banniere.png" /></label>
@@ -271,9 +275,9 @@
 							<article class="admin-row">
 								<div class="admin-row-main">
 									<strong>{entry.title} <span class="status-pill" class:online={entry.active}>{entry.active ? 'Actif' : 'Masqué'}</span></strong>
-									<span>{entry.kind === 'link' ? 'Lien de soutien' : entry.embedUrl ? 'Publicité (iframe)' : 'Publicité (bannière)'} · ordre {entry.sortOrder}</span>
+									<span>{entry.kind === 'link' ? 'Lien de soutien' : entry.adsenseClient ? 'Publicité Google AdSense' : entry.embedUrl ? 'Publicité (iframe)' : 'Publicité (bannière)'} · ordre {entry.sortOrder}</span>
 									{#if entry.description}<span>{entry.description}</span>{/if}
-									<span class="admin-meta">{entry.kind === 'link' ? entry.url : entry.embedUrl ?? `${entry.url ?? ''} · ${entry.imageUrl ?? ''}`}</span>
+									<span class="admin-meta">{entry.kind === 'link' ? entry.url : entry.adsenseClient ? `${entry.adsenseClient} · ${entry.adsenseSlot ?? ''}` : entry.embedUrl ?? `${entry.url ?? ''} · ${entry.imageUrl ?? ''}`}</span>
 								</div>
 								<div class="admin-row-actions">
 									<button class="secondary" type="button" onclick={() => chooseSupport(entry.id)}>Modifier</button>

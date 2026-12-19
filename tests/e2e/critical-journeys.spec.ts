@@ -176,6 +176,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 	});
 
 	test('la page Soutenir affiche les liens et charge les publicités uniquement après accord', async ({ page }) => {
+		await page.route('https://pagead2.googlesyndication.com/**', (route) => route.fulfill({
+			status: 200, contentType: 'application/javascript', body: 'window.adsbygoogle = window.adsbygoogle || [];'
+		}));
 		await page.goto('/');
 		const footerLink = page.locator('.site-footer').getByRole('link', { name: 'Soutenir Dofight' });
 		await expect(footerLink).toHaveAttribute('href', '/soutenir');
@@ -183,9 +186,12 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const response = await page.goto('/soutenir');
 		const csp = response?.headers()['content-security-policy'] ?? '';
 		const frameSrc = csp.split('; ').find((part) => part.startsWith('frame-src ')) ?? '';
+		const scriptSrc = csp.split('; ').find((part) => part.startsWith('script-src ')) ?? '';
 		expect(frameSrc.split(' ')).toContain('https:');
+		expect(scriptSrc).toContain('https://pagead2.googlesyndication.com');
 		await expect(page.getByRole('heading', { level: 1, name: 'Soutenir Dofight' })).toBeVisible();
 		await expect(page.locator('.support-ads')).toContainText('Aucune publicité n’est chargée avant ton accord');
+		await expect(page.locator('.support-ads')).toContainText('Google AdSense');
 		await expect(page.getByRole('heading', { level: 3, name: 'Cagnotte de test' })).toBeVisible();
 		const donation = page.getByRole('link', { name: /Ouvrir le lien pour Cagnotte de test/ });
 		await expect(donation).toHaveAttribute('href', 'https://exemple.test/cagnotte');
@@ -194,22 +200,40 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const ads = page.locator('.support-ads');
 		await expect(ads.locator('iframe')).toHaveCount(0);
 		await expect(ads.locator('img')).toHaveCount(0);
+		await expect(ads.locator('ins.adsbygoogle')).toHaveCount(0);
+		await expect(page.locator('script[data-dofight-adsense]')).toHaveCount(0);
 		await ads.getByRole('button', { name: 'Afficher les publicités' }).click();
 		const frame = ads.locator('iframe.support-ad-frame');
 		await expect(frame).toHaveCount(1);
 		await expect(frame).toHaveAttribute('title', 'Publicité partenaire');
 		await expect(frame).toHaveAttribute('src', 'https://pub.exemple.test/emplacement');
+		const adUnit = ads.locator('ins.adsbygoogle');
+		await expect(adUnit).toHaveCount(1);
+		await expect(adUnit).toHaveAttribute('data-ad-client', 'ca-pub-1234567890123456');
+		await expect(adUnit).toHaveAttribute('data-ad-slot', '1234567890');
+		const adsenseScript = page.locator('script[data-dofight-adsense]');
+		await expect(adsenseScript).toHaveCount(1);
+		await expect(adsenseScript).toHaveAttribute('src', /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-1234567890123456/);
+		const storedConsent = await page.evaluate(() => JSON.parse(window.localStorage.getItem('dofight-ads-consent') ?? 'null'));
+		expect(storedConsent).toMatchObject({ choice: 'accepted', version: 1 });
+		expect(Number.isNaN(Date.parse(storedConsent.date))).toBe(false);
 		await page.reload();
 		await expect(page.locator('.support-ads iframe.support-ad-frame')).toHaveCount(1);
+		await expect(page.locator('.support-ads ins.adsbygoogle')).toHaveCount(1);
 		await page.locator('.support-ads').getByRole('button', { name: 'Masquer les publicités' }).click();
 		await expect(page.locator('.support-ads iframe')).toHaveCount(0);
+		await expect(page.locator('.support-ads ins.adsbygoogle')).toHaveCount(0);
 		await expect(page.locator('.support-ads')).toContainText('Publicités masquées');
+		await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('dofight-ads-consent') ?? 'null'))).toMatchObject({ choice: 'refused', version: 1 });
 		const libraryResponse = await page.goto('/combats');
 		const libraryCsp = libraryResponse?.headers()['content-security-policy'] ?? '';
 		const libraryFrameSrc = libraryCsp.split('; ').find((part) => part.startsWith('frame-src ')) ?? '';
+		const libraryScriptSrc = libraryCsp.split('; ').find((part) => part.startsWith('script-src ')) ?? '';
 		expect(libraryFrameSrc.split(' ')).not.toContain('https:');
+		expect(libraryScriptSrc).not.toContain('googlesyndication');
 		await expect(page.locator('.support-ads')).toHaveCount(0);
 		await expect(page.locator('iframe')).toHaveCount(0);
+		await expect(page.locator('ins.adsbygoogle')).toHaveCount(0);
 	});
 
 	test('l’accueil mène aux combats et les pages publiques principales répondent', async ({ page }) => {

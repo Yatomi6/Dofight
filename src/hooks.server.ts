@@ -11,6 +11,9 @@ function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 	// Les publicités tierces (iframe et bannières) ne sont autorisées que sur la page de soutien.
 	const supportPage = pathname === '/soutenir' || pathname.startsWith('/soutenir/');
 	const supportSources = supportPage ? ' https:' : '';
+	const adsenseSources = supportPage
+		? ' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://adservice.google.com https://*.doubleclick.net'
+		: '';
 	return [
 		"default-src 'self'",
 		"base-uri 'self'",
@@ -21,8 +24,8 @@ function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 		"media-src 'self' https:",
 		`frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com${supportSources}`,
 		"style-src 'self' 'unsafe-inline'",
-		"script-src 'self' 'unsafe-inline'",
-		`connect-src 'self' https://*.supabase.co wss://*.supabase.co${dev ? ' ws:' : ''}${localSupabase ? ' http://127.0.0.1:*' : ''}`,
+		`script-src 'self' 'unsafe-inline'${adsenseSources}`,
+		`connect-src 'self' https://*.supabase.co wss://*.supabase.co${dev ? ' ws:' : ''}${localSupabase ? ' http://127.0.0.1:*' : ''}${adsenseSources}`,
 		"font-src 'self'",
 		'upgrade-insecure-requests'
 	].join('; ');

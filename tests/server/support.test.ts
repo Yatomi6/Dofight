@@ -4,8 +4,8 @@ import { deleteSupportEntry, listActiveSupportEntries, listAdminSupportEntries, 
 
 const row = {
 	id: '77777777-7777-4777-8777-777777777771', kind: 'link', title: 'Cagnotte', description: 'Aide Dofight',
-	url: 'https://exemple.fr/cagnotte', image_url: null, embed_url: null, active: true, sort_order: 0,
-	created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z'
+	url: 'https://exemple.fr/cagnotte', image_url: null, embed_url: null, adsense_client: null, adsense_slot: null,
+	active: true, sort_order: 0, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z'
 };
 
 describe('soutien côté serveur', () => {
@@ -17,7 +17,8 @@ describe('soutien côté serveur', () => {
 		const from = vi.fn(() => query);
 		const result = await listActiveSupportEntries({ from } as never);
 		expect(from).toHaveBeenCalledWith('support_entries');
-		expect(result).toEqual({ links: [expect.objectContaining({ title: 'Cagnotte' })], ads: [], unavailable: false });
+		expect(result).toEqual({ links: [expect.objectContaining({ title: 'Cagnotte', adsenseClient: null })], ads: [], unavailable: false });
+		expect(query.limit).toBeDefined();
 		const brokenQuery = { select: () => brokenQuery, eq: () => brokenQuery, order: () => brokenQuery, limit: async () => ({ data: null, error: { message: 'boom' } }) };
 		expect(await listActiveSupportEntries({ from: vi.fn(() => brokenQuery) } as never)).toEqual({ links: [], ads: [], unavailable: true });
 	});
@@ -35,7 +36,7 @@ describe('soutien côté serveur', () => {
 		expect(isHttpError(caught) && caught.status).toBe(503);
 	});
 
-	it('enregistre un lien ou une publicité avec des champs nettoyés', async () => {
+	it('enregistre un lien, une publicité ou un bloc AdSense avec des champs nettoyés', async () => {
 		const insert = vi.fn(async () => ({ error: null }));
 		const supabase = { from: vi.fn(() => ({ insert })) };
 		const result = await saveSupportEntry(supabase as never, {
@@ -43,19 +44,37 @@ describe('soutien côté serveur', () => {
 		});
 		expect(result).toEqual({ ok: true, message: 'Entrée de soutien enregistrée.' });
 		expect(insert).toHaveBeenCalledWith({
-			kind: 'ad', title: 'Réseau', description: '', url: null, image_url: null, embed_url: 'https://pub.exemple.fr/slot', active: true, sort_order: 3
+			kind: 'ad', title: 'Réseau', description: '', url: null, image_url: null, embed_url: 'https://pub.exemple.fr/slot',
+			adsense_client: null, adsense_slot: null, active: true, sort_order: 3
 		});
-		const eq = vi.fn(async () => ({ error: null }));
+		const adsenseResult = await saveSupportEntry(supabase as never, {
+			kind: 'ad', title: 'AdSense', adsenseClient: 'ca-pub-1234567890123456', adsenseSlot: '1234567890', active: 'on', sortOrder: '4'
+		});
+		expect(adsenseResult.ok).toBe(true);
+		expect(insert).toHaveBeenLastCalledWith({
+			kind: 'ad', title: 'AdSense', description: '', url: null, image_url: null, embed_url: null,
+			adsense_client: 'ca-pub-1234567890123456', adsense_slot: '1234567890', active: true, sort_order: 4
+		});
+		const select = vi.fn(async () => ({ data: [{ id: row.id }], error: null }));
+		const eq = vi.fn(() => ({ select }));
 		const update = vi.fn(() => ({ eq }));
 		const updateResult = await saveSupportEntry({ from: vi.fn(() => ({ update })) } as never, {
 			id: row.id, kind: 'link', title: 'Lien', description: '', url: 'https://exemple.fr', imageUrl: '', embedUrl: '', active: 'on', sortOrder: 0
 		});
 		expect(updateResult.ok).toBe(true);
 		expect(eq).toHaveBeenCalledWith('id', row.id);
+		expect(select).toHaveBeenCalledWith('id');
+		const missing = await saveSupportEntry({ from: vi.fn(() => ({ update: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) })) } as never, {
+			id: row.id, kind: 'link', title: 'Lien', url: 'https://exemple.fr', active: 'on'
+		});
+		expect(missing).toMatchObject({ ok: false, status: 404 });
 		expect(await saveSupportEntry(supabase as never, { kind: 'link', title: '', url: 'nope' })).toMatchObject({ ok: false, status: 400 });
+		expect(await saveSupportEntry(supabase as never, { kind: 'link', title: 'Lien', url: 'http://exemple.fr', active: 'on' })).toMatchObject({ ok: false, status: 400 });
 		expect(await saveSupportEntry(null, { kind: 'link', title: 'Lien', url: 'https://exemple.fr' })).toMatchObject({ ok: false, status: 503 });
 		const failing = { from: vi.fn(() => ({ insert: vi.fn(async () => ({ error: { message: 'boom' } })) })) };
 		expect(await saveSupportEntry(failing as never, { kind: 'link', title: 'Lien', url: 'https://exemple.fr', active: 'on' })).toMatchObject({ ok: false, status: 503 });
+		const limited = { from: vi.fn(() => ({ insert: vi.fn(async () => ({ error: { message: 'SUPPORT_LIMIT_REACHED' } })) })) };
+		expect(await saveSupportEntry(limited as never, { kind: 'link', title: 'Lien', url: 'https://exemple.fr', active: 'on' })).toMatchObject({ ok: false, status: 409 });
 	});
 
 	it('supprime une entrée par identifiant', async () => {

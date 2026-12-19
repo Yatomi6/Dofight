@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
+	SUPPORT_ENTRY_LIMIT,
 	SUPPORT_ENTRY_SELECT,
 	parseSupportEntries,
 	supportEntryFormSchema,
@@ -22,7 +23,7 @@ export async function listActiveSupportEntries(supabase: App.Locals['supabase'])
 		.eq('active', true)
 		.order('sort_order', { ascending: true })
 		.order('created_at', { ascending: true })
-		.limit(50);
+		.limit(SUPPORT_ENTRY_LIMIT);
 	if (failure) {
 		console.warn('Entrées de soutien indisponibles :', failure.message);
 		return { links: [], ads: [], unavailable: true };
@@ -41,7 +42,7 @@ export async function listAdminSupportEntries(supabase: App.Locals['supabase']):
 		.select(SUPPORT_ENTRY_SELECT)
 		.order('sort_order', { ascending: true })
 		.order('created_at', { ascending: true })
-		.limit(200);
+		.limit(SUPPORT_ENTRY_LIMIT);
 	if (failure) error(503, 'Les entrées de soutien sont temporairement indisponibles.');
 	return parseSupportEntries(data);
 }
@@ -49,13 +50,16 @@ export async function listAdminSupportEntries(supabase: App.Locals['supabase']):
 function rowFromForm(entry: SupportEntryForm) {
 	const isAd = entry.kind === 'ad';
 	const isEmbed = isAd && Boolean(entry.embedUrl);
+	const isAdsense = isAd && Boolean(entry.adsenseClient);
 	return {
 		kind: entry.kind,
 		title: entry.title,
 		description: entry.description,
-		url: !isAd || !isEmbed ? entry.url : null,
-		image_url: isAd && !isEmbed ? entry.imageUrl : null,
+		url: !isAd || (!isEmbed && !isAdsense) ? entry.url : null,
+		image_url: isAd && !isEmbed && !isAdsense ? entry.imageUrl : null,
 		embed_url: isEmbed ? entry.embedUrl : null,
+		adsense_client: isAdsense ? entry.adsenseClient : null,
+		adsense_slot: isAdsense ? entry.adsenseSlot : null,
 		active: entry.active,
 		sort_order: entry.sortOrder
 	};
@@ -69,10 +73,21 @@ export async function saveSupportEntry(supabase: App.Locals['supabase'], input: 
 	}
 	const row = rowFromForm(parsed.data);
 	const id = parsed.data.id || '';
-	const result = id
-		? await supabase.from('support_entries').update(row).eq('id', id)
-		: await supabase.from('support_entries').insert(row);
-	if (result.error) return { ok: false, status: 503, message: 'Enregistrement impossible. Vérifie les valeurs et réessaie.' };
+	if (id) {
+		const { data, error: failure } = await supabase.from('support_entries').update(row).eq('id', id).select('id');
+		if (failure) return { ok: false, status: 503, message: 'Enregistrement impossible. Vérifie les valeurs et réessaie.' };
+		if (!Array.isArray(data) || data.length === 0) {
+			return { ok: false, status: 404, message: 'Cette entrée de soutien n’existe plus.' };
+		}
+		return { ok: true, message: 'Entrée de soutien enregistrée.' };
+	}
+	const { error: failure } = await supabase.from('support_entries').insert(row);
+	if (failure) {
+		if (failure.message?.includes('SUPPORT_LIMIT_REACHED')) {
+			return { ok: false, status: 409, message: `La limite de ${SUPPORT_ENTRY_LIMIT} entrées de soutien est atteinte.` };
+		}
+		return { ok: false, status: 503, message: 'Enregistrement impossible. Vérifie les valeurs et réessaie.' };
+	}
 	return { ok: true, message: 'Entrée de soutien enregistrée.' };
 }
 

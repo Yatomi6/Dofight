@@ -394,6 +394,7 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .support-ad { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: white; display: grid; gap: 8px; justify-items: center; text-align: center; }
 .support-ad-tag { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
 .support-ad-frame { width: 100%; max-width: 970px; min-height: 250px; border: 0; border-radius: 8px; background: #f6f9f7; }
+.support-ad-adsense { width: 100%; min-height: 100px; }
 .support-ad-banner { display: block; max-width: 100%; }
 .support-ad-banner img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
 .support-ad p { margin: 0; }

@@ -340,6 +340,19 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		expect(mock.state.supportEntries).toEqual(expect.arrayContaining([
 			expect.objectContaining({ kind: 'ad', title: 'Bannière E2E', url: 'https://partenaire.test/pub', image_url: 'https://partenaire.test/pub.png', sort_order: 5, active: true })
 		]));
+		await page.getByLabel('Type').selectOption('ad');
+		await page.getByLabel('Format publicitaire').selectOption('adsense');
+		await page.getByLabel('Titre').fill('AdSense E2E');
+		await page.getByLabel('Identifiant éditeur AdSense').fill('ca-pub-1234567890123456');
+		await page.getByLabel('Identifiant d’emplacement AdSense').fill('1234567890');
+		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
+		await expect(page.getByRole('tabpanel')).toContainText('AdSense E2E');
+		expect(mock.state.supportEntries).toEqual(expect.arrayContaining([
+			expect.objectContaining({
+				kind: 'ad', title: 'AdSense E2E', url: null, image_url: null, embed_url: null,
+				adsense_client: 'ca-pub-1234567890123456', adsense_slot: '1234567890', active: true
+			})
+		]));
 		await page.getByLabel('Entrée de soutien').selectOption({ label: 'Lien — Cagnotte E2E' });
 		await page.getByLabel('Titre').fill('Cagnotte E2E modifiée');
 		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
