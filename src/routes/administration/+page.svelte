@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { formatDuration, formatPublicationDate } from '#lib/catalogue.js';
+	import { enhance } from '$app/forms';
+	import { formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	type Table = 'classes' | 'encounters' | 'bosses' | 'achievements';
@@ -17,11 +18,6 @@
 		erreur: 'Erreur ou information trompeuse',
 		autre: 'Autre'
 	};
-	const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' });
-	function when(value: string) {
-		const date = new Date(value);
-		return Number.isNaN(date.getTime()) ? value : dateTime.format(date);
-	}
 	let tab = $state<Tab>('publications');
 	let selectedTable = $state<Table>('encounters');
 	let selectedId = $state('');
@@ -62,12 +58,13 @@
 							<span class="status-pill" class:online={publication.published}>{publication.published ? 'En ligne' : 'Masquée'}</span>
 							<div class="admin-row-actions">
 								{#if publication.published}<a class="muted-link" href={'/combats/' + publication.id}>Voir</a>{/if}
-								<form method="POST" action="?/moderate">
+								<form method="POST" action="?/moderate" use:enhance>
 									<input type="hidden" name="id" value={publication.id} />
 									<input type="hidden" name="published" value={publication.published ? 'false' : 'true'} />
 									<button class="header-action" type="submit">{publication.published ? 'Masquer' : 'Publier'}</button>
 								</form>
-								<form method="POST" action="?/deleteFight" onsubmit={(event) => { if (!confirm('Supprimer définitivement cette publication ?')) event.preventDefault(); }}>
+								<a class="muted-link" href={'/compte/combats/' + publication.id}>Modifier</a>
+								<form method="POST" action="?/deleteFight" use:enhance onsubmit={(event) => { if (!confirm('Supprimer définitivement cette publication ?')) event.preventDefault(); }}>
 									<input type="hidden" name="id" value={publication.id} />
 									<button class="secondary danger" type="submit">Supprimer</button>
 								</form>
@@ -90,19 +87,19 @@
 						<article class="admin-row">
 							<div class="admin-row-main">
 								<strong>{report.fightTitle} <span class="status-pill" class:online={report.status !== 'open'}>{report.status === 'open' ? 'À traiter' : report.status === 'resolved' ? 'Traité' : 'Rejeté'}</span></strong>
-								<span>{reportLabels[report.reason] ?? report.reason} · par {report.reporterName} · {when(report.createdAt)}</span>
+								<span>{reportLabels[report.reason] ?? report.reason} · par {report.reporterName} · {formatDateTime(report.createdAt)}</span>
 								{#if report.message}<span>« {report.message} »</span>{/if}
 								<span class="admin-meta">Combat : {report.fightId}{report.fightPublished ? ' (en ligne)' : ' (masqué)'}</span>
 							</div>
 							<div class="admin-row-actions">
 								{#if report.fightPublished}<a class="muted-link" href={'/combats/' + report.fightId}>Voir</a>{/if}
 								{#if report.status === 'open'}
-									<form method="POST" action="?/resolveReport">
+									<form method="POST" action="?/resolveReport" use:enhance>
 										<input type="hidden" name="id" value={report.id} />
 										<input type="hidden" name="status" value="resolved" />
 										<button class="header-action" type="submit">Marquer traité</button>
 									</form>
-									<form method="POST" action="?/resolveReport">
+									<form method="POST" action="?/resolveReport" use:enhance>
 										<input type="hidden" name="id" value={report.id} />
 										<input type="hidden" name="status" value="dismissed" />
 										<button class="secondary" type="submit">Rejeter</button>
@@ -126,21 +123,21 @@
 					{#each data.users as user (user.id)}
 						<article class="admin-row">
 							<div class="admin-row-main">
-								<strong>{user.displayName}{#if user.admin} <span class="status-pill online">Admin</span>{/if}{#if user.banned} <span class="status-pill">Suspendu</span>{/if}</strong>
-								<span>{user.publications} publication{user.publications === 1 ? '' : 's'} · inscrit le {formatPublicationDate(user.createdAt)}</span>
+								<strong>{user.displayName || 'Sans pseudo'}{#if user.admin} <span class="status-pill online">Admin</span>{/if}{#if user.banned} <span class="status-pill">Suspendu</span>{/if}</strong>
+								<span>{user.email || 'E-mail indisponible'} · {user.publications} publication{user.publications === 1 ? '' : 's'} · inscrit le {formatPublicationDate(user.createdAt)}</span>
 								<span class="admin-meta">{user.id}</span>
 								{#if user.banned}<span>Motif : {user.banned.reason || 'non précisé'}</span>{/if}
 							</div>
 							<div class="admin-row-actions">
 								{#if user.banned}
-									<form method="POST" action="?/unbanUser">
+									<form method="POST" action="?/unbanUser" use:enhance>
 										<input type="hidden" name="user_id" value={user.id} />
 										<button class="header-action" type="submit">Réactiver</button>
 									</form>
 								{:else}
-									<form method="POST" action="?/banUser">
+									<form method="POST" action="?/banUser" use:enhance>
 										<input type="hidden" name="user_id" value={user.id} />
-										<input name="reason" maxlength="500" placeholder="Motif de la suspension" aria-label={'Motif de suspension de ' + user.displayName} />
+										<input name="reason" maxlength="500" placeholder="Motif de la suspension" aria-label={'Motif de suspension de ' + (user.displayName || user.email || user.id)} />
 										<button class="secondary danger" type="submit">Suspendre</button>
 									</form>
 								{/if}
@@ -160,10 +157,13 @@
 				<div class="auth-tabs">{#each tables as entry}<button type="button" class:current={selectedTable === entry.id} onclick={() => { selectedTable = entry.id; selectedId = ''; }}>{entry.label}</button>{/each}</div>
 				<label>Entrée<select bind:value={selectedId}><option value="">Nouvelle entrée</option>{#each entries as entry}<option value={entry.id}>{'title' in entry ? entry.title : entry.name}</option>{/each}</select></label>
 				{#key selectedTable + '/' + selectedId}
-					<form class="publish-form" method="POST" action="?/save">
+					<form class="publish-form" method="POST" action="?/save" use:enhance>
 						<input type="hidden" name="table" value={selectedTable} />
 						<label>Identifiant<input name="id" value={selected?.id ?? ''} readonly={Boolean(selected)} pattern="[a-z0-9-]+" maxlength="100" required placeholder="nom-en-minuscules" /></label>
 						<label>Nom<input name="name" value={selected ? ('title' in selected ? selected.title : selected.name) : ''} required maxlength={selectedTable === 'classes' ? 80 : 160} /></label>
+						{#if selectedTable !== 'encounters'}
+							<label>URL de l’image<input name="image" type="url" value={selected && 'image' in selected ? selected.image ?? '' : ''} maxlength="500" placeholder="https://api.dofindex.com/..." /></label>
+						{/if}
 						{#if selectedTable === 'encounters'}
 							<label>Niveau<input name="level" type="number" min="1" max="200" value={selected && 'level' in selected ? selected.level : 200} required /></label>
 							<label>Démonstration<select name="is_demo" value={selected && 'is_demo' in selected ? String(selected.is_demo) : 'false'}><option value="false">Non</option><option value="true">Oui</option></select></label>
@@ -174,7 +174,7 @@
 					</form>
 				{/key}
 				{#if selected}
-					<form method="POST" action="?/remove" onsubmit={(event) => { if (!confirm('Supprimer cette entrée du catalogue ?')) event.preventDefault(); }}>
+					<form method="POST" action="?/remove" use:enhance onsubmit={(event) => { if (!confirm('Supprimer cette entrée du catalogue ?')) event.preventDefault(); }}>
 						<input type="hidden" name="table" value={selectedTable} />
 						<input type="hidden" name="id" value={selected.id} />
 						<button class="secondary" type="submit">Supprimer cette entrée</button>
@@ -200,7 +200,7 @@
 							<span class="admin-meta">{admin.id}</span>
 						</div>
 						<div class="admin-row-actions">
-							<form method="POST" action="?/removeAdmin" onsubmit={(event) => { if (!confirm('Retirer cet accès administrateur ?')) event.preventDefault(); }}>
+							<form method="POST" action="?/removeAdmin" use:enhance onsubmit={(event) => { if (!confirm('Retirer cet accès administrateur ?')) event.preventDefault(); }}>
 								<input type="hidden" name="user_id" value={admin.id} />
 								<button class="secondary danger" type="submit">Retirer l’accès</button>
 							</form>
@@ -208,8 +208,8 @@
 					</article>
 				{/each}
 			</div>
-			<form class="publish-form" method="POST" action="?/addAdmin">
-				<label>Ajouter un administrateur<select name="user_id" required><option value="">Choisir un utilisateur</option>{#each promotable as user (user.id)}<option value={user.id}>{user.displayName} ({user.publications} publication{user.publications === 1 ? '' : 's'})</option>{/each}</select></label>
+			<form class="publish-form" method="POST" action="?/addAdmin" use:enhance>
+				<label>Ajouter un administrateur<select name="user_id" required><option value="">Choisir un utilisateur</option>{#each promotable as user (user.id)}<option value={user.id}>{user.displayName || user.email || user.id} ({user.publications} publication{user.publications === 1 ? '' : 's'})</option>{/each}</select></label>
 				<button class="button" type="submit">Ajouter comme administrateur</button>
 			</form>
 		</section>
@@ -224,7 +224,7 @@
 						<article class="admin-row">
 							<div class="admin-row-main">
 								<strong>{entry.action} · {entry.tableName}</strong>
-								<span>{entry.adminName} · {when(entry.createdAt)}{#if entry.rowId} · {entry.rowId}{/if}</span>
+								<span>{entry.adminName} · {formatDateTime(entry.createdAt)}{#if entry.rowId} · {entry.rowId}{/if}</span>
 								<details class="audit-details">
 									<summary>Détails</summary>
 									<pre>{JSON.stringify(entry.details, null, 2)}</pre>

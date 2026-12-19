@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { getEncounter } from './catalogue.js';
-import type { Encounter } from '../catalogue.js';
 
 const idSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
 
@@ -68,25 +66,3 @@ export function publicationRpcError(message: string | undefined) {
 	return { status: 503, message: 'Impossible d’enregistrer le combat. Réessaie plus tard.' };
 }
 
-export async function checkPublicationReferences(supabase: NonNullable<App.Locals['supabase']>, data: PublicationData) {
-	const encounter = await getEncounter(supabase, data.encounterId);
-	if (!encounter || encounter.is_demo) {
-		return { message: 'Ce combat n’est plus disponible. Choisis une autre proposition.' };
-	}
-	const classIds = [...new Set(data.participants.map((participant) => participant.class_id))];
-	const classCheck = await supabase.from('classes').select('id').in('id', classIds);
-	if (classCheck.error) return { message: 'La publication est temporairement indisponible.' };
-	if ((classCheck.data ?? []).length !== classIds.length) {
-		return { message: 'La composition contient une classe inconnue.' };
-	}
-	const achievementIds = [...new Set(data.achievements)];
-	if (achievementIds.length) {
-		const achievementCheck = await supabase.from('achievements')
-			.select('id').eq('encounter_id', encounter.id).in('id', achievementIds);
-		if (achievementCheck.error) return { message: 'La publication est temporairement indisponible.' };
-		if ((achievementCheck.data ?? []).length !== achievementIds.length) {
-			return { message: 'Un succès choisi n’appartient pas à ce combat.' };
-		}
-	}
-	return { encounter: encounter as Encounter, achievementIds };
-}

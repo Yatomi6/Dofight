@@ -4,7 +4,7 @@
 
 - `/mentions-legales` : éditeur, contact, hébergement (Vercel, Supabase), propriété intellectuelle (Ankama, Dofindex), signalement, liens externes.
 - `/confidentialite` : données collectées, finalités et bases légales, sous-traitants, durées, cookies techniques, droits RGPD (accès, export, rectification, suppression, CNIL), sécurité, mineurs.
-- `/cgu` : compte, contenus interdits, limites de publication, modération, propriété, responsabilité, modification .
+- `/cgu` : compte, contenus interdits, limites de publication, modération, propriété, responsabilité, modification des conditions.
 - Le pied de page renvoie vers ces trois pages.
 - L'inscription exige de cocher l'acceptation des CGU et de la politique de confidentialité.
 - Depuis « Mon compte » : export JSON des données (`/compte/export`) et suppression définitive du compte (avec mot de passe et confirmation `SUPPRIMER`).

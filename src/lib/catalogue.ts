@@ -75,6 +75,13 @@ export function formatPublicationDate(value: string) {
 	return Number.isNaN(date.getTime()) ? '' : publicationDate.format(date);
 }
 
+const publicationDateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' });
+
+export function formatDateTime(value: string) {
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? value : publicationDateTime.format(date);
+}
+
 export function formatDuration(totalSeconds: number) {
 	const hours = Math.floor(totalSeconds / 3600);
 	const minutes = Math.floor((totalSeconds % 3600) / 60);

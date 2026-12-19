@@ -6,12 +6,13 @@ import type { Actions, PageServerLoad } from './$types';
 
 const id = z.string().regex(/^[a-z0-9-]+$/).max(100);
 const name = z.string().trim().min(1).max(80);
+const image = z.string().trim().max(500).refine((value) => value === '' || /^https?:\/\//i.test(value), 'URL d’image invalide.');
 const table = z.enum(['classes', 'encounters', 'bosses', 'achievements']);
 const input = z.discriminatedUnion('table', [
-	z.object({ table: z.literal('classes'), id, name }),
+	z.object({ table: z.literal('classes'), id, name, image }),
 	z.object({ table: z.literal('encounters'), id, name: z.string().trim().min(1).max(160), level: z.coerce.number().int().min(1).max(200), is_demo: z.enum(['true', 'false']) }),
-	z.object({ table: z.literal('bosses'), id, name: z.string().trim().min(1).max(160), encounter_id: id }),
-	z.object({ table: z.literal('achievements'), id, name: z.string().trim().min(1).max(160), encounter_id: id })
+	z.object({ table: z.literal('bosses'), id, name: z.string().trim().min(1).max(160), encounter_id: id, image }),
+	z.object({ table: z.literal('achievements'), id, name: z.string().trim().min(1).max(160), encounter_id: id, image })
 ]);
 
 function first<T>(value: T | T[] | null | undefined): T | undefined {
@@ -20,7 +21,7 @@ function first<T>(value: T | T[] | null | undefined): T | undefined {
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const supabase = await requireAdmin(locals);
-	const [references, fightsResult, reportsResult, profilesResult, bansResult, adminsResult, auditResult] = await Promise.all([
+	const [references, fightsResult, reportsResult, usersResult, adminsResult, auditResult] = await Promise.all([
 		listReferences(supabase),
 		supabase.from('fights')
 			.select('id,author_id,published,created_at,turns,duration_seconds,encounters(title,level,is_demo)')
@@ -28,23 +29,28 @@ export const load: PageServerLoad = async ({ locals }) => {
 		supabase.from('fight_reports')
 			.select('id,fight_id,reporter_id,reason,message,status,created_at,resolved_at,fights(published,encounters(title))')
 			.order('created_at', { ascending: false }).limit(300),
-		supabase.from('profiles').select('id,display_name,created_at').order('display_name').limit(1000),
-		supabase.from('banned_users').select('user_id,reason,created_at').order('created_at', { ascending: false }),
+		supabase.rpc('admin_list_users'),
 		supabase.from('admin_users').select('id').order('id'),
 		supabase.from('admin_audit_log').select('id,admin_id,action,table_name,row_id,details,created_at').order('created_at', { ascending: false }).limit(150)
 	]);
-	if ([fightsResult, reportsResult, profilesResult, bansResult, adminsResult, auditResult].some((result) => result.error)) {
+	if ([fightsResult, reportsResult, usersResult, adminsResult, auditResult].some((result) => result.error)) {
 		error(503, 'L’administration est temporairement indisponible.');
 	}
-	const profiles = (profilesResult.data ?? []) as { id: string; display_name: string; created_at: string }[];
-	const profileNames = new Map(profiles.map((profile) => [profile.id, profile.display_name]));
-	const adminIds = new Set((adminsResult.data ?? []).map((row) => row.id as string));
-	const banByUser = new Map((bansResult.data ?? []).map((row) => [row.user_id as string, { reason: String(row.reason ?? ''), created_at: String(row.created_at) }]));
-	const publicationCount = new Map<string, number>();
+	type AdminUserRow = { id: string; email: string | null; display_name: string | null; created_at: string; publications: number; banned: boolean; ban_reason: string | null; admin: boolean };
+	const users = ((usersResult.data ?? []) as AdminUserRow[]).map((user) => ({
+		id: user.id,
+		email: user.email ?? '',
+		displayName: user.display_name ?? '',
+		createdAt: user.created_at,
+		publications: Number(user.publications ?? 0),
+		banned: user.banned ? { reason: user.ban_reason ?? '' } : null,
+		admin: Boolean(user.admin)
+	}));
+	const profileNames = new Map(users.filter((user) => user.displayName).map((user) => [user.id, user.displayName]));
+	const userLabels = new Map(users.map((user) => [user.id, user.displayName || user.email || user.id]));
 	const publications = ((fightsResult.data ?? []) as Record<string, unknown>[]).map((row) => {
 		const encounter = first(row.encounters as { title?: string; level?: number; is_demo?: boolean } | { title?: string; level?: number; is_demo?: boolean }[] | null);
 		const authorId = (row.author_id as string | null) ?? null;
-		if (authorId) publicationCount.set(authorId, (publicationCount.get(authorId) ?? 0) + 1);
 		return {
 			id: String(row.id),
 			title: encounter?.title ?? 'Combat',
@@ -70,7 +76,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			fightTitle: encounter?.title ?? 'Combat',
 			fightPublished: Boolean(fight?.published),
 			reporterId: (row.reporter_id as string | null) ?? null,
-			reporterName: row.reporter_id ? (profileNames.get(String(row.reporter_id)) ?? 'Compte supprimé') : 'Compte supprimé',
+			reporterName: row.reporter_id ? (userLabels.get(String(row.reporter_id)) ?? 'Compte supprimé') : 'Compte supprimé',
 			reason: String(row.reason),
 			message: String(row.message ?? ''),
 			status,
@@ -82,19 +88,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 		...references,
 		publications: publications.map((publication) => ({ ...publication, openReports: openReportsByFight.get(publication.id) ?? 0 })),
 		reports,
-		users: profiles.map((profile) => ({
-			id: profile.id,
-			displayName: profile.display_name,
-			createdAt: profile.created_at,
-			publications: publicationCount.get(profile.id) ?? 0,
-			banned: banByUser.get(profile.id) ?? null,
-			admin: adminIds.has(profile.id)
-		})),
-		admins: [...adminIds].map((adminId) => ({ id: adminId, name: profileNames.get(adminId) ?? 'Administrateur sans profil' })),
+		users,
+		admins: ((adminsResult.data ?? []) as { id: string }[]).map((row) => ({ id: row.id, name: userLabels.get(row.id) ?? 'Administrateur sans profil' })),
 		audit: ((auditResult.data ?? []) as Record<string, unknown>[]).map((row) => ({
 			id: Number(row.id),
 			adminId: (row.admin_id as string | null) ?? null,
-			adminName: row.admin_id ? (profileNames.get(String(row.admin_id)) ?? String(row.admin_id)) : 'Système',
+			adminName: row.admin_id ? (userLabels.get(String(row.admin_id)) ?? String(row.admin_id)) : 'Système',
 			action: String(row.action),
 			tableName: String(row.table_name),
 			rowId: row.row_id ? String(row.row_id) : '',
@@ -117,7 +116,7 @@ export const actions: Actions = {
 		const parsed = input.safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Vérifie les champs du formulaire.' });
 		const { table: target, ...fields } = parsed.data;
-		let row: Record<string, unknown> = fields;
+		let row: Record<string, unknown> = 'image' in parsed.data ? { ...fields, image: parsed.data.image || null } : fields;
 		if (parsed.data.table === 'encounters') {
 			const { id, name, level, is_demo } = parsed.data;
 			const { data: existing } = await supabase.from('encounters').select('kind').eq('id', id).maybeSingle();
@@ -193,7 +192,7 @@ export const actions: Actions = {
 		const { error: failure } = await supabase.from('admin_users').insert({ id: parsed.data.user_id });
 		if (failure) {
 			if (failure.code === '23505') return fail(409, { message: 'Ce compte est déjà administrateur.' });
-			return fail(503, { message: 'Ajout impossible. Le compte doit exister et avoir un profil.' });
+			return fail(503, { message: 'Ajout impossible. Le compte doit exister.' });
 		}
 		return { message: 'Administrateur ajouté.' };
 	},

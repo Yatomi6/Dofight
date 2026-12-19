@@ -7,14 +7,19 @@ async function requireOwnFight(locals: App.Locals, id: string) {
 	const user = await locals.getUser();
 	const supabase = locals.supabase;
 	if (!user || !supabase) redirect(303, '/connexion');
-	const { data, error: failure } = await supabase.from('fights')
-		.select('id,encounter_id,turns,duration_seconds,video_url,description')
-		.eq('id', id).eq('author_id', user.id).maybeSingle();
-	if (failure) error(503, 'La publication est temporairement indisponible.');
-	if (!data) error(404, 'Publication introuvable');
+	const [fightResult, adminResult] = await Promise.all([
+		supabase.from('fights')
+			.select('id,encounter_id,author_id,turns,duration_seconds,video_url,description')
+			.eq('id', id).maybeSingle(),
+		supabase.from('admin_users').select('id').eq('id', user.id).maybeSingle()
+	]);
+	if (fightResult.error) error(503, 'La publication est temporairement indisponible.');
+	const isAdmin = Boolean(adminResult.data);
+	const data = fightResult.data;
+	if (!data || (data.author_id !== user.id && !isAdmin)) error(404, 'Publication introuvable');
 	const encounter = await getEncounter(supabase, data.encounter_id);
 	if (!encounter) error(404, 'Publication introuvable');
-	return { user, supabase, fight: data };
+	return { user, supabase, fight: data, isAdmin };
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -53,7 +58,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 
 export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
-		const { user, supabase, fight } = await requireOwnFight(locals, params.id);
+		const { supabase, fight, isAdmin } = await requireOwnFight(locals, params.id);
 		const parsed = readPublicationForm(await request.formData());
 		if (!parsed.success) {
 			return fail(400, { message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' });
@@ -72,7 +77,6 @@ export const actions: Actions = {
 			const mapped = publicationRpcError(rpcError.message);
 			return fail(mapped.status, { message: mapped.message });
 		}
-		if (!user) redirect(303, '/connexion');
-		redirect(303, '/compte');
+		redirect(303, isAdmin ? '/administration' : '/compte');
 	}
 };
