@@ -155,6 +155,11 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		expect(mock.state.savedFilters).toEqual([
 			expect.objectContaining({ user_id: TEST_USER.id, name: 'Crâ rapide', query: 'member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc' })
 		]);
+		const exportResponse = await page.request.get(`${APP_URL}/compte/export`);
+		expect(exportResponse.ok()).toBe(true);
+		expect((await exportResponse.json()).saved_filters).toEqual([
+			expect.objectContaining({ name: 'Crâ rapide', query: 'member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc' })
+		]);
 		await expectAccessible(page, '/combats connecté');
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/combats`);

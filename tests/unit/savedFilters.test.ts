@@ -38,6 +38,7 @@ describe('filtres enregistrés', () => {
 		expect(summary).toContain('Durée : 2 à 8 min');
 		expect(summary).toContain('Niveau du donjon : 20 à 80');
 		expect(summary).toContain('Tri :');
+		expect(describeSavedFilter({ ...baseFilters, q: 'grange du tournesol affamé', donjon: 'grange-du-tournesol', tri: ['niveau-min-desc'] }, 'Grange du Tournesol Affamé')).toBe('Donjon : Grange du Tournesol Affamé · Tri : Niveau minimum des personnages : plus élevé d’abord');
 		expect(describeSavedFilter(baseFilters)).toBe('Tous les combats');
 		expect(describeSavedFilter({ ...baseFilters, q: 'x'.repeat(120), members: Array.from({ length: 25 }, (_, i) => `Classe ${i}`) }).length).toBeLessThanOrEqual(500);
 	});

@@ -78,6 +78,23 @@ describe('connexion', () => {
 		expect(redirect).toBe('/compte');
 	});
 
+	it('revient sur la page demandée après connexion et refuse les redirections externes', async () => {
+		const signInWithPassword = vi.fn(async () => ({ error: null }));
+		const locals = localsWith({ auth: { signInWithPassword } });
+		const valid = await capture(() => loginActions.login({
+			request: formRequest({ ...credentials, next: '/combats?member=Cr%C3%A2' }),
+			locals,
+			url: new URL('http://localhost/connexion?next=%2Fcombats')
+		} as never));
+		expect(valid).toMatchObject({ status: 303, redirect: '/combats?member=Cr%C3%A2' });
+		const external = await capture(() => loginActions.login({
+			request: formRequest({ ...credentials, next: '//evil.test' }),
+			locals,
+			url: new URL('http://localhost/connexion')
+		} as never));
+		expect(external).toMatchObject({ status: 303, redirect: '/compte' });
+	});
+
 	it('signale un échec de connexion Supabase', async () => {
 		const { result } = await capture(() => loginActions.login({
 			request: formRequest(credentials),

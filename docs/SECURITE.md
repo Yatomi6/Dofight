@@ -16,7 +16,7 @@
 - **Anti-spam publications** : déclenché dans `create_fight` : 1 minute minimum entre deux publications, 5 publications par 24 heures, 100 publications maximum par compte (les administrateurs ne sont pas limités). Les comptes bannis ne peuvent ni publier ni signaler.
 - **Pseudo** : unique (index unique insensible à la casse et aux espaces de bord), obligatoire pour publier (vérifié application + base).
 - **En-têtes HTTP** (dans `src/hooks.server.ts`) : Content-Security-Policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy`, HSTS Vercel. Cache `private, no-store` sur les réponses HTML.
-- **Redirections** : le paramètre `next` de `/auth/callback` n'accepte que des chemins internes commençant par `/` (pas de `//`).
+- **Redirections** : le paramètre `next` de `/auth/callback` et de `/connexion` n'accepte que des chemins internes commençant par `/` (pas de `//` ni `/\`), via `safeNextPath()`.
 - **Formulaires** : les actions SvelteKit vérifient l'origine (protection CSRF intégrée). Les actions sensibles du compte (changement d'e-mail, mot de passe, suppression) redemandent le mot de passe actuel.
 
 ## Points de vigilance connus

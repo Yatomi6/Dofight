@@ -1010,11 +1010,19 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				if (table === 'saved_filters') {
 					const item = input[0] ?? {};
 					const userId = String(item.user_id ?? '');
-					const name = String(item.name ?? '').trim().slice(0, 60);
-					const query = String(item.query ?? '').trim().slice(0, 2000);
-					const summary = String(item.summary ?? '').trim().slice(0, 500);
-					if (!name || !query) {
+					const name = String(item.name ?? '').trim();
+					const query = String(item.query ?? '').trim();
+					const summary = String(item.summary ?? '').trim();
+					if (!name || name.length > 60) {
+						send(response, 400, { code: '23514', message: 'INVALID_NAME' });
+						return;
+					}
+					if (!query || query.length > 2000) {
 						send(response, 400, { code: '23514', message: 'EMPTY_FILTER' });
+						return;
+					}
+					if (summary.length > 500) {
+						send(response, 400, { code: '23514', message: 'INVALID_FILTER' });
 						return;
 					}
 					if (state.savedFilters.some((filter) => filter.user_id === userId && normalize(filter.name) === normalize(name))) {

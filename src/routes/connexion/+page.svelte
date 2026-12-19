@@ -3,6 +3,7 @@
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let signup = $state(false);
+	let nextTarget = $derived(form && 'next' in form && typeof form.next === 'string' ? form.next : data.next);
 </script>
 <Seo title="Connexion — Dofight" description="Connecte-toi à Dofight ou crée un compte pour publier et gérer tes combats DOFUS." noindex />
 <section class="panel publish-form auth-panel">
@@ -12,6 +13,7 @@
 	{:else}
 		<div class="auth-tabs"><button type="button" class:current={!signup} onclick={() => signup = false}>Se connecter</button><button type="button" class:current={signup} onclick={() => signup = true}>Créer un compte</button></div>
 		<form class="publish-form" method="POST" action={signup ? '?/signup' : '?/login'}>
+			<input type="hidden" name="next" value={nextTarget} />
 			<label>Adresse e-mail<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
 			<label>Mot de passe<input name="password" type="password" autocomplete={signup ? 'new-password' : 'current-password'} minlength="8" maxlength="128" required /></label>
 			{#if signup}

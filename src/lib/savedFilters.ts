@@ -42,22 +42,28 @@ function boundedRange(min: number | null, max: number | null, unit: string, pref
 	return '';
 }
 
+function foldText(value: string) {
+	return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').trim();
+}
+
 export function describeSavedFilter(filters: SavedFilterSummaryFields, dungeonTitle = ''): string {
 	const parts: string[] = [];
-	if (filters.q) parts.push(`Recherche : « ${filters.q} »`);
-	if (filters.donjon) parts.push(`Donjon : ${dungeonTitle || filters.donjon}`);
+	const dungeon = filters.donjon ? (dungeonTitle || filters.donjon) : '';
+	const qRepeatsDungeon = Boolean(filters.q && dungeon && foldText(filters.q) === foldText(dungeon));
+	if (filters.q && !qRepeatsDungeon) parts.push(`Recherche : « ${filters.q} »`);
+	if (dungeon) parts.push(`Donjon : ${dungeon}`);
 	if (filters.members.length) {
 		parts.push(`${filters.composition === 'exacte' ? 'Composition exacte' : 'Classes'} : ${filters.members.join(', ')}`);
 	}
 	if (filters.achievements.length) parts.push(`Succès : ${filters.achievements.join(', ')}`);
 	if (filters.author) parts.push(`Auteur : ${filters.author}`);
+	const defaultSort = filters.tri.length === 1 && filters.tri[0] === 'recent';
+	if (filters.tri.length && !defaultSort) parts.push(`Tri : ${filters.tri.map(fightSortLabel).join(' puis ')}`);
 	const turns = boundedRange(filters.turnsMin, filters.turnsMax, 'tours');
 	if (turns) parts.push(turns);
 	const duration = boundedRange(filters.durationMin, filters.durationMax, 'min');
 	if (duration) parts.push(`Durée : ${duration}`);
 	const level = boundedRange(filters.levelMin, filters.levelMax, '');
 	if (level) parts.push(`Niveau du donjon : ${level}`);
-	const defaultSort = filters.tri.length === 1 && filters.tri[0] === 'recent';
-	if (filters.tri.length && !defaultSort) parts.push(`Tri : ${filters.tri.map(fightSortLabel).join(' puis ')}`);
 	return (parts.join(' · ') || 'Tous les combats').slice(0, SAVED_FILTER_SUMMARY_MAX);
 }

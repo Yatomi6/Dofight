@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_KOULOSSE_ID } from './mock-supabase';
+import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_KOULOSSE_ID, TEST_USER } from './mock-supabase';
 
 test.describe('parcours critiques de la bibliothèque', () => {
 	test('filtrer par classes, rechercher au clavier et trier les combats', async ({ page }) => {
@@ -56,6 +56,23 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page).toHaveURL(/tri=groupe-desc/);
 		const titles = await page.locator('.fight-row .fight-name strong').allTextContents();
 		expect(titles).toEqual(['Grange du Tournesol Affamé', 'Caverne du Koulosse']);
+	});
+
+	test('un visiteur règle des critères, se connecte et revient sur ses filtres', async ({ page }) => {
+		await page.goto('/combats');
+		await page.getByRole('button', { name: 'Crâ', exact: true }).click();
+		await expect(page).toHaveURL(/member=Cr%C3%A2/);
+		const loginLink = page.locator('.saved-filters').getByRole('link', { name: 'Connecte-toi' });
+		await expect(loginLink).toHaveAttribute('href', /^\/connexion\?next=%2Fcombats%3Fmember%3DCr%25C3%25A2$/);
+		await loginLink.click();
+		await expect(page).toHaveURL(/\/connexion\?next=/);
+		await page.getByLabel('Adresse e-mail').fill(TEST_USER.email);
+		await page.getByLabel('Mot de passe').fill(TEST_USER.password);
+		await page.getByRole('button', { name: 'Se connecter', exact: true }).last().click();
+		await expect(page).toHaveURL(/\/combats\?member=Cr%C3%A2$/);
+		await expect(page.getByRole('heading', { name: /Mes filtres enregistrés/ })).toContainText('0/30');
+		await expect(page.getByLabel('Nom du filtre')).toBeVisible();
+		await expect(page.locator('.result-count')).toContainText('2 combats');
 	});
 
 	test('filtrer par fourchettes, auteur tolérant aux accents et composition exacte', async ({ page }) => {

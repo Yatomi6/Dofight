@@ -74,7 +74,7 @@ export const actions: Actions = {
 		const name = typeof values.name === 'string' ? values.name : '';
 		const query = typeof values.query === 'string' ? values.query : '';
 		const result = await createSavedFilter(locals.supabase, user.id, name, query);
-		if (!result.ok) return fail(result.status, { message: result.message });
+		if (!result.ok) return fail(result.status, { message: result.message, name });
 		return { message: result.message };
 	}
 };

@@ -139,7 +139,11 @@
 		id: fight.encounter_id, title: fight.title, level: fight.level, bosses: fight.boss_details
 	})));
 	let currentQuery = $derived.by(() => libraryUrl(baseChanges()).search.replace(/^\?/, ''));
-	let currentLibraryAction = $derived('/combats' + (currentQuery ? '?' + currentQuery : ''));
+	let currentLibraryAction = $derived.by(() => {
+		const search = libraryUrl({ ...baseChanges(), page: viewPage > 1 ? viewPage : undefined }).search;
+		return '/combats' + search;
+	});
+	let failedFilterName = $derived(form && 'name' in form && typeof form.name === 'string' ? form.name : '');
 
 	function inputFor(field: BoundField) {
 		switch (field) {
@@ -774,7 +778,7 @@
 				<input type="hidden" name="intent" value="save" />
 				<input type="hidden" name="query" value={currentQuery} />
 				<label>Nom du filtre
-					<input name="name" maxlength={SAVED_FILTER_NAME_MAX} required placeholder="Ex. : Crâ rapide ≤ 10 tours" />
+					<input name="name" value={failedFilterName} maxlength={SAVED_FILTER_NAME_MAX} required placeholder="Ex. : Crâ rapide ≤ 10 tours" />
 				</label>
 				<button class="button" type="submit">Enregistrer ce filtre</button>
 			</form>
@@ -783,7 +787,7 @@
 			<p class="field-hint">Règle des critères ci-dessous pour pouvoir enregistrer un filtre.</p>
 		{/if}
 	{:else}
-		<p class="field-hint"><a class="muted-link" href="/connexion?next=/combats">Connecte-toi</a> pour créer et réappliquer tes filtres enregistrés en un clic.</p>
+		<p class="field-hint"><a class="muted-link" href={'/connexion?next=' + encodeURIComponent(currentLibraryAction)}>Connecte-toi</a> pour créer et réappliquer tes filtres enregistrés en un clic.</p>
 	{/if}
 </section>
 <div class="filter-panel">
