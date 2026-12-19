@@ -1,42 +1,60 @@
 <script lang="ts">
 	import questBook from '#lib/assets/quest-book.svg';
 	import { filterFights, fightMarkImage, formatDuration } from '#lib/catalogue.js';
-	import { goto } from '$app/navigation';
+	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let fights = $derived(data.fights);
 	let classes = $derived([...new Set(fights.flatMap((fight) => fight.team))].sort());
-	let editedQuery = $state<string | undefined>(undefined);
-	let query = $derived(editedQuery ?? page.url.searchParams.get('q') ?? '');
-	let member = $state(page.url.searchParams.get('member') ?? '');
-	let donjon = $state(page.url.searchParams.get('donjon') ?? '');
-	let achievement = $state(page.url.searchParams.get('achievement') ?? '');
+	const urlQuery = $derived(page.url.searchParams.get('q') ?? '');
+	const urlMember = $derived(page.url.searchParams.get('member') ?? '');
+	const urlDonjon = $derived(page.url.searchParams.get('donjon') ?? '');
+	const urlAchievement = $derived(page.url.searchParams.get('achievement') ?? '');
+	const knownDonjon = $derived(urlDonjon && fights.some((fight) => fight.encounter_id === urlDonjon) ? urlDonjon : '');
+	const selectedDungeonTitle = $derived(knownDonjon ? (fights.find((fight) => fight.encounter_id === knownDonjon)?.title ?? '') : '');
+	let query = $derived(urlQuery || selectedDungeonTitle);
+	let dungeonAchievements = $derived(knownDonjon ? (data.achievementsByDungeon[knownDonjon] ?? []) : []);
+	let achievement = $derived(knownDonjon && dungeonAchievements.includes(urlAchievement) ? urlAchievement : '');
+	let results = $derived(filterFights(fights, { q: urlQuery.trim(), member: urlMember, donjon: knownDonjon, achievement }));
+	let suggestions = $derived(results.filter((fight, index, list) => list.findIndex((entry) => entry.encounter_id === fight.encounter_id) === index));
+	let visibleResults = $derived(suggestions.slice(0, 60));
 	let open = $state(false);
 	let activeIndex = $state(-1);
-	let dungeonAchievements = $derived(donjon ? (data.achievementsByDungeon[donjon] ?? []) : []);
-	let results = $derived(filterFights(fights, { q: query.trim(), member, donjon, achievement }));
-	let visibleResults = $derived(results.slice(0, 60));
 
-	function changeDonjon(event: Event & { currentTarget: HTMLSelectElement }) {
-		donjon = event.currentTarget.value;
-		achievement = '';
+	function setFilters(changes: { q?: string; member?: string; donjon?: string; achievement?: string }) {
+		const next = new URL(page.url.href);
+		const values = {
+			q: changes.q ?? (page.url.searchParams.get('q') ?? ''),
+			member: changes.member ?? (page.url.searchParams.get('member') ?? ''),
+			donjon: changes.donjon ?? knownDonjon,
+			achievement: changes.achievement ?? (knownDonjon ? achievement : '')
+		};
+		for (const [key, value] of Object.entries(values)) {
+			if (value) next.searchParams.set(key, value);
+			else next.searchParams.delete(key);
+		}
+		if (next.href !== page.url.href) void replaceState(next, page.state);
 	}
 
 	function handleSearch(event: Event & { currentTarget: HTMLInputElement }) {
-		editedQuery = event.currentTarget.value;
+		const value = event.currentTarget.value;
+		const editedDungeon = Boolean(knownDonjon) && value !== query;
+		setFilters(editedDungeon ? { q: value, donjon: '', achievement: '' } : { q: value });
 		open = true;
 		activeIndex = -1;
 	}
 
 	function selectSuggestion(title: string, encounterId: string) {
-		editedQuery = title;
+		setFilters({ q: title, donjon: encounterId, achievement: '' });
 		open = false;
 		activeIndex = -1;
-		if (donjon && donjon !== encounterId) {
-			donjon = '';
-			achievement = '';
-		}
+	}
+
+	function clearDungeon() {
+		setFilters({ q: '', donjon: '', achievement: '' });
+		open = false;
+		activeIndex = -1;
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -60,17 +78,20 @@
 	}
 
 	function resetFilters() {
-		editedQuery = '';
-		member = '';
-		donjon = '';
-		achievement = '';
+		setFilters({ q: '', member: '', donjon: '', achievement: '' });
 		open = false;
 		activeIndex = -1;
-		if (page.url.search) goto('/combats', { replace: true, reset: false });
 	}
 </script>
 <svelte:head><title>Combats — Dofight</title></svelte:head>
 <div class="filter-panel">
+	{#if knownDonjon}
+		<div class="selected-dungeon">
+			<span class="label-text">Donjon sélectionné</span>
+			<strong>{selectedDungeonTitle}</strong>
+			<button type="button" class="filter-chip" onclick={clearDungeon}>Retirer</button>
+		</div>
+	{/if}
 	<div class="encounter-search filter-search">
 		<label for="library-search">Recherche</label>
 		<input id="library-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded={open}
@@ -85,7 +106,7 @@
 			<div class="encounter-suggestions">
 				<div class="suggestion-count" role="status">{results.length} résultat{results.length === 1 ? '' : 's'}{results.length > visibleResults.length ? ' · Affine ta recherche pour voir les autres' : ''}</div>
 				<div id="library-suggestions" role="listbox" aria-label="Combats proposés">
-					{#each visibleResults as fight, index (fight.id)}
+					{#each visibleResults as fight, index (fight.encounter_id)}
 						<button type="button" role="option" id={'library-option-' + fight.id}
 							aria-selected={fight.title === query.trim()} tabindex="-1"
 							class:highlighted={index === activeIndex} onpointerdown={(event) => event.preventDefault()}
@@ -106,16 +127,15 @@
 			</div>
 		{/if}
 	</div>
-	<label>Donjon<select value={donjon} onchange={changeDonjon}><option value="">Tous les donjons</option>{#each data.dungeons as dungeon}<option value={dungeon.id}>{dungeon.title}</option>{/each}</select></label>
-	{#if donjon && dungeonAchievements.length}
-		<label>Succès<select bind:value={achievement}><option value="">Tous les succès</option>{#each dungeonAchievements as name}<option value={name}>{name}</option>{/each}</select></label>
+	{#if knownDonjon && dungeonAchievements.length}
+		<label>Succès<select value={achievement} onchange={(event) => setFilters({ achievement: event.currentTarget.value })}><option value="">Tous les succès</option>{#each dungeonAchievements as name}<option value={name}>{name}</option>{/each}</select></label>
 	{/if}
 	<div class="filter-classes" role="group" aria-label="Classe">
 		<span class="label-text">Classe</span>
 		<div class="filter-chips">
-			<button type="button" class="filter-chip" class:current={!member} aria-pressed={!member} onclick={() => { member = ''; }}>Toutes</button>
+			<button type="button" class="filter-chip" class:current={!urlMember} aria-pressed={!urlMember} onclick={() => setFilters({ member: '' })}>Toutes</button>
 			{#each classes as name}
-				<button type="button" class="filter-chip" class:current={member === name} aria-pressed={member === name} onclick={() => { member = member === name ? '' : name; }}>
+				<button type="button" class="filter-chip" class:current={urlMember === name} aria-pressed={urlMember === name} onclick={() => setFilters({ member: urlMember === name ? '' : name })}>
 					{#if data.classImages[name]}<img src={data.classImages[name]} alt="" width="20" height="20" loading="lazy" />{/if}{name}
 				</button>
 			{/each}

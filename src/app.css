@@ -114,6 +114,8 @@ video.video-frame { display: block; object-fit: contain; }
 .panel p + h2, .panel dl + h2, .panel .boss-list + h2, .panel .team + h2, .panel .video-frame + h2, .panel .participant-list + h2 { margin-top: 28px; }
 .filter-panel { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
 .filter-search { flex: 1 1 230px; min-width: 0; }
+.selected-dungeon { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; flex-wrap: wrap; font-size: 13px; }
+.selected-dungeon .filter-chip { min-height: 30px; padding: 4px 10px; }
 .filter-classes { display: grid; gap: 8px; flex: 1 1 220px; min-width: 0; }
 .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .filter-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 42px; padding: 5px 10px 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--green); font-weight: 600; font-size: 12.5px; }

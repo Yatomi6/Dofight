@@ -9,7 +9,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 			dungeonTitles.set(fight.encounter_id, fight.title);
 		}
 	}
-	const dungeons = [...dungeonTitles].map(([id, title]) => ({ id, title })).sort((a, b) => a.title.localeCompare(b.title, 'fr'));
 	const achievementsByDungeon = await listDungeonAchievements(locals.supabase, [...dungeonTitles.keys()]);
-	return { fights, dungeons, achievementsByDungeon, classImages };
+	return { fights, achievementsByDungeon, classImages };
 };
