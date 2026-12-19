@@ -22,7 +22,7 @@ test.describe('affichage mobile tactile', () => {
 		await expect(page).toHaveURL(/member=Pandawa/);
 		await expect(page.locator('.result-count')).toContainText('1 combat');
 		await page.getByRole('button', { name: 'Réinitialiser' }).tap();
-		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await expect(page.locator('.result-count')).toContainText('4 combats');
 	});
 
 	test('les boutons principaux ont une taille tactile suffisante', async ({ page }) => {

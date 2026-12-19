@@ -61,19 +61,19 @@ test.describe('bibliothèque — bouton Charger plus', () => {
 
 	test('charge la page suivante, puis un rechargement sur ?page=2 conserve les deux pages', async ({ page }) => {
 		await page.goto(`${APP_URL}/combats`);
-		await expect(page.locator('.result-count')).toContainText('23 combats · 20 affichés');
+		await expect(page.locator('.result-count')).toContainText('25 combats · 20 affichés');
 		await expect(page.locator('.fight-row')).toHaveCount(20);
 
 		await page.getByRole('button', { name: 'Charger plus de combats' }).click();
 		await expect(page).toHaveURL(/\/combats\?page=2$/);
-		await expect(page.locator('.result-count')).toHaveText('23 combats');
-		await expect(page.locator('.fight-row')).toHaveCount(23);
+		await expect(page.locator('.result-count')).toHaveText('25 combats');
+		await expect(page.locator('.fight-row')).toHaveCount(25);
 		await expect(page.getByRole('button', { name: 'Charger plus de combats' })).toHaveCount(0);
 
 		await page.reload();
 		await expect(page).toHaveURL(/\/combats\?page=2$/);
-		await expect(page.locator('.result-count')).toHaveText('23 combats');
-		await expect(page.locator('.fight-row')).toHaveCount(23);
+		await expect(page.locator('.result-count')).toHaveText('25 combats');
+		await expect(page.locator('.fight-row')).toHaveCount(25);
 		await expect(page.getByRole('button', { name: 'Charger plus de combats' })).toHaveCount(0);
 	});
 });

@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { parseBestFightCriterion } from '#lib/explore.js';
 import { isAdmin } from '#lib/server/admin.js';
+import { getDungeonBadges } from '#lib/server/badges.js';
 import { getDungeonDetails } from '#lib/server/catalogue.js';
 import { listBestFights } from '#lib/server/explore.js';
 import { deleteGuideEntry, listGuideEntries, submitGuideEntry } from '#lib/server/guides.js';
@@ -25,10 +26,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		locals.getUser()
 	]);
 	if (!dungeon) error(404, 'Donjon introuvable');
-	const [best, entries, admin] = await Promise.all([
+	const [best, entries, admin, badges] = await Promise.all([
 		listBestFights(locals.supabase, { type: 'dungeon', encounterId: id }, criterion, page),
 		listGuideEntries(locals.supabase, 'dungeon', id),
-		user ? isAdmin(locals) : Promise.resolve(false)
+		user ? isAdmin(locals) : Promise.resolve(false),
+		getDungeonBadges(locals.supabase, id)
 	]);
 	if (best.page !== page) {
 		const params = new URLSearchParams();
@@ -42,6 +44,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		criterion,
 		best,
 		entries,
+		badges,
 		loggedIn: Boolean(user),
 		userId: user?.id ?? null,
 		admin

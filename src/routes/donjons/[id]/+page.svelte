@@ -1,6 +1,8 @@
 <script lang="ts">
 	import BestFightList from '#lib/components/BestFightList.svelte';
+	import DungeonBadges from '#lib/components/DungeonBadges.svelte';
 	import GuideSection from '#lib/components/GuideSection.svelte';
+	import { hasDungeonBadges } from '#lib/badges.js';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import type { PageProps } from './$types';
@@ -9,7 +11,7 @@
 	let title = $derived(data.dungeon.encounter.title);
 	let total = $derived(data.best.total);
 </script>
-<Seo title={`${title} — Meilleurs combats et conseils — Dofight`} description={`Meilleurs combats publiés pour ${title} (niveau ${data.dungeon.encounter.level}) : classement par durée, tours et niveau, conseils des joueurs et ressources externes.`} />
+<Seo title={`${title} — Meilleurs combats, badges et conseils — Dofight`} description={`Meilleurs combats publiés pour ${title} (niveau ${data.dungeon.encounter.level}) : classement par durée, tours et niveau, badges de vitesse et de niveau le plus bas, conseils des joueurs et ressources externes.`} />
 <p class="detail-back"><a class="muted-link" href="/donjons">← Tous les donjons</a></p>
 {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
 
@@ -43,6 +45,10 @@
 		</div>
 	{/if}
 </section>
+
+{#if hasDungeonBadges(data.badges)}
+	<DungeonBadges badges={data.badges} />
+{/if}
 
 <BestFightList
 	fights={data.best.fights}

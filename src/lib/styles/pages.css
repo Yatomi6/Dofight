@@ -372,6 +372,43 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 	.saved-filter-link { flex-basis: 100%; }
 	.saved-filter-delete { width: auto; }
 }
+.dungeon-badges { margin-bottom: 20px; display: grid; gap: 18px; }
+.dungeon-badges-header h2 { margin: 4px 0 6px; font-size: 21px; }
+.dungeon-badges-header .field-hint { margin: 0; }
+.dungeon-badges-group > h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: -.2px; }
+.dungeon-badges-group > .field-hint { margin: 0 0 10px; display: block; }
+.dungeon-badge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.dungeon-badge-card { border: 1px solid var(--line); border-radius: 12px; padding: 15px; background: linear-gradient(180deg, #fffdf8, #fff); display: grid; gap: 11px; align-content: start; min-width: 0; }
+.dungeon-badge-card.empty { background: #fafcfa; }
+.dungeon-badge-head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.dungeon-badge-medal { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: linear-gradient(145deg, #f4dca6, #d3a54d); border: 1px solid #c39a4d; color: #4d3512; }
+.dungeon-badge-medal svg { width: 22px; height: 22px; }
+.dungeon-badge-kicker { display: block; color: #8a6a2f; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.dungeon-badge-head h4 { margin: 2px 0 2px; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.dungeon-badge-head p { margin: 0; color: var(--muted); font-size: 11.5px; }
+.dungeon-badge-result { display: grid; gap: 2px; }
+.dungeon-badge-result strong { color: var(--green); font-size: 22px; letter-spacing: -.5px; line-height: 1.15; }
+.dungeon-badge-result span { color: var(--muted); font-size: 12px; }
+.dungeon-badge-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.dungeon-badge-footer .muted-link, .dungeon-badge-card > .field-hint { font-size: 12px; }
+.dungeon-badge-card > .field-hint { margin: 0; }
+.dungeon-class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.dungeon-class-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: white; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.dungeon-class-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dungeon-class-head img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+.dungeon-class-head h4 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.dungeon-class-records { display: grid; gap: 8px; }
+.dungeon-class-record { border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px; background: #fafcfa; display: grid; gap: 2px; min-width: 0; color: var(--muted); font-size: 12px; }
+.dungeon-class-record strong { color: #23332d; font-size: 16px; letter-spacing: -.2px; }
+.dungeon-class-record .record-label { display: flex; align-items: center; gap: 5px; color: #8a6a2f; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.dungeon-class-record .record-label svg { width: 14px; height: 14px; flex-shrink: 0; }
+.dungeon-class-record .muted-link { justify-self: start; margin-top: 4px; font-size: 12px; }
+.dungeon-class-records > .field-hint { margin: 0; }
+@media (max-width: 650px) {
+	.dungeon-badges { gap: 14px; }
+	.dungeon-badge-card, .dungeon-class-card { padding: 13px; }
+	.dungeon-badge-result strong { font-size: 20px; }
+}
 .support-heading p { max-width: 72ch; }
 .support-page { display: grid; gap: 22px; }
 .support-intro { padding: 22px; display: grid; gap: 8px; }

@@ -15,12 +15,12 @@
 		items: data.dungeons.filter((dungeon) => dungeon.level >= range.min && dungeon.level <= range.max)
 	})).filter((group) => group.items.length > 0));
 </script>
-<Seo title="Donjons — Guides et meilleurs combats — Dofight" description="Tous les donjons DOFUS : meilleurs combats publiés, conseils des joueurs et ressources externes." />
+<Seo title="Donjons — Badges, guides et meilleurs combats — Dofight" description="Tous les donjons DOFUS : badges et records, meilleurs combats publiés, conseils des joueurs et ressources externes." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
 <div class="page-heading">
 	<span class="eyebrow"><span class="dot"></span> Catalogue communautaire</span>
 	<h1>Donjons</h1>
-	<p>Chaque donjon a sa page dédiée : meilleurs combats publiés, conseils des joueurs et ressources externes.</p>
+	<p>Chaque donjon a sa page dédiée : badges et records, meilleurs combats publiés, conseils des joueurs et ressources externes.</p>
 </div>
 {#if groups.length}
 	{#each groups as group (group.label)}

@@ -11,8 +11,11 @@ export const TEST_USER = {
 };
 export const TEST_FIGHT_ID = 'e2e-combat-tournesol';
 export const PUBLIC_AUTHOR_ID = '22222222-2222-4222-8222-222222222222';
+export const PUBLIC_SOLO_AUTHOR_ID = '22222222-2222-4222-8222-222222222223';
 export const PUBLIC_FIGHT_GRANGE_ID = 'combat-grange-tournesol';
 export const PUBLIC_FIGHT_KOULOSSE_ID = 'combat-caverne-koulosse';
+export const PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID = 'combat-grange-solo-cra';
+export const PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID = 'combat-grange-solo-iop';
 
 const ACCESS_TOKEN = 'e2e-access-token';
 const CREATED_AT = '2026-01-01T10:00:00.000Z';
@@ -76,6 +79,7 @@ const ENCOUNTERS: MockEncounter[] = [
 type MockProfile = { id: string; display_name: string; created_at: string; bio: string; links: { label: string; url: string }[] };
 const PROFILES: MockProfile[] = [
 	{ id: PUBLIC_AUTHOR_ID, display_name: 'Yatomi', created_at: '2024-12-01T10:00:00.000Z', bio: 'Passionné de combats partagés.', links: [{ label: 'Site', url: 'https://exemple.test/yatomi' }] },
+	{ id: PUBLIC_SOLO_AUTHOR_ID, display_name: 'Soliste E2E', created_at: '2024-12-02T10:00:00.000Z', bio: '', links: [] },
 	{ id: TEST_USER.id, display_name: TEST_USER.displayName, created_at: CREATED_AT, bio: '', links: [] }
 ];
 
@@ -114,6 +118,36 @@ const PUBLIC_FIGHTS: MockFight[] = [
 			{ position: 3, class_id: 'cra', level: 200, stuff: null }
 		],
 		achievement_ids: ['succes-koulosse', 'succes-koulosse-sans-faute']
+	},
+	{
+		id: PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID,
+		encounter_id: 'grange-du-tournesol',
+		author_id: PUBLIC_SOLO_AUTHOR_ID,
+		turns: 14,
+		duration_seconds: 420,
+		video_url: 'https://exemple.test/combat-grange-solo-cra.mp4',
+		description: 'Combat solo de test avec un Crâ.',
+		published: true,
+		created_at: '2025-01-16T10:00:00.000Z',
+		participants: [
+			{ position: 1, class_id: 'cra', level: 180, stuff: null }
+		],
+		achievement_ids: []
+	},
+	{
+		id: PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID,
+		encounter_id: 'grange-du-tournesol',
+		author_id: PUBLIC_SOLO_AUTHOR_ID,
+		turns: 9,
+		duration_seconds: 390,
+		video_url: 'https://exemple.test/combat-grange-solo-iop.mp4',
+		description: 'Combat solo de test avec un Iop.',
+		published: true,
+		created_at: '2025-01-17T10:00:00.000Z',
+		participants: [
+			{ position: 1, class_id: 'iop', level: 195, stuff: null }
+		],
+		achievement_ids: []
 	}
 ];
 
@@ -377,6 +411,84 @@ function publicStatistics(fights: MockFight[] = PUBLIC_FIGHTS) {
 		})).sort((left, right) =>
 			(levelDurations.get(left.range)?.order ?? 0) - (levelDurations.get(right.range)?.order ?? 0)
 		)
+	};
+}
+
+type MockBadgeFight = {
+	fight_id: string;
+	duration_seconds: number;
+	turns: number;
+	group_size: number;
+	min_level: number;
+	max_level: number;
+	team: string[];
+	created_at: string;
+	author_id: string | null;
+	author_name: string | null;
+};
+
+type MockClassBadge = {
+	class_name: string;
+	class_image: string | null;
+	fastest: MockBadgeFight | null;
+	lowest_level: MockBadgeFight | null;
+};
+
+function dungeonBadges(fights: MockFight[], encounterId: string) {
+	const encounter = ENCOUNTERS.find((entry) => entry.id === encounterId && entry.kind === 'Donjon');
+	const empty = { general: { fastest: null, fastest_solo: null, lowest_level_solo: null }, classes: [] as (MockClassBadge & { class_id: string })[] };
+	if (!encounter) return empty;
+	const toBadge = (fight: MockFight): MockBadgeFight => {
+		const levels = fight.participants.map((participant) => participant.level);
+		return {
+			fight_id: fight.id,
+			duration_seconds: fight.duration_seconds,
+			turns: fight.turns,
+			group_size: fight.participants.length,
+			min_level: levels.length ? Math.min(...levels) : 0,
+			max_level: levels.length ? Math.max(...levels) : 0,
+			team: fight.participants.map((participant) => className(participant.class_id)),
+			created_at: fight.created_at,
+			author_id: fight.author_id,
+			author_name: profileName(fight.author_id)
+		};
+	};
+	const compareSpeed = (left: MockBadgeFight, right: MockBadgeFight) =>
+		left.duration_seconds - right.duration_seconds
+		|| left.turns - right.turns
+		|| left.created_at.localeCompare(right.created_at)
+		|| left.fight_id.localeCompare(right.fight_id);
+	const compareLevel = (left: MockBadgeFight, right: MockBadgeFight) =>
+		left.min_level - right.min_level
+		|| left.turns - right.turns
+		|| left.created_at.localeCompare(right.created_at)
+		|| left.fight_id.localeCompare(right.fight_id);
+	const entries = fights.filter((fight) => fight.published && fight.encounter_id === encounterId && encounterFor(fight.encounter_id).kind === 'Donjon')
+		.map((fight) => ({ fight, badge: toBadge(fight) }));
+	const allBadges = entries.map((entry) => entry.badge);
+	const fastest = [...allBadges].sort(compareSpeed)[0] ?? null;
+	const solos = allBadges.filter((badge) => badge.group_size === 1);
+	const fastestSolo = [...solos].sort(compareSpeed)[0] ?? null;
+	const lowestSolo = [...solos].sort(compareLevel)[0] ?? null;
+	const classes = new Map<string, MockClassBadge>();
+	for (const { fight, badge } of entries) {
+		const seen = new Set<string>();
+		for (const participant of fight.participants) {
+			if (seen.has(participant.class_id)) continue;
+			seen.add(participant.class_id);
+			const cls = CLASSES.find((entry) => entry.id === participant.class_id);
+			if (!cls) continue;
+			const current = classes.get(cls.id) ?? { class_name: cls.name, class_image: cls.image, fastest: null, lowest_level: null };
+			if (!current.fastest || compareSpeed(badge, current.fastest) < 0) current.fastest = badge;
+			if (badge.group_size === 1 && (!current.lowest_level || compareLevel(badge, current.lowest_level) < 0)) current.lowest_level = badge;
+			classes.set(cls.id, current);
+		}
+	}
+	return {
+		general: { fastest, fastest_solo: fastestSolo, lowest_level_solo: lowestSolo },
+		classes: [...classes.entries()]
+			.map(([class_id, entry]) => ({ class_id, ...entry }))
+			.sort((left, right) => left.class_name.localeCompare(right.class_name, 'fr') || left.class_id.localeCompare(right.class_id))
 	};
 }
 
@@ -710,6 +822,12 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (fn === 'get_public_statistics') {
 				send(response, 200, publicStatistics(publicFights));
+				return;
+			}
+			if (fn === 'get_dungeon_badges') {
+				const encounterId = String(body.p_encounter_id ?? '');
+				const allFights = [...publicFights, ...(state.fight?.published ? [state.fight] : [])];
+				send(response, 200, dungeonBadges(allFights, encounterId));
 				return;
 			}
 			if (fn === 'get_publication_timeline') {

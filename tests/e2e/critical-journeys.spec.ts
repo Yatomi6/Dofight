@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_KOULOSSE_ID, TEST_USER } from './mock-supabase';
+import {
+	PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID, PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID,
+	PUBLIC_FIGHT_KOULOSSE_ID, PUBLIC_SOLO_AUTHOR_ID, TEST_USER
+} from './mock-supabase';
 
 test.describe('parcours critiques de la bibliothèque', () => {
 	test('filtrer par classes, rechercher au clavier et trier les combats', async ({ page }) => {
@@ -9,7 +12,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.filter-panel')).toBeVisible();
 		await expect(page.getByRole('heading', { name: /Mes filtres enregistrés/ })).toBeVisible();
 		await expect(page.locator('.saved-filters')).toContainText('Connecte-toi');
-		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await expect(page.locator('.result-count')).toContainText('4 combats');
 
 		await page.getByRole('button', { name: 'Pandawa', exact: true }).click();
 		await expect(page).toHaveURL(/member=Pandawa/);
@@ -23,7 +26,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
 		await expect(page).toHaveURL(/\/combats$/);
-		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await expect(page.locator('.result-count')).toContainText('4 combats');
 
 		const search = page.getByRole('combobox', { name: 'Recherche' });
 		await search.focus();
@@ -55,7 +58,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.getByLabel('Trier par').selectOption('groupe-desc');
 		await expect(page).toHaveURL(/tri=groupe-desc/);
 		const titles = await page.locator('.fight-row .fight-name strong').allTextContents();
-		expect(titles).toEqual(['Grange du Tournesol Affamé', 'Caverne du Koulosse']);
+		expect(titles).toHaveLength(4);
+		expect(titles.slice(0, 2)).toEqual(['Grange du Tournesol Affamé', 'Caverne du Koulosse']);
 	});
 
 	test('un visiteur règle des critères, se connecte et revient sur ses filtres', async ({ page }) => {
@@ -72,7 +76,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page).toHaveURL(/\/combats\?member=Cr%C3%A2$/);
 		await expect(page.getByRole('heading', { name: /Mes filtres enregistrés/ })).toContainText('0/30');
 		await expect(page.getByLabel('Nom du filtre')).toBeVisible();
-		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await expect(page.locator('.result-count')).toContainText('3 combats');
 	});
 
 	test('filtrer par fourchettes, auteur tolérant aux accents et composition exacte', async ({ page }) => {
@@ -83,30 +87,31 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.result-count')).toContainText('2 combats');
 		await author.fill('');
 		await expect(page).toHaveURL(/\/combats$/);
-		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await expect(page.locator('.result-count')).toContainText('4 combats');
 
 		const toursMin = page.getByLabel('Tours minimum');
 		await expect(toursMin).toBeVisible();
 		await toursMin.fill('10');
-		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await expect(page.locator('.result-count')).toContainText('2 combats');
 		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
 		await page.getByLabel('Tours maximum').fill('10');
 		await expect(page.getByText('Aucun combat trouvé')).toBeVisible();
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
 		await expect(page).toHaveURL(/\/combats$/);
-		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await expect(page.locator('.result-count')).toContainText('4 combats');
 
 		await page.getByLabel('Durée maximum en minutes').fill('5');
 		await expect(page.locator('.result-count')).toContainText('1 combat');
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
-		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await expect(page.locator('.result-count')).toContainText('4 combats');
 
 		await page.getByLabel('Niveau minimum du donjon').fill('50');
 		await expect(page.locator('.result-count')).toContainText('1 combat');
 		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
-		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await expect(page.locator('.result-count')).toContainText('4 combats');
 
 		await page.getByRole('button', { name: 'Pandawa', exact: true }).click();
 		await expect(page).toHaveURL(/member=Pandawa/);
@@ -319,5 +324,51 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.timeline-chart .timeline-bar')).toHaveCount(12);
 		await page.locator('.timeline-data summary').click();
 		await expect(page.locator('.timeline-data tbody tr')).toHaveCount(12);
+	});
+
+	test('les badges d’un donjon affichent les records généraux et par classe', async ({ page }) => {
+		await page.goto('/donjons/grange-du-tournesol');
+		await expect(page.getByRole('heading', { level: 2, name: 'Badges du donjon' })).toBeVisible();
+		const generalBadge = (id: string) => page.locator(`.dungeon-badge-card[data-badge="${id}"]`);
+		const classCard = (id: string) => page.locator(`.dungeon-class-card[data-class="${id}"]`);
+
+		const fastest = generalBadge('fastest');
+		await expect(fastest.getByRole('heading', { level: 4, name: 'Combat le plus rapide' })).toBeVisible();
+		await expect(fastest).toContainText('4 min');
+		await expect(fastest).toContainText('8 tours · 4 personnages');
+		await expect(fastest.getByRole('link', { name: 'Voir le combat : Combat le plus rapide' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		await expect(fastest.getByRole('link', { name: 'Yatomi' })).toHaveAttribute('href', '/auteurs/' + PUBLIC_AUTHOR_ID);
+
+		const fastestSolo = generalBadge('fastest_solo');
+		await expect(fastestSolo).toContainText('6 min 30 s');
+		await expect(fastestSolo).toContainText('9 tours · Iop');
+		await expect(fastestSolo.getByRole('link', { name: 'Voir le combat : Combat le plus rapide en solo' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
+		await expect(fastestSolo.getByRole('link', { name: 'Soliste E2E' })).toHaveAttribute('href', '/auteurs/' + PUBLIC_SOLO_AUTHOR_ID);
+
+		const lowestSolo = generalBadge('lowest_level_solo');
+		await expect(lowestSolo).toContainText('Niveau 180');
+		await expect(lowestSolo).toContainText('7 min · 14 tours · Crâ');
+		await expect(lowestSolo.getByRole('link', { name: 'Voir le combat : Solo au niveau le plus bas' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
+
+		const cra = classCard('cra');
+		await expect(cra.getByRole('heading', { level: 4, name: 'Crâ' })).toBeVisible();
+		await expect(cra).toContainText('4 min');
+		await expect(cra).toContainText('4 personnages');
+		await expect(cra.getByRole('link', { name: 'Voir le combat : record de vitesse Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		await expect(cra).toContainText('Niveau 180');
+		await expect(cra.getByRole('link', { name: 'Voir le combat : niveau le plus bas en solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
+
+		const iop = classCard('iop');
+		await expect(iop).toContainText('Niveau 195');
+		await expect(iop.getByRole('link', { name: 'Voir le combat : niveau le plus bas en solo Iop' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
+		await expect(classCard('pandawa')).toContainText('Aucun solo publié avec cette classe.');
+
+		await page.goto('/donjons/caverne-du-koulosse');
+		await expect(page.getByRole('heading', { level: 2, name: 'Badges du donjon' })).toBeVisible();
+		await expect(generalBadge('fastest')).toContainText('6 min');
+		await expect(generalBadge('fastest_solo')).toContainText('Aucun combat publié pour ce badge.');
+		await expect(generalBadge('lowest_level_solo')).toContainText('Aucun combat publié pour ce badge.');
+		await expect(classCard('feca')).toContainText('Le plus rapide');
+		await expect(classCard('feca')).toContainText('Aucun solo publié avec cette classe.');
 	});
 });

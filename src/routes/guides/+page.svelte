@@ -10,7 +10,7 @@
 <div class="guide-card-grid guide-hub-grid">
 	<a class="guide-card guide-hub-card" href="/donjons">
 		<span class="guide-card-icon" aria-hidden="true">◈</span>
-		<span class="guide-card-copy"><strong>Donjons</strong><small>Meilleurs combats, conseils et ressources pour chaque donjon.</small></span>
+		<span class="guide-card-copy"><strong>Donjons</strong><small>Badges, records, meilleurs combats, conseils et ressources pour chaque donjon.</small></span>
 	</a>
 	<a class="guide-card guide-hub-card" href="/classes">
 		<span class="guide-card-icon" aria-hidden="true">⚔</span>
