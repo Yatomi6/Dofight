@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
 	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
-	fightSuggestionSchema, normalize, parseFightSorts, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights, videoIdentity,
+	fightSortMeta, fightSuggestionSchema, normalize, parseFightSorts, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights, videoIdentity,
 	type ClassOption, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
 	type FightSort, type PublicStatistics, type PublicStats
 } from '../catalogue.js';
@@ -63,25 +63,14 @@ function filterLibraryQuery(query: any, filters: LibraryFilters) {
 	return filtered;
 }
 
-const librarySortColumns: Record<FightSort, { column: string; ascending: boolean }> = {
-	recent: { column: 'created_at', ascending: false },
-	ancien: { column: 'created_at', ascending: true },
-	'groupe-desc': { column: 'group_size', ascending: false },
-	'groupe-asc': { column: 'group_size', ascending: true },
-	'niveau-min-desc': { column: 'min_level', ascending: false },
-	'niveau-min-asc': { column: 'min_level', ascending: true },
-	'niveau-max-desc': { column: 'max_level', ascending: false },
-	'niveau-max-asc': { column: 'max_level', ascending: true }
-};
-
 function applyLibraryOrder(query: any, sorts: readonly FightSort[]) {
 	const criteria: readonly FightSort[] = sorts.length ? sorts : ['recent'];
 	let ordered = query;
 	let hasDate = false;
 	for (const sort of criteria) {
-		const { column, ascending } = librarySortColumns[sort];
+		const { column, ascending, key } = fightSortMeta(sort);
 		ordered = ordered.order(column, { ascending });
-		if (column === 'created_at') hasDate = true;
+		if (key === 'date') hasDate = true;
 	}
 	if (!hasDate) ordered = ordered.order('created_at', { ascending: false });
 	return ordered.order('id', { ascending: true });

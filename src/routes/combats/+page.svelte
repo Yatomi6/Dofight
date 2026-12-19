@@ -2,10 +2,10 @@
 	import FightRow from '#lib/components/FightRow.svelte';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { fightSortKey, fightSortLabel, fightSortOptions, isFightSort, parseFightSorts, type FightSuggestion, type FightSort } from '#lib/catalogue.js';
+	import { addFightSort, fightSortKey, fightSortLabel, fightSortOptions, isFightSort, removeFightSort, setFightSort, type FightSuggestion, type FightSort } from '#lib/catalogue.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 
@@ -18,7 +18,8 @@
 		page?: number;
 	};
 
-	const sorts = $derived<FightSort[]>(data.filters.tri);
+	let pendingSorts = $state<FightSort[] | null>(null);
+	const sorts = $derived<FightSort[]>(pendingSorts ?? data.filters.tri);
 	const usedSortKeys = $derived(new Set(sorts.map((value) => fightSortKey(value))));
 	const addableSorts = $derived(fightSortOptions.filter((option) => !usedSortKeys.has(option.key)));
 	const achievementHint = $derived(data.selectedDungeon
@@ -35,6 +36,7 @@
 	let searchTimer: ReturnType<typeof setTimeout> | undefined;
 	let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
 	let suggestionSeq = 0;
+	let navigationSeq = 0;
 	let comboOptions = $derived(suggestions.map((fight) => ({
 		id: fight.encounter_id, title: fight.title, level: fight.level, bosses: fight.boss_details, is_demo: fight.is_demo
 	})));
@@ -64,10 +66,9 @@
 			.slice(0, 25);
 	}
 
-	function appendSortParams(params: URLSearchParams, values: readonly (string | null | undefined)[]) {
-		const tri = parseFightSorts(values);
-		if (tri.length === 1 && tri[0] === 'recent') return;
-		for (const value of tri) params.append('tri', value);
+	function appendSortParams(params: URLSearchParams, values: readonly FightSort[]) {
+		if (values.length === 1 && values[0] === 'recent') return;
+		for (const value of values) params.append('tri', value);
 	}
 
 	function libraryUrl(changes: FilterChanges) {
@@ -80,7 +81,7 @@
 		if (donjon) params.set('donjon', donjon);
 		const achievement = changes.achievement ?? (page.url.searchParams.get('achievement') ?? '');
 		if (achievement) params.set('achievement', achievement);
-		appendSortParams(params, changes.tri ?? page.url.searchParams.getAll('tri'));
+		appendSortParams(params, changes.tri ?? sorts);
 		if (changes.page && changes.page > 1) params.set('page', String(changes.page));
 		const search = params.toString();
 		return new URL(page.url.pathname + (search ? '?' + search : ''), page.url.origin);
@@ -92,14 +93,21 @@
 
 	async function navigateTo(changes: FilterChanges, replace = true) {
 		const next = libraryUrl(changes);
-		if (next.href === page.url.href) return;
+		if (next.href === page.url.href) {
+			pendingSorts = null;
+			return;
+		}
+		const seq = ++navigationSeq;
 		navigating = true;
 		try {
 			await goto(next, { replace, reset: false });
 		} catch {
 			// Navigation annulée par une nouvelle action.
 		} finally {
-			navigating = false;
+			if (seq === navigationSeq) {
+				navigating = false;
+				pendingSorts = null;
+			}
 		}
 	}
 
@@ -123,7 +131,7 @@
 			for (const member of data.filters.members) params.append('member', member);
 			if (donjon) params.set('donjon', donjon);
 			if (achievement) params.set('achievement', achievement);
-			appendSortParams(params, data.filters.tri);
+			appendSortParams(params, sorts);
 			try {
 				const response = await fetch('/api/combats/suggestions?' + params.toString());
 				if (!response.ok) throw new Error();
@@ -224,33 +232,36 @@
 		return fightSortOptions.filter((option) => !usedByOthers.has(option.key));
 	}
 
+	function sameSortList(left: readonly FightSort[], right: readonly FightSort[]) {
+		return left.length === right.length && left.every((entry, index) => entry === right[index]);
+	}
+
 	function setSort(index: number, value: string) {
 		if (!isFightSort(value)) return;
+		const next = setFightSort(sorts, index, value);
+		if (sameSortList(next, sorts)) return;
 		cancelPendingSearch();
-		const existing = sorts.findIndex((entry, position) => position !== index && fightSortKey(entry) === fightSortKey(value));
-		if (index === 0 && existing > 0) {
-			// Champ déjà utilisé plus bas : il remonte en priorité, l'ancien tri principal devient secondaire.
-			const oldPrimary = sorts[0];
-			const rest = sorts.filter((_, position) => position !== 0 && position !== existing);
-			void navigateTo({ tri: oldPrimary === 'recent' ? [value, ...rest] : [value, oldPrimary, ...rest], page: undefined });
-			return;
-		}
-		const next = [...sorts];
-		next[index] = value;
+		pendingSorts = next;
 		void navigateTo({ tri: next, page: undefined });
 	}
 
 	function addSort(value: string) {
 		if (!isFightSort(value)) return;
-		if (sorts.some((entry) => fightSortKey(entry) === fightSortKey(value))) return;
+		const next = addFightSort(sorts, value);
+		if (sameSortList(next, sorts)) return;
 		cancelPendingSearch();
-		void navigateTo({ tri: [...sorts, value], page: undefined });
+		pendingSorts = next;
+		void navigateTo({ tri: next, page: undefined });
 	}
 
-	function removeSort(index: number) {
+	async function removeSort(index: number) {
 		cancelPendingSearch();
-		const next = sorts.filter((_, position) => position !== index);
-		void navigateTo({ tri: next.length ? next : ['recent'], page: undefined });
+		const next = removeFightSort(sorts, index);
+		pendingSorts = next;
+		await navigateTo({ tri: next, page: undefined });
+		await tick();
+		const selects = document.querySelectorAll<HTMLSelectElement>('.filter-panel .filter-sort-label select, .filter-panel .filter-sort-extra select');
+		selects[Math.min(index, selects.length - 1)]?.focus();
 	}
 
 	function resetFilters() {
@@ -258,6 +269,7 @@
 		searchInput = '';
 		open = false;
 		activeIndex = -1;
+		pendingSorts = ['recent'];
 		void navigateTo({ q: '', members: [], donjon: '', achievement: '', tri: [], page: undefined });
 	}
 
@@ -302,7 +314,7 @@
 		{@const index = offset + 1}
 		<div class="filter-sort-extra">
 			<label>Puis par
-				<select value={value} onchange={(event) => setSort(index, event.currentTarget.value)}>
+				<select value={value} aria-label={'Tri n° ' + (index + 1) + ' (Puis par)'} onchange={(event) => setSort(index, event.currentTarget.value)}>
 					{#each sortOptionsFor(index) as option}<option value={option.value}>{option.label}</option>{/each}
 				</select>
 			</label>
