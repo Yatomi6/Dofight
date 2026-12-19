@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getDungeonBadges } from '../../src/lib/server/badges.js';
+import { attachFightBadges, getAllDungeonBadges, getDungeonBadges } from '../../src/lib/server/badges.js';
 
 const badge = {
 	fight_id: 'combat-1', duration_seconds: 240, turns: 8, group_size: 4, min_level: 200, max_level: 200,
@@ -36,6 +36,28 @@ describe('badges côté serveur', () => {
 		expect(await getDungeonBadges(invalid as never, 'grange-du-tournesol')).toEqual({
 			general: { fastest: null, fastest_solo: null, lowest_level_solo: null }, classes: []
 		});
+		warn.mockRestore();
+	});
+
+	it('lit tous les badges de donjon et les rattache aux combats', async () => {
+		const record = {
+			...badge, encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé',
+			badge_type: 'class_fastest', class_id: 'cra', class_name: 'Crâ', class_image: null
+		};
+		const rpc = vi.fn(async () => ({ data: [record], error: null }));
+		const records = await getAllDungeonBadges({ rpc } as never);
+		expect(rpc).toHaveBeenCalledWith('get_all_dungeon_badges');
+		expect(records).toHaveLength(1);
+		const fights = attachFightBadges([{ id: 'combat-1', title: 'Combat' }, { id: 'autre', title: 'Autre' }], records);
+		expect(fights[0].badges).toEqual([{ badge_type: 'class_fastest', class_name: 'Crâ', encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé' }]);
+		expect(fights[1].badges).toEqual([]);
+	});
+
+	it('renvoie une liste vide de badges globaux sans Supabase, en erreur ou avec une réponse invalide', async () => {
+		expect(await getAllDungeonBadges(null)).toEqual([]);
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		expect(await getAllDungeonBadges({ rpc: vi.fn(async () => ({ data: null, error: { message: 'boom' } })) } as never)).toEqual([]);
+		expect(await getAllDungeonBadges({ rpc: vi.fn(async () => ({ data: { general: 'non' }, error: null })) } as never)).toEqual([]);
 		warn.mockRestore();
 	});
 });

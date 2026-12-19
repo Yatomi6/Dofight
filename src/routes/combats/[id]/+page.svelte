@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FightBadges from '#lib/components/FightBadges.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { directVideoUrl, formatDuration, formatDateTime, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
@@ -61,6 +62,12 @@
 		<div class="detail-heading">
 			<h1>{data.fight.title}</h1>
 			<p>Niveau {data.fight.level} · <a class="muted-link" href={'/donjons/' + data.fight.encounter_id}>Page du donjon →</a></p>
+			{#if data.fight.badges.length}
+				<div class="detail-badges">
+					<span class="detail-badges-label">Badges de ce combat</span>
+					<FightBadges badges={data.fight.badges} />
+				</div>
+			{/if}
 		</div>
 		<div class="favorite-bar">
 			{#if data.loggedIn}

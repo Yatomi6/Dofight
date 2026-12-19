@@ -53,3 +53,112 @@ export function hasDungeonBadges(badges: DungeonBadges): boolean {
 export function badgeGroupLabel(fight: Pick<DungeonBadgeFight, 'group_size'>): string {
 	return fight.group_size === 1 ? 'Solo' : `${fight.group_size} personnages`;
 }
+
+export const badgeTypeValues = ['fastest', 'fastest_solo', 'lowest_level_solo', 'class_fastest', 'class_lowest_level'] as const;
+
+export const fightBadgeSchema = z.object({
+	badge_type: z.enum(badgeTypeValues),
+	class_name: z.string().nullable().default(null),
+	encounter_id: z.string(),
+	encounter_title: z.string()
+});
+export type FightBadge = z.infer<typeof fightBadgeSchema>;
+
+export const dungeonBadgeRecordSchema = dungeonBadgeFightSchema.extend({
+	encounter_id: z.string(),
+	encounter_title: z.string(),
+	badge_type: z.enum(badgeTypeValues),
+	class_id: z.string().nullable().default(null),
+	class_name: z.string().nullable().default(null),
+	class_image: z.string().nullable().default(null)
+});
+export type DungeonBadgeRecord = z.infer<typeof dungeonBadgeRecordSchema>;
+
+export const dungeonBadgeRecordsSchema = z.array(dungeonBadgeRecordSchema);
+
+export function badgeLabel(badge: Pick<DungeonBadgeRecord, 'badge_type' | 'class_name'>): string {
+	const className = badge.class_name?.trim();
+	switch (badge.badge_type) {
+		case 'fastest': return 'Plus rapide';
+		case 'fastest_solo': return 'Plus rapide solo';
+		case 'lowest_level_solo': return 'Niveau le plus bas solo';
+		case 'class_fastest': return className ? `Plus rapide · ${className}` : 'Plus rapide par classe';
+		case 'class_lowest_level': return className ? `Niveau le plus bas solo · ${className}` : 'Niveau le plus bas solo par classe';
+	}
+}
+
+export function badgeDescription(badge: Pick<DungeonBadgeRecord, 'badge_type' | 'class_name' | 'encounter_title'>): string {
+	const className = badge.class_name?.trim();
+	const detail = badge.badge_type === 'fastest' ? 'Combat le plus rapide du donjon'
+		: badge.badge_type === 'fastest_solo' ? 'Combat le plus rapide en solo'
+			: badge.badge_type === 'lowest_level_solo' ? 'Solo au niveau le plus bas du donjon'
+				: badge.badge_type === 'class_fastest' ? `Combat le plus rapide avec ${className ?? 'cette classe'}`
+					: `Solo au niveau le plus bas avec ${className ?? 'cette classe'}`;
+	return `${detail} — ${badge.encounter_title}`;
+}
+
+export function badgesByFight(records: readonly DungeonBadgeRecord[]): Map<string, FightBadge[]> {
+	const result = new Map<string, FightBadge[]>();
+	for (const record of records) {
+		const current = result.get(record.fight_id) ?? [];
+		current.push({
+			badge_type: record.badge_type,
+			class_name: record.class_name,
+			encounter_id: record.encounter_id,
+			encounter_title: record.encounter_title
+		});
+		result.set(record.fight_id, current);
+	}
+	return result;
+}
+
+export type BadgeDungeonGroup = {
+	encounter_id: string;
+	encounter_title: string;
+	badges: DungeonBadgeRecord[];
+};
+
+export function groupBadgesByDungeon(records: readonly DungeonBadgeRecord[]): BadgeDungeonGroup[] {
+	const groups = new Map<string, BadgeDungeonGroup>();
+	for (const record of records) {
+		const current = groups.get(record.encounter_id) ?? {
+			encounter_id: record.encounter_id,
+			encounter_title: record.encounter_title,
+			badges: []
+		};
+		current.badges.push(record);
+		groups.set(record.encounter_id, current);
+	}
+	return [...groups.values()].sort((left, right) =>
+		right.badges.length - left.badges.length
+		|| left.encounter_title.localeCompare(right.encounter_title, 'fr')
+	);
+}
+
+export type BadgeHolder = {
+	author_id: string | null;
+	author_name: string;
+	count: number;
+	badges: DungeonBadgeRecord[];
+};
+
+export function groupBadgesByHolder(records: readonly DungeonBadgeRecord[]): BadgeHolder[] {
+	const holders = new Map<string, BadgeHolder>();
+	for (const record of records) {
+		const key = record.author_id ?? `deleted:${record.fight_id}`;
+		const current = holders.get(key) ?? {
+			author_id: record.author_id,
+			author_name: record.author_name?.trim() || 'Auteur supprimé',
+			count: 0,
+			badges: []
+		};
+		current.count += 1;
+		current.badges.push(record);
+		holders.set(key, current);
+	}
+	return [...holders.values()].sort((left, right) =>
+		right.count - left.count
+		|| Number(left.author_id === null) - Number(right.author_id === null)
+		|| left.author_name.localeCompare(right.author_name, 'fr')
+	);
+}

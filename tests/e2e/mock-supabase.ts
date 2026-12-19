@@ -241,8 +241,9 @@ function publicEncounterRow(encounter: MockEncounter) {
 	};
 }
 
-function fightCatalogueRow(fight: MockFight) {
+function fightCatalogueRow(fight: MockFight, allFights: MockFight[] = PUBLIC_FIGHTS) {
 	const encounter = encounterFor(fight.encounter_id);
+	const badgeCount = allDungeonBadges(allFights).filter((badge) => badge.fight_id === fight.id).length;
 	const participants = fight.participants.map((participant) => ({
 		class_id: participant.class_id,
 		name: className(participant.class_id),
@@ -279,7 +280,8 @@ function fightCatalogueRow(fight: MockFight) {
 		min_level: fight.participants.length ? Math.min(...fight.participants.map((participant) => participant.level)) : 0,
 		max_level: fight.participants.length ? Math.max(...fight.participants.map((participant) => participant.level)) : 0,
 		search_text: normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`),
-		author_search: normalize(profileName(fight.author_id) ?? '')
+		author_search: normalize(profileName(fight.author_id) ?? ''),
+		badge_count: badgeCount
 	};
 }
 
@@ -492,6 +494,34 @@ function dungeonBadges(fights: MockFight[], encounterId: string) {
 			.map(([class_id, entry]) => ({ class_id, ...entry }))
 			.sort((left, right) => left.class_name.localeCompare(right.class_name, 'fr') || left.class_id.localeCompare(right.class_id))
 	};
+}
+
+function allDungeonBadges(fights: MockFight[]) {
+	const records: (MockBadgeFight & { encounter_id: string; encounter_title: string; badge_type: string; class_id: string | null; class_name: string | null; class_image: string | null })[] = [];
+	for (const encounter of ENCOUNTERS.filter((entry) => entry.kind === 'Donjon')) {
+		const badges = dungeonBadges(fights, encounter.id);
+		const add = (badgeType: string, fight: MockBadgeFight | null, cls?: { id: string; name: string; image: string | null }) => {
+			if (!fight) return;
+			records.push({
+				...fight,
+				encounter_id: encounter.id,
+				encounter_title: encounter.title,
+				badge_type: badgeType,
+				class_id: cls?.id ?? null,
+				class_name: cls?.name ?? null,
+				class_image: cls?.image ?? null
+			});
+		};
+		add('fastest', badges.general.fastest);
+		add('fastest_solo', badges.general.fastest_solo);
+		add('lowest_level_solo', badges.general.lowest_level_solo);
+		for (const entry of badges.classes) {
+			const cls = { id: entry.class_id, name: entry.class_name, image: entry.class_image };
+			add('class_fastest', entry.fastest, cls);
+			add('class_lowest_level', entry.lowest_level, cls);
+		}
+	}
+	return records;
 }
 
 function parseInList(raw: string) {
@@ -858,6 +888,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				send(response, 200, dungeonBadges(allFights, encounterId));
 				return;
 			}
+			if (fn === 'get_all_dungeon_badges') {
+				const allFights = [...publicFights, ...(state.fight?.published ? [state.fight] : [])];
+				send(response, 200, allDungeonBadges(allFights));
+				return;
+			}
 			if (fn === 'get_publication_timeline') {
 				const months = Math.max(1, Math.min(36, Number(body.p_months ?? 12) || 12));
 				const now = new Date();
@@ -1087,7 +1122,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (table === 'fight_catalogue') {
-				const fights = [...publicFights, ...(fight ? [fight] : [])].map(fightCatalogueRow);
+				const allFights = [...publicFights, ...(fight ? [fight] : [])];
+				const fights = allFights.map((entry) => fightCatalogueRow(entry, allFights));
 				await readTableRows(request, response, fights, params);
 				return;
 			}

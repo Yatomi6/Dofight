@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FightBadges from '#lib/components/FightBadges.svelte';
 	import questBook from '#lib/assets/quest-book.svg';
 	import { hideOnError } from '#lib/actions.js';
 	import { fightGroupStats, fightMarkImage, formatDuration, formatPublicationDate, type Fight } from '#lib/catalogue.js';
@@ -18,6 +19,7 @@
 	<div class="fight-name">
 		<strong>{fight.title}</strong>
 		<span>Niveau {fight.level}</span>
+		<FightBadges badges={fight.badges} />
 	</div>
 	<div class="team">{#each fight.team as name}<span>{#if classImages[name]}<img src={classImages[name]} alt="" width="18" height="18" loading="lazy" use:hideOnError />{/if}{name}</span>{/each}</div>
 	<span class="fight-meta"><span>{fight.turns} tours</span><span>{formatDuration(fight.duration_seconds)}</span>{#if groupStats.size > 0}<span>{groupStats.size} perso{groupStats.size === 1 ? '' : 's'} · Niv. {groupStats.min === groupStats.max ? groupStats.min : `${groupStats.min}–${groupStats.max}`}</span>{/if}<span>{formatPublicationDate(fight.created_at)}</span></span>

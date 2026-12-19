@@ -369,5 +369,47 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(generalBadge('lowest_level_solo')).toContainText('Aucun combat publié pour ce badge.');
 		await expect(classCard('feca')).toContainText('Le plus rapide');
 		await expect(classCard('feca')).toContainText('Aucun solo publié avec cette classe.');
+
+		await page.goto('/combats');
+		const grangeRow = page.locator(`a.fight-row[href="/combats/${PUBLIC_FIGHT_GRANGE_ID}"]`);
+		await expect(grangeRow).toContainText('Plus rapide');
+		await expect(grangeRow).toContainText('Plus rapide · Crâ');
+		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		const detailBadges = page.locator('.detail-badges');
+		await expect(detailBadges).toContainText('Badges de ce combat');
+		await expect(detailBadges).toContainText('Plus rapide');
+		await expect(detailBadges).toContainText('Plus rapide · Crâ');
+
+		await page.goto('/auteurs/' + PUBLIC_AUTHOR_ID);
+		await expect(page.getByRole('heading', { level: 2, name: 'Badges de donjon' })).toBeVisible();
+		const authorBadges = page.locator('.author-dungeon-badges');
+		await expect(authorBadges).toContainText('Plus rapide');
+		await expect(authorBadges).toContainText('Grange du Tournesol Affamé');
+		await expect(authorBadges).toContainText('Caverne du Koulosse');
+		await expect(authorBadges.getByRole('link', { name: /Plus rapide/ }).first()).toHaveAttribute('href', /^\/combats\//);
+
+		await page.goto('/palmares?periode=all');
+		await expect(page.getByRole('heading', { level: 2, name: 'Palmarès des badges de donjon' })).toBeVisible();
+		const badgeTable = page.locator('.badge-holder-table');
+		await expect(badgeTable).toContainText('Yatomi');
+		await expect(badgeTable).toContainText('Soliste E2E');
+		await expect(badgeTable).toContainText('Plus rapide · Crâ');
+		await expect(badgeTable).toContainText('Caverne du Koulosse');
+
+		await page.goto('/combats?tri=badges-desc');
+		await expect(page.locator('.filter-sort-label select')).toHaveValue('badges-desc');
+		await expect(page.locator('.fight-row').first()).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		await page.goto('/combats?tri=badges-asc');
+		await expect(page.locator('.filter-sort-label select')).toHaveValue('badges-asc');
+		await expect(page.locator('.fight-row').first()).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
+
+		const apiSearch = await page.request.get('/api/combats/search?tri=badges-desc');
+		expect(apiSearch.ok()).toBe(true);
+		const apiPayload = await apiSearch.json();
+		expect(apiPayload.fights[0].id).toBe(PUBLIC_FIGHT_GRANGE_ID);
+		expect(apiPayload.fights[0].badges).toEqual(expect.arrayContaining([
+			expect.objectContaining({ badge_type: 'fastest', encounter_id: 'grange-du-tournesol' }),
+			expect.objectContaining({ badge_type: 'class_fastest', class_name: 'Crâ' })
+		]));
 	});
 });

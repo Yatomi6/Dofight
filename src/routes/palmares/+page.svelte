@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
+	import { badgeDescription, badgeLabel } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 
@@ -79,3 +80,48 @@
 {:else}
 	<div class="empty">Aucun combat publié sur cette période. Essaie une autre période ou publie un combat.</div>
 {/if}
+
+<section class="panel badge-leaderboard" aria-labelledby="badges-palmares-title">
+	<div class="panel-heading-row">
+		<div>
+			<h2 id="badges-palmares-title">Palmarès des badges de donjon</h2>
+			<p class="field-hint">Records actuels des donjons, toutes périodes confondues : {data.badgeCount} badge{plural(data.badgeCount)} attribué{plural(data.badgeCount)}.</p>
+		</div>
+		<a class="muted-link" href="/donjons">Voir les donjons →</a>
+	</div>
+	{#if data.badgeHolders.length}
+		<div class="table-scroll">
+			<table class="stats-table badge-holder-table">
+				<thead>
+					<tr>
+						<th scope="col">Rang</th>
+						<th scope="col">Contributeur</th>
+						<th scope="col">Badges</th>
+						<th scope="col">Records détenus</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.badgeHolders as holder, index (holder.author_id ?? 'auteur-supprime')}
+						<tr>
+							<td><strong>#{index + 1}</strong></td>
+							<td>{#if holder.author_id}<a class="muted-link" href={'/auteurs/' + holder.author_id}>{holder.author_name}</a>{:else}{holder.author_name}{/if}</td>
+							<td>{holder.count}</td>
+							<td>
+								<span class="badge-holder-records">
+									{#each holder.badges as badge, badgeIndex (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + badgeIndex)}
+										<span class="badge-holder-record">
+											<a class="muted-link" href={'/combats/' + badge.fight_id} title={badgeDescription(badge)}>{badgeLabel(badge)}</a>
+											<span class="badge-holder-dungeon"> — <a class="muted-link" href={'/donjons/' + badge.encounter_id}>{badge.encounter_title}</a></span>
+										</span>{#if badgeIndex < holder.badges.length - 1}<span aria-hidden="true"> · </span>{/if}
+									{/each}
+								</span>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{:else}
+		<p class="field-hint">Aucun badge de donjon attribué pour le moment.</p>
+	{/if}
+</section>

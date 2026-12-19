@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badgeGroupLabel, dungeonBadgesSchema, emptyDungeonBadges, hasDungeonBadges } from '../../src/lib/badges.js';
+import { badgeDescription, badgeGroupLabel, badgeLabel, badgesByFight, dungeonBadgeRecordsSchema, dungeonBadgesSchema, emptyDungeonBadges, groupBadgesByHolder, hasDungeonBadges } from '../../src/lib/badges.js';
 
 const fight = {
 	fight_id: 'combat-1',
@@ -44,5 +44,34 @@ describe('badges de donjon', () => {
 	it('formate la taille du groupe', () => {
 		expect(badgeGroupLabel({ group_size: 1 })).toBe('Solo');
 		expect(badgeGroupLabel({ group_size: 4 })).toBe('4 personnages');
+	});
+
+	it('valide les records globaux et produit des libellés lisibles', () => {
+		const record = dungeonBadgeRecordsSchema.parse([{
+			...fight,
+			encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé',
+			badge_type: 'class_fastest', class_id: 'cra', class_name: 'Crâ', class_image: null
+		}])[0];
+		expect(record.badge_type).toBe('class_fastest');
+		expect(badgeLabel(record)).toBe('Plus rapide · Crâ');
+		expect(badgeDescription(record)).toContain('Crâ');
+		expect(badgeLabel({ badge_type: 'fastest', class_name: null })).toBe('Plus rapide');
+		expect(badgeLabel({ badge_type: 'fastest_solo', class_name: null })).toBe('Plus rapide solo');
+		expect(badgeLabel({ badge_type: 'lowest_level_solo', class_name: null })).toBe('Niveau le plus bas solo');
+		expect(badgeLabel({ badge_type: 'class_lowest_level', class_name: 'Iop' })).toBe('Niveau le plus bas solo · Iop');
+	});
+
+	it('indexe les badges par combat et classe les détenteurs', () => {
+		const base = { ...fight, encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé', class_id: null, class_name: null, class_image: null };
+		const records = dungeonBadgeRecordsSchema.parse([
+			{ ...base, badge_type: 'fastest' },
+			{ ...base, fight_id: 'combat-2', author_id: 'auteur-2', author_name: 'Soliste', badge_type: 'fastest_solo' },
+			{ ...base, badge_type: 'class_fastest', class_name: 'Crâ' }
+		]);
+		expect(badgesByFight(records).get('combat-1')).toHaveLength(2);
+		expect(badgesByFight(records).get('combat-2')?.[0].badge_type).toBe('fastest_solo');
+		const holders = groupBadgesByHolder(records);
+		expect(holders[0]).toMatchObject({ author_id: 'auteur-1', count: 2 });
+		expect(holders[1]).toMatchObject({ author_id: 'auteur-2', count: 1 });
 	});
 });

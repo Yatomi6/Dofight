@@ -4,7 +4,12 @@
 .fight-mark { font-size: 19px; background: #f0eee3; color: #8c7443; }
 .fight-name { display: grid; gap: 5px; min-width: 210px; }
 .fight-name strong { font-size: 15px; }
-.fight-name > span,.turns { color: var(--muted); font-size: 12px; }
+.fight-name > span:not(.fight-badges),.turns { color: var(--muted); font-size: 12px; }
+.fight-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
+ul.fight-badges { list-style: none; padding: 0; margin-bottom: 0; }
+.fight-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: #fbf3df; border: 1px solid #e2c98e; color: #6b4e1c; font-size: 10.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; }
+a.fight-badge:hover { background: #f5e7c4; border-color: #c9a858; text-decoration: none; }
+.fight-badge-medal { color: #b8862e; font-size: 10px; line-height: 1; }
 .team { display: flex; flex-wrap: wrap; gap: 6px; }
 .team span { display: inline-flex; align-items: center; gap: 5px; background: #eef2ee; color: #46604d; padding: 5px 8px; border-radius: 5px; font-size: 12px; font-weight: 550; }
 .team span img { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }

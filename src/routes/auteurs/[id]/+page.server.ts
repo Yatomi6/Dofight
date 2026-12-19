@@ -1,6 +1,8 @@
 import { error, fail } from '@sveltejs/kit';
+import { groupBadgesByDungeon } from '#lib/badges.js';
 import { formatMonthYear } from '#lib/catalogue.js';
 import { parseProfileLinks } from '#lib/profile.js';
+import { attachFightBadges, getAllDungeonBadges } from '#lib/server/badges.js';
 import { listAuthorFights } from '#lib/server/catalogue.js';
 import { getFollowState } from '#lib/server/follows.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -12,10 +14,11 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const profileResult = locals.supabase
 		? locals.supabase.from('profiles').select('display_name,created_at,bio,links').eq('id', params.id).maybeSingle()
 		: Promise.resolve({ data: null, error: null });
-	const [profile, fights, user] = await Promise.all([
+	const [profile, fights, user, allBadges] = await Promise.all([
 		profileResult,
 		listAuthorFights(locals.supabase, params.id),
-		locals.getUser()
+		locals.getUser(),
+		getAllDungeonBadges(locals.supabase)
 	]);
 	if (profile.error) error(503, 'Le profil est temporairement indisponible.');
 	if (!profile.data && !fights.length) error(404, 'Auteur introuvable');
@@ -55,6 +58,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		return { ...badge, progress, achieved: badge.progress >= badge.target };
 	});
 
+	const authorBadges = allBadges.filter((badge) => badge.author_id === params.id);
+
 	return {
 		author: {
 			id: params.id,
@@ -78,7 +83,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			favoriteClasses,
 			badges
 		},
-		fights
+		dungeonBadgeCount: authorBadges.length,
+		dungeonBadgeGroups: groupBadgesByDungeon(authorBadges),
+		fights: attachFightBadges(fights, allBadges)
 	};
 };
 

@@ -6,6 +6,7 @@ import {
 	type ClassOption, type CompositionMode, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
 	type FightSort, type PublicStatistics, type PublicStats
 } from '../catalogue.js';
+import { attachFightBadges, getAllDungeonBadges } from './badges.js';
 
 export const LIBRARY_PAGE_SIZE = 20;
 
@@ -162,7 +163,9 @@ export async function listFightsPage(supabase: App.Locals['supabase'], filters: 
 		result = actualPage === 1 ? first : await buildQuery(actualPage);
 	}
 	if (result.error) error(503, 'Le catalogue est temporairement indisponible.');
-	return { fights: z.array(fightSchema).parse(result.data ?? []), total: result.count ?? 0, page: actualPage };
+	const badgeRecords = await getAllDungeonBadges(supabase);
+	const fights = attachFightBadges(z.array(fightSchema).parse(result.data ?? []), badgeRecords);
+	return { fights, total: result.count ?? 0, page: actualPage };
 }
 
 export async function listFightSuggestions(supabase: App.Locals['supabase'], filters: LibraryFilters): Promise<FightSuggestions> {
@@ -192,7 +195,8 @@ export async function listLatestFights(supabase: App.Locals['supabase'], limit =
 		.select(fightColumns).in('kind', PUBLIC_FIGHT_KINDS)
 		.order('created_at', { ascending: false }).order('id', { ascending: true }).limit(limit);
 	if (failure) error(503, 'Le catalogue est temporairement indisponible.');
-	return z.array(fightSchema).parse(data ?? []);
+	const badgeRecords = await getAllDungeonBadges(supabase);
+	return attachFightBadges(z.array(fightSchema).parse(data ?? []), badgeRecords);
 }
 
 export async function listAuthorFights(supabase: App.Locals['supabase'], authorId: string): Promise<Fight[]> {
@@ -219,7 +223,9 @@ export async function getFight(supabase: App.Locals['supabase'], id: string) {
 		.select(fightColumns).eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle();
 	if (failure) error(503, 'Le combat est temporairement indisponible.');
 	if (!data) return undefined;
-	return fightSchema.parse(data);
+	const fight = fightSchema.parse(data);
+	const badgeRecords = await getAllDungeonBadges(supabase);
+	return attachFightBadges([fight], badgeRecords)[0];
 }
 
 export async function listClasses(supabase: App.Locals['supabase']): Promise<ClassOption[]> {

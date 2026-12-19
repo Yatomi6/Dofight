@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fightBadgeSchema } from './badges.js';
 
 export const fightKinds = ['Donjon', 'Quête', 'Défi'] as const;
 
@@ -125,6 +126,7 @@ export const fightSchema = encounterSchema.extend({
 	encounter_id: z.string(),
 	author_id: z.string().nullable().optional(),
 	author_name: z.string().nullable().optional(),
+	badges: z.array(fightBadgeSchema).default([]),
 	created_at: z.string()
 });
 
@@ -255,7 +257,7 @@ export function videoEmbedUrl(value: string, startSeconds?: number) {
 	return null;
 }
 
-export const fightSortKeys = ['date', 'groupe', 'niveau-min', 'niveau-max'] as const;
+export const fightSortKeys = ['date', 'groupe', 'niveau-min', 'niveau-max', 'badges'] as const;
 export type FightSortKey = (typeof fightSortKeys)[number];
 export const fightSortOptions = [
 	{ value: 'recent', label: 'Plus récents', key: 'date', column: 'created_at', ascending: false },
@@ -265,7 +267,9 @@ export const fightSortOptions = [
 	{ value: 'niveau-min-desc', label: 'Niveau minimum des personnages : plus élevé d’abord', key: 'niveau-min', column: 'min_level', ascending: false },
 	{ value: 'niveau-min-asc', label: 'Niveau minimum des personnages : plus bas d’abord', key: 'niveau-min', column: 'min_level', ascending: true },
 	{ value: 'niveau-max-desc', label: 'Niveau maximum des personnages : plus élevé d’abord', key: 'niveau-max', column: 'max_level', ascending: false },
-	{ value: 'niveau-max-asc', label: 'Niveau maximum des personnages : plus bas d’abord', key: 'niveau-max', column: 'max_level', ascending: true }
+	{ value: 'niveau-max-asc', label: 'Niveau maximum des personnages : plus bas d’abord', key: 'niveau-max', column: 'max_level', ascending: true },
+	{ value: 'badges-desc', label: 'Plus de badges de donjon', key: 'badges', column: 'badge_count', ascending: false },
+	{ value: 'badges-asc', label: 'Moins de badges de donjon', key: 'badges', column: 'badge_count', ascending: true }
 ] as const satisfies readonly { value: string; label: string; key: FightSortKey; column: string; ascending: boolean }[];
 export type FightSort = (typeof fightSortOptions)[number]['value'];
 export type FightSortOption = (typeof fightSortOptions)[number];

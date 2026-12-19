@@ -2,6 +2,7 @@
 	import FightRow from '#lib/components/FightRow.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
+	import { badgeDescription, badgeLabel } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -98,6 +99,36 @@
 		</div>
 	</section>
 </div>
+
+<section class="panel author-dungeon-badges" aria-labelledby="author-dungeon-badges-title">
+	<div class="panel-heading-row">
+		<div>
+			<h2 id="author-dungeon-badges-title">Badges de donjon</h2>
+			<p class="field-hint">Records actuels des donjons remportés par {data.author.name}.</p>
+		</div>
+		<span class="sample">{data.dungeonBadgeCount} badge{plural(data.dungeonBadgeCount)}</span>
+	</div>
+	{#if data.dungeonBadgeGroups.length}
+		<ul class="author-badge-list">
+			{#each data.dungeonBadgeGroups as group (group.encounter_id)}
+				<li class="author-badge-item">
+					<strong>{group.encounter_title}</strong>
+					<ul class="fight-badges" aria-label={'Badges remportés sur ' + group.encounter_title}>
+						{#each group.badges as badge, index (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + index)}
+							<li>
+								<a class="fight-badge" href={'/combats/' + badge.fight_id} title={badgeDescription(badge)}>
+									<span class="fight-badge-medal" aria-hidden="true">★</span>{badgeLabel(badge)}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p class="field-hint">Aucun badge de donjon remporté pour le moment.</p>
+	{/if}
+</section>
 
 <section class="section">
 	<div class="section-heading">

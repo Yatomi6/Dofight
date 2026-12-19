@@ -260,6 +260,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.goto(`${APP_URL}/compte`);
 		const favoritesPanel = page.locator('section.panel', { has: page.getByRole('heading', { name: /Mes favoris/ }) });
 		await expect(favoritesPanel).toContainText('1 combat favori');
+		await expect(favoritesPanel.locator('.fight-badge').first()).toContainText('Plus rapide solo');
 		await favoritesPanel.getByRole('button', { name: 'Retirer' }).click();
 		await expect(page.getByText('Combat retiré de tes favoris.')).toBeVisible();
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
@@ -267,6 +268,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 
 		const publicationsPanel = page.locator('section.panel', { has: page.getByRole('heading', { level: 2, name: 'Modifier mes publications' }) });
 		await expect(publicationsPanel.getByText(/Grange du Tournesol Affamé/)).toBeVisible();
+		await expect(publicationsPanel.locator('.fight-badge').first()).toContainText('Plus rapide solo');
 		await publicationsPanel.getByRole('link', { name: 'Modifier' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/compte/combats/${TEST_FIGHT_ID}`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);

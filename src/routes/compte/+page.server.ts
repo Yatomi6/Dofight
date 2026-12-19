@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isPublicFightKind } from '#lib/catalogue.js';
 import { parseProfileLinks, readProfileForm, suggestedDisplayNameFromDiscord } from '#lib/profile.js';
+import { attachFightBadges, getAllDungeonBadges } from '#lib/server/badges.js';
 import { listFavoriteFights } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
 import { countUnreadNotifications, listFollowedAuthors, listUserNotifications } from '#lib/server/follows.js';
@@ -40,12 +41,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		};
 	}).filter((fight) => isPublicFightKind(fight.kind));
 	const notificationPages = Math.min(10, Math.max(1, Number.parseInt(url.searchParams.get('notifs') ?? '1', 10) || 1));
-	const [favorites, followedAuthors, notifications, unreadNotifications] = await Promise.all([
+	const [favorites, followedAuthors, notifications, unreadNotifications, allBadges] = await Promise.all([
 		listFavoriteFights(locals.supabase, favoriteRows.map((row) => row.fight_id)),
 		listFollowedAuthors(locals.supabase, user.id),
 		listUserNotifications(locals.supabase, user.id, 50 * notificationPages),
-		countUnreadNotifications(locals.supabase, user.id)
+		countUnreadNotifications(locals.supabase, user.id),
+		getAllDungeonBadges(locals.supabase)
 	]);
+	const publicationsWithBadges = attachFightBadges(fights, allBadges);
+	const favoriteFights = attachFightBadges(favorites, allBadges);
 	return {
 		userId: user.id,
 		hasProfile: Boolean(profile.data),
@@ -54,9 +58,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		links: parseProfileLinks(profile.data?.links),
 		admin: await isAdmin(locals),
 		banned: ban.data ? String(ban.data.reason ?? '') : null,
-		publications: fights,
-		favorites,
-		favoriteCount: favorites.length,
+		publications: publicationsWithBadges,
+		favorites: favoriteFights,
+		favoriteCount: favoriteFights.length,
 		followedAuthors,
 		notifications: notifications.items,
 		notificationsHasMore: notifications.hasMore,

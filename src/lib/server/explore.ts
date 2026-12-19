@@ -8,6 +8,7 @@ import {
 	leaderboardRowSchema, publicAchievementSchema, timelinePointSchema,
 	type BestFightCriterion, type LeaderboardPeriod, type LeaderboardRow, type PublicAchievement, type TimelinePoint
 } from '../explore.js';
+import { attachFightBadges, getAllDungeonBadges } from './badges.js';
 import { fightColumns, getDungeonDetails } from './catalogue.js';
 
 export const BEST_FIGHTS_PAGE_SIZE = 20;
@@ -81,8 +82,9 @@ export async function listBestFights(
 		if (result.error) error(503, 'Les meilleurs combats sont temporairement indisponibles.');
 		total = result.count ?? total;
 	}
+	const badgeRecords = await getAllDungeonBadges(supabase);
 	return {
-		fights: z.array(fightSchema).parse(result.data ?? []),
+		fights: attachFightBadges(z.array(fightSchema).parse(result.data ?? []), badgeRecords),
 		total,
 		page: actualPage,
 		pageSize,

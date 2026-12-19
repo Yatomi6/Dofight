@@ -406,6 +406,19 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 	.dungeon-badge-card, .dungeon-class-card { padding: 13px; }
 	.dungeon-badge-result strong { font-size: 20px; }
 }
+.detail-badges { display: grid; gap: 6px; margin-top: 12px; }
+.detail-badges-label { color: #8a6a2f; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.detail-badges .fight-badges { margin-top: 0; }
+.detail-badges .fight-badge { font-size: 11.5px; padding: 3px 9px; white-space: normal; }
+.author-dungeon-badges { margin-bottom: 20px; }
+.author-badge-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.author-badge-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fafcfa; font-size: 12.5px; }
+.author-badge-item .muted-link { font-size: 12.5px; }
+.badge-leaderboard { margin-top: 20px; }
+.badge-holder-table td:last-child, .badge-holder-table th:last-child { text-align: left; white-space: normal; min-width: 260px; }
+.badge-holder-records { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; line-height: 1.5; }
+.badge-holder-record { white-space: normal; }
+.badge-holder-dungeon { color: var(--muted); }
 .support-heading p { max-width: 72ch; }
 .support-page { display: grid; gap: 22px; }
 .support-intro { padding: 22px; display: grid; gap: 8px; }
