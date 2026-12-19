@@ -10,7 +10,7 @@ Bibliothèque communautaire de combats DOFUS. Dofight permet d’explorer des co
 - Fiches de combat avec participants (niveau, stuff, icônes de classe), niveau du donjon, tours, durée, date de publication, vidéo intégrée (YouTube, Dailymotion, fichiers directs), boss et succès cliquables, page auteur.
 - Profil auteur enrichi : avatar à initiales, date d’inscription, statistiques (publications, donjons, classes, succès, durée moyenne, temps partagé), classes favorites et six trophées avec progression pour donner envie de publier.
 - Publication d’un combat (brouillon local, recherche de donjon à la demande, avertissement en cas de lien vidéo déjà utilisé, validation serveur et en base), modification et suppression de ses publications, export JSON de ses données.
-- Statistiques agrégées en base : donjons les plus publiés et durées moyennes par donjon (avec les icônes des boss), classe, succès (trophée devant le titre), taille de groupe (icône Amis du jeu devant le titre) et niveau de donjon. Les combats de démonstration sont signalés et exclus des classements et des durées.
+- Statistiques agrégées en base : donjons les plus publiés et durées moyennes par donjon (avec les icônes des boss), classe, succès (trophée devant le titre), taille de groupe (icône Amis du jeu devant le titre) et niveau de donjon. 
 - Comptes : inscription avec confirmation d’e-mail, connexion, pseudo unique obligatoire pour publier, mot de passe oublié, changement d’e-mail, changement de mot de passe, suppression définitive du compte.
 - Modération : signalement d’un combat par les utilisateurs connectés ; espace `/administration` réservé aux administrateurs (publications, signalements, utilisateurs suspendus, catalogue, administrateurs, journal des modifications).
 - Limites anti-spam : 60 s entre deux publications, 5 publications par 24 h, 100 par compte, 1 signalement par combat et par utilisateur, 20 signalements par 24 h.
@@ -46,7 +46,7 @@ Les migrations versionnées se trouvent dans `supabase/migrations/` et s’appli
 
 Les comptes sont gérés par Supabase Auth. Les administrateurs sont listés dans `public.admin_users` ; l’onglet « Administrateurs » de `/administration` permet d’en ajouter ou d’en retirer. Les écritures de publications passent par des fonctions serveur validées (`create_fight`, `update_fight`), et les actions d’administration sont inscrites dans `admin_audit_log`.
 
-En l’absence de configuration Supabase, le site affiche le catalogue de démonstration local et désactive les comptes.
+En l’absence de configuration Supabase, les listes et statistiques publiques sont vides et les comptes sont désactivés.
 
 ## E-mails (SMTP)
 

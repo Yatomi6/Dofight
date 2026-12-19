@@ -19,10 +19,9 @@
 <h1 class="sr-only">Statistiques</h1>
 
 <section class="stats-cards" aria-label="Résumé">
-	<div class="stat-card"><span>Combats publiés</span><strong>{stats.real_fights}</strong></div>
+	<div class="stat-card"><span>Combats publiés</span><strong>{stats.total_fights}</strong></div>
 	<div class="stat-card"><span>Durée moyenne</span><strong>{avgDuration}</strong></div>
 	<div class="stat-card"><span>Classes représentées</span><strong>{stats.durations_by_class.length}</strong></div>
-	<div class="stat-card"><span>Démos exclues</span><strong>{stats.demo_fights}</strong></div>
 </section>
 
 <div class="stats-grid">

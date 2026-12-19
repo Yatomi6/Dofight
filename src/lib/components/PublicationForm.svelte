@@ -363,7 +363,7 @@
 
 		{#if selected}
 			<div class="selected-encounter">
-				<div><strong>{selected.title}</strong><p>Niveau {selected.level}{selected.is_demo ? ' · Démonstration' : ''}</p>{#each selectedBosses as boss}<span class="suggestion-boss selected-boss">{#if boss.image}<img src={boss.image} alt="" width="24" height="24" use:hideOnError />{/if}<span>{boss.name}</span></span>{/each}</div>
+				<div><strong>{selected.title}</strong><p>Niveau {selected.level}</p>{#each selectedBosses as boss}<span class="suggestion-boss selected-boss">{#if boss.image}<img src={boss.image} alt="" width="24" height="24" use:hideOnError />{/if}<span>{boss.name}</span></span>{/each}</div>
 				<button type="button" class="secondary" onclick={() => { clearSelection(); document.getElementById('encounter-search')?.focus(); }}>Changer</button>
 			</div>
 		{/if}

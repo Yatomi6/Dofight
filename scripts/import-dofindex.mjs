@@ -65,7 +65,7 @@ async function upsert(table, rows) {
 
 function encounter(id, title, kind, recommendedLevel) {
 	if (!title || recommendedLevel === undefined) return null;
-	return { id, title: text(title), kind, level: recommendedLevel, is_demo: false };
+	return { id, title: text(title), kind, level: recommendedLevel };
 }
 
 const version = (await request('/versions')).game.version;

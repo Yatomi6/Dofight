@@ -6,7 +6,6 @@
 		title: string;
 		level: number;
 		bosses: { name: string; image: string | null }[];
-		is_demo: boolean;
 	};
 	type Props = {
 		inputId: string;
@@ -64,7 +63,7 @@
 									{#if boss.image}<img src={boss.image} alt="" width="24" height="24" loading="lazy" use:hideOnError />{/if}
 									<small>{boss.name}</small>
 								</span>
-							{:else}<small>Donjon{option.is_demo ? ' · Démo' : ''}</small>{/each}
+							{:else}<small>Donjon</small>{/each}
 						</span>
 						<span class="suggestion-level">Niv. {option.level}</span>
 					</button>

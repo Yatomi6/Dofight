@@ -41,10 +41,6 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 
 Pour modifier ces limites, créer une nouvelle migration qui remplace `public.create_fight` ou `public.limit_fight_reports` (ne pas éditer la migration déjà appliquée).
 
-## Comptes de démonstration
-
-Les combats `is_demo` ne peuvent plus être publiés par les joueurs (vérifié en base). Ils restent visibles dans la bibliothèque et peuvent être masqués ou supprimés par un admin une fois du contenu réel disponible.
-
 ## Que faire en cas de compromission d'un compte admin
 
 1. Retirer l'accès dans l'onglet Administrateurs (ou en SQL : `delete from public.admin_users where id = '...';`).

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SITE_URL } from '../../src/lib/seo.js';
+import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_KOULOSSE_ID } from './mock-supabase';
 
 const siteUrl = SITE_URL;
 
@@ -36,12 +37,12 @@ test.describe('SEO et partage', () => {
 	});
 
 	test('une fiche combat a ses propres titre, description et URL partagée', async ({ page }) => {
-		await page.goto('/combats/gardien-des-brumes');
+		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 		expect(await meta(page, 'property', 'og:type')).toBe('article');
-		expect(await meta(page, 'property', 'og:title')).toBe('Gardien des brumes — Dofight');
-		expect(await meta(page, 'property', 'og:url')).toBe(siteUrl + '/combats/gardien-des-brumes');
-		expect(await meta(page, 'name', 'description')).toContain('Gardien des brumes');
-		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', siteUrl + '/combats/gardien-des-brumes');
+		expect(await meta(page, 'property', 'og:title')).toBe('Grange du Tournesol Affamé — Dofight');
+		expect(await meta(page, 'property', 'og:url')).toBe(siteUrl + '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		expect(await meta(page, 'name', 'description')).toContain('Grange du Tournesol Affamé');
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', siteUrl + '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 	});
 
 	test('une page privée est exclue de l’indexation', async ({ page }) => {
@@ -72,8 +73,8 @@ test.describe('SEO et partage', () => {
 		expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
 		for (const path of [
 			'/', '/combats', '/statistiques', '/mentions-legales', '/confidentialite', '/cgu',
-			'/combats/gardien-des-brumes', '/combats/caverne-de-givre',
-			'/auteurs/00000000-0000-4000-8000-000000000001'
+			'/combats/' + PUBLIC_FIGHT_GRANGE_ID, '/combats/' + PUBLIC_FIGHT_KOULOSSE_ID,
+			'/auteurs/' + PUBLIC_AUTHOR_ID
 		]) {
 			expect(xml).toContain(`<loc>${siteUrl}${path}</loc>`);
 		}

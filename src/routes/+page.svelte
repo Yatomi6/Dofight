@@ -23,7 +23,7 @@
 		<div class="hero-links"><a href="/combats">Tous les combats <span>↗</span></a><a href="/publier">Partager mon expérience <span>↗</span></a></div>
 	</div>
 	<div class="hero-data">
-		<div class="data-heading"><span>Bibliothèque</span>{#if data.stats.demo_fights > 0}<span class="sample">Démo</span>{/if}</div>
+		<div class="data-heading"><span>Bibliothèque</span></div>
 		<div class="metric-row"><div><strong>{data.stats.total_fights}</strong><span>Combats au catalogue</span></div><div><strong>{data.stats.classes.length}</strong><span>Classes représentées</span></div></div>
 		<a class="muted-link" href="/statistiques">Voir les statistiques ↗</a>
 	</div>

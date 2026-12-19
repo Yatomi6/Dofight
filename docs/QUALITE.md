@@ -14,7 +14,7 @@ npm test           # test:unit puis test:e2e
 
 La première fois, installer Chromium pour Playwright : `npx playwright install chromium` (la CI installe aussi les dépendances système avec `--with-deps`).
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) exécute `check`, `build`, `test:unit`, installe Chromium puis lance `test:e2e`. Playwright construit l'application et lance `npm run preview` sur `127.0.0.1:4173` avec toutes les variables Supabase forcées à vide : les tests publics ne touchent jamais la base de production.
+La CI GitHub Actions (`.github/workflows/ci.yml`) exécute `check`, `build`, `test:unit`, installe Chromium puis lance `test:e2e`. Playwright construit l'application, lance un serveur Supabase simulé public sur `127.0.0.1:54322` (`tests/e2e/public-mock-server.ts`, fixtures non-démo) et `npm run preview` sur `127.0.0.1:4173` branché sur ce mock : les tests publics ne touchent jamais la base de production.
 
 ## Tests automatisés des parcours critiques
 
@@ -22,7 +22,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) exécute `check`, `build`, `te
 
 | Fichier | Ce qui est vérifié |
 | --- | --- |
-| `tests/unit/catalogue.test.ts` | Déduplication/tri des classes, un seul tri par champ, filtres intersection de classes, donjon, succès et texte de boss, tri par groupe, succès du donjon dans le repli local, données du `sitemap.xml`, formatage des durées. |
+| `tests/unit/catalogue.test.ts` | Déduplication/tri des classes, borne de pagination, un seul tri par champ, listes et statistiques vides sans Supabase, schémas publics sans champ de démonstration, formatage des durées et dates. |
 | `tests/server/actions.test.ts` | Connexion (identifiants invalides, comptes indisponibles sans Supabase, succès et redirection, erreur Supabase), inscription (CGU obligatoires, confirmation e-mail), publication (visiteur refusé, formulaire invalide, appel `create_fight` avec les bons paramètres et redirection, erreurs métier), modification (redirection connexion, auteur différent refusé, validation, appel `update_fight`, redirection admin, erreur `FORBIDDEN`). |
 
 Les actions serveur sont testées avec un client Supabase simulé (fonctions `vi.fn()`) : aucune requête réelle n'est envoyée.
@@ -31,7 +31,7 @@ Les actions serveur sont testées avec un client Supabase simulé (fonctions `vi
 
 | Fichier | Ce qui est vérifié |
 | --- | --- |
-| `critical-journeys.spec.ts` | Filtrer par classes (intersection), rechercher un donjon au clavier (combobox, flèches, Entrée), filtrer par succès, réinitialiser, trier, cliquer sur les liens boss, succès et auteur depuis une fiche combat (y compris la page auteur en repli local), navigation accueil → combats et pages publiques principales. |
+| `critical-journeys.spec.ts` | Filtrer par classes (intersection), rechercher un donjon au clavier (combobox, flèches, Entrée), filtrer par succès, réinitialiser, trier, cliquer sur les liens boss, succès et auteur depuis une fiche combat (page auteur comprise), absence de mention de démonstration, navigation accueil → combats et pages publiques principales. Les fixtures publiques viennent du mock Supabase local. |
 | `authenticated-journeys.spec.ts` | Parcours complet dans un vrai navigateur : se connecter, publier un combat (recherche de donjon, composition, succès, vidéo, description) puis modifier sa publication (tours, description) et vérifier la mise à jour sur la fiche. Le test lance un serveur Supabase simulé local (`mock-supabase.ts`) sur un port dédié et une seconde prévisualisation sur `127.0.0.1:4174`. Il vérifie aussi l'accessibilité axe des pages connectées (`/compte`, `/publier`, fiche publiée, formulaire de modification, `/administration` avec un compte admin simulé) et la navigation clavier des onglets d'administration (flèches, Début/Fin, `role="tabpanel"`). Aucune donnée de production n'est utilisée. |
 | `seo.spec.ts` | Balises Open Graph, Twitter et canonical de l'accueil et d'une fiche, image `/og-image.png` servie en PNG (1200×630), `noindex` sur une page privée, contenu de `robots.txt`, entrées de `sitemap.xml`, page 404 personnalisée et fiche introuvable. Les tests importent `SITE_URL` depuis `src/lib/seo.ts`. |
 | `accessibility.spec.ts` | Axe-core (WCAG 2.0/2.1 A et AA) sur 12 pages (publiques et privées accessibles sans compte) : accueil, combats, fiche combat, auteur, statistiques, publier, connexion, mot de passe oublié, CGU, confidentialité, mentions légales, page 404. Le helper partagé `support.ts` vérifie aussi sur chaque page auditée un seul `h1`, les images avec attribut `alt` et `main#contenu` ; le test contrôle le lien d'évitement au clavier et `aria-current="page"`. |
@@ -92,4 +92,4 @@ Checklist à faire sur au moins un iPhone (Safari récent) et un Android (Chrome
 - Toute nouvelle règle de filtre/tri ou action serveur doit avoir un test Vitest dans `tests/unit` ou `tests/server`.
 - Toute modification d'un parcours critique (connexion, publication, modification, filtres, liens) doit garder `tests/e2e/critical-journeys.spec.ts` et/ou `tests/e2e/authenticated-journeys.spec.ts` au vert.
 - Une nouvelle page doit utiliser `<Seo>` (avec `noindex` si privée), avoir un seul `h1`, des `alt` corrects, et être ajoutée à `pagesToAudit` dans `tests/e2e/accessibility.spec.ts` si elle est publique.
-- Ne jamais pointer les tests Playwright vers la base de production : le mode public force les variables Supabase à vide, le parcours authentifié utilise le mock local.
+- Ne jamais pointer les tests Playwright vers la base de production : le mode public utilise le serveur Supabase simulé local (port 54322) et le parcours authentifié sa propre instance du mock (port 54321).

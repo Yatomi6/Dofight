@@ -39,7 +39,7 @@
 	let suggestionSeq = 0;
 	let navigationSeq = 0;
 	let comboOptions = $derived(suggestions.map((fight) => ({
-		id: fight.encounter_id, title: fight.title, level: fight.level, bosses: fight.boss_details, is_demo: fight.is_demo
+		id: fight.encounter_id, title: fight.title, level: fight.level, bosses: fight.boss_details
 	})));
 
 	$effect(() => {

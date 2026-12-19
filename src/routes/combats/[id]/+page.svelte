@@ -20,7 +20,7 @@
 	<aside class="panel">
 		<div class="detail-heading">
 			<h1>{data.fight.title}</h1>
-			<p>Niveau {data.fight.level}{data.fight.is_demo ? ' · Combat de démonstration' : ''}</p>
+			<p>Niveau {data.fight.level}</p>
 		</div>
 		<h2>Informations</h2>
 		<dl>
@@ -58,7 +58,7 @@
 		{#if data.fight.author_id}
 			<a class="author-link" href={'/auteurs/' + data.fight.author_id}>{data.fight.author_name ?? 'Auteur Dofight'}</a>
 		{:else}
-			<span class="author-name">Dofight{data.fight.is_demo ? ' · démo' : ''}</span>
+			<span class="author-name">Auteur supprimé</span>
 		{/if}
 	</aside>
 	<article class="panel">

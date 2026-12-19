@@ -23,7 +23,7 @@ async function requireOwnFight(locals: App.Locals, id: string) {
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const { supabase, fight } = await requireOwnFight(locals, params.id);
 	const [dungeon, classes, participants, achievements] = await Promise.all([
-		getDungeonDetails(supabase, fight.encounter_id, true),
+		getDungeonDetails(supabase, fight.encounter_id),
 		listClasses(supabase),
 		supabase.from('fight_participants').select('position,class_id,level,stuff').eq('fight_id', fight.id).order('position'),
 		supabase.from('fight_achievements').select('achievement_id').eq('fight_id', fight.id)

@@ -12,13 +12,13 @@ Mise à jour : décembre 2026.
 - [x] Icônes des statistiques : images des boss dans « Donjons les plus publiés » et « Durées moyennes par donjon », trophée devant « Durée moyenne par succès » et icône en jeu de l'onglet Amis devant « Durée moyenne par taille de groupe » (`get_public_statistics` enrichie).
 - [x] Bibliothèque : sélection multiple de classes (toutes requises), tris par nombre de personnages et par niveau minimum/maximum des personnages, nombre de personnages et plage de niveaux affichés sur chaque ligne.
 - [x] Correction de la sélection d'un donjon dans la bibliothèque (boucle de redirection quand la recherche contenait des espaces) ; le filtre « Succès » du donjon choisi est de nouveau accessible, avec un texte d'aide quand aucun donjon n'est sélectionné.
-- [x] Statistiques détaillées : donjons les plus publiés, durées moyennes par donjon, classe, succès, taille de groupe et niveau de donjon (RPC `get_public_statistics`, démos exclues).
+- [x] Statistiques détaillées : donjons les plus publiés, durées moyennes par donjon, classe, succès, taille de groupe et niveau de donjon (RPC `get_public_statistics`).
 - [x] Profil auteur enrichi : avatar, date d'inscription, statistiques, classes favorites et trophées avec progression ; lien vers le profil public depuis « Mon compte ».
 - [x] Avertissement non bloquant en cas de doublon de lien vidéo dans le formulaire de publication (`/api/combats/check-video`, exclusion de la publication en cours d'édition).
 - [x] Bibliothèque paginée côté serveur (20 par page, filtres SQL sur la vue) et état complet dans l'URL (`page` inclus).
 - [x] Vue `fight_catalogue` enrichie (class_id, images, identifiants des succès, texte de recherche normalisé) et RPC `search_dungeons` / `count_dungeons` / `get_public_stats` ; plus de correspondance par nom dans l'application.
 - [x] `/publier` et l'édition allégés : recherche de donjons via `/api/dungeons`, détails via `/api/dungeons/[id]` ; `/api/catalogue` paginé et allégé.
-- [x] Accueil limité aux 3 derniers combats ; page auteur filtrée en base ; statistiques agrégées en SQL avec démos exclues des classes.
+- [x] Accueil limité aux 3 derniers combats ; page auteur filtrée en base ; statistiques agrégées en SQL.
 - [x] Composant `SearchCombobox` partagé (bibliothèque + publication), `FightRow` unique, styles découpés dans `src/lib/styles/`, repli visuel `hideOnError` pour les images externes.
 - [x] Types publics centralisés (`PUBLIC_FIGHT_KINDS`), import Dofindex avec `--dry-run` et journal `catalogue_imports`, documentation d'architecture dans `AGENTS.md`.
 - [x] Administrateur `87e04ad3-ec47-493b-821b-91c7387930b4` ajouté à `admin_users`.
@@ -68,8 +68,7 @@ Mise à jour : décembre 2026.
 
 ## Produit et qualité
 
-- [x] Exclure les combats de démonstration des statistiques de classes (`get_public_stats`) et les signaler ; les retirer ou les masquer reste à faire dès qu'il y a assez de contenu réel.
-- [ ] Supprimer ou masquer les 2 combats de démonstration quand du contenu réel existe (ils sont déjà exclus des statistiques de classes).
+- [x] Suppression des combats et rencontres de démonstration et de tout ce qui y est lié : données supprimées en base (migration `20261219002900_remove_demos.sql`), colonne `is_demo` retirée, vue et RPC reconstruites sans démonstration, repli local `src/lib/fights.ts`, badges, champ d'administration, code et tests associés retirés ; sans Supabase, les listes publiques sont vides.
 - [x] Synchroniser tous les filtres de la bibliothèque avec l'URL (`q`, `donjon`, `achievement`, `member` répétable, `tri` répétable pour plusieurs tris cumulés, `page`).
 - [ ] Réactiver les quêtes plus tard : modifier `PUBLIC_FIGHT_KINDS` dans `src/lib/catalogue.ts` et créer une migration pour les RPC `create_fight`/`update_fight`, `search_dungeons` et `get_public_stats` (filtre `Donjon` en dur en base).
 - [ ] Tester le site sur de vrais téléphones (iOS Safari et Android Chrome, tactile, vitesse, affichage, vidéo) avec la checklist de `docs/QUALITE.md` — non réalisé dans l'environnement de développement sans appareil physique (seule la mesure Lighthouse mobile en émulation a été faite).

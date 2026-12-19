@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID } from './mock-supabase';
 import { expectAccessible } from './support';
 
 const pagesToAudit = [
 	'/',
 	'/combats',
-	'/combats/gardien-des-brumes',
-	'/auteurs/00000000-0000-4000-8000-000000000001',
+	'/combats/' + PUBLIC_FIGHT_GRANGE_ID,
+	'/auteurs/' + PUBLIC_AUTHOR_ID,
 	'/statistiques',
 	'/publier',
 	'/connexion',

@@ -12,7 +12,7 @@ const image = z.string().trim().max(500).refine((value) => value === '' || /^htt
 const table = z.enum(['classes', 'encounters', 'bosses', 'achievements']);
 const input = z.discriminatedUnion('table', [
 	z.object({ table: z.literal('classes'), id, name, image }),
-	z.object({ table: z.literal('encounters'), id, name: z.string().trim().min(1).max(160), level: z.coerce.number().int().min(1).max(200), is_demo: z.enum(['true', 'false']) }),
+	z.object({ table: z.literal('encounters'), id, name: z.string().trim().min(1).max(160), level: z.coerce.number().int().min(1).max(200) }),
 	z.object({ table: z.literal('bosses'), id, name: z.string().trim().min(1).max(160), encounter_id: id, image }),
 	z.object({ table: z.literal('achievements'), id, name: z.string().trim().min(1).max(160), encounter_id: id, image })
 ]);
@@ -26,7 +26,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const [references, fightsResult, reportsResult, usersResult, adminsResult, auditResult] = await Promise.all([
 		listReferences(supabase),
 		supabase.from('fights')
-			.select('id,author_id,published,created_at,turns,duration_seconds,encounters(title,level,is_demo)')
+			.select('id,author_id,published,created_at,turns,duration_seconds,encounters(title,level)')
 			.order('created_at', { ascending: false }).limit(500),
 		supabase.from('fight_reports')
 			.select('id,fight_id,reporter_id,reason,message,status,created_at,resolved_at,fights(published,encounters(title))')
@@ -51,13 +51,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const profileNames = new Map(users.filter((user) => user.displayName).map((user) => [user.id, user.displayName]));
 	const userLabels = new Map(users.map((user) => [user.id, user.displayName || user.email || user.id]));
 	const publications = ((fightsResult.data ?? []) as Record<string, unknown>[]).map((row) => {
-		const encounter = first(row.encounters as { title?: string; level?: number; is_demo?: boolean } | { title?: string; level?: number; is_demo?: boolean }[] | null);
+		const encounter = first(row.encounters as { title?: string; level?: number } | { title?: string; level?: number }[] | null);
 		const authorId = (row.author_id as string | null) ?? null;
 		return {
 			id: String(row.id),
 			title: encounter?.title ?? 'Combat',
 			level: encounter?.level ?? 0,
-			isDemo: Boolean(encounter?.is_demo),
 			authorId,
 			authorName: authorId ? (profileNames.get(authorId) ?? 'Auteur sans pseudo') : 'Dofight',
 			published: Boolean(row.published),
@@ -120,10 +119,10 @@ export const actions: Actions = {
 		const { table: target, ...fields } = parsed.data;
 		let row: Record<string, unknown> = 'image' in parsed.data ? { ...fields, image: parsed.data.image || null } : fields;
 		if (parsed.data.table === 'encounters') {
-			const { id, name, level, is_demo } = parsed.data;
+			const { id, name, level } = parsed.data;
 			const { data: existing } = await supabase.from('encounters').select('kind').eq('id', id).maybeSingle();
 			if (existing && existing.kind !== publicKind) return fail(409, { message: 'Cette entrée n’est pas un donjon.' });
-			row = { id, title: name, kind: publicKind, level, is_demo: is_demo === 'true' };
+			row = { id, title: name, kind: publicKind, level };
 		}
 		const { error: failure } = await supabase.from(target).upsert(row);
 		if (failure) return fail(400, { message: 'Enregistrement impossible. Vérifie les valeurs et les références.' });

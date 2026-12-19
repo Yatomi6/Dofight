@@ -1,10 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
-import { offlineEnvKeys } from './tests/e2e/env';
+import { offlineEnvKeys, PUBLIC_MOCK_URL } from './tests/e2e/env';
 
 const testEnv = Object.fromEntries([
 	...Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
 	...offlineEnvKeys.map((key) => [key, ''] as [string, string])
 ]);
+const previewEnv: Record<string, string> = {
+	...testEnv,
+	SUPABASE_URL: PUBLIC_MOCK_URL,
+	SUPABASE_PUBLISHABLE_KEY: 'test-anon-key'
+};
 
 export default defineConfig({
 	testDir: './tests/e2e',
@@ -21,11 +26,19 @@ export default defineConfig({
 		{ name: 'chromium', testIgnore: /mobile\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
 		{ name: 'mobile-chromium', testMatch: /mobile\.spec\.ts/, use: { ...devices['Pixel 7'] } }
 	],
-	webServer: {
-		command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173',
-		url: 'http://127.0.0.1:4173/api/health',
-		reuseExistingServer: false,
-		timeout: 120_000,
-		env: testEnv
-	}
+	webServer: [
+		{
+			command: 'node tests/e2e/public-mock-server.ts',
+			url: `${PUBLIC_MOCK_URL}/health`,
+			reuseExistingServer: false,
+			timeout: 30_000
+		},
+		{
+			command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173',
+			url: 'http://127.0.0.1:4173/api/health',
+			reuseExistingServer: false,
+			timeout: 120_000,
+			env: previewEnv
+		}
+	]
 });

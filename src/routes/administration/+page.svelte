@@ -78,7 +78,7 @@
 						<div class="fight-row">
 							<div class="fight-name">
 								<strong>{publication.title}{#if publication.openReports} <span class="sample">{publication.openReports} signalement{publication.openReports === 1 ? '' : 's'}</span>{/if}</strong>
-								<span>{publication.authorName}{publication.isDemo ? ' · démo' : ''} · Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.durationSeconds)}</span>
+								<span>{publication.authorName} · Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.durationSeconds)}</span>
 								<span>{formatPublicationDate(publication.createdAt)}</span>
 							</div>
 							<span class="status-pill" class:online={publication.published}>{publication.published ? 'En ligne' : 'Masquée'}</span>
@@ -192,7 +192,6 @@
 						{/if}
 						{#if selectedTable === 'encounters'}
 							<label>Niveau<input name="level" type="number" min="1" max="200" value={selected && 'level' in selected ? selected.level : 200} required /></label>
-							<label>Démonstration<select name="is_demo" value={selected && 'is_demo' in selected ? String(selected.is_demo) : 'false'}><option value="false">Non</option><option value="true">Oui</option></select></label>
 						{:else if selectedTable === 'bosses' || selectedTable === 'achievements'}
 							<label>Combat associé<select name="encounter_id" required value={selected && 'encounter_id' in selected ? selected.encounter_id : ''}><option value="">Choisir un combat</option>{#each data.encounters as encounter}<option value={encounter.id}>{encounter.title}</option>{/each}</select></label>
 						{/if}

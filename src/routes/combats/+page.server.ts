@@ -12,8 +12,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	let selectedDungeon: { id: string; title: string } | null = null;
 	let dungeonAchievements: string[] = [];
 	if (filters.donjon) {
-		// La bibliothèque inclut les démos : le filtre donjon doit aussi les reconnaître.
-		const details = await getDungeonDetails(locals.supabase, filters.donjon, true);
+		const details = await getDungeonDetails(locals.supabase, filters.donjon);
 		if (details) {
 			selectedDungeon = { id: details.encounter.id, title: details.encounter.title };
 			dungeonAchievements = details.achievements.map((achievement) => achievement.name);

@@ -10,8 +10,7 @@ export const encounterSchema = z.object({
 	id: z.string().regex(/^[a-z0-9-]+$/).max(100),
 	title: z.string().min(1).max(160),
 	kind: z.enum(fightKinds),
-	level: z.number().int().min(1).max(200),
-	is_demo: z.boolean()
+	level: z.number().int().min(1).max(200)
 });
 
 export type Encounter = z.infer<typeof encounterSchema>;
@@ -55,7 +54,6 @@ export const dungeonOptionSchema = z.object({
 	id: z.string(),
 	title: z.string(),
 	level: z.number().int().min(1).max(200),
-	is_demo: z.boolean(),
 	bosses: z.array(bossDetailSchema)
 });
 export type DungeonOption = z.infer<typeof dungeonOptionSchema>;
@@ -80,15 +78,12 @@ export const fightSuggestionSchema = z.object({
 	title: z.string(),
 	level: z.number().int().min(1).max(200),
 	encounter_id: z.string(),
-	boss_details: z.array(bossDetailSchema),
-	is_demo: z.boolean()
+	boss_details: z.array(bossDetailSchema)
 });
 export type FightSuggestion = z.infer<typeof fightSuggestionSchema>;
 
 export const publicStatsSchema = z.object({
 	total_fights: z.coerce.number().int().nonnegative(),
-	demo_fights: z.coerce.number().int().nonnegative(),
-	real_fights: z.coerce.number().int().nonnegative(),
 	classes: z.array(z.object({ name: z.string(), count: z.coerce.number().int().nonnegative() }))
 });
 export type PublicStats = z.infer<typeof publicStatsSchema>;
@@ -337,39 +332,3 @@ export function fightGroupStats(fight: Pick<Fight, 'participants'>) {
 	};
 }
 
-export function sortFights(fights: Fight[], sorts: readonly FightSort[]) {
-	const criteria: readonly FightSort[] = sorts.length ? sorts : ['recent'];
-	const hasDate = criteria.some((sort) => fightSortKey(sort) === 'date');
-	const rows = fights.map((fight) => {
-		const time = Date.parse(fight.created_at);
-		return { fight, time: Number.isNaN(time) ? 0 : time, stats: fightGroupStats(fight) };
-	});
-	const sortValue = (row: (typeof rows)[number], key: FightSortKey) => {
-		if (key === 'date') return row.time;
-		if (key === 'groupe') return row.stats.size;
-		return key === 'niveau-min' ? row.stats.min : row.stats.max;
-	};
-	rows.sort((left, right) => {
-		for (const sort of criteria) {
-			const { key, ascending } = fightSortMeta(sort);
-			const difference = sortValue(left, key) - sortValue(right, key);
-			if (difference) return ascending ? difference : -difference;
-		}
-		if (!hasDate) {
-			const difference = right.time - left.time;
-			if (difference) return difference;
-		}
-		return left.fight.id.localeCompare(right.fight.id);
-	});
-	return rows.map((row) => row.fight);
-}
-
-export function filterFights(fights: Fight[], filters: Filters) {
-	const query = normalize(filters.q);
-	return fights.filter((fight) =>
-		(!filters.members.length || filters.members.every((member) => fight.team.includes(member))) &&
-		(!filters.donjon || fight.encounter_id === filters.donjon) &&
-		(!filters.achievement || fight.achievements.includes(filters.achievement)) &&
-		normalize([fight.title, ...fight.bosses, ...fight.boss_details.map((boss) => boss.name)].join(' ')).includes(query)
-	);
-}
