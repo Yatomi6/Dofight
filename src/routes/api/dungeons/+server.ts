@@ -17,5 +17,5 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	});
 	if (!parsed.success) return json({ error: 'Paramètres invalides.' }, { status: 400 });
 	const result = await searchDungeons(locals.supabase, parsed.data.q, parsed.data.limit, parsed.data.offset);
-	return json(result, { headers: { 'cache-control': 'public, max-age=60' } });
+	return json(result, { headers: { 'cache-control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' } });
 };

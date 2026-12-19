@@ -1,19 +1,21 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { listClasses } from '#lib/server/catalogue.js';
+import { listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { publicationRpcError, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	let user = null;
 	if (locals.supabase) user = await locals.getUser();
-	const [classes, profile] = await Promise.all([
+	const [classes, dungeonOptions, profile] = await Promise.all([
 		listClasses(locals.supabase),
+		listDungeonOptions(locals.supabase),
 		user && locals.supabase
 			? locals.supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
 			: Promise.resolve({ data: null, error: null })
 	]);
 	return {
 		classes,
+		dungeonOptions,
 		loggedIn: Boolean(user && locals.supabase),
 		hasPseudo: Boolean(profile.data?.display_name && profile.data.display_name.trim().length >= 2)
 	};

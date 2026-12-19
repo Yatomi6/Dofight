@@ -23,6 +23,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) exécute `check`, `build`, `te
 | Fichier | Ce qui est vérifié |
 | --- | --- |
 | `tests/unit/catalogue.test.ts` | Déduplication/tri des classes, borne de pagination, un seul tri par champ, listes et statistiques vides sans Supabase, schémas publics sans champ de démonstration, formatage des durées et dates. |
+| `tests/unit/searchCache.test.ts` | Cache LRU des recherches : réaffichage d'une entrée, ordre d'éviction, remplacement d'une clé et vidage. |
 | `tests/server/actions.test.ts` | Connexion (identifiants invalides, comptes indisponibles sans Supabase, succès et redirection, erreur Supabase), inscription (CGU obligatoires, confirmation e-mail), publication (visiteur refusé, formulaire invalide, appel `create_fight` avec les bons paramètres et redirection, erreurs métier), modification (redirection connexion, auteur différent refusé, validation, appel `update_fight`, redirection admin, erreur `FORBIDDEN`). |
 
 Les actions serveur sont testées avec un client Supabase simulé (fonctions `vi.fn()`) : aucune requête réelle n'est envoyée.

@@ -26,6 +26,7 @@
 		hint?: string;
 		onsearch: (value: string) => void;
 		onselect: (option: ComboOption) => void;
+		onoptionhover?: (index: number) => void;
 		onfocus: () => void;
 		onblur: () => void;
 		onkeydown: (event: KeyboardEvent) => void;
@@ -34,7 +35,7 @@
 	let {
 		inputId, listId, optionPrefix, label, showRequired = false, wrapperClass = '',
 		ariaLabel, placeholder, value, options, total, loading, open, activeIndex, emptyText, hint = '',
-		onsearch, onselect, onfocus, onblur, onkeydown
+		onsearch, onselect, onoptionhover, onfocus, onblur, onkeydown
 	}: Props = $props();
 </script>
 
@@ -55,6 +56,7 @@
 					<button type="button" role="option" id={optionPrefix + '-' + option.id}
 						aria-selected={option.title === value.trim()} tabindex="-1"
 						class:highlighted={index === activeIndex} onpointerdown={(event) => event.preventDefault()}
+						onpointerenter={() => onoptionhover?.(index)}
 						onclick={() => onselect(option)}>
 						<span class="suggestion-main">
 							<strong>{option.title}</strong>

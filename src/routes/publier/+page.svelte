@@ -7,4 +7,4 @@
 
 <Seo title="Publier un combat — Dofight" description="Partage un combat DOFUS, sa composition, sa stratégie et sa vidéo avec la communauté." noindex />
 <h1 class="sr-only">Publier un combat</h1>
-<PublicationForm {data} formMessage={form?.message} />
+<PublicationForm {data} initialDungeons={data.dungeonOptions} formMessage={form?.message} />

@@ -10,5 +10,5 @@
 <h1 class="sr-only">Modifier une publication</h1>
 
 {#key data.current.id}
-	<PublicationForm {data} initial={data.current} initialDungeon={data.initialDungeon} formMessage={form?.message} submitLabel="Enregistrer les modifications" savingLabel="Enregistrement..." />
+	<PublicationForm {data} initial={data.current} initialDungeon={data.initialDungeon} initialDungeons={data.dungeonOptions} formMessage={form?.message} submitLabel="Enregistrer les modifications" savingLabel="Enregistrement..." />
 {/key}

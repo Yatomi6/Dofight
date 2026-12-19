@@ -4,5 +4,5 @@ import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	const result = await listFightSuggestions(locals.supabase, parseLibraryFilters(url.searchParams));
-	return json(result, { headers: { 'cache-control': 'private, max-age=15' } });
+	return json(result, { headers: { 'cache-control': 'public, max-age=10, s-maxage=30, stale-while-revalidate=120' } });
 };

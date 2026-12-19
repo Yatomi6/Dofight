@@ -3,7 +3,8 @@
 	import { enhance } from '$app/forms';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import type { ClassOption, DungeonDetails, DungeonOption } from '#lib/catalogue.js';
+	import { normalize, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
+	import { createSearchCache } from '#lib/searchCache.js';
 
 	type Slot = { key: number; classId: string; level: number; stuff: string };
 	type InitialPublication = {
@@ -24,12 +25,13 @@
 		};
 		initial?: InitialPublication;
 		initialDungeon?: DungeonDetails;
+		initialDungeons?: DungeonOption[];
 		submitLabel?: string;
 		savingLabel?: string;
 		formMessage?: string;
 	};
 
-	let { data, initial, initialDungeon, submitLabel = 'Publier le combat', savingLabel = 'Publication...', formMessage }: Props = $props();
+	let { data, initial, initialDungeon, initialDungeons, submitLabel = 'Publier le combat', savingLabel = 'Publication...', formMessage }: Props = $props();
 	let nextKey = 1;
 	const setup = untrack(() => {
 		const source = initial;
@@ -74,8 +76,20 @@
 	let open = $state(false);
 	let activeIndex = $state(-1);
 	let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
+	let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
+	let suggestionController: AbortController | undefined;
 	let suggestionSeq = 0;
 	let detailsSeq = 0;
+	const suggestionCache = createSearchCache<{ dungeons: DungeonOption[]; total: number }>(60);
+	const detailsCache = new Map<string, DungeonDetails>();
+	const detailsRequests = new Map<string, Promise<DungeonDetails | undefined>>();
+	const initialDetails = untrack(() => initialDungeon);
+	if (initialDetails) detailsCache.set(initialDetails.encounter.id, initialDetails);
+	const indexedDungeons = $derived((initialDungeons ?? []).map((dungeon) => ({
+		dungeon,
+		title: normalize(dungeon.title),
+		bosses: dungeon.bosses.map((boss) => normalize(boss.name))
+	})));
 	let duplicateVideo = $state<{ id: string; title: string } | null>(null);
 	let checkingVideo = $state(false);
 	let videoCheckSeq = 0;
@@ -85,7 +99,11 @@
 	let encounterAchievements = $derived(selectedDungeon?.achievements ?? []);
 	let comboOptions = $derived(suggestions);
 
-	onDestroy(() => clearTimeout(suggestionTimer));
+	onDestroy(() => {
+		clearTimeout(suggestionTimer);
+		clearTimeout(prefetchTimer);
+		suggestionController?.abort();
+	});
 
 	$effect(() => {
 		const value = videoUrl.trim();
@@ -116,53 +134,124 @@
 		return () => clearTimeout(timer);
 	});
 
-	async function loadSuggestions(query: string) {
-		const seq = ++suggestionSeq;
-		loadingSuggestions = true;
+	function localDungeonMatches(query: string) {
+		const needle = normalize(query.trim());
+		const matches = needle
+			? indexedDungeons.filter((entry) => entry.title.includes(needle) || entry.bosses.some((name) => name.includes(needle)))
+			: indexedDungeons;
+		return { dungeons: matches.slice(0, 20).map((entry) => entry.dungeon), total: matches.length };
+	}
+
+	function scheduleDetailsPrefetch(id: string | undefined) {
+		clearTimeout(prefetchTimer);
+		prefetchTimer = undefined;
+		if (!id || detailsCache.has(id)) return;
+		prefetchTimer = setTimeout(() => { void fetchDungeon(id); }, 140);
+	}
+
+	function applySuggestions(result: { dungeons: DungeonOption[]; total: number }) {
+		suggestions = result.dungeons;
+		suggestionTotal = result.total;
+		scheduleDetailsPrefetch(result.dungeons[0]?.id);
+	}
+
+	function loadSuggestions(query: string, options: { immediate?: boolean } = {}) {
 		clearTimeout(suggestionTimer);
-		suggestionTimer = setTimeout(async () => {
+		suggestionTimer = undefined;
+		const seq = ++suggestionSeq;
+		const safeQuery = query.trim().slice(0, 120);
+		if (indexedDungeons.length) {
+			suggestionController?.abort();
+			suggestionController = undefined;
+			loadingSuggestions = false;
+			applySuggestions(localDungeonMatches(safeQuery));
+			return;
+		}
+		const cacheKey = normalize(safeQuery);
+		const cached = suggestionCache.get(cacheKey);
+		if (cached) {
+			suggestionController?.abort();
+			suggestionController = undefined;
+			loadingSuggestions = false;
+			applySuggestions(cached);
+			return;
+		}
+		suggestionController?.abort();
+		const controller = new AbortController();
+		suggestionController = controller;
+		loadingSuggestions = true;
+		const run = async () => {
 			try {
-				const response = await fetch('/api/dungeons?q=' + encodeURIComponent(query.trim()) + '&limit=20');
+				const response = await fetch('/api/dungeons?q=' + encodeURIComponent(safeQuery) + '&limit=20', { signal: controller.signal });
 				if (!response.ok) throw new Error();
 				const payload = await response.json() as { dungeons?: DungeonOption[]; total?: number };
 				if (seq !== suggestionSeq) return;
-				suggestions = Array.isArray(payload.dungeons) ? payload.dungeons : [];
-				suggestionTotal = Number(payload.total ?? suggestions.length);
+				const dungeons = Array.isArray(payload.dungeons) ? payload.dungeons : [];
+				const result = { dungeons, total: Number(payload.total ?? dungeons.length) };
+				suggestionCache.set(cacheKey, result);
+				applySuggestions(result);
 			} catch {
-				if (seq !== suggestionSeq) return;
+				if (seq !== suggestionSeq || controller.signal.aborted) return;
 				suggestions = [];
 				suggestionTotal = 0;
 			} finally {
 				if (seq === suggestionSeq) loadingSuggestions = false;
 			}
-		}, 180);
+		};
+		if (options.immediate) void run();
+		else suggestionTimer = setTimeout(() => void run(), 40);
+	}
+
+	async function fetchDungeon(id: string): Promise<DungeonDetails | undefined> {
+		const cached = detailsCache.get(id);
+		if (cached) return cached;
+		const inFlight = detailsRequests.get(id);
+		if (inFlight) return inFlight;
+		const request = (async () => {
+			try {
+				const response = await fetch('/api/dungeons/' + encodeURIComponent(id));
+				if (!response.ok) return undefined;
+				const details = await response.json() as DungeonDetails;
+				detailsCache.set(id, details);
+				return details;
+			} catch {
+				return undefined;
+			} finally {
+				detailsRequests.delete(id);
+			}
+		})();
+		detailsRequests.set(id, request);
+		return request;
 	}
 
 	async function selectEncounter(entry: { id: string; title: string }) {
 		const seq = ++detailsSeq;
+		const cached = detailsCache.get(entry.id);
 		encounterId = entry.id;
-		selectedDungeon = undefined;
-		search = entry.title;
+		search = cached?.encounter.title ?? entry.title;
 		open = false;
 		activeIndex = -1;
 		achievements = [];
 		message = '';
+		if (cached) {
+			selectedDungeon = cached;
+			encounterId = cached.encounter.id;
+			loadingDungeon = false;
+			return;
+		}
+		selectedDungeon = undefined;
 		loadingDungeon = true;
-		try {
-			const response = await fetch('/api/dungeons/' + encodeURIComponent(entry.id));
-			if (!response.ok) throw new Error();
-			const details = await response.json() as DungeonDetails;
-			if (seq !== detailsSeq) return;
+		const details = await fetchDungeon(entry.id);
+		if (seq !== detailsSeq) return;
+		if (details) {
 			selectedDungeon = details;
 			encounterId = details.encounter.id;
 			search = details.encounter.title;
-		} catch {
-			if (seq !== detailsSeq) return;
+		} else {
 			encounterId = '';
 			message = 'Impossible de charger ce donjon. Réessaie.';
-		} finally {
-			if (seq === detailsSeq) loadingDungeon = false;
 		}
+		loadingDungeon = false;
 	}
 
 	function clearSelection() {
@@ -174,7 +263,7 @@
 		open = true;
 		activeIndex = -1;
 		achievements = [];
-		loadSuggestions('');
+		loadSuggestions('', { immediate: true });
 	}
 
 	function addSlot(classId: string) {
@@ -213,8 +302,6 @@
 		open = true;
 		activeIndex = -1;
 		achievements = [];
-		suggestions = [];
-		suggestionTotal = 0;
 		loadSuggestions(search);
 	}
 
@@ -228,6 +315,8 @@
 			if (comboOptions.length) {
 				const next = activeIndex + (event.key === 'ArrowDown' ? 1 : -1);
 				activeIndex = Math.max(0, Math.min(comboOptions.length - 1, next));
+				const option = comboOptions[activeIndex];
+				if (option) void fetchDungeon(option.id);
 				document.getElementById('encounter-option-' + comboOptions[activeIndex].id)?.scrollIntoView({ block: 'nearest' });
 			}
 		} else if (event.key === 'Enter' && open) {
@@ -240,17 +329,7 @@
 	function openSuggestions() {
 		open = true;
 		activeIndex = -1;
-		if (!suggestions.length) loadSuggestions(selectedDungeon ? '' : search);
-	}
-
-	async function fetchDungeon(id: string): Promise<DungeonDetails | undefined> {
-		try {
-			const response = await fetch('/api/dungeons/' + encodeURIComponent(id));
-			if (!response.ok) return undefined;
-			return await response.json() as DungeonDetails;
-		} catch {
-			return undefined;
-		}
+		if (!suggestions.length) loadSuggestions(selectedDungeon ? '' : search, { immediate: true });
 	}
 
 	async function restoreDraft() {
@@ -321,6 +400,7 @@
 	}
 
 	onMount(() => {
+		if (!initialDungeons?.length) loadSuggestions('', { immediate: true });
 		if (!initial) void restoreDraft();
 		mounted = true;
 	});
@@ -357,6 +437,7 @@
 				{open} {activeIndex} hint={loadingDungeon ? 'Chargement du donjon…' : ''}
 				emptyText="Aucun donjon ne correspond à ta recherche."
 				onsearch={handleSearch} onselect={(entry) => void selectEncounter(entry)}
+				onoptionhover={(index) => { const option = comboOptions[index]; if (option) void fetchDungeon(option.id); }}
 				onfocus={openSuggestions} onblur={() => { open = false; activeIndex = -1; }} onkeydown={handleKeydown} />
 		</div>
 		<input type="hidden" name="encounterId" value={encounterId} />

@@ -1,5 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { getDungeonDetails, listClasses } from '#lib/server/catalogue.js';
+import { getDungeonDetails, listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { publicationRpcError, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,9 +22,10 @@ async function requireOwnFight(locals: App.Locals, id: string) {
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const { supabase, fight } = await requireOwnFight(locals, params.id);
-	const [dungeon, classes, participants, achievements] = await Promise.all([
+	const [dungeon, classes, dungeonOptions, participants, achievements] = await Promise.all([
 		getDungeonDetails(supabase, fight.encounter_id),
 		listClasses(supabase),
+		listDungeonOptions(supabase),
 		supabase.from('fight_participants').select('position,class_id,level,stuff').eq('fight_id', fight.id).order('position'),
 		supabase.from('fight_achievements').select('achievement_id').eq('fight_id', fight.id)
 	]);
@@ -32,6 +33,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	if (participants.error || achievements.error) error(503, 'La publication est temporairement indisponible.');
 	return {
 		classes,
+		dungeonOptions,
 		loggedIn: true,
 		hasPseudo: true,
 		initialDungeon: dungeon,

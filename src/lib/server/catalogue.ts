@@ -149,6 +149,27 @@ export async function listClasses(supabase: App.Locals['supabase']): Promise<Cla
 	return z.array(classOptionSchema).parse(data ?? []);
 }
 
+export async function listDungeonOptions(supabase: App.Locals['supabase']): Promise<DungeonOption[]> {
+	if (!supabase) return [];
+	const options: DungeonOption[] = [];
+	const pageSize = 500;
+	const rowSchema = z.object({
+		id: z.string(),
+		title: z.string(),
+		level: z.coerce.number().int().min(1).max(200),
+		bosses: z.array(bossDetailSchema).default([])
+	});
+	for (let offset = 0; ; offset += pageSize) {
+		const { data, error: failure } = await supabase.from('encounters')
+			.select('id,title,level,bosses(name,image)').in('kind', PUBLIC_FIGHT_KINDS)
+			.order('title').order('id').range(offset, offset + pageSize - 1);
+		if (failure) error(503, 'La recherche de donjons est temporairement indisponible.');
+		const rows = z.array(rowSchema).parse(data ?? []);
+		options.push(...rows);
+		if (rows.length < pageSize) return options;
+	}
+}
+
 export async function searchDungeons(supabase: App.Locals['supabase'], query: string, limit = 20, offset = 0): Promise<{ dungeons: DungeonOption[]; total: number }> {
 	if (!supabase) return { dungeons: [], total: 0 };
 	const { data, error: failure } = await supabase.rpc('search_dungeons', { p_query: query, p_limit: limit, p_offset: offset });
@@ -171,16 +192,18 @@ export async function searchDungeons(supabase: App.Locals['supabase'], query: st
 
 export async function getDungeonDetails(supabase: App.Locals['supabase'], id: string): Promise<DungeonDetails | undefined> {
 	if (!supabase) return undefined;
-	const { data: raw, error: failure } = await supabase.from('encounters')
-		.select('id,title,kind,level,bosses(name,image)').eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle();
-	if (failure) error(503, 'Le donjon est temporairement indisponible.');
+	const [encounterResult, achievementResult] = await Promise.all([
+		supabase.from('encounters')
+			.select('id,title,kind,level,bosses(name,image)').eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle(),
+		supabase.from('achievements').select('id,encounter_id,name,image').eq('encounter_id', id).order('name')
+	]);
+	if (encounterResult.error) error(503, 'Le donjon est temporairement indisponible.');
+	const raw = encounterResult.data;
 	if (!raw) return undefined;
+	if (achievementResult.error) error(503, 'Les succès du donjon sont temporairement indisponibles.');
 	const encounter = encounterSchema.parse({ id: raw.id, title: raw.title, kind: raw.kind, level: raw.level });
 	const bosses = z.array(bossDetailSchema).parse(raw.bosses ?? []);
-	const { data: achievementRows, error: achievementFailure } = await supabase.from('achievements')
-		.select('id,encounter_id,name,image').eq('encounter_id', id).order('name');
-	if (achievementFailure) error(503, 'Les succès du donjon sont temporairement indisponibles.');
-	const achievements = (achievementRows ?? []).map((row) => ({
+	const achievements = (achievementResult.data ?? []).map((row) => ({
 		id: row.id as string, encounter_id: row.encounter_id as string, name: row.name as string,
 		image: (row.image as string | null) ?? null
 	}));

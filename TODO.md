@@ -4,6 +4,7 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Recherches dynamiques instantanées : bibliothèque `/combats` branchée sur l'endpoint combiné `/api/combats/search` (résultats + suggestions + succès du donjon en une requête parallèle, cache LRU, annulation, rendu local sans navigation SSR et URL synchronisée par `replaceState`), publication avec catalogue compact de donjons préchargé et filtrage local instantané, cache des détails et préchargement au survol, cache CDN public et fonctions Vercel déployées à Paris (`cdg1`) près de Supabase.
 - [x] Qualité : tests automatisés Vitest (filtres, tris, sitemap, actions connexion/inscription/publication/modification) et Playwright (filtres, recherche clavier, liens auteur/boss/succès, parcours connecté connexion → publication → modification avec Supabase simulé, SEO, 404, mobile tactile).
 - [x] Accessibilité : lien d'évitement, `aria-current`, titres `h1` uniques, textes alternatifs, contrastes corrigés et audit axe WCAG A/AA automatisé sur les pages publiques et connectées (voir `docs/QUALITE.md`).
 - [x] SEO et partage : balises Open Graph/Twitter avec image 1200×630, `robots.txt`, `sitemap.xml` dynamique et page 404 personnalisée avec liens de retour.
