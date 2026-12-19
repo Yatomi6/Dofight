@@ -136,8 +136,6 @@ export const filterSchema = z.object({
 	achievement: z.string().trim().max(160).default('')
 });
 
-export type Filters = z.infer<typeof filterSchema> & { members: string[] };
-
 export const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' });
