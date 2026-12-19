@@ -1,6 +1,7 @@
 <script lang="ts">
 	import questBook from '#lib/assets/quest-book.svg';
 	import { filterFights, fightMarkImage, formatDuration } from '#lib/catalogue.js';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
@@ -8,9 +9,9 @@
 	let classes = $derived([...new Set(fights.flatMap((fight) => fight.team))].sort());
 	let editedQuery = $state<string | undefined>(undefined);
 	let query = $derived(editedQuery ?? page.url.searchParams.get('q') ?? '');
-	let member = $state('');
-	let donjon = $state('');
-	let achievement = $state('');
+	let member = $state(page.url.searchParams.get('member') ?? '');
+	let donjon = $state(page.url.searchParams.get('donjon') ?? '');
+	let achievement = $state(page.url.searchParams.get('achievement') ?? '');
 	let open = $state(false);
 	let activeIndex = $state(-1);
 	let dungeonAchievements = $derived(donjon ? (data.achievementsByDungeon[donjon] ?? []) : []);
@@ -65,6 +66,7 @@
 		achievement = '';
 		open = false;
 		activeIndex = -1;
+		if (page.url.search) goto('/combats', { replace: true, reset: false });
 	}
 </script>
 <svelte:head><title>Combats — Dofight</title></svelte:head>

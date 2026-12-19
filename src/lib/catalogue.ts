@@ -49,7 +49,9 @@ export const fightSchema = encounterSchema.extend({
 	boss_details: z.array(bossDetailSchema),
 	achievements: z.array(z.string()),
 	achievement_details: z.array(achievementDetailSchema).optional(),
-	encounter_id: z.string()
+	encounter_id: z.string(),
+	author_id: z.string().nullable().optional(),
+	author_name: z.string().nullable().optional()
 });
 
 export type Fight = z.infer<typeof fightSchema>;
