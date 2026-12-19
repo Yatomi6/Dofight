@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="combat-blade" x1="24" y1="3" x2="24" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="0.5" stop-color="#f0c35b"/>
+      <stop offset="1" stop-color="#b9791f"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-45 24 24)">
+      <path d="M24 3 L28 10 L26.5 28 H21.5 L20 10 Z" fill="url(#combat-blade)" stroke="#6b4714" stroke-width="2"/>
+      <path d="M24 5.5 V25" stroke="#fff8dc" stroke-width="1.4" opacity="0.75"/>
+      <path d="M15.5 29 H32.5" stroke="#6b4714" stroke-width="5"/>
+      <path d="M15.5 29 H32.5" stroke="#f0c35b" stroke-width="2.5"/>
+      <path d="M24 31 V36.5" stroke="#6b4714" stroke-width="5"/>
+      <path d="M24 31 V36.5" stroke="#275b48" stroke-width="2.5"/>
+      <circle cx="24" cy="39" r="3" fill="#f0c35b" stroke="#6b4714" stroke-width="1.6"/>
+    </g>
+    <g transform="rotate(45 24 24)">
+      <path d="M24 3 L28 10 L26.5 28 H21.5 L20 10 Z" fill="url(#combat-blade)" stroke="#6b4714" stroke-width="2"/>
+      <path d="M24 5.5 V25" stroke="#fff8dc" stroke-width="1.4" opacity="0.75"/>
+      <path d="M15.5 29 H32.5" stroke="#6b4714" stroke-width="5"/>
+      <path d="M15.5 29 H32.5" stroke="#f0c35b" stroke-width="2.5"/>
+      <path d="M24 31 V36.5" stroke="#6b4714" stroke-width="5"/>
+      <path d="M24 31 V36.5" stroke="#275b48" stroke-width="2.5"/>
+      <circle cx="24" cy="39" r="3" fill="#f0c35b" stroke="#6b4714" stroke-width="1.6"/>
+    </g>
+  </g>
+</svg>

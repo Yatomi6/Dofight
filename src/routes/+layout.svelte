@@ -1,4 +1,5 @@
 <script lang="ts">
+	import combatIcon from '#lib/assets/combat-icon.svg';
 	import favicon from '#lib/assets/favicon.svg';
 	import statsIcon from '#lib/assets/stats-icon.svg';
 	import { page } from '$app/state';
@@ -6,7 +7,7 @@
 	import '../app.css';
 	let { children, data }: LayoutProps = $props();
 	const links = [
-		{ href: '/combats', label: 'Combats', icon: '▤' },
+		{ href: '/combats', label: 'Combats', icon: '▤', image: combatIcon },
 		{ href: '/publier', label: 'Publier', icon: '+' },
 		{ href: '/statistiques', label: 'Statistiques', icon: '▥', image: statsIcon }
 	];
