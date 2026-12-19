@@ -30,4 +30,12 @@
 <main class="container">
 	{@render children()}
 </main>
-<footer class="site-footer"><span>Dofight</span><span>Projet communautaire indépendant</span></footer>
+<footer class="site-footer">
+	<span>Dofight</span>
+	<div class="footer-links">
+		<a href="/mentions-legales">Mentions légales</a>
+		<a href="/confidentialite">Confidentialité</a>
+		<a href="/cgu">CGU</a>
+	</div>
+	<span>Projet communautaire indépendant · Données Dofindex · Ankama</span>
+</footer>

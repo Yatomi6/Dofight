@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	let embedUrl = $derived(videoEmbedUrl(data.fight.video_url));
 	let videoFile = $derived(directVideoUrl(data.fight.video_url));
 	let achievementDetails = $derived(data.fight.achievement_details ?? data.fight.achievements.map((name) => ({ name, image: null })));
@@ -71,3 +71,24 @@
 		<p>{data.fight.description}</p>
 	</article>
 </div>
+<section class="panel report-panel">
+	<details>
+		<summary>Signaler ce combat</summary>
+		{#if data.loggedIn}
+			<form class="publish-form" method="POST" action="?/report">
+				<label>Motif<select name="reason" required>
+					<option value="spam">Spam ou publicité</option>
+					<option value="insulte">Insulte ou harcèlement</option>
+					<option value="contenu_illegal">Contenu illégal</option>
+					<option value="erreur">Erreur ou information trompeuse</option>
+					<option value="autre">Autre</option>
+				</select></label>
+				<label>Message (facultatif)<textarea name="message" rows="3" maxlength="1000" placeholder="Explique brièvement le problème."></textarea></label>
+				<button class="secondary" type="submit">Envoyer le signalement</button>
+			</form>
+		{:else}
+			<p><a class="muted-link" href="/connexion">Connecte-toi</a> pour signaler ce combat.</p>
+		{/if}
+		{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
+	</details>
+</section>

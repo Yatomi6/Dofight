@@ -1,12 +1,16 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { listReferences } from '#lib/server/catalogue.js';
-import { checkPublicationReferences, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
+import { publicationRpcError, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	const [references, user] = await Promise.all([
+	let user = null;
+	if (locals.supabase) user = await locals.getUser();
+	const [references, profile] = await Promise.all([
 		listReferences(locals.supabase),
-		locals.getUser()
+		user && locals.supabase
+			? locals.supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
+			: Promise.resolve({ data: null, error: null })
 	]);
 	const encounters = locals.supabase
 		? references.encounters.filter((entry) => !entry.is_demo)
@@ -17,7 +21,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		bosses: references.bosses.filter((boss) => ids.has(boss.encounter_id)),
 		classes: references.classes,
 		achievements: references.achievements.filter((achievement) => ids.has(achievement.encounter_id)),
-		loggedIn: Boolean(user && locals.supabase)
+		loggedIn: Boolean(user && locals.supabase),
+		hasPseudo: Boolean(profile.data?.display_name && profile.data.display_name.trim().length >= 2)
 	};
 };
 
@@ -30,45 +35,18 @@ export const actions: Actions = {
 		if (!parsed.success) {
 			return fail(400, { message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' });
 		}
-		const checked = await checkPublicationReferences(supabase, parsed.data);
-		if (checked.message) return fail(400, { message: checked.message });
-		const encounter = checked.encounter!;
-		const achievementIds = checked.achievementIds ?? [];
-
-		const fightId = crypto.randomUUID();
-		const { error: fightError } = await supabase.from('fights').insert({
-			id: fightId,
-			encounter_id: encounter.id,
-			author_id: user.id,
-			turns: parsed.data.turns,
-			duration_seconds: totalDurationSeconds(parsed.data),
-			video_url: parsed.data.videoUrl,
-			description: parsed.data.description,
-			published: true
+		const { data: fightId, error: rpcError } = await supabase.rpc('create_fight', {
+			p_encounter_id: parsed.data.encounterId,
+			p_turns: parsed.data.turns,
+			p_duration_seconds: totalDurationSeconds(parsed.data),
+			p_video_url: parsed.data.videoUrl,
+			p_description: parsed.data.description,
+			p_participants: parsed.data.participants,
+			p_achievement_ids: parsed.data.achievements
 		});
-		if (fightError) return fail(503, { message: 'Impossible de publier le combat. Réessaie plus tard.' });
-
-		const { error: teamError } = await supabase.from('fight_participants').insert(
-			parsed.data.participants.map((participant, index) => ({
-				fight_id: fightId,
-				position: index + 1,
-				class_id: participant.class_id,
-				level: participant.level,
-				stuff: participant.stuff
-			}))
-		);
-		const { error: achievementError } = achievementIds.length
-			? await supabase.from('fight_achievements').insert(
-				achievementIds.map((achievementId) => ({
-					fight_id: fightId,
-					achievement_id: achievementId,
-					encounter_id: encounter.id
-				}))
-			)
-			: { error: null };
-		if (teamError || achievementError) {
-			await supabase.from('fights').delete().eq('id', fightId);
-			return fail(503, { message: 'Impossible de publier le combat. Réessaie plus tard.' });
+		if (rpcError || !fightId) {
+			const mapped = publicationRpcError(rpcError?.message);
+			return fail(mapped.status, { message: mapped.message });
 		}
 		redirect(303, '/combats/' + fightId);
 	}

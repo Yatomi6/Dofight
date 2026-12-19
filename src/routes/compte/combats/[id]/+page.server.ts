@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { getEncounter, listReferences } from '#lib/server/catalogue.js';
-import { checkPublicationReferences, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
+import { publicationRpcError, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
 async function requireOwnFight(locals: App.Locals, id: string) {
@@ -33,6 +33,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		classes: references.classes,
 		achievements: references.achievements.filter((achievement) => ids.has(achievement.encounter_id)),
 		loggedIn: true,
+		hasPseudo: true,
 		current: {
 			id: fight.id,
 			encounterId: fight.encounter_id,
@@ -57,46 +58,21 @@ export const actions: Actions = {
 		if (!parsed.success) {
 			return fail(400, { message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' });
 		}
-		const checked = await checkPublicationReferences(supabase, parsed.data);
-		if (checked.message) return fail(400, { message: checked.message });
-		const encounter = checked.encounter!;
-		const achievementIds = checked.achievementIds ?? [];
-
-		const { error: updateError } = await supabase.from('fights').update({
-			encounter_id: encounter.id,
-			turns: parsed.data.turns,
-			duration_seconds: totalDurationSeconds(parsed.data),
-			video_url: parsed.data.videoUrl,
-			description: parsed.data.description
-		}).eq('id', fight.id).eq('author_id', user.id);
-		if (updateError) return fail(503, { message: 'Impossible d’enregistrer les modifications. Réessaie plus tard.' });
-
-		const { error: deleteTeamError } = await supabase.from('fight_participants').delete().eq('fight_id', fight.id);
-		const { error: deleteAchievementError } = await supabase.from('fight_achievements').delete().eq('fight_id', fight.id);
-		if (deleteTeamError || deleteAchievementError) {
-			return fail(503, { message: 'Impossible d’enregistrer les modifications. Réessaie plus tard.' });
+		const { error: rpcError } = await supabase.rpc('update_fight', {
+			p_fight_id: fight.id,
+			p_encounter_id: parsed.data.encounterId,
+			p_turns: parsed.data.turns,
+			p_duration_seconds: totalDurationSeconds(parsed.data),
+			p_video_url: parsed.data.videoUrl,
+			p_description: parsed.data.description,
+			p_participants: parsed.data.participants,
+			p_achievement_ids: parsed.data.achievements
+		});
+		if (rpcError) {
+			const mapped = publicationRpcError(rpcError.message);
+			return fail(mapped.status, { message: mapped.message });
 		}
-		const { error: teamError } = await supabase.from('fight_participants').insert(
-			parsed.data.participants.map((participant, index) => ({
-				fight_id: fight.id,
-				position: index + 1,
-				class_id: participant.class_id,
-				level: participant.level,
-				stuff: participant.stuff
-			}))
-		);
-		const { error: achievementError } = achievementIds.length
-			? await supabase.from('fight_achievements').insert(
-				achievementIds.map((achievementId) => ({
-					fight_id: fight.id,
-					achievement_id: achievementId,
-					encounter_id: encounter.id
-				}))
-			)
-			: { error: null };
-		if (teamError || achievementError) {
-			return fail(503, { message: 'Les détails du combat sont enregistrés, mais pas la composition. Réessaie de modifier la publication.' });
-		}
+		if (!user) redirect(303, '/connexion');
 		redirect(303, '/compte');
 	}
 };

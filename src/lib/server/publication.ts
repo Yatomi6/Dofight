@@ -50,6 +50,24 @@ export function readPublicationForm(form: FormData) {
 	});
 }
 
+export function publicationRpcError(message: string | undefined) {
+	const code = message ?? '';
+	if (code.includes('PROFILE_REQUIRED')) return { status: 400, message: 'Choisis d’abord un pseudo dans Mon compte avant de publier.' };
+	if (code.includes('BANNED')) return { status: 403, message: 'Ton compte est suspendu : tu ne peux pas publier.' };
+	if (code.includes('RATE_COOLDOWN')) return { status: 429, message: 'Patiente une minute entre deux publications.' };
+	if (code.includes('RATE_DAILY')) return { status: 429, message: 'Limite de 5 publications par 24 heures atteinte. Réessaie plus tard.' };
+	if (code.includes('RATE_TOTAL')) return { status: 429, message: 'Limite de 100 publications par compte atteinte.' };
+	if (code.includes('INVALID_ENCOUNTER')) return { status: 400, message: 'Ce combat n’est plus disponible. Choisis un autre donjon.' };
+	if (code.includes('INVALID_ACHIEVEMENT')) return { status: 400, message: 'Un succès choisi n’appartient pas à ce combat.' };
+	if (code.includes('INVALID_TURNS') || code.includes('INVALID_DURATION') || code.includes('INVALID_DESCRIPTION') || code.includes('INVALID_VIDEO') || code.includes('INVALID_TEAM')) {
+		return { status: 400, message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' };
+	}
+	if (code.includes('NOT_FOUND')) return { status: 404, message: 'Publication introuvable.' };
+	if (code.includes('FORBIDDEN')) return { status: 403, message: 'Tu n’as pas le droit de modifier cette publication.' };
+	if (code.includes('AUTH_REQUIRED')) return { status: 401, message: 'Connecte-toi pour publier un combat.' };
+	return { status: 503, message: 'Impossible d’enregistrer le combat. Réessaie plus tard.' };
+}
+
 export async function checkPublicationReferences(supabase: NonNullable<App.Locals['supabase']>, data: PublicationData) {
 	const encounter = await getEncounter(supabase, data.encounterId);
 	if (!encounter || encounter.is_demo) {

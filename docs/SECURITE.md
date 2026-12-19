@@ -1,0 +1,38 @@
+# Sécurité de Dofight
+
+## Modèle de sécurité
+
+- **Authentification** : Supabase Auth (mot de passe, e-mail confirmé). Les cookies de session sont `HttpOnly`, `Secure` en HTTPS et `SameSite=Lax`.
+- **Autorisation en base** : Row Level Security (RLS) activée sur toutes les tables publiques. Les visiteurs lisent uniquement les publications `published = true` via la vue `fight_catalogue` (`security_invoker = true`). Chaque utilisateur ne lit et ne modifie que son profil et ses données.
+- **Écriture des publications** : les inserts et mises à jour directs sur `fights`, `fight_participants` et `fight_achievements` sont révoqués. Ils passent obligatoirement par les fonctions serveur `create_fight(...)` et `update_fight(...)` (`security definer`) qui vérifient : utilisateur connecté, compte non banni, pseudo obligatoire, donjon réel non-démo, validation des champs, classes existantes, succès du bon donjon, limites anti-spam. La suppression de sa publication passe par la policy `own_fights_delete`.
+- **Suppression de compte** : fonction `delete_own_account()` qui supprime les publications, signalements, profil puis le compte Auth de l'utilisateur courant.
+- **Administration** : appartenance à `public.admin_users`, vérifiée côté serveur (`requireAdmin`) et en base par `public.is_admin(auth.uid())` dans les policies. Un administrateur peut lire toutes les publications, profils, signalements et journaux ; modifier `published` et supprimer une publication ; gérer les signalements, bannissements et administrateurs.
+- **Journal d'audit** : `public.admin_audit_log` enregistre via triggers toutes les modifications faites par un administrateur sur `classes`, `encounters`, `bosses`, `achievements`, `fights`, `admin_users`, `banned_users`, `fight_reports`. Lecture réservée aux administrateurs.
+- **Signalements** : table `fight_reports`, un signalement par utilisateur et par combat, 20 signalements maximum par 24 heures (trigger `limit_fight_reports`).
+- **Anti-spam publications** : déclenché dans `create_fight` : 1 minute minimum entre deux publications, 5 publications par 24 heures, 100 publications maximum par compte (les administrateurs ne sont pas limités). Les comptes bannis ne peuvent ni publier ni signaler.
+- **Pseudo** : unique (index unique insensible à la casse et aux espaces de bord), obligatoire pour publier (vérifié application + base).
+- **En-têtes HTTP** (dans `src/hooks.server.ts`) : Content-Security-Policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy`, HSTS Vercel. Cache `private, no-store` sur les réponses HTML.
+- **Redirections** : le paramètre `next` de `/auth/callback` n'accepte que des chemins internes commençant par `/` (pas de `//`).
+- **Formulaires** : les actions SvelteKit vérifient l'origine (protection CSRF intégrée). Les actions sensibles du compte (changement d'e-mail, mot de passe, suppression) redemandent le mot de passe actuel.
+
+## Points de vigilance connus
+
+- CSP utilise `'unsafe-inline'` pour les scripts et styles à cause des scripts d'hydratation SvelteKit et des styles en ligne. À durcir avec des nonces SvelteKit (`csp` config) quand le temps le permettra.
+- La clé `SUPABASE_SERVICE_ROLE_KEY` et le secret JWT peuvent être présents dans les variables du projet Vercel via l'intégration Supabase. L'application ne les importe pas (`src/env.ts` ne déclare que l'URL et la clé publiable). Les retirer de l'environnement d'exécution si possible (voir `TODO.md`).
+- L'authentification et les emails dépendent de Supabase Auth et du SMTP : configurer Brevo et les limites de débit Supabase (voir `docs/EMAIL.md`).
+- Pas encore de limitation de débit applicative sur les tentatives de connexion : Supabase Auth applique ses propres limites ; un CAPTCHA pourra être ajouté plus tard.
+- Pas de second facteur (MFA) ni de journal des connexions.
+- Les images du catalogue sont chargées depuis `api.dofindex.com` (autorisé dans la CSP `img-src`). Si Dofindex change de domaine, mettre à jour la CSP et prévoir un cache local.
+- Les signalements ne sont pas anonymes : ils sont liés au compte connecté.
+
+## Signaler une vulnérabilité
+
+Écrire à l'adresse de contact indiquée dans les mentions légales (à compléter) sans publier de détail exploitable. Corriger, journaliser si nécessaire, puis avertir les utilisateurs si des données ont été exposées.
+
+## Vérifications de sécurité à faire avant chaque mise en ligne
+
+1. `npm run check` et `npm run build` passent.
+2. Les migrations sont appliquées et `notify pgrst, 'reload schema'` envoyé.
+3. Tester qu'un utilisateur non connecté ne peut pas créer de publication via l'API Supabase directe (permission refusée).
+4. Vérifier les en-têtes avec `curl -sI https://dofight.vercel.app/`.
+5. Se connecter en admin et vérifier que `/administration` répond, puis consulter le journal après une action test.

@@ -4,7 +4,7 @@
 	let signup = $state(false);
 </script>
 <svelte:head><title>Connexion — Dofight</title></svelte:head>
-<section class="panel publish-form">
+<section class="panel publish-form auth-panel">
 	{#if !data.authAvailable}
 		<p>Les comptes seront disponibles lorsque la base Supabase sera connectée.</p>
 	{:else}
@@ -12,9 +12,13 @@
 		<form class="publish-form" method="POST" action={signup ? '?/signup' : '?/login'}>
 			<label>Adresse e-mail<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
 			<label>Mot de passe<input name="password" type="password" autocomplete={signup ? 'new-password' : 'current-password'} minlength="8" maxlength="128" required /></label>
+			{#if signup}
+				<label class="checkbox-row"><input name="acceptTerms" type="checkbox" required /><span>J’accepte les <a class="muted-link" href="/cgu" target="_blank">conditions générales</a> et la <a class="muted-link" href="/confidentialite" target="_blank">politique de confidentialité</a>.</span></label>
+			{/if}
 			<button class="button" type="submit">{signup ? 'Créer mon compte' : 'Se connecter'}</button>
 		</form>
-		{#if form?.message}<p role="status">{form.message}</p>{/if}
-		{#if data.callbackFailed}<p role="alert">Le lien de confirmation a expiré ou est invalide.</p>{/if}
+		{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
+		{#if data.callbackFailed}<p class="notice" role="alert">Le lien de confirmation a expiré ou est invalide.</p>{/if}
+		{#if !signup}<p><a class="muted-link" href="/mot-de-passe-oublie">Mot de passe oublié ?</a></p>{/if}
 	{/if}
 </section>

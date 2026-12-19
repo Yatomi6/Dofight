@@ -1,9 +1,26 @@
 import { createServerClient } from '@supabase/ssr';
+import { dev } from '$app/env';
 import {
 	SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY,
 	NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY
 } from '$app/env/private';
 import type { Handle } from '@sveltejs/kit/hooks';
+
+const contentSecurityPolicy = [
+	"default-src 'self'",
+	"base-uri 'self'",
+	"object-src 'none'",
+	"frame-ancestors 'none'",
+	"form-action 'self'",
+	"img-src 'self' data: https://api.dofindex.com",
+	"media-src 'self' https:",
+	"frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com",
+	"style-src 'self' 'unsafe-inline'",
+	"script-src 'self' 'unsafe-inline'",
+	`connect-src 'self' https://*.supabase.co wss://*.supabase.co${dev ? ' ws:' : ''}`,
+	"font-src 'self'",
+	'upgrade-insecure-requests'
+].join('; ');
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const url = SUPABASE_URL || NEXT_PUBLIC_SUPABASE_URL;
@@ -15,7 +32,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				getAll: () => event.cookies.getAll(),
 				setAll: (cookies) => {
 					for (const { name, value, options } of cookies) {
-						event.cookies.set(name, value, { ...options, path: '/', httpOnly: true, secure: event.url.protocol === 'https:' });
+						event.cookies.set(name, value, { ...options, path: '/', httpOnly: true, sameSite: 'lax', secure: event.url.protocol === 'https:' });
 					}
 				}
 			}
@@ -34,5 +51,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (supabase && response.headers.get('content-type')?.includes('text/html')) {
 		response.headers.set('cache-control', 'private, no-store');
 	}
+	response.headers.set('content-security-policy', contentSecurityPolicy);
+	response.headers.set('x-content-type-options', 'nosniff');
+	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+	response.headers.set('x-frame-options', 'DENY');
+	response.headers.set('cross-origin-opener-policy', 'same-origin-allow-popups');
 	return response;
 };

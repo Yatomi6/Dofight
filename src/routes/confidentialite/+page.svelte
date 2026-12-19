@@ -1,0 +1,32 @@
+<svelte:head><title>Politique de confidentialité — Dofight</title><meta name="description" content="Politique de confidentialité et données personnelles de Dofight." /></svelte:head>
+<article class="panel legal-panel">
+	<h1>Politique de confidentialité</h1>
+	<p>Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>[À compléter : nom de l’éditeur]</strong>. Contact : <strong>[À compléter : adresse e-mail de contact]</strong>.</p>
+	<h2>Données collectées</h2>
+	<ul>
+		<li><strong>Compte</strong> : adresse e-mail (stockée par Supabase Auth), mot de passe chiffré par Supabase Auth, identifiant technique du compte. Le mot de passe n’est jamais lisible par Dofight.</li>
+		<li><strong>Profil</strong> : pseudo public, date de création.</li>
+		<li><strong>Publications</strong> : donjon, composition, niveaux, stuff, tours, durée, lien vidéo, description, succès, date de publication et statut de publication.</li>
+		<li><strong>Signalements</strong> : identifiant du combat signalé, motif, message et statut de traitement.</li>
+		<li><strong>Modération</strong> : motifs de suspension et journal des actions d’administration.</li>
+	</ul>
+	<h2>Finalités et bases légales</h2>
+	<ul>
+		<li>Fournir la bibliothèque de combats et les comptes : exécution du service demandé.</li>
+		<li>Modérer les contenus, prévenir le spam et les abus : intérêt légitime à protéger le service et les utilisateurs.</li>
+		<li>Conserver les journaux d’administration : intérêt légitime à la sécurité et à la traçabilité des actions.</li>
+	</ul>
+	<h2>Destinataires et sous-traitants</h2>
+	<p>Les données sont traitées par Supabase Inc. (authentification et base de données) et Vercel Inc. (hébergement du site). Les prestataires d’e-mail transactionnel et de vidéo (Brevo, YouTube, Dailymotion) reçoivent uniquement les informations nécessaires à l’envoi des messages d’authentification ou à l’affichage des vidéos. Les données ne sont pas vendues.</p>
+	<h2>Durées de conservation</h2>
+	<p>Les données du compte et les publications sont conservées jusqu’à leur suppression par l’utilisateur ou leur suppression pour modération. La suppression du compte efface le profil, les publications et les signalements de l’utilisateur. Les journaux d’administration sont conservés <strong>[À compléter : durée, par exemple 12 mois]</strong>.</p>
+	<h2>Cookies</h2>
+	<p>Dofight utilise uniquement des cookies techniques strictement nécessaires à la connexion (session Supabase), sans publicité ni mesure d’audience. Aucun consentement n’est donc requis pour ces cookies, mais ils peuvent être supprimés à la déconnexion ou depuis le navigateur.</p>
+	<h2>Tes droits</h2>
+	<p>Tu peux accéder à tes données et les exporter depuis « Mon compte » (bouton « Exporter mes données »), corriger ton pseudo ou ton adresse e-mail depuis « Mon compte », et supprimer définitivement ton compte depuis « Mon compte ». Pour toute autre demande (opposition, limitation), écris à l’adresse de contact. Tu peux aussi saisir la CNIL en France (cnil.fr).</p>
+	<h2>Sécurité</h2>
+	<p>Les accès sont protégés par mot de passe, les règles de sécurité de la base limitent chaque utilisateur à ses propres données, et les actions d’administration sont journalisées. Aucun système n’étant infaillible, signale tout incident via l’adresse de contact.</p>
+	<h2>Mineurs</h2>
+	<p>Le site ne cible pas spécifiquement les mineurs. Les personnes mineures doivent utiliser le service avec l’accord de leur représentant légal.</p>
+	<p>Dernière mise à jour : décembre 2026.</p>
+</article>

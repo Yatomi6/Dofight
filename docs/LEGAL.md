@@ -1,0 +1,42 @@
+# Légalité et données personnelles
+
+## Pages en place
+
+- `/mentions-legales` : éditeur, contact, hébergement (Vercel, Supabase), propriété intellectuelle (Ankama, Dofindex), signalement, liens externes.
+- `/confidentialite` : données collectées, finalités et bases légales, sous-traitants, durées, cookies techniques, droits RGPD (accès, export, rectification, suppression, CNIL), sécurité, mineurs.
+- `/cgu` : compte, contenus interdits, limites de publication, modération, propriété, responsabilité, modification .
+- Le pied de page renvoie vers ces trois pages.
+- L'inscription exige de cocher l'acceptation des CGU et de la politique de confidentialité.
+- Depuis « Mon compte » : export JSON des données (`/compte/export`) et suppression définitive du compte (avec mot de passe et confirmation `SUPPRIMER`).
+- Chaque fiche combat permet de signaler un contenu (compte connecté requis).
+- Cookies : uniquement les cookies techniques de session Supabase, sans traceur publicitaire ; pas de bandeau de consentement nécessaire, mention explicite dans la politique de confidentialité.
+
+## À compléter avant d'ouvrir au public
+
+Ces éléments dépendent de l'identité réelle de l'éditeur et ne peuvent pas être inventés. Ils sont marqués `[À compléter : ...]` dans les pages :
+
+1. **Identité de l'éditeur** dans `/mentions-legales` et `/confidentialite` (nom, prénom ou pseudonyme, et si applicable statut/association). Pour un site personnel non professionnel, un nom ou pseudonyme et un contact suffisent en principe (LCEN art. 6 III), mais vérifier votre situation.
+2. **Adresse e-mail de contact** (et éventuellement téléphone/adresse si professionnel) dans `/mentions-legales` et `/confidentialite`. Utiliser une adresse dédiée, pas une adresse personnelle si possible.
+3. **Région d'hébergement Supabase** (ex. « Union européenne ») dans `/mentions-legales`.
+4. **Durée de conservation des journaux d'administration** dans `/confidentialite` (proposition : 12 mois, à adapter).
+5. Si le site est exploité à titre professionnel : numéro d'immatriculation, TVA, médiateur, etc.
+
+## Sous-traitants et transferts
+
+- **Vercel Inc.** (États-Unis) : hébergement, journaux techniques.
+- **Supabase Inc.** : base de données, authentification, stockage.
+- **Brevo** (si configuré) : envoi des e-mails d'authentification.
+- Vérifier les clauses contractuelles types (CCT) des sous-traitants et les mentionner si nécessaire dans la politique.
+- Dofindex : API images/Données, aucune donnée personnelle utilisateur envoyée à Dofindex par le serveur ; les images sont chargées par le navigateur du visiteur (adresse IP transmise à Dofindex comme pour tout contenu externe). YouTube/Dailymotion : iframe chargée uniquement sur les fiches vidéo.
+
+## Points de conformité à surveiller
+
+- **Atteinte à la vie privée / contenus illicites** : le signalement et la modération sont en place ; vérifier que les publications supprimées par un utilisateur ne réapparaissent pas (elles sont effacées).
+- **Droit à l'effacement** : suppression du compte via `/compte` (publications, signalements, profil, compte Auth supprimés ; les signalements traités peuvent avoir `reporter_id` mis à null).
+- **Droit à la portabilité** : export JSON via `/compte/export`.
+- **Mineurs** : mention dans la politique ; pas de collecte d'âge.
+- **Accessibilité numérique** : si l'éditeur est un service public/entreprise, obligations RGAA possibles ; sinon viser WCAG et tester les contrastes.
+- **Cookies** : éviter tout ajout d'analytics non exempté sans bandeau de consentement.
+- **CGU** : prévoir une notification sur le site en cas de changement substantiel (mention déjà présente dans les CGU).
+
+Les présentes notes ne constituent pas un avis juridique ; pour une exploitation publique à grande échelle ou commerciale, faire relire les pages par un professionnel.

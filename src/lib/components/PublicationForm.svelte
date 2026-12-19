@@ -22,6 +22,7 @@
 			classes: ClassOption[];
 			achievements: AchievementOption[];
 			loggedIn: boolean;
+			hasPseudo?: boolean;
 		};
 		initial?: InitialPublication;
 		submitLabel?: string;
@@ -293,6 +294,8 @@
 		<h2>Détails du combat</h2>
 		{#if !data.loggedIn}
 			<p class="notice">Connecte-toi pour publier ton combat. <a class="muted-link" href="/connexion">Se connecter</a></p>
+		{:else if data.hasPseudo === false}
+			<p class="notice">Choisis un pseudo dans <a class="muted-link" href="/compte">Mon compte</a> avant de publier un combat.</p>
 		{/if}
 		<div class="details-grid">
 			<label><span class="label-text">Tours <span class="required" aria-hidden="true">*</span></span><input name="turns" type="number" min="1" max="1000" bind:value={turns} required /></label>
@@ -347,7 +350,7 @@
 				{#each achievements as achievementId}<input type="hidden" name="achievements" value={achievementId} />{/each}
 			</div>
 		{/if}
-		<button class="button" type="submit" disabled={!selected || !description.trim() || !videoUrl.trim() || !slots.length || !data.loggedIn || saving}>{saving ? savingLabel : submitLabel}</button>
+		<button class="button" type="submit" disabled={!selected || !description.trim() || !videoUrl.trim() || !slots.length || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
 		{#if message || formMessage}<p role="status">{message || formMessage}</p>{/if}
 	</section>
 </form>

@@ -23,8 +23,12 @@ export const actions: Actions = {
 		redirect(303, '/compte');
 	},
 	signup: async ({ request, locals, url }) => {
-		const result = credentials.safeParse(Object.fromEntries(await request.formData()));
+		const form = await request.formData();
+		const result = credentials.safeParse(Object.fromEntries(form));
 		if (!result.success) return fail(400, { message: 'Indique une adresse e-mail valide et un mot de passe d’au moins 8 caractères.' });
+		if (form.get('acceptTerms') !== 'on') {
+			return fail(400, { message: 'Tu dois accepter les conditions générales et la politique de confidentialité.' });
+		}
 		if (!locals.supabase) return fail(503, { message: 'Les comptes seront disponibles une fois la base connectée.' });
 		const { data, error } = await locals.supabase.auth.signUp({
 			...result.data,
