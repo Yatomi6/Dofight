@@ -67,8 +67,10 @@ docs/                     exploitation, sécurité, modération, e-mail, légal,
 - **Fonctions SQL publiques** (grant `execute` à `anon`/`authenticated`) :
   - `search_dungeons(p_query, p_limit, p_offset)` : donjons non-démo uniquement, recherche normalisée sur titre ou boss, retourne `id, title, level, is_demo, bosses(jsonb), total_count` ; limite max 50. Quand aucun ligne n'est retournée (offset hors limites ou aucun résultat), `total_count` est absent : `searchDungeons()` appelle alors `count_dungeons(p_query)` (même filtre) pour renvoyer le total exact.
   - `get_public_stats()` : jsonb `{ total_fights, demo_fights, real_fights, classes: [{ name, count }] }`. `total_fights` inclut les démos, `demo_fights` et `real_fights` les séparent, et `classes` **exclut les démos**.
+  - `get_public_statistics()` : jsonb = `get_public_stats()` + `avg_duration_seconds`, `top_dungeons` (10 donjons les plus publiés), `durations_by_dungeon` (10 durées moyennes les plus longues), `durations_by_class` (toutes les classes), `durations_by_achievement` (20 succès les plus publiés), `durations_by_group_size` et `durations_by_level` (tranches 1–50, 51–100, 101–150, 151–200). Toutes les agrégations excluent les combats non publiés et les démos ; les durées sont arrondies en secondes.
   - `search_norm(text)` : minuscules + suppression des accents français (miroir SQL de `normalize()` côté TypeScript).
-- **Index utiles** : `fights(published, created_at desc)`, `fights(author_id, created_at desc)`, `fights(encounter_id)`, `bosses(encounter_id)`, `bosses(lower(name))`, `achievements(encounter_id)`, `encounters(kind, title)`, index de clés primaires composites pour participants/succès.
+- **Droits de colonne** : `profiles` expose `id`, `display_name` et `created_at` en lecture à `anon` (date « Membre depuis » du profil public) ; les autres colonnes restent réservées. `fights` n'autorise aucune écriture directe.
+- **Index utiles** : `fights(published, created_at desc)`, `fights(author_id, created_at desc)`, `fights(encounter_id)`, `fights(video_url)`, `bosses(encounter_id)`, `bosses(lower(name))`, `achievements(encounter_id)`, `encounters(kind, title)`, index de clés primaires composites pour participants/succès.
 - **Limite PostgREST** : 1000 lignes max par requête. Ne jamais réintroduire de lecture « tout le catalogue » côté public ; paginer ou agréger en SQL.
 - **Suivi d'import** : `catalogue_imports` (RLS activée, aucun accès `anon`/`authenticated`, écrite par le script avec `service_role`) enregistre version de jeu, mode, compteurs et date.
 
@@ -90,14 +92,15 @@ docs/                     exploitation, sécurité, modération, e-mail, légal,
 
 - `/publier` ne charge que `classes` (petit) et le profil ; `PublicationForm` cherche les donjons via `GET /api/dungeons?q=&limit=20&offset=0` et charge boss + succès du donjon choisi via `GET /api/dungeons/[id]`. Le brouillon local est restauré en revalidant les identifiants via ces API.
 - L'édition (`/compte/combats/[id]`) ne charge que les classes, les participants/succès de la publication et les détails du donjon courant (`getDungeonDetails(..., true)` pour tolérer une démo existante).
+- Doublon de lien vidéo : `PublicationForm` interroge `GET /api/combats/check-video?url=...&exclude=<id>` (debounce 450 ms ; `exclude` = publication en cours d'édition) et affiche un avertissement non bloquant avec un lien vers le combat existant. La recherche se fait dans `fight_catalogue` (combats publiés uniquement) via `findFightByVideoUrl()` ; le lien n'est pas interdit, c'est un simple avertissement.
 - `/api/catalogue` est allégé et paginé : `{ classes, dungeons, total, limit, offset }` (changement de contrat : plus de `encounters`/`bosses`/`achievements` complets ; les détails d'un donjon s'obtiennent via `/api/dungeons/[id]`). L'administration utilise encore `listReferences` (références complètes, réservée aux admins).
 - Images : les URLs Dofindex externes sont utilisées directement ; l'action `use:hideOnError` masque une image cassée sans casser la mise en page (le texte reste) dans `FightRow`, la fiche combat, `/compte`, `/statistiques`, `SearchCombobox` et `PublicationForm`. Un cache/proxy local reste à prévoir (`TODO.md`).
 
 ### Autres pages
 
 - Accueil : `listLatestFights(3)` + `getPublicStats()` (le fallback sans Supabase renvoie `classes: []` et `real_fights: 0`, comme la RPC SQL qui exclut les démos).
-- Statistiques : `getPublicStats()` (classes hors démos) + images des classes depuis `listClasses()`.
-- Auteur : profil + `listAuthorFights(authorId)` (requête `fight_catalogue` filtrée `author_id`, limitée à 200 ; le plafond de 100 publications par compte garantit l'exhaustivité).
+- Statistiques : `getPublicStatistics()` (toutes les agrégations hors démos) + images des classes depuis `listClasses()` ; sections donjons les plus publiés, durées moyennes par donjon, classe, niveau de donjon, succès et taille de groupe.
+- Auteur : profil (`display_name`, `created_at` via grant colonne) + `listAuthorFights(authorId)` (requête `fight_catalogue` filtrée `author_id`, limitée à 200 ; le plafond de 100 publications par compte garantit l'exhaustivité). Les statistiques du profil (publications, donjons, classes, succès, durée moyenne, temps total, classes favorites, 6 trophées avec progression) sont calculées côté serveur à partir de ces combats ; `/compte` renvoie `userId` pour le lien « Voir mon profil public ».
 - Fiche combat : `getFight(id)` lit directement la vue enrichie, sans enrichissement applicatif.
 
 ### API publiques
@@ -107,11 +110,12 @@ docs/                     exploitation, sécurité, modération, e-mail, légal,
 | `GET /api/health` | — | `{ ok, database, timestamp }`, 200/503 |
 | `GET /api/combats` | `q`, `member`, `donjon`, `achievement`, `tri` (`recent`/`ancien`), `page` (≥1, bornée à la dernière page), `limit` (1–50, défaut 20), `kind` (`Donjon`, sinon liste vide) | `{ fights, total, page, limit }` |
 | `GET /api/combats/suggestions` | `q`, `member`, `donjon`, `achievement`, `tri` | `{ suggestions, total }` (20 donjons max) |
+| `GET /api/combats/check-video` | `url` (http/https, max 500), `exclude` (id de publication à ignorer, optionnel) | `{ duplicate, fight: { id, title } \| null }`, 400 si URL invalide, `Cache-Control: private, no-store` |
 | `GET /api/dungeons` | `q`, `limit` (1–50, défaut 20), `offset` (même hors limites : `total` exact via `count_dungeons`) | `{ dungeons, total }` |
 | `GET /api/dungeons/[id]` | — | `{ encounter, bosses, achievements }` ou 404 (démos exclues) |
 | `GET /api/catalogue` | `q`, `limit` (1–50, défaut 20), `offset` | `{ classes, dungeons, total, limit, offset }` |
 
-Les réponses publiques de catalogue/donjons portent `Cache-Control: public, max-age=60` (Vercel peut normaliser l'en-tête). Les erreurs de lecture Supabase renvoient 503 avec un message français générique.
+Les réponses publiques de catalogue/donjons portent `Cache-Control: public, max-age=60` (Vercel peut normaliser l'en-tête) ; `check-video` et les suggestions sont privées. Les erreurs de lecture Supabase renvoient 503 avec un message français générique.
 
 ## 6. Import Dofindex
 

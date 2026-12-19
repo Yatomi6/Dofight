@@ -4,6 +4,9 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Statistiques détaillées : donjons les plus publiés, durées moyennes par donjon, classe, succès, taille de groupe et niveau de donjon (RPC `get_public_statistics`, démos exclues).
+- [x] Profil auteur enrichi : avatar, date d'inscription, statistiques, classes favorites, trophées avec progression et appel à publier ; lien vers le profil public depuis « Mon compte ».
+- [x] Avertissement non bloquant en cas de doublon de lien vidéo dans le formulaire de publication (`/api/combats/check-video`, exclusion de la publication en cours d'édition).
 - [x] Bibliothèque paginée côté serveur (20 par page, filtres SQL sur la vue) et état complet dans l'URL (`page` inclus).
 - [x] Vue `fight_catalogue` enrichie (class_id, images, identifiants des succès, texte de recherche normalisé) et RPC `search_dungeons` / `count_dungeons` / `get_public_stats` ; plus de correspondance par nom dans l'application.
 - [x] `/publier` et l'édition allégés : recherche de donjons via `/api/dungeons`, détails via `/api/dungeons/[id]` ; `/api/catalogue` paginé et allégé.
@@ -61,9 +64,8 @@ Mise à jour : décembre 2026.
 - [ ] Supprimer ou masquer les 2 combats de démonstration quand du contenu réel existe (ils sont déjà exclus des statistiques de classes).
 - [x] Synchroniser tous les filtres de la bibliothèque avec l'URL (`q`, `donjon`, `achievement`, `member`, `tri`, `page`).
 - [ ] Réactiver les quêtes plus tard : modifier `PUBLIC_FIGHT_KINDS` dans `src/lib/catalogue.ts` et créer une migration pour les RPC `create_fight`/`update_fight`, `search_dungeons` et `get_public_stats` (filtre `Donjon` en dur en base).
-- [ ] Ajouter des tests automatisés : parcours publication/modération/compte, RPC de sécurité, formatage des dates.
-- [ ] Vérifier l'accessibilité (audit axe/Lighthouse, navigation clavier, contrastes) et le rendu mobile réel.
-- [ ] Pages 404 personnalisée, `robots.txt`, `sitemap.xml`, Open Graph.
+- [ ] Qualité : ajouter des tests automatisés des parcours critiques (connexion, publication, édition, filtres, liens auteur/boss/succès), faire un audit d'accessibilité et tester sur de vrais téléphones.
+- [ ] SEO et partage : ajouter les balises Open Graph avec image, `robots.txt`, `sitemap.xml` et une page 404 personnalisée.
 - [x] Extraire les composants dupliqués : `SearchCombobox`, `FightRow`, styles découpés dans `src/lib/styles/`.
 - [ ] Regrouper dans un helper l'état et le debounce des suggestions (ouverture, clavier, fetch) encore gérés dans `combats/+page.svelte` et `PublicationForm.svelte` ; `SearchCombobox` ne partage pour l'instant que le rendu.
 - [ ] Si le volume dépasse quelques milliers de combats : ajouter `pg_trgm` + index GIN sur le texte de recherche (le filtre `ilike`/`strpos` reste séquentiel aujourd'hui).

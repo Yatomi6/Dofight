@@ -7,6 +7,7 @@
 
 	type Slot = { key: number; classId: string; level: number; stuff: string };
 	type InitialPublication = {
+		id?: string;
 		encounterId: string;
 		description: string;
 		turns: number;
@@ -75,6 +76,9 @@
 	let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
 	let suggestionSeq = 0;
 	let detailsSeq = 0;
+	let duplicateVideo = $state<{ id: string; title: string } | null>(null);
+	let checkingVideo = $state(false);
+	let videoCheckSeq = 0;
 	let classes = $derived(data.classes as ClassOption[]);
 	let selected = $derived(selectedDungeon?.encounter);
 	let selectedBosses = $derived(selectedDungeon?.bosses ?? []);
@@ -82,6 +86,33 @@
 	let comboOptions = $derived(suggestions);
 
 	onDestroy(() => clearTimeout(suggestionTimer));
+
+	$effect(() => {
+		const value = videoUrl.trim();
+		const exclude = initial?.id && /^[a-z0-9-]{1,100}$/.test(initial.id) ? initial.id : '';
+		if (!mounted) return;
+		const seq = ++videoCheckSeq;
+		duplicateVideo = null;
+		checkingVideo = false;
+		if (!/^https?:\/\/\S+$/i.test(value)) return;
+		const timer = setTimeout(async () => {
+			checkingVideo = true;
+			try {
+				const params = new URLSearchParams({ url: value });
+				if (exclude) params.set('exclude', exclude);
+				const response = await fetch('/api/combats/check-video?' + params.toString());
+				if (!response.ok) throw new Error();
+				const payload = await response.json() as { duplicate?: boolean; fight?: { id: string; title: string } | null };
+				if (seq !== videoCheckSeq) return;
+				duplicateVideo = payload.duplicate && payload.fight ? payload.fight : null;
+			} catch {
+				if (seq === videoCheckSeq) duplicateVideo = null;
+			} finally {
+				if (seq === videoCheckSeq) checkingVideo = false;
+			}
+		}, 450);
+		return () => clearTimeout(timer);
+	});
 
 	async function loadSuggestions(query: string) {
 		const seq = ++suggestionSeq;
@@ -354,6 +385,10 @@
 			</div>
 			<label><span class="label-text">Lien de la vidéo <span class="required" aria-hidden="true">*</span></span><input name="videoUrl" type="url" bind:value={videoUrl} placeholder="https://www.youtube.com/watch?v=..." maxlength="500" required /></label>
 		</div>
+		{#if checkingVideo}<p class="field-hint video-check" role="status">Vérification du lien vidéo…</p>{/if}
+		{#if duplicateVideo}
+			<p class="notice video-warning" role="status">Ce lien vidéo est déjà utilisé par <a class="muted-link" href={'/combats/' + duplicateVideo.id} target="_blank" rel="noreferrer">« {duplicateVideo.title} »</a>. Vérifie que ce n’est pas un doublon.</p>
+		{/if}
 		<label><span class="label-text">Description <span class="required" aria-hidden="true">*</span></span><textarea name="description" rows="4" bind:value={description} placeholder="Décris ta composition et les étapes du combat." required maxlength="10000"></textarea></label>
 	</section>
 	<section class="panel publish-form">

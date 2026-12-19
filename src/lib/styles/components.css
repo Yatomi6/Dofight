@@ -73,3 +73,5 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .pagination-link.disabled { opacity: .5; pointer-events: none; }
 .pagination-gap { color: var(--muted); padding: 0 2px; }
 .fight-list[aria-busy="true"] { opacity: .6; transition: opacity .15s; }
+.panel .video-warning { margin: 0; }
+.panel .video-check { margin: -8px 0 0; }

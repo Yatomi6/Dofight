@@ -1,21 +1,150 @@
 <script lang="ts">
 	import statsIcon from '#lib/assets/stats-icon.svg';
 	import { hideOnError } from '#lib/actions.js';
+	import { formatDuration } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
-	let maxCount = $derived(Math.max(1, ...data.stats.classes.map((entry) => entry.count)));
+	let stats = $derived(data.stats);
+	let maxDungeonCount = $derived(Math.max(1, ...stats.top_dungeons.map((entry) => entry.count)));
+	let avgDuration = $derived(stats.avg_duration_seconds > 0 ? formatDuration(stats.avg_duration_seconds) : '—');
+	let plural = (count: number) => count === 1 ? '' : 's';
 </script>
-<svelte:head><title>Statistiques — Dofight</title></svelte:head>
-<section class="panel">
-	<h2 class="panel-title"><img src={statsIcon} alt="" width="26" height="26" />Classes représentées</h2>
-	<p>{data.stats.real_fights} combat{data.stats.real_fights === 1 ? '' : 's'} publié{data.stats.real_fights === 1 ? '' : 's'} par la communauté{#if data.stats.demo_fights > 0} · {data.stats.demo_fights} démo{data.stats.demo_fights === 1 ? '' : 's'} exclu{data.stats.demo_fights === 1 ? '' : 's'} des statistiques de classes{/if}.</p>
-	{#each data.stats.classes as entry}
-		<div class="bar-row">
-			<span class="bar-label">{#if data.classImages[entry.name]}<img class="class-icon" src={data.classImages[entry.name]} alt="" width="22" height="22" loading="lazy" use:hideOnError />{/if}{entry.name}</span>
-			<div class="bar-track"><div style:width={entry.count / maxCount * 100 + '%'}></div></div>
-			<b>{entry.count}</b>
-		</div>
-	{:else}
-		<div class="empty">Aucun combat communautaire publié pour le moment.</div>
-	{/each}
+<svelte:head><title>Statistiques — Dofight</title><meta name="description" content="Donjons les plus publiés, durées moyennes par classe, donjon, succès, taille de groupe et niveau." /></svelte:head>
+
+<div class="page-heading">
+	<h1>Statistiques</h1>
+	<p>Les tendances de la communauté, calculées à partir des combats publiés. Les combats de démonstration sont exclus des classements et des durées.</p>
+</div>
+
+<section class="stats-cards" aria-label="Résumé">
+	<div class="stat-card"><span>Combats publiés</span><strong>{stats.real_fights}</strong></div>
+	<div class="stat-card"><span>Durée moyenne</span><strong>{avgDuration}</strong></div>
+	<div class="stat-card"><span>Classes représentées</span><strong>{stats.durations_by_class.length}</strong></div>
+	<div class="stat-card"><span>Démos exclues</span><strong>{stats.demo_fights}</strong></div>
 </section>
+
+<div class="stats-grid">
+	<section class="panel">
+		<h2 class="panel-title"><img src={statsIcon} alt="" width="26" height="26" />Donjons les plus publiés</h2>
+		{#if stats.top_dungeons.length}
+			<div class="stat-list">
+				{#each stats.top_dungeons as entry (entry.id)}
+					<div class="stat-row">
+						<div class="stat-main">
+							<a class="stat-title" href={'/combats?donjon=' + entry.id}>{entry.title}</a>
+							<span>Niveau {entry.level}</span>
+						</div>
+						<div class="stat-bar" aria-hidden="true"><div style:width={entry.count / maxDungeonCount * 100 + '%'}></div></div>
+						<div class="stat-metric"><strong>{entry.count}</strong><span>publication{plural(entry.count)}</span></div>
+						<div class="stat-metric"><strong>{formatDuration(entry.avg_duration_seconds)}</strong><span>durée moy.</span></div>
+					</div>
+				{/each}
+			</div>
+		{:else}
+			<div class="empty">Aucun combat communautaire publié pour le moment.</div>
+		{/if}
+	</section>
+
+	<section class="panel">
+		<h2>Durées moyennes par donjon</h2>
+		{#if stats.durations_by_dungeon.length}
+			<div class="stat-list">
+				{#each stats.durations_by_dungeon as entry (entry.id)}
+					<div class="stat-row compact">
+						<div class="stat-main">
+							<a class="stat-title" href={'/combats?donjon=' + entry.id}>{entry.title}</a>
+							<span>Niveau {entry.level} · {entry.count} combat{plural(entry.count)}</span>
+						</div>
+						<div class="stat-metric"><strong>{formatDuration(entry.avg_duration_seconds)}</strong><span>durée moyenne</span></div>
+					</div>
+				{/each}
+			</div>
+		{:else}
+			<div class="empty">Pas encore assez de combats publiés.</div>
+		{/if}
+	</section>
+</div>
+
+<div class="stats-grid">
+	<section class="panel">
+		<h2>Durée moyenne par classe</h2>
+		{#if stats.durations_by_class.length}
+			<div class="table-scroll">
+				<table class="stats-table">
+					<thead><tr><th scope="col">Classe</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
+					<tbody>
+						{#each stats.durations_by_class as entry (entry.name)}
+							<tr>
+								<td><span class="bar-label">{#if data.classImages[entry.name]}<img class="class-icon" src={data.classImages[entry.name]} alt="" width="22" height="22" loading="lazy" use:hideOnError />{/if}{entry.name}</span></td>
+								<td>{entry.count}</td>
+								<td>{formatDuration(entry.avg_duration_seconds)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<div class="empty">Aucun combat communautaire publié pour le moment.</div>
+		{/if}
+	</section>
+
+	<section class="panel">
+		<h2>Durée moyenne par niveau de donjon</h2>
+		{#if stats.durations_by_level.length}
+			<div class="table-scroll">
+				<table class="stats-table">
+					<thead><tr><th scope="col">Niveau</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
+					<tbody>
+						{#each stats.durations_by_level as entry (entry.range)}
+							<tr><td>Niveau {entry.range}</td><td>{entry.count}</td><td>{formatDuration(entry.avg_duration_seconds)}</td></tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<div class="empty">Pas encore assez de combats publiés.</div>
+		{/if}
+	</section>
+</div>
+
+<div class="stats-grid">
+	<section class="panel">
+		<h2>Durée moyenne par succès</h2>
+		{#if stats.durations_by_achievement.length}
+			<div class="table-scroll">
+				<table class="stats-table">
+					<thead><tr><th scope="col">Succès</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
+					<tbody>
+						{#each stats.durations_by_achievement as entry (entry.id)}
+							<tr><td>{entry.name}</td><td>{entry.count}</td><td>{formatDuration(entry.avg_duration_seconds)}</td></tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<div class="empty">Aucun succès renseigné dans les combats publiés.</div>
+		{/if}
+	</section>
+
+	<section class="panel">
+		<h2>Durée moyenne par taille de groupe</h2>
+		{#if stats.durations_by_group_size.length}
+			<div class="table-scroll">
+				<table class="stats-table">
+					<thead><tr><th scope="col">Groupe</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
+					<tbody>
+						{#each stats.durations_by_group_size as entry (entry.size)}
+							<tr>
+								<td>{entry.size === 1 ? 'Solo (1 personnage)' : entry.size + ' personnages'}</td>
+								<td>{entry.count}</td>
+								<td>{formatDuration(entry.avg_duration_seconds)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<div class="empty">Pas encore assez de combats publiés.</div>
+		{/if}
+	</section>
+</div>

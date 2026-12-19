@@ -1,9 +1,9 @@
-import { getPublicStats, listClasses } from '#lib/server/catalogue.js';
+import { getPublicStatistics, listClasses } from '#lib/server/catalogue.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const [stats, classes] = await Promise.all([
-		getPublicStats(locals.supabase),
+		getPublicStatistics(locals.supabase),
 		listClasses(locals.supabase)
 	]);
 	const classImages: Record<string, string> = {};

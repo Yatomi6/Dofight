@@ -35,6 +35,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		};
 	}).filter((fight) => isPublicFightKind(fight.kind));
 	return {
+		userId: user.id,
 		email: user.email ?? '',
 		displayName: profile.data?.display_name ?? '',
 		admin: await isAdmin(locals),

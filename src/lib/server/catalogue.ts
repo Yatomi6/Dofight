@@ -2,9 +2,9 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
 	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
-	fightSuggestionSchema, normalize, publicStatsSchema, sortFights, filterFights,
+	fightSuggestionSchema, normalize, publicStatisticsSchema, publicStatsSchema, sortFights, filterFights,
 	type ClassOption, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
-	type FightSort, type PublicStats
+	type FightSort, type PublicStatistics, type PublicStats
 } from '../catalogue.js';
 import { demoFights } from '../fights.js';
 
@@ -220,6 +220,40 @@ export async function getPublicStats(supabase: App.Locals['supabase']): Promise<
 	const { data, error: failure } = await supabase.rpc('get_public_stats');
 	if (failure) error(503, 'Les statistiques sont temporairement indisponibles.');
 	return publicStatsSchema.parse(data);
+}
+
+export async function getPublicStatistics(supabase: App.Locals['supabase']): Promise<PublicStatistics> {
+	if (!supabase) {
+		const base = await getPublicStats(supabase);
+		return {
+			...base,
+			avg_duration_seconds: 0,
+			top_dungeons: [],
+			durations_by_dungeon: [],
+			durations_by_class: [],
+			durations_by_achievement: [],
+			durations_by_group_size: [],
+			durations_by_level: []
+		};
+	}
+	const { data, error: failure } = await supabase.rpc('get_public_statistics');
+	if (failure) error(503, 'Les statistiques sont temporairement indisponibles.');
+	return publicStatisticsSchema.parse(data);
+}
+
+export async function findFightByVideoUrl(supabase: App.Locals['supabase'], videoUrl: string, excludeId = ''): Promise<{ id: string; title: string } | null> {
+	const value = videoUrl.trim();
+	if (!value) return null;
+	if (!supabase) {
+		const fight = demoPublicFights().find((entry) => entry.video_url === value && entry.id !== excludeId);
+		return fight ? { id: fight.id, title: fight.title } : null;
+	}
+	const base = supabase.from('fight_catalogue').select('id,title').eq('video_url', value).in('kind', PUBLIC_FIGHT_KINDS);
+	const filtered = excludeId ? base.neq('id', excludeId) : base;
+	const { data, error: failure } = await filtered.order('created_at', { ascending: false }).limit(1);
+	if (failure) error(503, 'La vérification de la vidéo est temporairement indisponible.');
+	const row = data?.[0];
+	return row ? { id: z.string().parse(row.id), title: z.string().parse(row.title) } : null;
 }
 
 // Pagination stable pour les listes d'administration (le sélecteur peut dépasser la limite PostgREST).

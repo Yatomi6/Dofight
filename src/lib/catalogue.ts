@@ -93,6 +93,29 @@ export const publicStatsSchema = z.object({
 });
 export type PublicStats = z.infer<typeof publicStatsSchema>;
 
+const statsDungeonSchema = z.object({
+	id: z.string(),
+	title: z.string(),
+	level: z.coerce.number().int().min(1).max(200),
+	count: z.coerce.number().int().nonnegative(),
+	avg_duration_seconds: z.coerce.number().int().nonnegative()
+});
+const statsDurationSchema = z.object({
+	count: z.coerce.number().int().nonnegative(),
+	avg_duration_seconds: z.coerce.number().int().nonnegative()
+});
+
+export const publicStatisticsSchema = publicStatsSchema.extend({
+	avg_duration_seconds: z.coerce.number().int().nonnegative(),
+	top_dungeons: z.array(statsDungeonSchema),
+	durations_by_dungeon: z.array(statsDungeonSchema),
+	durations_by_class: z.array(statsDurationSchema.extend({ name: z.string() })),
+	durations_by_achievement: z.array(statsDurationSchema.extend({ id: z.string(), name: z.string() })),
+	durations_by_group_size: z.array(statsDurationSchema.extend({ size: z.coerce.number().int().min(1).max(8) })),
+	durations_by_level: z.array(statsDurationSchema.extend({ range: z.string() }))
+});
+export type PublicStatistics = z.infer<typeof publicStatisticsSchema>;
+
 export const fightSchema = encounterSchema.extend({
 	team: z.array(z.string()),
 	participants: z.array(participantSchema),
@@ -135,6 +158,13 @@ const publicationDateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short
 export function formatDateTime(value: string) {
 	const date = new Date(value);
 	return Number.isNaN(date.getTime()) ? value : publicationDateTime.format(date);
+}
+
+const monthYear = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+
+export function formatMonthYear(value: string) {
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? '' : monthYear.format(date);
 }
 
 export function formatDuration(totalSeconds: number) {
