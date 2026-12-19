@@ -1,26 +1,77 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
+	import { directVideoUrl, formatDuration, formatDateTime, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
+	import { formatTimecode, renderMarkdown } from '#lib/markdown.js';
+	import { REPORT_REASONS } from '#lib/reports.js';
 	import { truncateDescription } from '#lib/seo.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
-	let embedUrl = $derived(videoEmbedUrl(data.fight.video_url));
+	let seekSeconds = $state<number | undefined>(undefined);
+	let seekNonce = $state(0);
+	let baseEmbedUrl = $derived(videoEmbedUrl(data.fight.video_url));
+	let embedUrl = $derived(videoEmbedUrl(data.fight.video_url, seekSeconds));
 	let videoFile = $derived(directVideoUrl(data.fight.video_url));
 	let achievementDetails = $derived(data.fight.achievement_details ?? data.fight.achievements.map((name) => ({ name, image: null })));
 	let description = $derived(truncateDescription(`${data.fight.title} : combat niveau ${data.fight.level}, ${data.fight.turns} tours, ${formatDuration(data.fight.duration_seconds)}. ${data.fight.description}`));
+	let descriptionHtml = $derived(renderMarkdown(data.fight.description));
+	let videoElement: HTMLVideoElement | undefined = $state();
+	let descriptionElement: HTMLDivElement | undefined = $state();
 
 	function achievementHref(name: string) {
 		return '/combats?donjon=' + encodeURIComponent(data.fight.encounter_id) + '&achievement=' + encodeURIComponent(name);
 	}
+
+	function seekVideo(seconds: number) {
+		if (!Number.isFinite(seconds)) return;
+		const safe = Math.max(0, Math.floor(seconds));
+		if (videoElement) {
+			try {
+				videoElement.currentTime = safe;
+				void videoElement.play().catch(() => undefined);
+			} catch {
+				// Lecture directe non prête : le temps fort reste affiché.
+			}
+		} else if (baseEmbedUrl) {
+			seekSeconds = safe;
+			seekNonce += 1;
+		}
+		document.getElementById('video-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+
+	$effect(() => {
+		const node = descriptionElement;
+		if (!node) return;
+		const handleClick = (event: MouseEvent) => {
+			const target = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-timestamp]');
+			if (!target) return;
+			const seconds = Number(target.dataset.timestamp);
+			if (Number.isFinite(seconds)) seekVideo(seconds);
+		};
+		node.addEventListener('click', handleClick);
+		return () => node.removeEventListener('click', handleClick);
+	});
 </script>
 <Seo title={`${data.fight.title} — Dofight`} {description} type="article" />
 <p class="detail-back"><a class="muted-link" href="/combats">← Tous les combats</a></p>
+{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
 <div class="detail-grid">
 	<aside class="panel">
 		<div class="detail-heading">
 			<h1>{data.fight.title}</h1>
 			<p>Niveau {data.fight.level}</p>
+		</div>
+		<div class="favorite-bar">
+			{#if data.loggedIn}
+				<form method="POST" action="?/favorite">
+					<button type="submit" class="secondary favorite-button" aria-pressed={data.favorited}>
+						{data.favorited ? '★ Retirer des favoris' : '☆ Ajouter aux favoris'}
+					</button>
+				</form>
+			{:else}
+				<a class="secondary favorite-button" href="/connexion" title="Connecte-toi pour sauvegarder ce combat">☆ Ajouter aux favoris</a>
+			{/if}
+			<span class="favorite-count" aria-live="polite">{data.favoriteCount} favori{data.favoriteCount === 1 ? '' : 's'}</span>
 		</div>
 		<h2>Informations</h2>
 		<dl>
@@ -62,37 +113,103 @@
 		{/if}
 	</aside>
 	<article class="panel">
-		<h2>Vidéo</h2>
-		{#if embedUrl}
-			<div class="video-frame"><iframe src={embedUrl} title="Vidéo du combat" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
-		{:else if videoFile}
-			<!-- svelte-ignore a11y_media_has_caption -->
-			<video class="video-frame" src={videoFile} controls preload="metadata"></video>
-		{:else}
-			<p><a class="muted-link" href={data.fight.video_url} target="_blank" rel="noreferrer">Ouvrir la vidéo ↗</a></p>
-		{/if}
+		<div id="video-section">
+			<h2>Vidéo</h2>
+			{#if baseEmbedUrl}
+				{#key seekNonce}
+					<div class="video-frame"><iframe src={embedUrl} title="Vidéo du combat" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+				{/key}
+			{:else if videoFile}
+				<!-- svelte-ignore a11y_media_has_caption -->
+				<video class="video-frame" bind:this={videoElement} src={videoFile} controls preload="metadata"></video>
+			{:else}
+				<p><a class="muted-link" href={data.fight.video_url} target="_blank" rel="noreferrer">Ouvrir la vidéo ↗</a></p>
+			{/if}
+		</div>
 		<h2>Description</h2>
-		<p>{data.fight.description}</p>
+		{#if descriptionHtml}
+			<div class="markdown-body" bind:this={descriptionElement}>{@html descriptionHtml}</div>
+		{:else}
+			<p class="field-hint">Aucune description.</p>
+		{/if}
+		<section class="timestamps-section" aria-labelledby="markers-title">
+			<h2 id="markers-title">Temps forts</h2>
+			{#if data.timestamps.length}
+				<ul class="timestamp-list">
+					{#each data.timestamps as marker (marker.id)}
+						<li class="timestamp-item">
+							<button type="button" class="timestamp-button" onclick={() => seekVideo(marker.seconds)} title={'Aller à ' + formatTimecode(marker.seconds)}>
+								<span class="timestamp-code">{formatTimecode(marker.seconds)}</span>
+								<span>{marker.label}</span>
+							</button>
+							<span class="timestamp-meta">{marker.author_name ?? 'Communauté'} · {formatDateTime(marker.created_at)}</span>
+							{#if data.userId && marker.author_id === data.userId}
+								<form method="POST" action="?/deleteTimestamp" class="timestamp-delete">
+									<input type="hidden" name="id" value={marker.id} />
+									<button type="submit" class="secondary">Supprimer</button>
+								</form>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="field-hint">Aucun temps fort pour l’instant.</p>
+			{/if}
+			{#if data.loggedIn}
+				<form class="timestamp-form" method="POST" action="?/timestamp">
+					<label>Élément<input name="label" list="timestamp-presets" maxlength="80" required placeholder="Ex. : Boss, phase 2, erreur…" /></label>
+					<datalist id="timestamp-presets">
+						<option value="Début du combat"></option>
+						<option value="Premier tour"></option>
+						<option value="Boss"></option>
+						<option value="Phase 2"></option>
+						<option value="Erreur"></option>
+						<option value="Fin du combat"></option>
+					</datalist>
+					<label>Timecode<input name="timecode" required placeholder="mm:ss ou hh:mm:ss" maxlength="16" /></label>
+					<button class="secondary" type="submit">Ajouter un temps fort</button>
+				</form>
+				<p class="field-hint">La communauté peut horodater n’importe quel moment de la vidéo. Dans la description, un timecode seul (1:30) ou un lien <code>[libellé](1:30)</code> devient cliquable.</p>
+			{:else}
+				<p class="field-hint"><a class="muted-link" href="/connexion">Connecte-toi</a> pour ajouter un temps fort à cette vidéo.</p>
+			{/if}
+		</section>
 	</article>
 </div>
+{#if data.screenshots.length}
+	<section class="panel screenshots-panel">
+		<h2>Captures d’écran</h2>
+		<div class="screenshot-grid">
+			{#each data.screenshots as screenshot (screenshot.id)}
+				<figure class="screenshot-card" class:end-screen={screenshot.kind === 'fin_combat'}>
+					<a href={screenshot.url} target="_blank" rel="noreferrer">
+						<img src={screenshot.url} alt={screenshot.kind === 'fin_combat' ? 'Écran de fin de combat — ' + data.fight.title : (screenshot.caption || 'Capture d’écran du combat')} loading="lazy" use:hideOnError />
+					</a>
+					<figcaption>
+						{#if screenshot.kind === 'fin_combat'}<span class="status-pill online">Écran de fin de combat</span>{/if}
+						{#if screenshot.caption}<span>{screenshot.caption}</span>{/if}
+					</figcaption>
+				</figure>
+			{/each}
+		</div>
+	</section>
+{/if}
 <section class="panel report-panel">
 	<details>
 		<summary>Signaler ce combat</summary>
 		{#if data.loggedIn}
 			<form class="publish-form" method="POST" action="?/report">
-				<label>Motif<select name="reason" required>
-					<option value="spam">Spam ou publicité</option>
-					<option value="insulte">Insulte ou harcèlement</option>
-					<option value="contenu_illegal">Contenu illégal</option>
-					<option value="erreur">Erreur ou information trompeuse</option>
-					<option value="autre">Autre</option>
-				</select></label>
+				<fieldset class="report-reasons">
+					<legend>Motifs (plusieurs possibles)</legend>
+					{#each REPORT_REASONS as option}
+						<label class="checkbox-row"><input type="checkbox" name="reasons" value={option.value} />{option.label}</label>
+					{/each}
+				</fieldset>
 				<label>Message (facultatif)<textarea name="message" rows="3" maxlength="1000" placeholder="Explique brièvement le problème."></textarea></label>
 				<button class="secondary" type="submit">Envoyer le signalement</button>
 			</form>
 		{:else}
 			<p><a class="muted-link" href="/connexion">Connecte-toi</a> pour signaler ce combat.</p>
 		{/if}
-		{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
 	</details>
 </section>

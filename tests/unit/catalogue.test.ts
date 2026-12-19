@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { encounterSchema, fightSchema, formatDuration, formatPublicationDate, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
 import {
 	getDungeonDetails, getFight, getPublicStatistics, getPublicStats, listAuthorFights, listClasses,
-	listFightsPage, listLatestFights, listReferences, listSitemapData, parseLibraryFilters, parsePageParam,
-	searchDungeons
+	listFavoriteFights, listFightsPage, listLatestFights, listReferences, listSitemapData, parseLibraryFilters,
+	parsePageParam, sanitizeLibraryFilters, searchDungeons
 } from '../../src/lib/server/catalogue.js';
+import { videoEmbedUrl } from '../../src/lib/catalogue.js';
 
 const offline = null;
 
@@ -27,6 +28,47 @@ describe('filtres et tris de la bibliothèque', () => {
 		expect(parseFightSorts(['inconnu'])).toEqual(['recent']);
 		expect(parseFightSorts(['groupe-desc', 'groupe-asc', 'niveau-min-desc'])).toEqual(['groupe-desc', 'niveau-min-desc']);
 	});
+
+	it('lit les succès multiples, l’auteur, la composition et les fourchettes', () => {
+		const filters = parseLibraryFilters(new URLSearchParams(
+			'donjon=caverne&achievement=b&achievement=a&achievement=b&auteur=Y%C3%A1tomi&member=Cr%C3%A2&member=Iop&composition=exacte&tours_min=5&tours_max=10&duree_min=2&duree_max=8&niveau_min=20&niveau_max=80'
+		));
+		expect(filters.achievements).toEqual(['a', 'b']);
+		expect(filters.author).toBe('Yátomi');
+		expect(filters.composition).toBe('exacte');
+		expect(filters).toMatchObject({
+			turnsMin: 5, turnsMax: 10, durationMin: 2, durationMax: 8, levelMin: 20, levelMax: 80
+		});
+	});
+
+	it('ignore les bornes invalides et la composition exacte sans classe', () => {
+		const filters = parseLibraryFilters(new URLSearchParams('tours_min=0&tours_max=abc&duree_min=1441&duree_max=-1&niveau_min=201&niveau_max=80&composition=exacte'));
+		expect(filters.turnsMin).toBeNull();
+		expect(filters.turnsMax).toBeNull();
+		expect(filters.durationMin).toBeNull();
+		expect(filters.durationMax).toBeNull();
+		expect(filters.levelMin).toBeNull();
+		expect(filters.levelMax).toBe(80);
+		expect(filters.composition).toBe('partielle');
+	});
+
+	it('retire les succès hors donjon et la composition exacte sans classes', () => {
+		const filters = parseLibraryFilters(new URLSearchParams('donjon=donjon-a&achievement=bon&achievement=inconnu&member=Iop&composition=exacte'));
+		sanitizeLibraryFilters(filters, ['bon']);
+		expect(filters.achievements).toEqual(['bon']);
+		expect(filters.composition).toBe('exacte');
+		const noDungeon = parseLibraryFilters(new URLSearchParams('achievement=bon&member=Iop'));
+		sanitizeLibraryFilters(noDungeon, ['bon']);
+		expect(noDungeon.achievements).toEqual([]);
+	});
+});
+
+describe('lecteur vidéo', () => {
+	it('ajoute le timecode de départ aux lecteurs intégrés', () => {
+		expect(videoEmbedUrl('https://www.youtube.com/watch?v=abc12345', 90)).toBe('https://www.youtube-nocookie.com/embed/abc12345?start=90&autoplay=1');
+		expect(videoEmbedUrl('https://www.dailymotion.com/video/x123abc', 45)).toBe('https://www.dailymotion.com/embed/video/x123abc?start=45&autoplay=1');
+		expect(videoEmbedUrl('https://www.youtube.com/watch?v=abc12345')).toBe('https://www.youtube-nocookie.com/embed/abc12345');
+	});
 });
 
 describe('absence de Supabase', () => {
@@ -35,6 +77,7 @@ describe('absence de Supabase', () => {
 		expect(await listFightsPage(offline, filters, 1)).toEqual({ fights: [], total: 0, page: 1 });
 		expect(await listLatestFights(offline)).toEqual([]);
 		expect(await listAuthorFights(offline, '22222222-2222-4222-8222-222222222222')).toEqual([]);
+		expect(await listFavoriteFights(offline, ['combat-grange-tournesol'])).toEqual([]);
 		expect(await getFight(offline, 'combat-inconnu')).toBeUndefined();
 		expect(await listClasses(offline)).toEqual([]);
 		expect(await searchDungeons(offline, 'Koulosse')).toEqual({ dungeons: [], total: 0 });

@@ -6,6 +6,7 @@ import { expectAccessible } from './support';
 
 const APP_PORT = 4174;
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
+const SCREENSHOT_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
 let mock: MockSupabase;
 let preview: ChildProcess;
@@ -70,6 +71,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByText(TEST_USER.email)).toBeVisible();
 		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
+		await expect(page.getByRole('heading', { name: /Mes favoris/ })).toBeVisible();
+		await expect(page.getByText('0 combats favoris')).toBeVisible();
 		await expectAccessible(page, '/compte connecté');
 
 		await page.getByRole('link', { name: 'Publier un combat' }).click();
@@ -83,40 +86,96 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByRole('button', { name: 'Ajouter Iop' }).click();
 		await page.getByRole('checkbox', { name: 'Jardinier aguerri' }).check();
 		const videoUrl = 'https://exemple.test/e2e-combat.mp4';
+		const initialDescription = 'Combat **E2E** publié depuis le navigateur. Rendez-vous à [1:30](1:30).';
 		await page.getByLabel(/Lien de la vidéo/).fill(videoUrl);
-		await page.getByLabel(/Description/).fill('Combat E2E publié depuis le navigateur.');
+		await page.getByLabel(/Description/).fill(initialDescription);
+		await expect(page.locator('.description-preview strong')).toHaveText('E2E');
+		await page.getByLabel(/Écran de fin de combat/).setInputFiles({
+			name: 'fin-combat.png', mimeType: 'image/png', buffer: SCREENSHOT_PNG
+		});
+		await page.getByLabel(/Légende de l’écran de fin/).fill('Composition finale');
 		const publishButton = page.getByRole('button', { name: 'Publier le combat' });
 		await expect(publishButton).toBeEnabled();
 		await publishButton.click();
 
 		await expect(page).toHaveURL(`${APP_URL}/combats/${TEST_FIGHT_ID}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
-		await expect(page.getByText('Combat E2E publié depuis le navigateur.')).toBeVisible();
-		await expectAccessible(page, '/combats/:id publié');
+		await expect(page.locator('.markdown-body strong')).toHaveText('E2E');
+		await expect(page.locator('.markdown-body')).toContainText('Combat E2E publié depuis le navigateur.');
+		await expect(page.locator('.markdown-body .timestamp-link')).toHaveText('1:30');
+		await expect(page.locator('.screenshot-card figcaption')).toContainText('Écran de fin de combat');
+		await expect(page.locator('.screenshot-card figcaption')).toContainText('Composition finale');
+		await expect.poll(() => page.locator('.screenshot-card img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 		expect(mock.state.fight).toMatchObject({
 			id: TEST_FIGHT_ID,
 			encounter_id: 'grange-du-tournesol',
 			turns: 8,
 			duration_seconds: 300,
 			video_url: videoUrl,
-			description: 'Combat E2E publié depuis le navigateur.',
+			description: initialDescription,
 			participants: [{ position: 1, class_id: 'iop', level: 200, stuff: null }],
 			achievement_ids: ['succes-tournesol']
 		});
+		expect(mock.state.screenshots).toEqual(expect.arrayContaining([
+			expect.objectContaining({ fight_id: TEST_FIGHT_ID, kind: 'fin_combat', caption: 'Composition finale' })
+		]));
 
+		// Favori et compteur.
+		await page.getByRole('button', { name: /Ajouter aux favoris/ }).click();
+		await expect(page.getByText('Combat ajouté à tes favoris.')).toBeVisible();
+		await expect(page.getByRole('button', { name: /Retirer des favoris/ })).toBeVisible();
+		await expect(page.locator('.favorite-count')).toHaveText('1 favori');
+		expect(mock.state.favorites).toEqual(expect.arrayContaining([{ user_id: TEST_USER.id, fight_id: TEST_FIGHT_ID, created_at: expect.any(String) }]));
+
+		// Temps fort communautaire.
+		await page.getByLabel('Élément').fill('Boss');
+		await page.getByLabel('Timecode').fill('1:30');
+		await page.getByRole('button', { name: 'Ajouter un temps fort' }).click();
+		await expect(page.getByText('Temps fort ajouté.')).toBeVisible();
+		await expect(page.locator('.timestamp-button')).toContainText('1:30');
+		await expect(page.locator('.timestamp-button')).toContainText('Boss');
+		await expect(page.locator('.timestamp-meta')).toContainText(TEST_USER.displayName);
+		expect(mock.state.timestamps).toEqual(expect.arrayContaining([
+			expect.objectContaining({ fight_id: TEST_FIGHT_ID, author_id: TEST_USER.id, label: 'Boss', seconds: 90 })
+		]));
+
+		// Signalement avec plusieurs motifs.
+		await page.locator('.report-panel summary').click();
+		await page.getByRole('checkbox', { name: /Erreur dans les données/ }).check();
+		await page.getByRole('checkbox', { name: /Contenu inapproprié/ }).check();
+		await page.getByLabel(/Message \(facultatif\)/).fill('Deux problèmes à vérifier.');
+		await page.getByRole('button', { name: 'Envoyer le signalement' }).click();
+		await expect(page.getByText('Signalement envoyé. Merci, un administrateur va le vérifier.')).toBeVisible();
+		expect(mock.state.reports[0]).toMatchObject({
+			fight_id: TEST_FIGHT_ID,
+			reporter_id: TEST_USER.id,
+			reasons: ['erreur_donnees', 'contenu_inapproprie']
+		});
+		await expectAccessible(page, '/combats/:id après interactions');
+
+		// Retrouver puis retirer le favori depuis le compte.
 		await page.goto(`${APP_URL}/compte`);
+		const favoritesPanel = page.locator('section.panel', { has: page.getByRole('heading', { name: /Mes favoris/ }) });
+		await expect(favoritesPanel).toContainText('1 combat favori');
+		await favoritesPanel.getByRole('button', { name: 'Retirer' }).click();
+		await expect(page.getByText('Combat retiré de tes favoris.')).toBeVisible();
+		await expect(page.getByText('0 combats favoris')).toBeVisible();
+		expect(mock.state.favorites).toHaveLength(0);
+
 		await expect(page.getByRole('heading', { level: 2, name: 'Modifier mes publications' })).toBeVisible();
 		await expect(page.getByText(/Grange du Tournesol Affamé/)).toBeVisible();
 		await page.getByRole('link', { name: 'Modifier' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/compte/combats/${TEST_FIGHT_ID}`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByLabel('Tours')).toHaveValue('8');
-		await expect(page.getByLabel(/Description/)).toHaveValue('Combat E2E publié depuis le navigateur.');
+		await expect(page.getByLabel(/Description/)).toHaveValue(initialDescription);
 		await expect(page.getByRole('checkbox', { name: 'Jardinier aguerri' })).toBeChecked();
+		await expect(page.locator('.screenshot-edit-item')).toContainText('Écran de fin de combat');
 		await expectAccessible(page, '/compte/combats/:id');
 
 		await page.getByLabel('Tours').fill('11');
-		await page.getByLabel(/Description/).fill('Description modifiée depuis le navigateur.');
+		const editedDescription = 'Description modifiée depuis le navigateur. **Important** : 1:30.';
+		await page.getByLabel(/Description/).fill(editedDescription);
 		const saveButton = page.getByRole('button', { name: 'Enregistrer les modifications' });
 		await expect(saveButton).toBeEnabled();
 		await saveButton.click();
@@ -126,10 +185,13 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.goto(`${APP_URL}/combats/${TEST_FIGHT_ID}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
 		await expect(page.locator('dt:has-text("Nombre de tours") + dd')).toHaveText('11');
-		await expect(page.getByText('Description modifiée depuis le navigateur.')).toBeVisible();
+		await expect(page.locator('.markdown-body strong')).toHaveText('Important');
+		await expect(page.locator('.markdown-body')).toContainText('Description modifiée depuis le navigateur.');
+		await expect(page.locator('.markdown-body .timestamp-link')).toHaveText('1:30');
+		await expect(page.locator('.screenshot-card figcaption')).toContainText('Écran de fin de combat');
 		expect(mock.state.fight).toMatchObject({
 			turns: 11,
-			description: 'Description modifiée depuis le navigateur.'
+			description: editedDescription
 		});
 
 		mock.state.admin = true;
@@ -143,6 +205,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(reportsTab).toBeFocused();
 		await expect(reportsTab).toHaveAttribute('aria-selected', 'true');
 		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-reports');
+		await expect(page.getByRole('tabpanel')).toContainText('Erreur dans les données');
+		await expect(page.getByRole('tabpanel')).toContainText('Contenu inapproprié');
 		await page.keyboard.press('End');
 		await expect(page.getByRole('tab', { name: /Journal/ })).toBeFocused();
 		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-audit');

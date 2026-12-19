@@ -4,6 +4,8 @@
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { normalize, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
+	import { MAX_SCREENSHOTS_PER_FIGHT, type FightScreenshot } from '#lib/community.js';
+	import { renderMarkdown } from '#lib/markdown.js';
 	import { createSearchCache } from '#lib/searchCache.js';
 
 	type Slot = { key: number; classId: string; level: number; stuff: string };
@@ -26,12 +28,13 @@
 		initial?: InitialPublication;
 		initialDungeon?: DungeonDetails;
 		initialDungeons?: DungeonOption[];
+		initialScreenshots?: FightScreenshot[];
 		submitLabel?: string;
 		savingLabel?: string;
 		formMessage?: string;
 	};
 
-	let { data, initial, initialDungeon, initialDungeons, submitLabel = 'Publier le combat', savingLabel = 'Publication...', formMessage }: Props = $props();
+	let { data, initial, initialDungeon, initialDungeons, initialScreenshots, submitLabel = 'Publier le combat', savingLabel = 'Publication...', formMessage }: Props = $props();
 	let nextKey = 1;
 	const setup = untrack(() => {
 		const source = initial;
@@ -65,6 +68,9 @@
 	let videoUrl = $state(setup.videoUrl);
 	let slots = $state<Slot[]>(setup.slots);
 	let achievements = $state<string[]>(setup.achievements);
+	let screenshots = $state<FightScreenshot[]>(untrack(() => initialScreenshots ?? []));
+	let removeScreenshots = $state<string[]>([]);
+	let descriptionPreview = $derived(renderMarkdown(description));
 	let search = $state(setup.search);
 	let message = $state('');
 	let saving = $state(false);
@@ -419,7 +425,7 @@
 	});
 </script>
 
-<form class="publish-form" method="POST" use:enhance={() => {
+<form class="publish-form" method="POST" enctype="multipart/form-data" use:enhance={() => {
 	saving = true;
 	message = '';
 	return async ({ result, update }) => {
@@ -475,7 +481,35 @@
 		{#if duplicateVideo}
 			<p class="notice video-warning" role="status">Ce lien vidéo est déjà utilisé par <a class="muted-link" href={'/combats/' + duplicateVideo.id} target="_blank" rel="noreferrer">« {duplicateVideo.title} »</a>. Vérifie que ce n’est pas un doublon.</p>
 		{/if}
-		<label><span class="label-text">Description <span class="required" aria-hidden="true">*</span></span><textarea name="description" rows="4" bind:value={description} placeholder="Décris ta composition et les étapes du combat." required maxlength="10000"></textarea></label>
+		<label><span class="label-text">Description <span class="required" aria-hidden="true">*</span></span><textarea name="description" rows="6" bind:value={description} placeholder="Décris ta composition et les étapes du combat." required maxlength="10000" aria-describedby="description-help"></textarea></label>
+		<p class="field-hint" id="description-help">Markdown accepté : **gras**, *italique*, listes, titres avec #, liens https et timecodes cliquables (1:30, [Boss](1:30)). Le HTML brut n’est pas interprété. 10 000 caractères max.</p>
+		{#if description.trim()}
+			<div class="description-preview">
+				<p class="field-label">Aperçu de la description</p>
+				<div class="markdown-body">{@html descriptionPreview}</div>
+			</div>
+		{/if}
+	</section>
+	<section class="panel publish-form">
+		<h2>Captures d’écran</h2>
+		<p class="field-hint screenshot-help">PNG, JPEG ou WebP, 5 Mo maximum par image, {MAX_SCREENSHOTS_PER_FIGHT} captures maximum. L’écran de fin de combat permet de voir les classes, les niveaux des personnages, le temps et le nombre de tours.</p>
+		<label><span class="label-text">Écran de fin de combat</span><input type="file" name="endScreen" accept="image/png,image/jpeg,image/webp" /></label>
+		<label><span class="label-text">Légende de l’écran de fin <span class="field-hint">facultatif</span></span><input name="endScreenCaption" type="text" maxlength="200" placeholder="Ex. : composition et temps à la fin du combat" /></label>
+		<label><span class="label-text">Autres captures <span class="field-hint">facultatif, plusieurs fichiers possibles</span></span><input type="file" name="otherScreenshots" accept="image/png,image/jpeg,image/webp" multiple /></label>
+		<label><span class="label-text">Légende des autres captures <span class="field-hint">facultatif</span></span><input name="otherCaption" type="text" maxlength="200" placeholder="Ex. : stuff, pans de sorts, erreurs" /></label>
+		{#if screenshots.length}
+			<div>
+				<p class="field-label">Captures existantes <span class="field-hint">coche celles à supprimer</span></p>
+				<div class="screenshot-edit-list">
+					{#each screenshots as shot (shot.id)}
+						<div class="screenshot-edit-item">
+							{#if shot.url}<img src={shot.url} alt="" width="96" height="54" loading="lazy" use:hideOnError />{/if}
+							<span>{shot.kind === 'fin_combat' ? 'Écran de fin de combat' : 'Autre capture'}{shot.caption ? ' — ' + shot.caption : ''}</span>
+							<label class="checkbox-row"><input type="checkbox" name="removeScreenshot" value={shot.id} bind:group={removeScreenshots} /> Supprimer</label>
+						</div>
+					{/each}
+				</div>			</div>
+		{/if}
 	</section>
 	<section class="panel publish-form">
 		<h2>Composition et stuff</h2>

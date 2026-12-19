@@ -27,7 +27,7 @@ test.describe('affichage mobile tactile', () => {
 
 	test('les boutons principaux ont une taille tactile suffisante', async ({ page }) => {
 		await page.goto('/combats');
-		const boxes = await page.evaluate(() => [...document.querySelectorAll('.filter-panel .filter-chip, .header-action, .pagination-link')]
+		const boxes = await page.evaluate(() => [...document.querySelectorAll('.filter-panel .filter-chip, .header-action, .filter-achievement-list .achievement-check')]
 			.map((element) => {
 				const rect = element.getBoundingClientRect();
 				return { width: rect.width, height: rect.height };

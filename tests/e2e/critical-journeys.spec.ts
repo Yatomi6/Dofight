@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_KOULOSSE_ID } from './mock-supabase';
+import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_KOULOSSE_ID } from './mock-supabase';
 
 test.describe('parcours critiques de la bibliothèque', () => {
 	test('filtrer par classes, rechercher au clavier et trier les combats', async ({ page }) => {
@@ -35,9 +35,18 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.selected-dungeon')).toContainText('Caverne du Koulosse');
 		await expect(page.locator('.result-count')).toContainText('1 combat');
 
-		await page.getByLabel('Succès').selectOption({ label: 'Vaincre le Koulosse' });
+		const koulosseAch = page.getByRole('checkbox', { name: 'Vaincre le Koulosse' });
+		const sansFauteAch = page.getByRole('checkbox', { name: 'Koulosse sans faute' });
+		await koulosseAch.check();
 		await expect(page).toHaveURL(/achievement=Vaincre\+le\+Koulosse/);
 		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await sansFauteAch.check();
+		await expect(page).toHaveURL(/achievement=Koulosse\+sans\+faute/);
+		await expect(page).toHaveURL(/achievement=Vaincre\+le\+Koulosse/);
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await sansFauteAch.uncheck();
+		await expect(page).toHaveURL(/achievement=Vaincre\+le\+Koulosse/);
+		await expect(page).not.toHaveURL(/Koulosse\+sans\+faute/);
 		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
@@ -45,6 +54,71 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page).toHaveURL(/tri=groupe-desc/);
 		const titles = await page.locator('.fight-row .fight-name strong').allTextContents();
 		expect(titles).toEqual(['Grange du Tournesol Affamé', 'Caverne du Koulosse']);
+	});
+
+	test('filtrer par fourchettes, auteur tolérant aux accents et composition exacte', async ({ page }) => {
+		await page.goto('/combats');
+		const author = page.getByLabel('Auteur');
+		await author.fill('yátomi');
+		await expect(page).toHaveURL(/auteur=y%C3%A1tomi/i);
+		await expect(page.locator('.result-count')).toContainText('2 combats');
+		await author.fill('');
+		await expect(page).toHaveURL(/\/combats$/);
+		await expect(page.locator('.result-count')).toContainText('2 combats');
+
+		const toursMin = page.getByLabel('Tours minimum');
+		await expect(toursMin).toBeVisible();
+		await toursMin.fill('10');
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
+		await page.getByLabel('Tours maximum').fill('10');
+		await expect(page.getByText('Aucun combat trouvé')).toBeVisible();
+		await page.getByRole('button', { name: 'Réinitialiser' }).click();
+		await expect(page).toHaveURL(/\/combats$/);
+		await expect(page.locator('.result-count')).toContainText('2 combats');
+
+		await page.getByLabel('Durée maximum en minutes').fill('5');
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
+		await page.getByRole('button', { name: 'Réinitialiser' }).click();
+		await expect(page.locator('.result-count')).toContainText('2 combats');
+
+		await page.getByLabel('Niveau minimum du donjon').fill('50');
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
+		await page.getByRole('button', { name: 'Réinitialiser' }).click();
+		await expect(page.locator('.result-count')).toContainText('2 combats');
+
+		await page.getByRole('button', { name: 'Pandawa', exact: true }).click();
+		await expect(page).toHaveURL(/member=Pandawa/);
+		await page.getByRole('button', { name: 'Crâ', exact: true }).click();
+		await expect(page).toHaveURL(/member=Cr%C3%A2/);
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		const composition = page.getByLabel('Composition');
+		await expect(composition).toBeEnabled();
+		await composition.selectOption('exacte');
+		await expect(page).toHaveURL(/composition=exacte/);
+		await expect(page.locator('.result-count')).toContainText('0 combat');
+		await expect(page.getByText('Aucun combat trouvé')).toBeVisible();
+		await page.getByRole('button', { name: 'Eniripsa', exact: true }).click();
+		await expect(page).toHaveURL(/member=Eniripsa/);
+		await expect(page).toHaveURL(/composition=exacte/);
+		await page.getByRole('button', { name: 'Iop', exact: true }).click();
+		await expect(page).toHaveURL(/member=Iop/);
+		await expect(page).toHaveURL(/composition=exacte/);
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
+	});
+
+	test('une fiche publique rend le Markdown, les temps forts et les captures', async ({ page }) => {
+		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		await expect(page.locator('.markdown-body')).toContainText('Combat rapide contre le Tournesol Affamé.');
+		await expect(page.locator('.markdown-body strong')).toHaveText('rapide');
+		await expect(page.locator('.markdown-body .timestamp-link')).toHaveCount(2);
+		await expect(page.locator('.timestamp-button')).toContainText('1:35');
+		await expect(page.locator('.timestamp-button')).toContainText('Boss');
+		await expect(page.locator('.screenshot-card figcaption')).toContainText('Écran de fin de combat');
+		await expect.poll(() => page.locator('.screenshot-card img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 	});
 
 	test('cliquer sur les liens boss, succès et auteur depuis une fiche combat', async ({ page }) => {

@@ -1,18 +1,21 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isPublicFightKind } from '#lib/catalogue.js';
+import { listFavoriteFights } from '#lib/server/catalogue.js';
+import { listUserFavoriteRows, removeFightStorageFiles } from '#lib/server/community.js';
 import { isAdmin } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = await locals.getUser();
 	if (!user || !locals.supabase) redirect(303, '/connexion');
-	const [profile, publications, ban] = await Promise.all([
+	const [profile, publications, ban, favoriteRows] = await Promise.all([
 		locals.supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
 		locals.supabase.from('fights')
 			.select('id,turns,duration_seconds,created_at,published,encounters(title,kind,level,bosses(name,image))')
 			.eq('author_id', user.id).order('created_at', { ascending: false }),
-		locals.supabase.from('banned_users').select('reason').eq('user_id', user.id).maybeSingle()
+		locals.supabase.from('banned_users').select('reason').eq('user_id', user.id).maybeSingle(),
+		listUserFavoriteRows(locals.supabase, user.id)
 	]);
 	if (profile.error) error(503, 'Le profil est temporairement indisponible.');
 	if (publications.error) error(503, 'Tes publications sont temporairement indisponibles.');
@@ -34,13 +37,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 			}))
 		};
 	}).filter((fight) => isPublicFightKind(fight.kind));
+	const favorites = await listFavoriteFights(locals.supabase, favoriteRows.map((row) => row.fight_id));
 	return {
 		userId: user.id,
 		email: user.email ?? '',
 		displayName: profile.data?.display_name ?? '',
 		admin: await isAdmin(locals),
 		banned: ban.data ? String(ban.data.reason ?? '') : null,
-		publications: fights
+		publications: fights,
+		favorites,
+		favoriteCount: favorites.length
 	};
 };
 
@@ -49,6 +55,7 @@ const profileSchema = z.object({
 });
 const emailSchema = z.email().max(254);
 const passwordSchema = z.string().min(8).max(128);
+const fightIdSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
 
 async function verifyCurrentPassword(supabase: NonNullable<App.Locals['supabase']>, email: string | undefined, password: string) {
 	if (!email || !passwordSchema.safeParse(password).success) return false;
@@ -110,11 +117,23 @@ export const actions: Actions = {
 		if (error) return fail(503, { message: 'Impossible de changer le mot de passe pour le moment. Réessaie plus tard.' });
 		return { message: 'Mot de passe modifié.' };
 	},
+	removeFavorite: async ({ locals, request }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) redirect(303, '/connexion');
+		const parsed = z.object({ id: fightIdSchema }).safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { message: 'Favori invalide.' });
+		const { error } = await locals.supabase.from('fight_favorites').delete()
+			.eq('user_id', user.id).eq('fight_id', parsed.data.id);
+		if (error) return fail(503, { message: 'Impossible de retirer ce favori. Réessaie plus tard.' });
+		return { message: 'Combat retiré de tes favoris.' };
+	},
 	deletePublication: async ({ locals, request }) => {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) redirect(303, '/connexion');
-		const parsed = z.object({ id: z.string().regex(/^[a-z0-9-]+$/).max(100) }).safeParse(Object.fromEntries(await request.formData()));
+		const parsed = z.object({ id: fightIdSchema }).safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Publication invalide.' });
+		const { data: owned } = await locals.supabase.from('fights').select('id').eq('id', parsed.data.id).eq('author_id', user.id).maybeSingle();
+		if (owned) await removeFightStorageFiles(locals.supabase, [parsed.data.id]);
 		const { error } = await locals.supabase.from('fights').delete().eq('id', parsed.data.id).eq('author_id', user.id);
 		if (error) return fail(503, { message: 'Impossible de supprimer la publication. Réessaie plus tard.' });
 		return { message: 'Publication supprimée.' };
@@ -132,6 +151,8 @@ export const actions: Actions = {
 		if (!(await verifyCurrentPassword(locals.supabase, user.email, parsed.data.password))) {
 			return fail(400, { message: 'Mot de passe actuel incorrect.' });
 		}
+		const { data: ownedFights } = await locals.supabase.from('fights').select('id').eq('author_id', user.id);
+		await removeFightStorageFiles(locals.supabase, (ownedFights ?? []).map((row) => String(row.id)));
 		const { error } = await locals.supabase.rpc('delete_own_account');
 		if (error) return fail(503, { message: 'Impossible de supprimer le compte pour le moment. Réessaie plus tard.' });
 		await locals.supabase.auth.signOut({ scope: 'local' });

@@ -8,8 +8,8 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 
 ## Onglets de `/administration`
 
-- **Publications** : liste toutes les publications (y compris masquées), auteur, date, nombre de signalements ouverts. Boutons : Voir, Masquer / Publier (modère la visibilité), Supprimer (définitif).
-- **Signalements** : liste des signalements avec motif, message, auteur, état du combat. Boutons : Voir, Marquer traité, Rejeter.
+- **Publications** : liste toutes les publications (y compris masquées), auteur, date, nombre de signalements ouverts. Boutons : Voir, Masquer / Publier (modère la visibilité), Supprimer (définitif ; les captures du combat dans le bucket `fight-screenshots` sont supprimées aussi).
+- **Signalements** : liste des signalements avec tous les motifs choisis (erreur de données, contenu inapproprié, hors sujet, harcèlement), message, auteur, état du combat. Boutons : Voir, Marquer traité, Rejeter.
 - **Utilisateurs** : profils, nombre de publications, statut admin/suspendu, identifiant. Boutons : Suspendre (avec motif), Réactiver.
 - **Catalogue** : gestion des combats (donjons), boss, classes, succès (création, modification, suppression), comme auparavant.
 - **Administrateurs** : liste, ajout d'un utilisateur ayant un profil, retrait (sauf soi-même).
@@ -17,7 +17,7 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 
 ## Parcours de modération conseillé
 
-1. Un utilisateur signale un combat depuis sa fiche (`Signaler ce combat`, motif + message).
+1. Un utilisateur signale un combat depuis sa fiche (`Signaler ce combat`, un ou plusieurs motifs à cocher + message).
 2. L'onglet **Signalements** affiche le compteur de signalements ouverts.
 3. Vérifier le combat (bouton Voir), puis selon le cas :
    - **Masquer** la publication dans l'onglet Publications (elle disparaît du site mais reste en base et dans le compte de l'auteur avec la mention « Masquée ») ;

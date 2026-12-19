@@ -130,10 +130,14 @@ export const fightSchema = encounterSchema.extend({
 
 export type Fight = z.infer<typeof fightSchema>;
 
+export const compositionModes = ['partielle', 'exacte'] as const;
+export type CompositionMode = (typeof compositionModes)[number];
+
 export const filterSchema = z.object({
 	q: z.string().trim().max(120).default(''),
 	donjon: z.string().trim().regex(/^[a-z0-9-]*$/).max(100).default(''),
-	achievement: z.string().trim().max(160).default('')
+	author: z.string().trim().max(80).default(''),
+	composition: z.enum(compositionModes).default('partielle')
 });
 
 export const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
@@ -237,10 +241,17 @@ export function videoIdentity(value: string) {
 	return source.provider === 'url' ? 'url:' + source.url : source.provider + ':' + source.id;
 }
 
-export function videoEmbedUrl(value: string) {
+export function videoEmbedUrl(value: string, startSeconds?: number) {
 	const source = videoSource(value);
-	if (source?.provider === 'youtube') return `https://www.youtube-nocookie.com/embed/${source.id}`;
-	if (source?.provider === 'dailymotion') return `https://www.dailymotion.com/embed/video/${source.id}`;
+	const start = typeof startSeconds === 'number' && Number.isFinite(startSeconds) && startSeconds > 0
+		? Math.floor(startSeconds)
+		: null;
+	if (source?.provider === 'youtube') {
+		return `https://www.youtube-nocookie.com/embed/${source.id}` + (start !== null ? `?start=${start}&autoplay=1` : '');
+	}
+	if (source?.provider === 'dailymotion') {
+		return `https://www.dailymotion.com/embed/video/${source.id}` + (start !== null ? `?start=${start}&autoplay=1` : '');
+	}
 	return null;
 }
 

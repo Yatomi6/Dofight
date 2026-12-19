@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
 export const MOCK_PORT = 54321;
@@ -65,7 +66,10 @@ const ENCOUNTERS: MockEncounter[] = [
 		kind: 'Donjon',
 		level: 80,
 		bosses: [{ id: 'boss-koulosse', name: 'Koulosse', image: null }],
-		achievements: [{ id: 'succes-koulosse', encounter_id: 'caverne-du-koulosse', name: 'Vaincre le Koulosse', image: null }]
+		achievements: [
+			{ id: 'succes-koulosse', encounter_id: 'caverne-du-koulosse', name: 'Vaincre le Koulosse', image: null },
+			{ id: 'succes-koulosse-sans-faute', encounter_id: 'caverne-du-koulosse', name: 'Koulosse sans faute', image: null }
+		]
 	}
 ];
 
@@ -82,7 +86,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		turns: 8,
 		duration_seconds: 240,
 		video_url: 'https://exemple.test/combat-grange.mp4',
-		description: 'Combat contre le Tournesol Affamé.',
+		description: 'Combat **rapide** contre le Tournesol Affamé.\n\n- Boss à [1:30](1:30)\n- Astuce : 0:45',
 		published: true,
 		created_at: GRANGE_AT,
 		participants: [
@@ -108,9 +112,32 @@ const PUBLIC_FIGHTS: MockFight[] = [
 			{ position: 2, class_id: 'sacrieur', level: 200, stuff: null },
 			{ position: 3, class_id: 'cra', level: 200, stuff: null }
 		],
-		achievement_ids: ['succes-koulosse']
+		achievement_ids: ['succes-koulosse', 'succes-koulosse-sans-faute']
 	}
 ];
+
+type MockScreenshot = { id: string; fight_id: string; storage_path: string; kind: 'fin_combat' | 'autre'; caption: string; created_at: string };
+type MockTimestamp = { id: string; fight_id: string; author_id: string | null; label: string; seconds: number; created_at: string };
+type MockFavorite = { user_id: string; fight_id: string; created_at: string };
+type MockReport = { id: string; fight_id: string; reporter_id: string; reason: string; reasons: string[]; message: string; status: string; created_at: string; resolved_at: string | null };
+
+const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
+	id: '33333333-3333-4333-8333-333333333331',
+	fight_id: PUBLIC_FIGHT_GRANGE_ID,
+	storage_path: 'public/grange/fin-combat.png',
+	kind: 'fin_combat',
+	caption: 'Écran de fin de combat',
+	created_at: GRANGE_AT
+}];
+const PUBLIC_TIMESTAMPS: MockTimestamp[] = [{
+	id: '33333333-3333-4333-8333-333333333332',
+	fight_id: PUBLIC_FIGHT_GRANGE_ID,
+	author_id: PUBLIC_AUTHOR_ID,
+	label: 'Boss',
+	seconds: 95,
+	created_at: GRANGE_AT
+}];
+const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
 const USER = {
 	id: TEST_USER.id,
@@ -130,7 +157,14 @@ const USER = {
 };
 
 export type MockSupabase = {
-	state: { fight: MockFight | null; admin: boolean };
+	state: {
+		fight: MockFight | null;
+		admin: boolean;
+		screenshots: MockScreenshot[];
+		favorites: MockFavorite[];
+		timestamps: MockTimestamp[];
+		reports: MockReport[];
+	};
 	close: () => Promise<void>;
 };
 
@@ -197,7 +231,8 @@ function fightCatalogueRow(fight: MockFight) {
 		group_size: fight.participants.length,
 		min_level: fight.participants.length ? Math.min(...fight.participants.map((participant) => participant.level)) : 0,
 		max_level: fight.participants.length ? Math.max(...fight.participants.map((participant) => participant.level)) : 0,
-		search_text: normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`)
+		search_text: normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`),
+		author_search: normalize(profileName(fight.author_id) ?? '')
 	};
 }
 
@@ -374,6 +409,12 @@ function filterRows(rows: Record<string, unknown>[], params: URLSearchParams) {
 				const list = Array.isArray(row[key]) ? row[key] as string[] : [];
 				return values.every((value) => list.includes(value));
 			});
+		} else if (raw.startsWith('gte.')) {
+			const value = Number(raw.slice(4));
+			filtered = filtered.filter((row) => Number(row[key]) >= value);
+		} else if (raw.startsWith('lte.')) {
+			const value = Number(raw.slice(4));
+			filtered = filtered.filter((row) => Number(row[key]) <= value);
 		}
 	}
 	return filtered;
@@ -482,7 +523,14 @@ function sessionPayload() {
 }
 
 export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase> {
-	const state: { fight: MockFight | null; admin: boolean } = { fight: null, admin: false };
+	const state: MockSupabase['state'] = {
+		fight: null,
+		admin: false,
+		screenshots: [...PUBLIC_SCREENSHOTS],
+		favorites: [],
+		timestamps: [...PUBLIC_TIMESTAMPS],
+		reports: []
+	};
 
 	const server = createServer(async (request, response) => {
 		const method = request.method ?? 'GET';
@@ -517,6 +565,23 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 		}
 		if (path === '/auth/v1/logout' && method === 'POST') {
 			send(response, 204);
+			return;
+		}
+
+		if (path.startsWith('/storage/v1/object/public/fight-screenshots/') && method === 'GET') {
+			response.writeHead(200, { 'content-type': 'image/png', 'content-length': TINY_PNG.length, 'cache-control': 'public, max-age=60' });
+			response.end(TINY_PNG);
+			return;
+		}
+		if (path.startsWith('/storage/v1/object/fight-screenshots/') && (method === 'POST' || method === 'PUT')) {
+			for await (const _chunk of request) { /* corps ignoré */ }
+			const key = decodeURIComponent(path.slice('/storage/v1/object/fight-screenshots/'.length));
+			send(response, 200, { Key: 'fight-screenshots/' + key, Id: randomUUID() });
+			return;
+		}
+		if (path === '/storage/v1/object/fight-screenshots' && method === 'DELETE') {
+			await readJson(request);
+			send(response, 200, []);
 			return;
 		}
 
@@ -591,6 +656,13 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 				send(response, 200, null);
 				return;
 			}
+			if (fn === 'get_fight_favorite_count') {
+				const fightId = String(body.p_fight_id ?? '');
+				const published = PUBLIC_FIGHTS.some((entry) => entry.id === fightId && entry.published)
+					|| Boolean(state.fight && state.fight.id === fightId && state.fight.published);
+				send(response, 200, published ? state.favorites.filter((favorite) => favorite.fight_id === fightId).length : 0);
+				return;
+			}
 			if (fn === 'admin_list_users') {
 				send(response, 200, state.admin ? [{
 					id: TEST_USER.id,
@@ -638,12 +710,34 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 				send(response, 200, state.admin ? [{ id: TEST_USER.id }] : []);
 				return;
 			}
-			if (table === 'banned_users' || table === 'fight_reports' || table === 'admin_audit_log') {
+			if (table === 'banned_users' || table === 'admin_audit_log') {
 				send(response, 200, []);
 				return;
 			}
+			if (table === 'fight_reports') {
+				const rows = state.reports.map((report) => {
+					const reported = [...PUBLIC_FIGHTS, ...(fight ? [fight] : [])].find((entry) => entry.id === report.fight_id);
+					const encounter = reported ? encounterFor(reported.encounter_id) : null;
+					return { ...report, fights: reported ? { published: reported.published, encounters: encounter ? { title: encounter.title } : null } : null };
+				});
+				await readTableRows(request, response, rows, params);
+				return;
+			}
+			if (table === 'fight_favorites') {
+				await readTableRows(request, response, state.favorites, params);
+				return;
+			}
+			if (table === 'fight_timestamps') {
+				await readTableRows(request, response, state.timestamps, params);
+				return;
+			}
+			if (table === 'fight_screenshots') {
+				await readTableRows(request, response, state.screenshots, params);
+				return;
+			}
 			if (table === 'fights') {
-				await readTableRows(request, response, fight ? [ownFightRow(fight)] : [], params);
+				const rows = [...PUBLIC_FIGHTS, ...(fight ? [fight] : [])].map(ownFightRow);
+				await readTableRows(request, response, rows, params);
 				return;
 			}
 			if (table === 'fight_participants') {
@@ -664,6 +758,88 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 				return;
 			}
 			send(response, 404, { message: `Table inconnue dans le mock : ${table}` });
+			return;
+		}
+
+		if (path.startsWith('/rest/v1/') && (method === 'POST' || method === 'DELETE')) {
+			const table = path.slice('/rest/v1/'.length);
+			const params = url.searchParams;
+			const matches = (row: Record<string, unknown>) => {
+				for (const [key, raw] of params.entries()) {
+					if (['select', 'order', 'offset', 'limit', 'columns', 'on_conflict'].includes(key)) continue;
+					if (raw.startsWith('eq.') && String(row[key] ?? '') !== raw.slice(3)) return false;
+					if (raw.startsWith('in.(') && !parseInList(raw).includes(String(row[key] ?? ''))) return false;
+				}
+				return true;
+			};
+			if (method === 'POST') {
+				const body = await readJson(request);
+				const input = Array.isArray(body) ? body as Record<string, unknown>[] : [body];
+				const now = new Date().toISOString();
+				if (table === 'fight_favorites') {
+					const item = input[0] ?? {};
+					const userId = String(item.user_id ?? '');
+					const fightId = String(item.fight_id ?? '');
+					if (state.favorites.some((favorite) => favorite.user_id === userId && favorite.fight_id === fightId)) {
+						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint' });
+						return;
+					}
+					const row: MockFavorite = { user_id: userId, fight_id: fightId, created_at: now };
+					state.favorites.push(row);
+					send(response, 201, [row]);
+					return;
+				}
+				if (table === 'fight_timestamps') {
+					const item = input[0] ?? {};
+					const row: MockTimestamp = {
+						id: randomUUID(), fight_id: String(item.fight_id ?? ''), author_id: item.author_id ? String(item.author_id) : null,
+						label: String(item.label ?? ''), seconds: Number(item.seconds ?? 0), created_at: now
+					};
+					state.timestamps.push(row);
+					send(response, 201, [row]);
+					return;
+				}
+				if (table === 'fight_screenshots') {
+					const item = input[0] ?? {};
+					const row: MockScreenshot = {
+						id: randomUUID(), fight_id: String(item.fight_id ?? ''), storage_path: String(item.storage_path ?? ''),
+						kind: item.kind === 'autre' ? 'autre' : 'fin_combat', caption: String(item.caption ?? ''), created_at: now
+					};
+					state.screenshots.push(row);
+					send(response, 201, [row]);
+					return;
+				}
+				if (table === 'fight_reports') {
+					const item = input[0] ?? {};
+					const row: MockReport = {
+						id: randomUUID(), fight_id: String(item.fight_id ?? ''), reporter_id: String(item.reporter_id ?? ''),
+						reason: String(item.reason ?? 'autre'),
+						reasons: Array.isArray(item.reasons) ? item.reasons.map(String) : [String(item.reason ?? 'autre')],
+						message: String(item.message ?? ''), status: 'open', created_at: now, resolved_at: null
+					};
+					state.reports.push(row);
+					send(response, 201, [row]);
+					return;
+				}
+				send(response, 404, { message: `Insertion inconnue dans le mock : ${table}` });
+				return;
+			}
+			if (table === 'fight_favorites') {
+				state.favorites = state.favorites.filter((favorite) => !matches(favorite as unknown as Record<string, unknown>));
+				send(response, 204);
+				return;
+			}
+			if (table === 'fight_timestamps') {
+				state.timestamps = state.timestamps.filter((marker) => !matches(marker as unknown as Record<string, unknown>));
+				send(response, 204);
+				return;
+			}
+			if (table === 'fight_screenshots') {
+				state.screenshots = state.screenshots.filter((shot) => !matches(shot as unknown as Record<string, unknown>));
+				send(response, 204);
+				return;
+			}
+			send(response, 204);
 			return;
 		}
 

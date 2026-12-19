@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { getDungeonDetails, listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
-import { publicationRpcError, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
+import { listFightScreenshots, removeFightScreenshotRows, uploadFightScreenshots } from '#lib/server/community.js';
+import { publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
 async function requireOwnFight(locals: App.Locals, id: string) {
@@ -22,12 +23,13 @@ async function requireOwnFight(locals: App.Locals, id: string) {
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const { supabase, fight } = await requireOwnFight(locals, params.id);
-	const [dungeon, classes, dungeonOptions, participants, achievements] = await Promise.all([
+	const [dungeon, classes, dungeonOptions, participants, achievements, screenshots] = await Promise.all([
 		getDungeonDetails(supabase, fight.encounter_id),
 		listClasses(supabase),
 		listDungeonOptions(supabase),
 		supabase.from('fight_participants').select('position,class_id,level,stuff').eq('fight_id', fight.id).order('position'),
-		supabase.from('fight_achievements').select('achievement_id').eq('fight_id', fight.id)
+		supabase.from('fight_achievements').select('achievement_id').eq('fight_id', fight.id),
+		listFightScreenshots(supabase, fight.id)
 	]);
 	if (!dungeon) error(404, 'Publication introuvable');
 	if (participants.error || achievements.error) error(503, 'La publication est temporairement indisponible.');
@@ -37,6 +39,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		loggedIn: true,
 		hasPseudo: true,
 		initialDungeon: dungeon,
+		initialScreenshots: screenshots,
 		current: {
 			id: fight.id,
 			encounterId: fight.encounter_id,
@@ -56,8 +59,11 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 
 export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
-		const { supabase, fight, isAdmin } = await requireOwnFight(locals, params.id);
-		const parsed = readPublicationForm(await request.formData());
+		const { user, supabase, fight, isAdmin } = await requireOwnFight(locals, params.id);
+		const form = await request.formData();
+		const screenshotForm = readScreenshotForm(form);
+		if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
+		const parsed = readPublicationForm(form);
 		if (!parsed.success) {
 			return fail(400, { message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' });
 		}
@@ -74,6 +80,14 @@ export const actions: Actions = {
 		if (rpcError) {
 			const mapped = publicationRpcError(rpcError.message);
 			return fail(mapped.status, { message: mapped.message });
+		}
+		if (screenshotForm.uploads.length) {
+			const uploadResult = await uploadFightScreenshots(supabase, fight.id, user.id, screenshotForm.uploads);
+			if (uploadResult.error) return fail(400, { message: 'Combat enregistré, mais ' + uploadResult.error.charAt(0).toLowerCase() + uploadResult.error.slice(1) });
+		}
+		if (screenshotForm.removals.length) {
+			const removal = await removeFightScreenshotRows(supabase, fight.id, screenshotForm.removals);
+			if (removal.error) return fail(503, { message: 'Combat enregistré, mais ' + removal.error.charAt(0).toLowerCase() + removal.error.slice(1) });
 		}
 		redirect(303, isAdmin ? '/administration' : '/compte');
 	}

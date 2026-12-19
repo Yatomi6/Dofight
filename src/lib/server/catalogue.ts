@@ -3,7 +3,7 @@ import { z } from 'zod';
 import {
 	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
 	fightSortMeta, fightSuggestionSchema, normalize, parseFightSorts, publicStatisticsSchema, publicStatsSchema,
-	type ClassOption, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
+	type ClassOption, type CompositionMode, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
 	type FightSort, type PublicStatistics, type PublicStats
 } from '../catalogue.js';
 
@@ -13,7 +13,15 @@ export type LibraryFilters = {
 	q: string;
 	members: string[];
 	donjon: string;
-	achievement: string;
+	achievements: string[];
+	author: string;
+	composition: CompositionMode;
+	turnsMin: number | null;
+	turnsMax: number | null;
+	durationMin: number | null;
+	durationMax: number | null;
+	levelMin: number | null;
+	levelMax: number | null;
 	tri: FightSort[];
 };
 
@@ -25,6 +33,15 @@ function pickParam<T>(schema: { safeParse: (value: unknown) => { success: true; 
 	return parsed.success ? parsed.data : fallback;
 }
 
+function parseBound(searchParams: URLSearchParams, param: string, min: number, max: number): number | null {
+	const raw = searchParams.get(param);
+	if (raw === null) return null;
+	const trimmed = raw.trim();
+	if (!/^\d+$/.test(trimmed)) return null;
+	const value = Number(trimmed);
+	return Number.isInteger(value) && value >= min && value <= max ? value : null;
+}
+
 export function parseLibraryFilters(searchParams: URLSearchParams): LibraryFilters {
 	const shape = filterSchema.shape;
 	const members = [...new Set(searchParams.getAll('member')
@@ -32,29 +49,63 @@ export function parseLibraryFilters(searchParams: URLSearchParams): LibraryFilte
 		.filter((value) => value.length > 0 && value.length <= 80))]
 		.sort((a, b) => a.localeCompare(b, 'fr'))
 		.slice(0, 25);
+	const achievements = [...new Set(searchParams.getAll('achievement')
+		.map((value) => value.trim())
+		.filter((value) => value.length > 0 && value.length <= 160))]
+		.sort((a, b) => a.localeCompare(b, 'fr'))
+		.slice(0, 25);
+	const composition = pickParam(shape.composition, searchParams.get('composition'), 'partielle');
 	return {
 		q: pickParam(shape.q, searchParams.get('q'), ''),
 		members,
 		donjon: pickParam(shape.donjon, searchParams.get('donjon'), ''),
-		achievement: pickParam(shape.achievement, searchParams.get('achievement'), ''),
+		achievements,
+		author: pickParam(shape.author, searchParams.get('auteur'), ''),
+		composition: members.length ? composition : 'partielle',
+		turnsMin: parseBound(searchParams, 'tours_min', 1, 1000),
+		turnsMax: parseBound(searchParams, 'tours_max', 1, 1000),
+		durationMin: parseBound(searchParams, 'duree_min', 0, 1440),
+		durationMax: parseBound(searchParams, 'duree_max', 0, 1440),
+		levelMin: parseBound(searchParams, 'niveau_min', 1, 200),
+		levelMax: parseBound(searchParams, 'niveau_max', 1, 200),
 		tri: parseFightSorts(searchParams.getAll('tri'))
 	};
+}
+
+// Retire les succès qui n'appartiennent pas au donjon choisi et la composition exacte sans classes.
+export function sanitizeLibraryFilters(filters: LibraryFilters, dungeonAchievements: readonly string[]): LibraryFilters {
+	filters.achievements = filters.donjon
+		? filters.achievements.filter((name) => dungeonAchievements.includes(name))
+		: [];
+	if (!filters.members.length) filters.composition = 'partielle';
+	return filters;
 }
 
 export function parsePageParam(searchParams: URLSearchParams): number {
 	const raw = Number(searchParams.get('page') ?? '1');
 	return Number.isInteger(raw) && raw >= 1 ? Math.min(raw, 10000) : 1;
 }
-const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,achievement_details,encounter_id,author_id,author_name,created_at';
+export const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,achievement_details,encounter_id,author_id,author_name,created_at';
 const libraryFightColumns = fightColumns + ',group_size,min_level,max_level';
 
 function filterLibraryQuery(query: any, filters: LibraryFilters) {
 	let filtered = query;
 	const search = normalize(filters.q.trim()).replace(/[%_\\]/g, ' ').replace(/\s+/g, ' ').trim();
 	if (search) filtered = filtered.ilike('search_text', `%${search}%`);
-	if (filters.members.length) filtered = filtered.contains('team', filters.members);
+	const author = normalize(filters.author.trim()).replace(/[%_\\]/g, ' ').replace(/\s+/g, ' ').trim();
+	if (author) filtered = filtered.ilike('author_search', `%${author}%`);
+	if (filters.members.length) {
+		filtered = filtered.contains('team', filters.members);
+		if (filters.composition === 'exacte') filtered = filtered.eq('group_size', filters.members.length);
+	}
 	if (filters.donjon) filtered = filtered.eq('encounter_id', filters.donjon);
-	if (filters.achievement) filtered = filtered.contains('achievements', [filters.achievement]);
+	if (filters.achievements.length) filtered = filtered.contains('achievements', filters.achievements);
+	if (filters.turnsMin !== null) filtered = filtered.gte('turns', filters.turnsMin);
+	if (filters.turnsMax !== null) filtered = filtered.lte('turns', filters.turnsMax);
+	if (filters.durationMin !== null) filtered = filtered.gte('duration_seconds', filters.durationMin * 60);
+	if (filters.durationMax !== null) filtered = filtered.lte('duration_seconds', filters.durationMax * 60);
+	if (filters.levelMin !== null) filtered = filtered.gte('level', filters.levelMin);
+	if (filters.levelMax !== null) filtered = filtered.lte('level', filters.levelMax);
 	return filtered;
 }
 
@@ -131,6 +182,15 @@ export async function listAuthorFights(supabase: App.Locals['supabase'], authorI
 		.order('created_at', { ascending: false }).order('id', { ascending: true }).limit(200);
 	if (failure) error(503, 'Les publications sont temporairement indisponibles.');
 	return z.array(fightSchema).parse(data ?? []);
+}
+
+export async function listFavoriteFights(supabase: App.Locals['supabase'], favoriteIds: readonly string[]): Promise<Fight[]> {
+	if (!supabase || !favoriteIds.length) return [];
+	const { data, error: failure } = await supabase.from('fight_catalogue')
+		.select(libraryFightColumns).in('id', [...favoriteIds]).in('kind', PUBLIC_FIGHT_KINDS);
+	if (failure) error(503, 'Tes favoris sont temporairement indisponibles.');
+	const byId = new Map(z.array(fightSchema).parse(data ?? []).map((fight) => [fight.id, fight]));
+	return favoriteIds.map((id) => byId.get(id)).filter((fight): fight is Fight => Boolean(fight));
 }
 
 export async function getFight(supabase: App.Locals['supabase'], id: string) {

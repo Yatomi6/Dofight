@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
-import { publicationRpcError, readPublicationForm, totalDurationSeconds } from '#lib/server/publication.js';
+import { uploadFightScreenshots } from '#lib/server/community.js';
+import { publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -26,7 +27,10 @@ export const actions: Actions = {
 		const user = await locals.getUser();
 		const supabase = locals.supabase;
 		if (!user || !supabase) return fail(401, { message: 'Connecte-toi pour publier un combat.' });
-		const parsed = readPublicationForm(await request.formData());
+		const form = await request.formData();
+		const screenshotForm = readScreenshotForm(form);
+		if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
+		const parsed = readPublicationForm(form);
 		if (!parsed.success) {
 			return fail(400, { message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' });
 		}
@@ -42,6 +46,13 @@ export const actions: Actions = {
 		if (rpcError || !fightId) {
 			const mapped = publicationRpcError(rpcError?.message);
 			return fail(mapped.status, { message: mapped.message });
+		}
+		if (screenshotForm.uploads.length) {
+			const uploadResult = await uploadFightScreenshots(supabase, String(fightId), user.id, screenshotForm.uploads);
+			if (uploadResult.error) {
+				await supabase.from('fights').delete().eq('id', fightId).eq('author_id', user.id);
+				return fail(400, { message: uploadResult.error });
+			}
 		}
 		redirect(303, '/combats/' + fightId);
 	}

@@ -6,21 +6,24 @@ import {
 } from '$app/env/private';
 import type { Handle } from '@sveltejs/kit/hooks';
 
-const contentSecurityPolicy = [
-	"default-src 'self'",
-	"base-uri 'self'",
-	"object-src 'none'",
-	"frame-ancestors 'none'",
-	"form-action 'self'",
-	"img-src 'self' data: https://api.dofindex.com",
-	"media-src 'self' https:",
-	"frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com",
-	"style-src 'self' 'unsafe-inline'",
-	"script-src 'self' 'unsafe-inline'",
-	`connect-src 'self' https://*.supabase.co wss://*.supabase.co${dev ? ' ws:' : ''}`,
-	"font-src 'self'",
-	'upgrade-insecure-requests'
-].join('; ');
+function contentSecurityPolicy(supabaseUrl: string) {
+	const localSupabase = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(supabaseUrl);
+	return [
+		"default-src 'self'",
+		"base-uri 'self'",
+		"object-src 'none'",
+		"frame-ancestors 'none'",
+		"form-action 'self'",
+		`img-src 'self' data: blob: https://api.dofindex.com https://*.supabase.co${localSupabase ? ' http://127.0.0.1:*' : ''}`,
+		"media-src 'self' https:",
+		"frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com",
+		"style-src 'self' 'unsafe-inline'",
+		"script-src 'self' 'unsafe-inline'",
+		`connect-src 'self' https://*.supabase.co wss://*.supabase.co${dev ? ' ws:' : ''}${localSupabase ? ' http://127.0.0.1:*' : ''}`,
+		"font-src 'self'",
+		'upgrade-insecure-requests'
+	].join('; ');
+}
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const url = SUPABASE_URL || NEXT_PUBLIC_SUPABASE_URL;
@@ -51,7 +54,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (supabase && response.headers.get('content-type')?.includes('text/html')) {
 		response.headers.set('cache-control', 'private, no-store');
 	}
-	response.headers.set('content-security-policy', contentSecurityPolicy);
+	response.headers.set('content-security-policy', contentSecurityPolicy(url ?? ''));
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
 	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');

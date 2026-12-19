@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import Seo from '#lib/components/Seo.svelte';
 	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
+	import { reportReasonLabel } from '#lib/reports.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	type Table = 'classes' | 'encounters' | 'bosses' | 'achievements';
@@ -12,13 +13,6 @@
 		{ id: 'classes', label: 'Classes' },
 		{ id: 'achievements', label: 'Succès' }
 	];
-	const reportLabels: Record<string, string> = {
-		spam: 'Spam ou publicité',
-		insulte: 'Insulte ou harcèlement',
-		contenu_illegal: 'Contenu illégal',
-		erreur: 'Erreur ou information trompeuse',
-		autre: 'Autre'
-	};
 	let tab = $state<Tab>('publications');
 	let selectedTable = $state<Table>('encounters');
 	let selectedId = $state('');
@@ -113,7 +107,7 @@
 						<article class="admin-row">
 							<div class="admin-row-main">
 								<strong>{report.fightTitle} <span class="status-pill" class:online={report.status !== 'open'}>{report.status === 'open' ? 'À traiter' : report.status === 'resolved' ? 'Traité' : 'Rejeté'}</span></strong>
-								<span>{reportLabels[report.reason] ?? report.reason} · par {report.reporterName} · {formatDateTime(report.createdAt)}</span>
+								<span>{report.reasons.map((reason) => reportReasonLabel(reason)).join(' · ')} · par {report.reporterName} · {formatDateTime(report.createdAt)}</span>
 								{#if report.message}<span>« {report.message} »</span>{/if}
 								<span class="admin-meta">Combat : {report.fightId}{report.fightPublished ? ' (en ligne)' : ' (masqué)'}</span>
 							</div>

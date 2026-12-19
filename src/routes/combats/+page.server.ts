@@ -1,9 +1,29 @@
 import { redirect } from '@sveltejs/kit';
 import {
 	LIBRARY_PAGE_SIZE, getDungeonDetails, listClasses, listFightsPage,
-	parseLibraryFilters, parsePageParam, type LibraryFilters
+	parseLibraryFilters, parsePageParam, sanitizeLibraryFilters, type LibraryFilters
 } from '#lib/server/catalogue.js';
 import type { PageServerLoad } from './$types';
+
+function canonicalLibraryParams(filters: LibraryFilters, page: number) {
+	const params = new URLSearchParams();
+	if (filters.q) params.set('q', filters.q);
+	for (const member of filters.members) params.append('member', member);
+	if (filters.donjon) params.set('donjon', filters.donjon);
+	for (const achievement of filters.achievements) params.append('achievement', achievement);
+	if (filters.author) params.set('auteur', filters.author);
+	if (filters.members.length && filters.composition === 'exacte') params.set('composition', 'exacte');
+	if (filters.turnsMin !== null) params.set('tours_min', String(filters.turnsMin));
+	if (filters.turnsMax !== null) params.set('tours_max', String(filters.turnsMax));
+	if (filters.durationMin !== null) params.set('duree_min', String(filters.durationMin));
+	if (filters.durationMax !== null) params.set('duree_max', String(filters.durationMax));
+	if (filters.levelMin !== null) params.set('niveau_min', String(filters.levelMin));
+	if (filters.levelMax !== null) params.set('niveau_max', String(filters.levelMax));
+	const defaultSort = filters.tri.length === 1 && filters.tri[0] === 'recent';
+	if (!defaultSort) for (const value of filters.tri) params.append('tri', value);
+	if (page > 1) params.set('page', String(page));
+	return params;
+}
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const filters: LibraryFilters = parseLibraryFilters(url.searchParams);
@@ -20,7 +40,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			filters.donjon = '';
 		}
 	}
-	if (filters.achievement && !dungeonAchievements.includes(filters.achievement)) filters.achievement = '';
+	sanitizeLibraryFilters(filters, dungeonAchievements);
 
 	const [classes, result] = await Promise.all([
 		listClasses(locals.supabase),
@@ -30,15 +50,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const page = Math.min(result.page, totalPages);
 
 	// URL canonique : filtre ignoré, tri par défaut, page 1 et paramètres inconnus sont retirés.
-	const params = new URLSearchParams();
-	if (filters.q) params.set('q', filters.q);
-	for (const member of filters.members) params.append('member', member);
-	if (filters.donjon) params.set('donjon', filters.donjon);
-	if (filters.achievement) params.set('achievement', filters.achievement);
-	const defaultSort = filters.tri.length === 1 && filters.tri[0] === 'recent';
-	if (!defaultSort) for (const value of filters.tri) params.append('tri', value);
-	if (page > 1) params.set('page', String(page));
-	const canonicalSearch = params.toString();
+	const canonicalSearch = canonicalLibraryParams(filters, page).toString();
 	// Comparer les paramètres décodés : « + » et « %20 » représentent tous deux un espace.
 	if (url.searchParams.toString() !== canonicalSearch) {
 		redirect(307, url.pathname + (canonicalSearch ? '?' + canonicalSearch : ''));

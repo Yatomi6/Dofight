@@ -30,6 +30,34 @@
 			</div>
 		</section>
 		<section class="panel publish-form">
+			<h2>Mes favoris <span class="sample">{data.favoriteCount}</span></h2>
+			<p class="field-hint">{data.favoriteCount} combat{data.favoriteCount === 1 ? '' : 's'} favori{data.favoriteCount === 1 ? '' : 's'}</p>
+			{#if data.favorites.length}
+				<div class="fight-list">
+					{#each data.favorites as favorite (favorite.id)}
+						<div class="fight-row">
+							<div class="fight-name">
+								<strong>{favorite.title}</strong>
+								<span>Niveau {favorite.level} · {favorite.turns} tours · {formatDuration(favorite.duration_seconds)}</span>
+								{#if favorite.boss_details.some(boss => boss.image)}
+									<span class="boss-thumbs">{#each favorite.boss_details as boss}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}</span>
+								{/if}
+							</div>
+							<div class="account-actions">
+								<a class="muted-link" href={'/combats/' + favorite.id}>Voir</a>
+								<form method="POST" action="?/removeFavorite">
+									<input type="hidden" name="id" value={favorite.id} />
+									<button class="secondary" type="submit">Retirer</button>
+								</form>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<p>Tu n’as pas encore de combat favori. Clique sur « Ajouter aux favoris » depuis une fiche combat pour le retrouver ici.</p>
+			{/if}
+		</section>
+		<section class="panel publish-form">
 			<h2>Modifier mes publications</h2>
 			{#if data.publications.length}
 				<div class="fight-list">

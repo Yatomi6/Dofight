@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
 import { listReferences } from '#lib/server/catalogue.js';
+import { removeFightStorageFiles } from '#lib/server/community.js';
 import { requireAdmin } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -29,7 +30,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.select('id,author_id,published,created_at,turns,duration_seconds,encounters(title,level)')
 			.order('created_at', { ascending: false }).limit(500),
 		supabase.from('fight_reports')
-			.select('id,fight_id,reporter_id,reason,message,status,created_at,resolved_at,fights(published,encounters(title))')
+			.select('id,fight_id,reporter_id,reason,reasons,message,status,created_at,resolved_at,fights(published,encounters(title))')
 			.order('created_at', { ascending: false }).limit(300),
 		supabase.rpc('admin_list_users'),
 		supabase.from('admin_users').select('id').order('id'),
@@ -79,6 +80,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 			reporterId: (row.reporter_id as string | null) ?? null,
 			reporterName: row.reporter_id ? (userLabels.get(String(row.reporter_id)) ?? 'Compte supprimé') : 'Compte supprimé',
 			reason: String(row.reason),
+			reasons: Array.isArray(row.reasons) && row.reasons.length
+				? row.reasons.map((value) => String(value))
+				: [String(row.reason)],
 			message: String(row.message ?? ''),
 			status,
 			createdAt: String(row.created_at),
@@ -154,6 +158,7 @@ export const actions: Actions = {
 		const supabase = await requireAdmin(locals);
 		const parsed = z.object({ id }).safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Publication invalide.' });
+		await removeFightStorageFiles(supabase, [parsed.data.id]);
 		const { error: failure } = await supabase.from('fights').delete().eq('id', parsed.data.id);
 		if (failure) return fail(503, { message: 'Suppression impossible. Réessaie plus tard.' });
 		return { message: 'Publication supprimée.' };
