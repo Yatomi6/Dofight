@@ -17,11 +17,11 @@ Renseignés dans les pages :
 
 - **Identité de l'éditeur** : Yatomi, dans `/mentions-legales` et `/confidentialite`.
 - **Région d'hébergement Supabase** : Paris, France (Union européenne), dans `/mentions-legales`.
-- **Durée de conservation des journaux d'administration** : 12 mois, dans `/confidentialite`. La migration `20261219002700_admin_audit_retention.sql` supprime les entrées plus anciennes à chaque nouvelle action d'administration.
+- **Durée de conservation des journaux d'administration** : 12 mois, dans `/confidentialite`. La fonction de purge est créée par `20261219002700_admin_audit_retention.sql` ; `20261219002800_admin_audit_retention_cron.sql` planifie son exécution quotidienne à 03:15 UTC avec pg_cron.
 
 Reste à compléter avant d'ouvrir au public :
 
-1. **Adresse e-mail de contact** (et éventuellement téléphone/adresse si professionnel) dans `/mentions-legales` et `/confidentialite`, marquée `[À compléter : adresse e-mail de contact]`. Utiliser une adresse dédiée, pas une adresse personnelle si possible.
+1. **Adresse e-mail de contact** (et éventuellement téléphone/adresse si professionnel) dans `/mentions-legales` et `/confidentialite`, via la constante `LEGAL_CONTACT` de `src/lib/legal.ts` (valeur actuelle : `[À compléter : adresse e-mail de contact]`). Utiliser une adresse dédiée, pas une adresse personnelle si possible.
 2. Si le site est exploité à titre professionnel : numéro d'immatriculation, TVA, médiateur, etc.
 
 ## Sous-traitants et transferts

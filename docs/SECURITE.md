@@ -18,7 +18,7 @@
 ## Points de vigilance connus
 
 - CSP utilise `'unsafe-inline'` pour les scripts et styles à cause des scripts d'hydratation SvelteKit et des styles en ligne. À durcir avec des nonces SvelteKit (`csp` config) quand le temps le permettra.
-- La clé `SUPABASE_SERVICE_ROLE_KEY` et le secret JWT peuvent être présents dans les variables du projet Vercel via l'intégration Supabase. L'application ne les importe pas (`src/env.ts` ne déclare que l'URL et la clé publiable). Les retirer de l'environnement d'exécution si possible (voir `TODO.md`).
+- `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` et `SUPABASE_SECRET_KEY` ont été retirés des variables Vercel : l'application n'utilise que l'URL et la clé publiable (`src/env.ts`). Les secrets service_role restent uniquement locaux pour les scripts d'import.
 - L'authentification et les emails dépendent de Supabase Auth et du SMTP : configurer Brevo et les limites de débit Supabase (voir `docs/EMAIL.md`).
 - Pas encore de limitation de débit applicative sur les tentatives de connexion : Supabase Auth applique ses propres limites ; un CAPTCHA pourra être ajouté plus tard.
 - Pas de second facteur (MFA) ni de journal des connexions.

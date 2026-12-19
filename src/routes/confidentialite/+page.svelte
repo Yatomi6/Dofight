@@ -1,10 +1,11 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
+	import { LEGAL_CONTACT, LEGAL_EDITOR, LEGAL_LOG_RETENTION } from '#lib/legal.js';
 </script>
 <Seo title="Politique de confidentialité — Dofight" description="Politique de confidentialité et données personnelles de Dofight." />
 <article class="panel legal-panel">
 	<h1>Politique de confidentialité</h1>
-	<p>Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>Yatomi</strong>. Contact : <strong>[À compléter : adresse e-mail de contact]</strong>.</p>
+	<p>Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>{LEGAL_EDITOR}</strong>. Contact : <strong>{LEGAL_CONTACT}</strong>.</p>
 	<h2>Données collectées</h2>
 	<ul>
 		<li><strong>Compte</strong> : adresse e-mail (stockée par Supabase Auth), mot de passe chiffré par Supabase Auth, identifiant technique du compte. Le mot de passe n’est jamais lisible par Dofight.</li>
@@ -22,7 +23,7 @@
 	<h2>Destinataires et sous-traitants</h2>
 	<p>Les données sont traitées par Supabase Inc. (authentification et base de données) et Vercel Inc. (hébergement du site). Les prestataires d’e-mail transactionnel et de vidéo (Brevo, YouTube, Dailymotion) reçoivent uniquement les informations nécessaires à l’envoi des messages d’authentification ou à l’affichage des vidéos. Les données ne sont pas vendues.</p>
 	<h2>Durées de conservation</h2>
-	<p>Les données du compte et les publications sont conservées jusqu’à leur suppression par l’utilisateur ou leur suppression pour modération. La suppression du compte efface le profil, les publications et les signalements de l’utilisateur. Les journaux d’administration sont conservés <strong>12 mois</strong>. Les entrées plus anciennes sont supprimées automatiquement.</p>
+	<p>Les données du compte et les publications sont conservées jusqu’à leur suppression par l’utilisateur ou leur suppression pour modération. La suppression du compte efface le profil, les publications et les signalements de l’utilisateur. Les journaux d’administration sont conservés <strong>{LEGAL_LOG_RETENTION}</strong>. Les entrées plus anciennes sont supprimées automatiquement chaque jour.</p>
 	<h2>Cookies</h2>
 	<p>Dofight utilise uniquement des cookies techniques strictement nécessaires à la connexion (session Supabase), sans publicité ni mesure d’audience. Aucun consentement n’est donc requis pour ces cookies, mais ils peuvent être supprimés à la déconnexion ou depuis le navigateur.</p>
 	<h2>Tes droits</h2>
