@@ -12,6 +12,7 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 - **Signalements** : liste des signalements avec tous les motifs choisis (erreur de données, contenu inapproprié, hors sujet, harcèlement), message, auteur, état du combat. Boutons : Voir, Marquer traité, Rejeter.
 - **Utilisateurs** : profils, nombre de publications, statut admin/suspendu, identifiant. Boutons : Suspendre (avec motif), Réactiver.
 - **Catalogue** : gestion des combats (donjons), boss, classes, succès (création, modification, suppression), comme auparavant.
+- **Soutenir** : gestion des contenus de la page publique `/soutenir` : liens de cagnottes/soutien, publicités iframe ou bannières cliquables, actif/masqué et ordre d’affichage. Les modifications sont inscrites au Journal (trigger `audit_support_entries`). Les publicités ne s’affichent qu’après accord du visiteur et uniquement sur `/soutenir`.
 - **Administrateurs** : liste, ajout d'un utilisateur ayant un profil, retrait (sauf soi-même).
 - **Journal** : 150 dernières modifications d'administration (qui, quand, table, ligne, anciennes/nouvelles valeurs).
 

@@ -1,0 +1,72 @@
+import { describe, expect, it, vi } from 'vitest';
+import { isHttpError } from '@sveltejs/kit';
+import { deleteSupportEntry, listActiveSupportEntries, listAdminSupportEntries, saveSupportEntry } from '../../src/lib/server/support.js';
+
+const row = {
+	id: '77777777-7777-4777-8777-777777777771', kind: 'link', title: 'Cagnotte', description: 'Aide Dofight',
+	url: 'https://exemple.fr/cagnotte', image_url: null, embed_url: null, active: true, sort_order: 0,
+	created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z'
+};
+
+describe('soutien côté serveur', () => {
+	it('lit les entrées actives et se replie proprement sans base ou en erreur', async () => {
+		expect(await listActiveSupportEntries(null)).toEqual({ links: [], ads: [], unavailable: false });
+		const query = {
+			select: () => query, eq: () => query, order: () => query, limit: async () => ({ data: [row], error: null })
+		};
+		const from = vi.fn(() => query);
+		const result = await listActiveSupportEntries({ from } as never);
+		expect(from).toHaveBeenCalledWith('support_entries');
+		expect(result).toEqual({ links: [expect.objectContaining({ title: 'Cagnotte' })], ads: [], unavailable: false });
+		const brokenQuery = { select: () => brokenQuery, eq: () => brokenQuery, order: () => brokenQuery, limit: async () => ({ data: null, error: { message: 'boom' } }) };
+		expect(await listActiveSupportEntries({ from: vi.fn(() => brokenQuery) } as never)).toEqual({ links: [], ads: [], unavailable: true });
+	});
+
+	it('liste toutes les entrées pour l’administration et signale une erreur en 503', async () => {
+		const okQuery = { select: () => okQuery, order: () => okQuery, limit: async () => ({ data: [row], error: null }) };
+		expect(await listAdminSupportEntries({ from: vi.fn(() => okQuery) } as never)).toEqual([expect.objectContaining({ id: row.id })]);
+		const brokenQuery = { select: () => brokenQuery, order: () => brokenQuery, limit: async () => ({ data: null, error: { message: 'boom' } }) };
+		let caught: unknown;
+		try {
+			await listAdminSupportEntries({ from: vi.fn(() => brokenQuery) } as never);
+		} catch (failure) {
+			caught = failure;
+		}
+		expect(isHttpError(caught) && caught.status).toBe(503);
+	});
+
+	it('enregistre un lien ou une publicité avec des champs nettoyés', async () => {
+		const insert = vi.fn(async () => ({ error: null }));
+		const supabase = { from: vi.fn(() => ({ insert })) };
+		const result = await saveSupportEntry(supabase as never, {
+			kind: 'ad', title: ' Réseau ', description: '', url: '', imageUrl: '', embedUrl: 'https://pub.exemple.fr/slot', active: 'on', sortOrder: '3'
+		});
+		expect(result).toEqual({ ok: true, message: 'Entrée de soutien enregistrée.' });
+		expect(insert).toHaveBeenCalledWith({
+			kind: 'ad', title: 'Réseau', description: '', url: null, image_url: null, embed_url: 'https://pub.exemple.fr/slot', active: true, sort_order: 3
+		});
+		const eq = vi.fn(async () => ({ error: null }));
+		const update = vi.fn(() => ({ eq }));
+		const updateResult = await saveSupportEntry({ from: vi.fn(() => ({ update })) } as never, {
+			id: row.id, kind: 'link', title: 'Lien', description: '', url: 'https://exemple.fr', imageUrl: '', embedUrl: '', active: 'on', sortOrder: 0
+		});
+		expect(updateResult.ok).toBe(true);
+		expect(eq).toHaveBeenCalledWith('id', row.id);
+		expect(await saveSupportEntry(supabase as never, { kind: 'link', title: '', url: 'nope' })).toMatchObject({ ok: false, status: 400 });
+		expect(await saveSupportEntry(null, { kind: 'link', title: 'Lien', url: 'https://exemple.fr' })).toMatchObject({ ok: false, status: 503 });
+		const failing = { from: vi.fn(() => ({ insert: vi.fn(async () => ({ error: { message: 'boom' } })) })) };
+		expect(await saveSupportEntry(failing as never, { kind: 'link', title: 'Lien', url: 'https://exemple.fr', active: 'on' })).toMatchObject({ ok: false, status: 503 });
+	});
+
+	it('supprime une entrée par identifiant', async () => {
+		const eq = vi.fn(async () => ({ error: null }));
+		const del = vi.fn(() => ({ eq }));
+		const supabase = { from: vi.fn(() => ({ delete: del })) };
+		expect(await deleteSupportEntry(supabase as never, row.id)).toEqual({ ok: true, message: 'Entrée de soutien supprimée.' });
+		expect(eq).toHaveBeenCalledWith('id', row.id);
+		expect(await deleteSupportEntry(supabase as never, 'pas-uuid')).toMatchObject({ ok: false, status: 400 });
+		expect(await deleteSupportEntry(null, row.id)).toMatchObject({ ok: false, status: 503 });
+		const failing = { from: vi.fn(() => ({ delete: () => ({ eq: vi.fn(async () => ({ error: { message: 'boom' } })) }) })) };
+		expect(await deleteSupportEntry(failing as never, row.id)).toMatchObject({ ok: false, status: 503 });
+	});
+});

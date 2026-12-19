@@ -4,6 +4,7 @@ import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
 import { listReferences } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, removeStoragePaths } from '#lib/server/community.js';
 import { requireAdmin } from '#lib/server/admin.js';
+import { deleteSupportEntry, listAdminSupportEntries, saveSupportEntry } from '#lib/server/support.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const id = z.string().regex(/^[a-z0-9-]+$/).max(100);
@@ -24,7 +25,7 @@ function first<T>(value: T | T[] | null | undefined): T | undefined {
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const supabase = await requireAdmin(locals);
-	const [references, fightsResult, reportsResult, usersResult, adminsResult, auditResult] = await Promise.all([
+	const [references, fightsResult, reportsResult, usersResult, adminsResult, auditResult, supportEntries] = await Promise.all([
 		listReferences(supabase),
 		supabase.from('fights')
 			.select('id,author_id,published,created_at,turns,duration_seconds,encounters(title,level)')
@@ -34,7 +35,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.order('created_at', { ascending: false }).limit(300),
 		supabase.rpc('admin_list_users'),
 		supabase.from('admin_users').select('id').order('id'),
-		supabase.from('admin_audit_log').select('id,admin_id,action,table_name,row_id,details,created_at').order('created_at', { ascending: false }).limit(150)
+		supabase.from('admin_audit_log').select('id,admin_id,action,table_name,row_id,details,created_at').order('created_at', { ascending: false }).limit(150),
+		listAdminSupportEntries(supabase)
 	]);
 	if ([fightsResult, reportsResult, usersResult, adminsResult, auditResult].some((result) => result.error)) {
 		error(503, 'L’administration est temporairement indisponible.');
@@ -95,6 +97,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		reports,
 		users,
 		admins: ((adminsResult.data ?? []) as { id: string }[]).map((row) => ({ id: row.id, name: userLabels.get(row.id) ?? 'Administrateur sans profil' })),
+		supportEntries,
 		audit: ((auditResult.data ?? []) as Record<string, unknown>[]).map((row) => ({
 			id: Number(row.id),
 			adminId: (row.admin_id as string | null) ?? null,
@@ -202,6 +205,19 @@ export const actions: Actions = {
 			return fail(503, { message: 'Ajout impossible. Le compte doit exister.' });
 		}
 		return { message: 'Administrateur ajouté.' };
+	},
+	saveSupport: async ({ locals, request }) => {
+		const supabase = await requireAdmin(locals);
+		const result = await saveSupportEntry(supabase, Object.fromEntries(await request.formData()));
+		if (!result.ok) return fail(result.status, { message: result.message });
+		return { message: result.message };
+	},
+	removeSupport: async ({ locals, request }) => {
+		const supabase = await requireAdmin(locals);
+		const values = Object.fromEntries(await request.formData());
+		const result = await deleteSupportEntry(supabase, typeof values.id === 'string' ? values.id : '');
+		if (!result.ok) return fail(result.status, { message: result.message });
+		return { message: result.message };
 	},
 	removeAdmin: async ({ locals, request }) => {
 		const { supabase, user } = await currentAdmin(locals);

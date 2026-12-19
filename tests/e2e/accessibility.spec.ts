@@ -17,6 +17,7 @@ const pagesToAudit = [
 	'/succes',
 	'/succes/succes-koulosse',
 	'/palmares?periode=all',
+	'/soutenir',
 	'/publier',
 	'/connexion',
 	'/mot-de-passe-oublie',

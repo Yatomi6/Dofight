@@ -3,7 +3,7 @@ import { listSitemapData } from '#lib/server/catalogue.js';
 import { listSitemapGuides } from '#lib/server/explore.js';
 import type { RequestHandler } from './$types';
 
-const staticPaths = ['/', '/combats', '/statistiques', '/guides', '/donjons', '/classes', '/succes', '/palmares', '/mentions-legales', '/confidentialite', '/cgu'];
+const staticPaths = ['/', '/combats', '/statistiques', '/guides', '/donjons', '/classes', '/succes', '/palmares', '/soutenir', '/mentions-legales', '/confidentialite', '/cgu'];
 
 function escapeXml(value: string) {
 	return value.replace(/[<>&'"]/g, (character) => ({

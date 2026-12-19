@@ -45,6 +45,7 @@
 <footer class="site-footer">
 	<span>Dofight</span>
 	<div class="footer-links">
+		<a href="/soutenir">Soutenir Dofight</a>
 		<a href="/mentions-legales">Mentions légales</a>
 		<a href="/confidentialite">Confidentialité</a>
 		<a href="/cgu">CGU</a>

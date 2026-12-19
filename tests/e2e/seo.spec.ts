@@ -72,7 +72,7 @@ test.describe('SEO et partage', () => {
 		expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
 		expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
 		for (const path of [
-			'/', '/combats', '/statistiques', '/guides', '/donjons', '/classes', '/succes', '/palmares',
+			'/', '/combats', '/statistiques', '/guides', '/donjons', '/classes', '/succes', '/palmares', '/soutenir',
 			'/mentions-legales', '/confidentialite', '/cgu',
 			'/combats/' + PUBLIC_FIGHT_GRANGE_ID, '/combats/' + PUBLIC_FIGHT_KOULOSSE_ID,
 			'/auteurs/' + PUBLIC_AUTHOR_ID,

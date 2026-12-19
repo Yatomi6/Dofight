@@ -3,10 +3,16 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import { reportReasonLabel } from '#lib/reports.js';
+	import { SUPPORT_DESCRIPTION_MAX, SUPPORT_EMBED_URL_MAX, SUPPORT_TITLE_MAX, SUPPORT_URL_MAX } from '#lib/support.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	type Table = 'classes' | 'encounters' | 'bosses' | 'achievements';
-	type Tab = 'publications' | 'reports' | 'users' | 'catalogue' | 'admins' | 'audit';
+	type Tab = 'publications' | 'reports' | 'users' | 'catalogue' | 'support' | 'admins' | 'audit';
+	let supportSelectedId = $state('');
+	let supportKind = $state<'link' | 'ad'>('link');
+	let supportFormat = $state<'iframe' | 'banner'>('banner');
+	let supportFormVersion = $state(0);
+	let selectedSupport = $derived(data.supportEntries.find((entry) => entry.id === supportSelectedId));
 	const tables: { id: Table; label: string }[] = [
 		{ id: 'encounters', label: 'Combats' },
 		{ id: 'bosses', label: 'Boss' },
@@ -24,6 +30,7 @@
 		{ id: 'reports' as const, label: `Signalements (${data.openReports})` },
 		{ id: 'users' as const, label: `Utilisateurs (${data.users.length})` },
 		{ id: 'catalogue' as const, label: 'Catalogue' },
+		{ id: 'support' as const, label: `Soutenir (${data.supportEntries.length})` },
 		{ id: 'admins' as const, label: `Administrateurs (${data.admins.length})` },
 		{ id: 'audit' as const, label: `Journal (${data.audit.length})` }
 	]);
@@ -31,6 +38,13 @@
 	function selectTab(next: Tab, focus = false) {
 		tab = next;
 		if (focus) requestAnimationFrame(() => document.getElementById('admin-tab-' + next)?.focus());
+	}
+
+	function chooseSupport(id: string) {
+		supportSelectedId = id;
+		const entry = data.supportEntries.find((item) => item.id === id);
+		supportKind = entry?.kind ?? 'link';
+		supportFormat = entry?.embedUrl ? 'iframe' : 'banner';
 	}
 
 	function handleTabKeydown(event: KeyboardEvent, index: number) {
@@ -204,6 +218,72 @@
 			<section class="panel">
 				<h2>Références disponibles</h2>
 				<dl>{#each tables as entry}<dt>{entry.label}</dt><dd>{data[entry.id].length}</dd>{/each}</dl>
+			</section>
+		</div>
+	{/if}
+
+	{#if tab === 'support'}
+		<div class="detail-grid">
+			<section class="panel publish-form">
+				<h2>Page Soutenir Dofight</h2>
+				<p class="field-hint">Ces contenus s’affichent uniquement sur <a class="muted-link" href="/soutenir" target="_blank">/soutenir</a>. Les publicités ne se chargent qu’après l’accord du visiteur.</p>
+				<label>Entrée de soutien<select value={supportSelectedId} onchange={(event) => chooseSupport((event.currentTarget as HTMLSelectElement).value)}><option value="">Nouvelle entrée</option>{#each data.supportEntries as entry (entry.id)}<option value={entry.id}>{entry.kind === 'link' ? 'Lien' : entry.embedUrl ? 'Publicité iframe' : 'Publicité bannière'} — {entry.title}{entry.active ? '' : ' (masqué)'}</option>{/each}</select></label>
+				<form class="publish-form" method="POST" action="?/saveSupport" use:enhance={() => async ({ result, update }) => {
+					await update({ reset: false });
+					if (result.type === 'success') supportFormVersion += 1;
+				}}>
+					{#if supportSelectedId}<input type="hidden" name="id" value={supportSelectedId} />{/if}
+					<label>Type<select name="kind" bind:value={supportKind}><option value="link">Lien de cagnotte ou de soutien</option><option value="ad">Publicité</option></select></label>
+					{#if supportKind === 'ad'}
+						<label>Format publicitaire<select bind:value={supportFormat}><option value="banner">Bannière cliquable (URL cible + image)</option><option value="iframe">Iframe d’un réseau publicitaire (URL d’iframe)</option></select></label>
+					{/if}
+					{#key supportSelectedId + '/' + supportKind + '/' + supportFormat + '/' + supportFormVersion}
+						<label>Titre<input name="title" value={selectedSupport?.title ?? ''} maxlength={SUPPORT_TITLE_MAX} required placeholder={supportKind === 'ad' ? 'Ex. : Partenaire Dofight' : 'Ex. : Cagnotte Dofight'} /></label>
+						<label>Description<textarea name="description" maxlength={SUPPORT_DESCRIPTION_MAX} rows="3" placeholder="Texte court affiché sous le titre (facultatif)">{selectedSupport?.description ?? ''}</textarea></label>
+						{#if supportKind === 'link'}
+							<label>URL du lien<input name="url" type="url" value={selectedSupport?.kind === 'link' ? selectedSupport.url ?? '' : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://exemple.fr/cagnotte" /></label>
+						{:else if supportFormat === 'iframe'}
+							<label>URL de l’iframe publicitaire<input name="embedUrl" type="url" value={selectedSupport?.kind === 'ad' ? selectedSupport.embedUrl ?? '' : ''} maxlength={SUPPORT_EMBED_URL_MAX} required placeholder="https://reseau-publicitaire.example/emplacement" /></label>
+						{:else}
+							<label>URL cible de la bannière<input name="url" type="url" value={selectedSupport?.kind === 'ad' ? selectedSupport.url ?? '' : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://partenaire.example" /></label>
+							<label>URL de l’image de la bannière<input name="imageUrl" type="url" value={selectedSupport?.kind === 'ad' ? selectedSupport.imageUrl ?? '' : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://partenaire.example/banniere.png" /></label>
+						{/if}
+						<label class="checkbox-row"><input type="checkbox" name="active" checked={selectedSupport?.active ?? true} /><span>Actif (visible sur /soutenir)</span></label>
+						<label>Ordre d’affichage<input name="sortOrder" type="number" min="-1000" max="1000" value={selectedSupport?.sortOrder ?? 0} /></label>
+						<button class="button" type="submit">Enregistrer l’entrée</button>
+					{/key}
+				</form>
+				{#if selectedSupport}
+					<form method="POST" action="?/removeSupport" use:enhance={() => async ({ result, update }) => {
+						await update({ reset: false });
+						if (result.type === 'success') { supportSelectedId = ''; supportKind = 'link'; supportFormat = 'banner'; supportFormVersion += 1; }
+					}} onsubmit={(event) => { if (!confirm('Supprimer cette entrée de soutien ?')) event.preventDefault(); }}>
+						<input type="hidden" name="id" value={selectedSupport.id} />
+						<button class="secondary danger" type="submit">Supprimer cette entrée</button>
+					</form>
+				{/if}
+			</section>
+			<section class="panel">
+				<h2>Entrées enregistrées</h2>
+				{#if data.supportEntries.length}
+					<div class="admin-list">
+						{#each data.supportEntries as entry (entry.id)}
+							<article class="admin-row">
+								<div class="admin-row-main">
+									<strong>{entry.title} <span class="status-pill" class:online={entry.active}>{entry.active ? 'Actif' : 'Masqué'}</span></strong>
+									<span>{entry.kind === 'link' ? 'Lien de soutien' : entry.embedUrl ? 'Publicité (iframe)' : 'Publicité (bannière)'} · ordre {entry.sortOrder}</span>
+									{#if entry.description}<span>{entry.description}</span>{/if}
+									<span class="admin-meta">{entry.kind === 'link' ? entry.url : entry.embedUrl ?? `${entry.url ?? ''} · ${entry.imageUrl ?? ''}`}</span>
+								</div>
+								<div class="admin-row-actions">
+									<button class="secondary" type="button" onclick={() => chooseSupport(entry.id)}>Modifier</button>
+								</div>
+							</article>
+						{/each}
+					</div>
+				{:else}
+					<p>Aucune entrée de soutien.</p>
+				{/if}
 			</section>
 		</div>
 	{/if}

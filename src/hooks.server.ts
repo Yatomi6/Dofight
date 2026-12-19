@@ -6,17 +6,20 @@ import {
 } from '$app/env/private';
 import type { Handle } from '@sveltejs/kit/hooks';
 
-function contentSecurityPolicy(supabaseUrl: string) {
+function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 	const localSupabase = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(supabaseUrl);
+	// Les publicités tierces (iframe et bannières) ne sont autorisées que sur la page de soutien.
+	const supportPage = pathname === '/soutenir' || pathname.startsWith('/soutenir/');
+	const supportSources = supportPage ? ' https:' : '';
 	return [
 		"default-src 'self'",
 		"base-uri 'self'",
 		"object-src 'none'",
 		"frame-ancestors 'none'",
 		"form-action 'self'",
-		`img-src 'self' data: blob: https://api.dofindex.com https://*.supabase.co${localSupabase ? ' http://127.0.0.1:*' : ''}`,
+		`img-src 'self' data: blob: https://api.dofindex.com https://*.supabase.co${localSupabase ? ' http://127.0.0.1:*' : ''}${supportSources}`,
 		"media-src 'self' https:",
-		"frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com",
+		`frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com${supportSources}`,
 		"style-src 'self' 'unsafe-inline'",
 		"script-src 'self' 'unsafe-inline'",
 		`connect-src 'self' https://*.supabase.co wss://*.supabase.co${dev ? ' ws:' : ''}${localSupabase ? ' http://127.0.0.1:*' : ''}`,
@@ -54,7 +57,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (supabase && response.headers.get('content-type')?.includes('text/html')) {
 		response.headers.set('cache-control', 'private, no-store');
 	}
-	response.headers.set('content-security-policy', contentSecurityPolicy(url ?? ''));
+	response.headers.set('content-security-policy', contentSecurityPolicy(url ?? '', event.url.pathname));
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
 	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');

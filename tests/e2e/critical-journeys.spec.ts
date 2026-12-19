@@ -175,6 +175,43 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByText('Toi aussi, partage tes combats')).toHaveCount(0);
 	});
 
+	test('la page Soutenir affiche les liens et charge les publicités uniquement après accord', async ({ page }) => {
+		await page.goto('/');
+		const footerLink = page.locator('.site-footer').getByRole('link', { name: 'Soutenir Dofight' });
+		await expect(footerLink).toHaveAttribute('href', '/soutenir');
+		await footerLink.click();
+		const response = await page.goto('/soutenir');
+		const csp = response?.headers()['content-security-policy'] ?? '';
+		const frameSrc = csp.split('; ').find((part) => part.startsWith('frame-src ')) ?? '';
+		expect(frameSrc.split(' ')).toContain('https:');
+		await expect(page.getByRole('heading', { level: 1, name: 'Soutenir Dofight' })).toBeVisible();
+		await expect(page.locator('.support-ads')).toContainText('Aucune publicité n’est chargée avant ton accord');
+		await expect(page.getByRole('heading', { level: 3, name: 'Cagnotte de test' })).toBeVisible();
+		const donation = page.getByRole('link', { name: /Ouvrir le lien pour Cagnotte de test/ });
+		await expect(donation).toHaveAttribute('href', 'https://exemple.test/cagnotte');
+		await expect(donation).toHaveAttribute('target', '_blank');
+		await expect(donation).toHaveAttribute('rel', 'noopener noreferrer');
+		const ads = page.locator('.support-ads');
+		await expect(ads.locator('iframe')).toHaveCount(0);
+		await expect(ads.locator('img')).toHaveCount(0);
+		await ads.getByRole('button', { name: 'Afficher les publicités' }).click();
+		const frame = ads.locator('iframe.support-ad-frame');
+		await expect(frame).toHaveCount(1);
+		await expect(frame).toHaveAttribute('title', 'Publicité partenaire');
+		await expect(frame).toHaveAttribute('src', 'https://pub.exemple.test/emplacement');
+		await page.reload();
+		await expect(page.locator('.support-ads iframe.support-ad-frame')).toHaveCount(1);
+		await page.locator('.support-ads').getByRole('button', { name: 'Masquer les publicités' }).click();
+		await expect(page.locator('.support-ads iframe')).toHaveCount(0);
+		await expect(page.locator('.support-ads')).toContainText('Publicités masquées');
+		const libraryResponse = await page.goto('/combats');
+		const libraryCsp = libraryResponse?.headers()['content-security-policy'] ?? '';
+		const libraryFrameSrc = libraryCsp.split('; ').find((part) => part.startsWith('frame-src ')) ?? '';
+		expect(libraryFrameSrc.split(' ')).not.toContain('https:');
+		await expect(page.locator('.support-ads')).toHaveCount(0);
+		await expect(page.locator('iframe')).toHaveCount(0);
+	});
+
 	test('l’accueil mène aux combats et les pages publiques principales répondent', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.locator('body')).not.toContainText(/démo/i);

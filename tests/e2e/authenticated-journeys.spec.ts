@@ -316,6 +316,40 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-reports');
 		await expect(page.getByRole('tabpanel')).toContainText('Erreur dans les données');
 		await expect(page.getByRole('tabpanel')).toContainText('Contenu inapproprié');
+		await page.getByRole('tab', { name: /Soutenir/ }).click();
+		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-support');
+		await expect(page.getByRole('tabpanel')).toContainText('Cagnotte de test');
+		await expectAccessible(page, '/administration soutenir');
+		await page.getByLabel('Type').selectOption('link');
+		await page.getByLabel('Titre').fill('Cagnotte E2E');
+		await page.getByLabel('Description').fill('Soutien de test.');
+		await page.getByLabel('URL du lien').fill('https://exemple.test/cagnotte-e2e');
+		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
+		await expect(page.getByRole('tabpanel')).toContainText('Cagnotte E2E');
+		expect(mock.state.supportEntries).toEqual(expect.arrayContaining([
+			expect.objectContaining({ kind: 'link', title: 'Cagnotte E2E', url: 'https://exemple.test/cagnotte-e2e', active: true })
+		]));
+		await page.getByLabel('Type').selectOption('ad');
+		await page.getByLabel('Format publicitaire').selectOption('banner');
+		await page.getByLabel('Titre').fill('Bannière E2E');
+		await page.getByLabel('URL cible de la bannière').fill('https://partenaire.test/pub');
+		await page.getByLabel('URL de l’image de la bannière').fill('https://partenaire.test/pub.png');
+		await page.getByLabel('Ordre d’affichage').fill('5');
+		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
+		await expect(page.getByRole('tabpanel')).toContainText('Bannière E2E');
+		expect(mock.state.supportEntries).toEqual(expect.arrayContaining([
+			expect.objectContaining({ kind: 'ad', title: 'Bannière E2E', url: 'https://partenaire.test/pub', image_url: 'https://partenaire.test/pub.png', sort_order: 5, active: true })
+		]));
+		await page.getByLabel('Entrée de soutien').selectOption({ label: 'Lien — Cagnotte E2E' });
+		await page.getByLabel('Titre').fill('Cagnotte E2E modifiée');
+		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
+		await expect(page.getByRole('tabpanel')).toContainText('Cagnotte E2E modifiée');
+		await expect.poll(() => mock.state.supportEntries.some((entry) => entry.title === 'Cagnotte E2E modifiée')).toBe(true);
+		page.once('dialog', (dialog) => dialog.accept());
+		await page.getByRole('button', { name: 'Supprimer cette entrée' }).click();
+		await expect(page.getByText('Entrée de soutien supprimée.')).toBeVisible();
+		await expect.poll(() => mock.state.supportEntries.some((entry) => entry.title === 'Cagnotte E2E modifiée')).toBe(false);
+		await page.getByRole('tab', { name: /Soutenir/ }).focus();
 		await page.keyboard.press('End');
 		await expect(page.getByRole('tab', { name: /Journal/ })).toBeFocused();
 		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-audit');

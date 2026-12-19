@@ -125,6 +125,7 @@ type MockFollow = { follower_id: string; author_id: string; created_at: string }
 type MockNotification = { id: string; user_id: string; author_id: string | null; fight_id: string; type: 'new_fight' | 'fight_updated'; changes: string[]; created_at: string; read_at: string | null };
 type MockGuideEntry = { id: string; target_type: 'dungeon' | 'class' | 'achievement'; target_id: string; kind: 'tip' | 'resource'; title: string; body: string; url: string | null; author_id: string; created_at: string };
 type MockSavedFilter = { id: string; user_id: string; name: string; query: string; summary: string; created_at: string };
+type MockSupportEntry = { id: string; kind: 'link' | 'ad'; title: string; description: string; url: string | null; image_url: string | null; embed_url: string | null; active: boolean; sort_order: number; created_at: string; updated_at: string };
 
 const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
 	id: '33333333-3333-4333-8333-333333333331',
@@ -173,6 +174,7 @@ export type MockSupabase = {
 		notifications: MockNotification[];
 		guideEntries: MockGuideEntry[];
 		savedFilters: MockSavedFilter[];
+		supportEntries: MockSupportEntry[];
 	};
 	close: () => Promise<void>;
 };
@@ -605,7 +607,19 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 									created_at: KOULOSSE_AT, read_at: null
 				}
 			],
-			savedFilters: []
+			savedFilters: [],
+			supportEntries: [
+				{
+					id: '66666666-6666-4666-8666-666666666661', kind: 'link', title: 'Cagnotte de test',
+					description: 'Aide à financer l’hébergement de Dofight.', url: 'https://exemple.test/cagnotte',
+					image_url: null, embed_url: null, active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT
+				},
+				{
+					id: '66666666-6666-4666-8666-666666666662', kind: 'ad', title: 'Publicité partenaire',
+					description: 'Emplacement publicitaire simulé.', url: null,
+					image_url: null, embed_url: 'https://pub.exemple.test/emplacement', active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT
+				}
+			]
 		};
 
 	const server = createServer(async (request, response) => {
@@ -854,6 +868,10 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				await readTableRows(request, response, state.savedFilters, params);
 				return;
 			}
+			if (table === 'support_entries') {
+				await readTableRows(request, response, state.supportEntries, params);
+				return;
+			}
 			if (table === 'classes') {
 				await readTableRows(request, response, CLASSES, params);
 				return;
@@ -941,6 +959,13 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			};
 			if (method === 'PATCH') {
 				const body = await readJson(request);
+				if (table === 'support_entries') {
+					state.supportEntries = state.supportEntries.map((entry) => matches(entry as unknown as Record<string, unknown>)
+						? { ...entry, ...body, updated_at: new Date().toISOString() } as MockSupportEntry
+						: entry);
+					send(response, 204);
+					return;
+				}
 				if (table === 'user_notifications') {
 					state.notifications = state.notifications.map((notification) => matches(notification as unknown as Record<string, unknown>)
 						? { ...notification, read_at: body.read_at ? String(body.read_at) : notification.read_at }
@@ -1004,6 +1029,35 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 						created_at: now
 					};
 					state.guideEntries.unshift(row);
+					send(response, 201, [row]);
+					return;
+				}
+				if (table === 'support_entries') {
+					const item = input[0] ?? {};
+					const kind = item.kind === 'ad' ? 'ad' : 'link';
+					const title = String(item.title ?? '').trim();
+					const description = String(item.description ?? '').trim();
+					const url = item.url ? String(item.url).trim() : null;
+					const imageUrl = item.image_url ? String(item.image_url).trim() : null;
+					const embedUrl = item.embed_url ? String(item.embed_url).trim() : null;
+					const validUrl = (value: string | null) => value === null || (/^https?:\/\/[^\s]+$/i.test(value) && value.length <= 500);
+					const shapeOk = kind === 'link'
+						? Boolean(url) && imageUrl === null && embedUrl === null
+						: (Boolean(embedUrl) && url === null && imageUrl === null) || (embedUrl === null && Boolean(url) && Boolean(imageUrl));
+					if (!title || title.length > 120 || description.length > 500 || !shapeOk || !validUrl(url) || !validUrl(imageUrl) || (embedUrl !== null && (!/^https?:\/\/[^\s]+$/i.test(embedUrl) || embedUrl.length > 1000))) {
+						send(response, 400, { code: '23514', message: 'support_entries_invalid' });
+						return;
+					}
+					const sortOrder = Number(item.sort_order ?? 0);
+					if (!Number.isInteger(sortOrder) || sortOrder < -1000 || sortOrder > 1000) {
+						send(response, 400, { code: '23514', message: 'support_entries_sort_order_check' });
+						return;
+					}
+					const row: MockSupportEntry = {
+						id: randomUUID(), kind, title, description, url, image_url: imageUrl, embed_url: embedUrl,
+						active: Boolean(item.active), sort_order: sortOrder, created_at: now, updated_at: now
+					};
+					state.supportEntries.push(row);
 					send(response, 201, [row]);
 					return;
 				}
@@ -1098,6 +1152,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (table === 'saved_filters') {
 				state.savedFilters = state.savedFilters.filter((filter) => !matches(filter as unknown as Record<string, unknown>));
+				send(response, 204);
+				return;
+			}
+			if (table === 'support_entries') {
+				state.supportEntries = state.supportEntries.filter((entry) => !matches(entry as unknown as Record<string, unknown>));
 				send(response, 204);
 				return;
 			}
