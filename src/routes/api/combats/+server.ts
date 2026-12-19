@@ -4,10 +4,13 @@ import { listFights } from '#lib/server/catalogue.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
+	const kind = url.searchParams.get('kind');
+	if (kind && kind !== 'Donjon') return json({ fights: [], total: 0 });
 	const parsed = filterSchema.safeParse({
 		q: url.searchParams.get('q') ?? undefined,
-		kind: url.searchParams.get('kind') ?? undefined,
-		member: url.searchParams.get('member') ?? undefined
+		member: url.searchParams.get('member') ?? undefined,
+		donjon: url.searchParams.get('donjon') ?? undefined,
+		achievement: url.searchParams.get('achievement') ?? undefined
 	});
 	if (!parsed.success) return json({ error: 'Filtres invalides.' }, { status: 400 });
 	const fights = filterFights(await listFights(locals.supabase), parsed.data);

@@ -12,31 +12,119 @@ export const encounterSchema = z.object({
 
 export type Encounter = z.infer<typeof encounterSchema>;
 
+export const bossSchema = z.object({
+	id: z.string().regex(/^[a-z0-9-]+$/).max(120),
+	encounter_id: z.string().regex(/^[a-z0-9-]+$/).max(100),
+	name: z.string().min(1).max(160),
+	image: z.string().max(500).nullable()
+});
+
+export type Boss = z.infer<typeof bossSchema>;
+
+export const participantSchema = z.object({
+	name: z.string(),
+	level: z.number().int().min(1).max(200),
+	stuff: z.string().nullable(),
+	image: z.string().nullable().optional()
+});
+
+export const bossDetailSchema = z.object({
+	name: z.string(),
+	image: z.string().nullable()
+});
+
+export const achievementDetailSchema = z.object({
+	name: z.string(),
+	image: z.string().nullable()
+});
+
 export const fightSchema = encounterSchema.extend({
 	team: z.array(z.string()),
+	participants: z.array(participantSchema),
 	turns: z.number().int().positive(),
+	duration_seconds: z.number().int().min(1).max(86400),
+	video_url: z.string(),
 	description: z.string(),
 	bosses: z.array(z.string()),
+	boss_details: z.array(bossDetailSchema),
 	achievements: z.array(z.string()),
+	achievement_details: z.array(achievementDetailSchema).optional(),
+	encounter_id: z.string()
 });
 
 export type Fight = z.infer<typeof fightSchema>;
 
 export const filterSchema = z.object({
 	q: z.string().trim().max(120).default(''),
-	kind: z.union([z.literal(''), z.enum(fightKinds)]).default(''),
-	member: z.string().trim().max(80).default('')
+	member: z.string().trim().max(80).default(''),
+	donjon: z.string().trim().regex(/^[a-z0-9-]*$/).max(100).default(''),
+	achievement: z.string().trim().max(160).default('')
 });
 
 export type Filters = z.infer<typeof filterSchema>;
 
 export const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
 
+export function formatDuration(totalSeconds: number) {
+	const hours = Math.floor(totalSeconds / 3600);
+	const minutes = Math.floor((totalSeconds % 3600) / 60);
+	const seconds = totalSeconds % 60;
+	const parts: string[] = [];
+	if (hours) parts.push(`${hours} h`);
+	if (minutes || hours) parts.push(`${minutes} min`);
+	if (seconds || (!hours && !minutes)) parts.push(`${seconds} s`);
+	return parts.join(' ');
+}
+
+export function fightMarkImage(fight: Fight) {
+	return fight.kind === 'Donjon' ? fight.boss_details.find((boss) => boss.image)?.image ?? null : null;
+}
+
+export function directVideoUrl(value: string) {
+	try {
+		const url = new URL(value);
+		if (!/^https?:$/.test(url.protocol)) return null;
+		return /\.(?:mp4|webm|ogv|ogg|mov)$/i.test(url.pathname) ? url.href : null;
+	} catch {
+		return null;
+	}
+}
+
+export function videoEmbedUrl(value: string) {
+	try {
+		const url = new URL(value);
+		if (!/^https?:$/.test(url.protocol)) return null;
+		const host = url.hostname.replace(/^(?:www|m)\./, '');
+		if (host === 'youtu.be') {
+			const id = url.pathname.split('/').filter(Boolean)[0];
+			return id && /^[\w-]{6,}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+		}
+		if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+			const id = url.searchParams.get('v');
+			if (id && /^[\w-]{6,}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}`;
+			const match = url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{6,})/);
+			if (match) return `https://www.youtube-nocookie.com/embed/${match[1]}`;
+		}
+		if (host === 'dailymotion.com') {
+			const match = url.pathname.match(/^\/video\/([a-zA-Z0-9]+)/);
+			if (match) return `https://www.dailymotion.com/embed/video/${match[1]}`;
+		}
+		if (host === 'dai.ly') {
+			const id = url.pathname.split('/').filter(Boolean)[0];
+			if (id && /^[a-zA-Z0-9]+$/.test(id)) return `https://www.dailymotion.com/embed/video/${id}`;
+		}
+		return null;
+	} catch {
+		return null;
+	}
+}
+
 export function filterFights(fights: Fight[], filters: Filters) {
 	const query = normalize(filters.q);
 	return fights.filter((fight) =>
-		(!filters.kind || fight.kind === filters.kind) &&
 		(!filters.member || fight.team.includes(filters.member)) &&
-		normalize([fight.title, ...fight.team, ...fight.bosses, ...fight.achievements].join(' ')).includes(query)
+		(!filters.donjon || fight.encounter_id === filters.donjon) &&
+		(!filters.achievement || fight.achievements.includes(filters.achievement)) &&
+		normalize([fight.title, ...fight.bosses, ...fight.boss_details.map((boss) => boss.name)].join(' ')).includes(query)
 	);
 }

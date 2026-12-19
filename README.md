@@ -8,10 +8,10 @@ Bibliothèque communautaire de combats DOFUS. Dofight permet d’explorer des co
 
 - Catalogue de combats, recherche par nom ou classe et filtres par type.
 - Fiches de combat avec participants, niveau, durée et stratégie.
-- Brouillon de publication associé à un combat du catalogue Supabase, avec validation serveur et sauvegarde locale.
+- Publication d'un combat associé au catalogue Supabase (tours, temps, vidéo, composition avec niveau et stuff, succès, description), avec validation serveur, brouillon local et affichage dans la bibliothèque.
 - Statistiques calculées à partir des combats du catalogue.
 
-La base Supabase contient le catalogue, les classes, boss et succès, ainsi que les profils. Les migrations incluent quatre publications fictives signalées comme démonstration. Les références des donjons et des combats de quête sont importées depuis [Dofindex](https://api.dofindex.com/), API gratuite en lecture seule. La sélection de publication utilise les références réelles du catalogue. La publication publique et la modération seront développées séparément.
+La base Supabase contient le catalogue, les classes (avec leur icône), boss et succès, ainsi que les profils. Les migrations incluent quatre publications fictives signalées comme démonstration. Les références des donjons, des combats de quête, des succès de donjons et des images de classes sont importées depuis [Dofindex](https://api.dofindex.com/), API gratuite en lecture seule. La sélection de publication utilise les références réelles du catalogue. La modération des publications sera développée séparément.
 
 ## Développement
 
@@ -71,7 +71,7 @@ Les pages utilisent la largeur disponible, avec un espacement latéral compact e
 
 ## Actualisation du catalogue
 
-Le script `scripts/import-dofindex.mjs` importe les références factuelles des donjons et les objectifs de quête associés à un combat identifié (objectif de défaite ou ennemis observés). Il respecte le débit de l’API, utilise des identifiants stables et conserve un cache local par version.
+Le site n'affiche pour l'instant que les donjons ; les combats de quête restent importés en base mais ne sont pas proposés sur le site. Le script `scripts/import-dofindex.mjs` importe les références factuelles des donjons, leurs succès, les images des classes et les objectifs de quête associés à un combat identifié (objectif de défaite, monstre à vaincre sur carte, ennemis observés ou texte de combat explicite comme « vaincre » ou « gagner le combat »). Il respecte le débit de l’API, utilise des identifiants stables et conserve un cache local par version.
 
 Exécuter le script dans un environnement contenant `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`. La clé de service doit rester privée. L’option `--dungeons-only` limite l’import aux donjons.
 

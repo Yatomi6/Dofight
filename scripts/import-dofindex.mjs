@@ -73,32 +73,127 @@ for (const dungeon of dungeons) {
 	if (!row) continue;
 	dungeonRows.push(row);
 	for (const boss of dungeon.bosses ?? []) {
-		if (boss.name) bosses.push({ id: row.id + '-boss-' + boss.id, encounter_id: row.id, name: text(boss.name) });
+		if (boss.name) bosses.push({
+			id: row.id + '-boss-' + boss.id,
+			encounter_id: row.id,
+			name: text(boss.name),
+			image: typeof boss.image === 'string' && boss.image.startsWith('/images/') ? api + boss.image : null
+		});
 	}
 }
 await upsert('encounters', dungeonRows);
 await upsert('bosses', bosses);
 console.log('Donjons importés : ' + dungeonRows.length + '/' + dungeons.length + ', boss : ' + bosses.length + ', version : ' + version);
+
+// Succès de donjons : l'API rattache chaque succès de défi à son donjon dans le détail.
+const normalizeName = (value) => (value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const importedIds = new Set(dungeonRows.map((row) => row.id));
+const dungeonNames = new Set();
+const bossNames = new Set();
+for (const dungeon of dungeons) {
+	if (!importedIds.has('dofindex-dungeon-' + dungeon.id)) continue;
+	dungeonNames.add(normalizeName(dungeon.name));
+	for (const boss of dungeon.bosses ?? []) {
+		if (boss.name) bossNames.add(normalizeName(boss.name));
+	}
+}
+
+// L'API exclut les succès de donjons quand le filtre beta=false est présent : les charger sans filtre.
+const allAchievements = [];
+for (let offset = 0; ; offset += 100) {
+	const page = await request('/fr/achievements?limit=100&offset=' + offset);
+	allAchievements.push(...page.results);
+	if (allAchievements.length >= page.total || page.results.length === 0) break;
+}
+
+async function achievementDungeons(id) {
+	const path = cache + '/achievement-' + id + '.json';
+	try {
+		return JSON.parse(await readFile(path, 'utf8'));
+	} catch (error) {
+		if (error.code !== 'ENOENT') throw error;
+	}
+	const details = await request('/fr/achievements/' + id);
+	const result = { dungeons: (details.dungeons ?? []).map((dungeon) => dungeon.id) };
+	await writeFile(path, JSON.stringify(result));
+	return result;
+}
+
+const achievementRows = [];
+let checkedAchievements = 0;
+for (const achievement of allAchievements) {
+	const category = achievement.category?.name ?? '';
+	if (category.startsWith('Donjons')) continue;
+	const name = normalizeName(achievement.name);
+	const baseName = name.replace(/\s*\([^)]*\)\s*$/, '');
+	if (!dungeonNames.has(name) && !bossNames.has(name) && !dungeonNames.has(baseName) && !bossNames.has(baseName)) continue;
+	const details = await achievementDungeons(achievement.id);
+	checkedAchievements++;
+	const dungeonId = details.dungeons.find((id) => importedIds.has('dofindex-dungeon-' + id));
+	if (dungeonId === undefined) continue;
+	achievementRows.push({
+		id: 'dofindex-achievement-' + achievement.id,
+		encounter_id: 'dofindex-dungeon-' + dungeonId,
+		name: text(achievement.name),
+		image: typeof achievement.icon === 'string' && achievement.icon.startsWith('/images/') ? api + achievement.icon : null
+	});
+	if (checkedAchievements % 100 === 0) console.log('Succès vérifiés : ' + checkedAchievements);
+}
+await upsert('achievements', achievementRows);
+console.log('Succès de donjons importés : ' + achievementRows.length + ' (détails vérifiés : ' + checkedAchievements + ')');
+
+const breeds = await request('/fr/breeds');
+let breedImages = 0;
+for (const breed of breeds.results ?? []) {
+	if (!breed.image || !breed.image.startsWith('/images/')) continue;
+	const { data, error } = await supabase.from('classes')
+		.update({ image: api + breed.image }).eq('name', breed.name).select('id');
+	if (error) throw new Error('Import classes : ' + error.message);
+	breedImages += data?.length ?? 0;
+}
+console.log('Images de classes importées : ' + breedImages);
+
 if (process.argv.includes('--dungeons-only')) process.exit(0);
 
+await mkdir(cache + '/details', { recursive: true });
 const quests = await list('/fr/quests');
 let processed = 0, imported = 0, withoutLevel = 0;
 
-async function questRows(quest) {
-	const path = cache + '/quest-' + quest.id + '.json';
+const normalizeText = (value) => (value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+// Objectifs dont le texte décrit un combat sans que l'API fournisse la liste des ennemis.
+const fightText = /\b(vaincre|vainquez|battre|bats|affronter|affronte|combattre|tuer|eliminer|duel|fight)\b|(?:gagner|remporter|livrer|finir|terminer)\s+(?:le\s+|un\s+|ce\s+)?combat\b/;
+const notFightText = /\b(vaincre (?:votre|sa|son|la|une) peur|battre les cartes)\b/;
+
+async function questDetails(quest) {
+	const path = cache + '/details/quest-' + quest.id + '.json';
 	try {
 		return JSON.parse(await readFile(path, 'utf8'));
 	} catch (error) {
 		if (error.code !== 'ENOENT') throw error;
 	}
 	const details = await request('/fr/quests/' + quest.id);
+	await writeFile(path, JSON.stringify(details));
+	return details;
+}
+
+async function questRows(quest) {
+	const path = cache + '/quest-v2-' + quest.id + '.json';
+	try {
+		return JSON.parse(await readFile(path, 'utf8'));
+	} catch (error) {
+		if (error.code !== 'ENOENT') throw error;
+	}
+	const details = await questDetails(quest);
 	const encounters = [];
 	let skipped = 0;
 	for (const step of details.steps ?? []) {
 		for (const [index, objective] of (step.objectives ?? []).entries()) {
-			// A defeat objective or an observed opponent party is explicit combat evidence.
+			// Combat explicite : défaite (6), monstre à vaincre sur carte (16), ennemis observés ou verbe de combat dans le texte.
 			const enemies = objective.fightParty?.enemies ?? [];
-			if (objective.type !== 6 && enemies.length === 0) continue;
+			const text = normalizeText(objective.text);
+			const isFight = objective.type === 6 || objective.type === 16 || enemies.length > 0 ||
+				(fightText.test(text) && !notFightText.test(text));
+			if (!isFight) continue;
 			const enemyNames = [...new Set([objective.monster?.name, ...enemies.map(enemy => enemy.name)].filter(Boolean))];
 			const objectiveKey = Number.isInteger(objective.id) ? objective.id : step.id + '-' + index;
 			const id = 'dofindex-quest-' + quest.id + '-' + objectiveKey;

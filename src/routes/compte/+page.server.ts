@@ -6,10 +6,36 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = await locals.getUser();
 	if (!user || !locals.supabase) redirect(303, '/connexion');
-	const { data, error: failure } = await locals.supabase.from('profiles')
-		.select('display_name').eq('id', user.id).maybeSingle();
-	if (failure) error(503, 'Le profil est temporairement indisponible.');
-	return { email: user.email ?? '', displayName: data?.display_name ?? '', admin: await isAdmin(locals) };
+	const [profile, publications] = await Promise.all([
+		locals.supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
+		locals.supabase.from('fights')
+			.select('id,turns,duration_seconds,created_at,encounters(title,kind,level,bosses(name,image))')
+			.eq('author_id', user.id).order('created_at', { ascending: false })
+	]);
+	if (profile.error) error(503, 'Le profil est temporairement indisponible.');
+	if (publications.error) error(503, 'Tes publications sont temporairement indisponibles.');
+	const fights = (publications.data ?? []).map((row) => {
+		const encounter = Array.isArray(row.encounters) ? row.encounters[0] : row.encounters;
+		const bosses = encounter?.bosses;
+		return {
+			id: row.id as string,
+			title: (encounter?.title as string | undefined) ?? 'Combat',
+			kind: (encounter?.kind as string | undefined) ?? '',
+			level: (encounter?.level as number | undefined) ?? 0,
+			turns: row.turns as number,
+			duration_seconds: row.duration_seconds as number,
+			bosses: (Array.isArray(bosses) ? bosses : []).map((boss) => ({
+				name: boss.name as string,
+				image: (boss.image as string | null) ?? null
+			}))
+		};
+	}).filter((fight) => fight.kind === 'Donjon');
+	return {
+		email: user.email ?? '',
+		displayName: profile.data?.display_name ?? '',
+		admin: await isAdmin(locals),
+		publications: fights
+	};
 };
 
 const profileSchema = z.object({ displayName: z.string().trim().min(2).max(40) });

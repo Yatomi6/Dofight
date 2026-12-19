@@ -4,7 +4,6 @@
 	let signup = $state(false);
 </script>
 <svelte:head><title>Connexion — Dofight</title></svelte:head>
-<div class="page-heading"><a class="muted-link" href="/">← Accueil</a><h1>{signup ? 'Créer un compte' : 'Connexion'}</h1><p>Retrouve ton espace personnel Dofight.</p></div>
 <section class="panel publish-form">
 	{#if !data.authAvailable}
 		<p>Les comptes seront disponibles lorsque la base Supabase sera connectée.</p>

@@ -14,7 +14,6 @@
 	let selected = $derived(entries.find((entry) => entry.id === selectedId));
 </script>
 <svelte:head><title>Administration — Dofight</title></svelte:head>
-<div class="page-heading"><a class="muted-link" href="/compte">← Mon compte</a><h1>Administration du catalogue</h1><p>Modifier les références utilisées par la bibliothèque.</p></div>
 <div class="detail-grid">
 	<section class="panel publish-form">
 		<div class="auth-tabs">{#each tables as table}<button type="button" class:current={selectedTable === table.id} onclick={() => { selectedTable = table.id; selectedId = ''; }}>{table.label}</button>{/each}</div>
@@ -25,7 +24,6 @@
 				<label>Identifiant<input name="id" value={selected?.id ?? ''} readonly={Boolean(selected)} pattern="[a-z0-9-]+" maxlength="100" required placeholder="nom-en-minuscules" /></label>
 				<label>Nom<input name="name" value={selected ? ('title' in selected ? selected.title : selected.name) : ''} required maxlength={selectedTable === 'classes' ? 80 : 160} /></label>
 				{#if selectedTable === 'encounters'}
-					<label>Type<select name="kind" value={selected && 'kind' in selected ? selected.kind : 'Donjon'}><option>Donjon</option><option>Quête</option><option>Défi</option></select></label>
 					<label>Niveau<input name="level" type="number" min="1" max="200" value={selected && 'level' in selected ? selected.level : 200} required /></label>
 					<label>Démonstration<select name="is_demo" value={selected && 'is_demo' in selected ? String(selected.is_demo) : 'false'}><option value="false">Non</option><option value="true">Oui</option></select></label>
 				{:else if selectedTable === 'bosses' || selectedTable === 'achievements'}
