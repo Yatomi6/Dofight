@@ -845,7 +845,7 @@
 {#if searchError}
 	<p class="notice search-error" role="status">{searchError} <button type="button" class="secondary" onclick={retrySearch}>Réessayer</button></p>
 {/if}
-<p class="result-count" aria-live="polite">{viewTotal} combat{viewTotal === 1 ? '' : 's'}{#if viewFights.length < viewTotal} · {viewFights.length} affichés{/if}</p>
+<p class="result-count" aria-live="polite">{viewTotal} combat{viewTotal === 1 ? '' : 's'}{#if viewFights.length < viewTotal}{' · '}{viewFights.length} affichés{/if}</p>
 <div class="fight-list" aria-busy={navigating || liveLoading || loadingMore}>
 	{#each viewFights as fight (fight.id)}
 		<FightRow {fight} />

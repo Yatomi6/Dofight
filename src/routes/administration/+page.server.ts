@@ -2,7 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
 import { listReferences } from '#lib/server/catalogue.js';
-import { removeFightStorageFiles } from '#lib/server/community.js';
+import { listFightScreenshotPaths, removeStoragePaths } from '#lib/server/community.js';
 import { requireAdmin } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -158,9 +158,10 @@ export const actions: Actions = {
 		const supabase = await requireAdmin(locals);
 		const parsed = z.object({ id }).safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Publication invalide.' });
-		await removeFightStorageFiles(supabase, [parsed.data.id]);
+		const paths = await listFightScreenshotPaths(supabase, [parsed.data.id]);
 		const { error: failure } = await supabase.from('fights').delete().eq('id', parsed.data.id);
 		if (failure) return fail(503, { message: 'Suppression impossible. Réessaie plus tard.' });
+		await removeStoragePaths(supabase, paths);
 		return { message: 'Publication supprimée.' };
 	},
 	resolveReport: async ({ locals, request }) => {

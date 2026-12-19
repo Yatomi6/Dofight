@@ -94,42 +94,60 @@ function hasImageSignature(bytes: Uint8Array, type: string) {
 }
 
 export async function uploadFightScreenshots(supabase: Supabase, fightId: string, userId: string, uploads: readonly ScreenshotUpload[]) {
+	if (!uploads.length) return { uploaded: [] as string[], error: '' };
 	if (uploads.length > MAX_SCREENSHOTS_PER_FIGHT) {
 		return { uploaded: [] as string[], error: `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` };
 	}
-	const uploaded: string[] = [];
-	const cleanup = async (paths: string[]) => {
+	const { data: existing, error: existingError } = await supabase.from('fight_screenshots')
+		.select('kind').eq('fight_id', fightId);
+	if (existingError) return { uploaded: [] as string[], error: 'Impossible de vérifier les captures existantes. Réessaie plus tard.' };
+	const existingKinds = (existing ?? []).map((row) => String(row.kind ?? ''));
+	if (existingKinds.length + uploads.length > MAX_SCREENSHOTS_PER_FIGHT) {
+		return { uploaded: [] as string[], error: `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` };
+	}
+	if (uploads.some((upload) => upload.kind === 'fin_combat') && existingKinds.includes('fin_combat')) {
+		return { uploaded: [] as string[], error: 'Un écran de fin de combat existe déjà : supprime-le avant d’en ajouter un autre.' };
+	}
+	const savedPaths: string[] = [];
+	const rollback = async (extraPath?: string) => {
+		if (savedPaths.length) {
+			try {
+				await supabase.from('fight_screenshots').delete().eq('fight_id', fightId).in('storage_path', savedPaths);
+			} catch {
+				// Nettoyage au mieux.
+			}
+		}
+		const paths = extraPath ? [...savedPaths, extraPath] : [...savedPaths];
 		if (paths.length) await supabase.storage.from(SCREENSHOT_BUCKET).remove(paths).catch(() => undefined);
 	};
 	for (const upload of uploads) {
 		const file = upload.file;
 		const extension = screenshotExtensions[file.type as keyof typeof screenshotExtensions];
 		if (!extension || !upload.kind || !screenshotKinds.includes(upload.kind)) {
-			await cleanup(uploaded);
+			await rollback();
 			return { uploaded: [], error: 'Les captures doivent être des images PNG, JPEG ou WebP.' };
 		}
 		if (file.size <= 0 || file.size > MAX_SCREENSHOT_BYTES) {
-			await cleanup(uploaded);
+			await rollback();
 			return { uploaded: [], error: 'Chaque capture doit faire moins de 5 Mo.' };
 		}
 		const caption = upload.caption.trim();
 		if (caption.length > 200) {
-			await cleanup(uploaded);
+			await rollback();
 			return { uploaded: [], error: 'La légende d’une capture est limitée à 200 caractères.' };
 		}
 		const bytes = new Uint8Array(await file.arrayBuffer());
 		if (bytes.byteLength > MAX_SCREENSHOT_BYTES || !hasImageSignature(bytes, file.type)) {
-			await cleanup(uploaded);
+			await rollback();
 			return { uploaded: [], error: 'Le fichier envoyé n’est pas une image valide.' };
 		}
 		const path = `${userId}/${fightId}/${crypto.randomUUID()}.${extension}`;
 		const { error: uploadError } = await supabase.storage.from(SCREENSHOT_BUCKET)
 			.upload(path, bytes, { contentType: file.type, upsert: false });
 		if (uploadError) {
-			await cleanup(uploaded);
+			await rollback();
 			return { uploaded: [], error: 'Impossible d’envoyer une capture. Réessaie plus tard.' };
 		}
-		uploaded.push(path);
 		const { error: insertError } = await supabase.from('fight_screenshots').insert({
 			fight_id: fightId,
 			storage_path: path,
@@ -137,11 +155,20 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 			caption
 		});
 		if (insertError) {
-			await cleanup(uploaded);
-			return { uploaded: [], error: 'Impossible d’enregistrer une capture. Réessaie plus tard.' };
+			await rollback(path);
+			const limitError = insertError.message.includes('SCREENSHOT_LIMIT');
+			const endError = insertError.code === '23505' || insertError.message.includes('one_end_screen');
+			const pathError = insertError.message.includes('INVALID_SCREENSHOT_PATH');
+			return {
+				uploaded: [],
+				error: limitError ? `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.`
+					: endError ? 'Un seul écran de fin de combat est autorisé par combat.'
+						: pathError ? 'Capture invalide.' : 'Impossible d’enregistrer une capture. Réessaie plus tard.'
+			};
 		}
+		savedPaths.push(path);
 	}
-	return { uploaded, error: '' };
+	return { uploaded: savedPaths, error: '' };
 }
 
 export async function removeFightScreenshotRows(supabase: Supabase, fightId: string, ids: readonly string[]) {
@@ -156,9 +183,18 @@ export async function removeFightScreenshotRows(supabase: Supabase, fightId: str
 	return { error: '' };
 }
 
-export async function removeFightStorageFiles(supabase: Supabase, fightIds: readonly string[]) {
-	if (!fightIds.length) return;
+export async function listFightScreenshotPaths(supabase: Supabase, fightIds: readonly string[]): Promise<string[]> {
+	if (!fightIds.length) return [];
 	const { data } = await supabase.from('fight_screenshots').select('storage_path').in('fight_id', [...fightIds]);
-	const paths = (data ?? []).map((row) => String(row.storage_path)).filter(Boolean);
-	if (paths.length) await supabase.storage.from(SCREENSHOT_BUCKET).remove(paths).catch(() => undefined);
+	return (data ?? []).map((row) => String(row.storage_path)).filter(Boolean);
+}
+
+export async function removeStoragePaths(supabase: Supabase, paths: readonly string[]) {
+	if (!paths.length) return;
+	await supabase.storage.from(SCREENSHOT_BUCKET).remove([...paths]).catch(() => undefined);
+}
+
+export async function removeFightStorageFiles(supabase: Supabase, fightIds: readonly string[]) {
+	const paths = await listFightScreenshotPaths(supabase, fightIds);
+	await removeStoragePaths(supabase, paths);
 }

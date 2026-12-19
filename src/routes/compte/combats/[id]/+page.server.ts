@@ -81,13 +81,14 @@ export const actions: Actions = {
 			const mapped = publicationRpcError(rpcError.message);
 			return fail(mapped.status, { message: mapped.message });
 		}
-		if (screenshotForm.uploads.length) {
-			const uploadResult = await uploadFightScreenshots(supabase, fight.id, user.id, screenshotForm.uploads);
-			if (uploadResult.error) return fail(400, { message: 'Combat enregistré, mais ' + uploadResult.error.charAt(0).toLowerCase() + uploadResult.error.slice(1) });
-		}
+		// Retirer d'abord les captures cochées pour permettre de remplacer l'écran de fin de combat.
 		if (screenshotForm.removals.length) {
 			const removal = await removeFightScreenshotRows(supabase, fight.id, screenshotForm.removals);
 			if (removal.error) return fail(503, { message: 'Combat enregistré, mais ' + removal.error.charAt(0).toLowerCase() + removal.error.slice(1) });
+		}
+		if (screenshotForm.uploads.length) {
+			const uploadResult = await uploadFightScreenshots(supabase, fight.id, user.id, screenshotForm.uploads);
+			if (uploadResult.error) return fail(400, { message: 'Combat enregistré, mais ' + uploadResult.error.charAt(0).toLowerCase() + uploadResult.error.slice(1) });
 		}
 		redirect(303, isAdmin ? '/administration' : '/compte');
 	}

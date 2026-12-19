@@ -42,12 +42,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	}
 	sanitizeLibraryFilters(filters, dungeonAchievements);
 
+	// « Charger plus » est cumulatif : ?page=N affiche les N premières pages (rechargement et historique inclus).
+	const pageCount = Math.min(requestedPage, 50);
 	const [classes, result] = await Promise.all([
 		listClasses(locals.supabase),
-		listFightsPage(locals.supabase, filters, requestedPage)
+		listFightsPage(locals.supabase, filters, 1, pageCount * LIBRARY_PAGE_SIZE)
 	]);
 	const totalPages = Math.max(1, Math.ceil(result.total / LIBRARY_PAGE_SIZE));
-	const page = Math.min(result.page, totalPages);
+	const page = Math.min(requestedPage, totalPages, 50);
 
 	// URL canonique : filtre ignoré, tri par défaut, page 1 et paramètres inconnus sont retirés.
 	const canonicalSearch = canonicalLibraryParams(filters, page).toString();

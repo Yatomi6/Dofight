@@ -176,6 +176,12 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByLabel('Tours').fill('11');
 		const editedDescription = 'Description modifiée depuis le navigateur. **Important** : 1:30.';
 		await page.getByLabel(/Description/).fill(editedDescription);
+		// Remplacer l'écran de fin par une autre capture.
+		await page.locator('.screenshot-edit-item').getByRole('checkbox', { name: 'Supprimer' }).check();
+		await page.locator('input[name="otherScreenshots"]').setInputFiles({
+			name: 'autre-vue.png', mimeType: 'image/png', buffer: SCREENSHOT_PNG
+		});
+		await page.locator('input[name="otherCaption"]').fill('Autre vue');
 		const saveButton = page.getByRole('button', { name: 'Enregistrer les modifications' });
 		await expect(saveButton).toBeEnabled();
 		await saveButton.click();
@@ -188,7 +194,12 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.markdown-body strong')).toHaveText('Important');
 		await expect(page.locator('.markdown-body')).toContainText('Description modifiée depuis le navigateur.');
 		await expect(page.locator('.markdown-body .timestamp-link')).toHaveText('1:30');
-		await expect(page.locator('.screenshot-card figcaption')).toContainText('Écran de fin de combat');
+		await expect(page.locator('.screenshot-card')).toHaveCount(1);
+		await expect(page.locator('.screenshot-card figcaption')).toContainText('Autre vue');
+		await expect(page.locator('.screenshots-panel')).not.toContainText('Écran de fin de combat');
+		expect(mock.state.screenshots.filter((shot) => shot.fight_id === TEST_FIGHT_ID)).toEqual([
+			expect.objectContaining({ kind: 'autre', caption: 'Autre vue' })
+		]);
 		expect(mock.state.fight).toMatchObject({
 			turns: 11,
 			description: editedDescription

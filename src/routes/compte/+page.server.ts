@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isPublicFightKind } from '#lib/catalogue.js';
 import { listFavoriteFights } from '#lib/server/catalogue.js';
-import { listUserFavoriteRows, removeFightStorageFiles } from '#lib/server/community.js';
+import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
 import { isAdmin } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -133,9 +133,10 @@ export const actions: Actions = {
 		const parsed = z.object({ id: fightIdSchema }).safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Publication invalide.' });
 		const { data: owned } = await locals.supabase.from('fights').select('id').eq('id', parsed.data.id).eq('author_id', user.id).maybeSingle();
-		if (owned) await removeFightStorageFiles(locals.supabase, [parsed.data.id]);
+		const paths = owned ? await listFightScreenshotPaths(locals.supabase, [parsed.data.id]) : [];
 		const { error } = await locals.supabase.from('fights').delete().eq('id', parsed.data.id).eq('author_id', user.id);
 		if (error) return fail(503, { message: 'Impossible de supprimer la publication. Réessaie plus tard.' });
+		await removeStoragePaths(locals.supabase, paths);
 		return { message: 'Publication supprimée.' };
 	},
 	deleteAccount: async ({ locals, request }) => {
@@ -152,9 +153,10 @@ export const actions: Actions = {
 			return fail(400, { message: 'Mot de passe actuel incorrect.' });
 		}
 		const { data: ownedFights } = await locals.supabase.from('fights').select('id').eq('author_id', user.id);
-		await removeFightStorageFiles(locals.supabase, (ownedFights ?? []).map((row) => String(row.id)));
+		const paths = await listFightScreenshotPaths(locals.supabase, (ownedFights ?? []).map((row) => String(row.id)));
 		const { error } = await locals.supabase.rpc('delete_own_account');
 		if (error) return fail(503, { message: 'Impossible de supprimer le compte pour le moment. Réessaie plus tard.' });
+		await removeStoragePaths(locals.supabase, paths);
 		await locals.supabase.auth.signOut({ scope: 'local' });
 		redirect(303, '/');
 	},

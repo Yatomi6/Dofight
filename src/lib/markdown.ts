@@ -109,10 +109,6 @@ function renderInline(raw: string): string {
 	return output;
 }
 
-function renderLine(line: string) {
-	return renderInline(line).replace(/\s{2,}$/g, '') || '<br>';
-}
-
 function renderParagraph(lines: string[], inList: boolean) {
 	if (!lines.length) return '';
 	const content = lines.map((line) => renderInline(line)).join('<br>');

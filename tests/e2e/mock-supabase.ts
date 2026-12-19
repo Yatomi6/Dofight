@@ -257,8 +257,7 @@ function ownFightRow(fight: MockFight) {
 	};
 }
 
-function publicStats() {
-	const fights = PUBLIC_FIGHTS;
+function publicStats(fights: MockFight[] = PUBLIC_FIGHTS) {
 	const classes = new Map<string, Set<string>>();
 	for (const fight of fights) {
 		for (const name of new Set(fight.participants.map((participant) => className(participant.class_id)))) {
@@ -274,9 +273,8 @@ function publicStats() {
 	};
 }
 
-function publicStatistics() {
-	const fights = PUBLIC_FIGHTS;
-	const stats = publicStats();
+function publicStatistics(fights: MockFight[] = PUBLIC_FIGHTS) {
+	const stats = publicStats(fights);
 	const classDurations = new Map<string, { ids: Set<string>; total: number }>();
 	const dungeonDurations = new Map<string, { count: number; total: number }>();
 	const achievementDurations = new Map<string, { name: string; image: string | null; ids: Set<string>; total: number }>();
@@ -522,7 +520,23 @@ function sessionPayload() {
 	};
 }
 
-export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase> {
+export async function startMockSupabase(port = MOCK_PORT, options: { extraPublicFights?: number } = {}): Promise<MockSupabase> {
+	const publicFights: MockFight[] = [...PUBLIC_FIGHTS];
+	for (let index = 1; index <= (options.extraPublicFights ?? 0); index += 1) {
+		publicFights.push({
+			id: `combat-extra-${index}`,
+			encounter_id: index % 2 ? 'grange-du-tournesol' : 'caverne-du-koulosse',
+			author_id: PUBLIC_AUTHOR_ID,
+			turns: 8 + index,
+			duration_seconds: 240 + index * 10,
+			video_url: `https://exemple.test/combat-extra-${index}.mp4`,
+			description: `Combat supplémentaire ${index}.`,
+			published: true,
+			created_at: new Date(Date.UTC(2024, 11, 1, 0, index)).toISOString(),
+			participants: [{ position: 1, class_id: 'cra', level: 200, stuff: null }],
+			achievement_ids: []
+		});
+	}
 	const state: MockSupabase['state'] = {
 		fight: null,
 		admin: false,
@@ -610,11 +624,11 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 				return;
 			}
 			if (fn === 'get_public_stats') {
-				send(response, 200, publicStats());
+				send(response, 200, publicStats(publicFights));
 				return;
 			}
 			if (fn === 'get_public_statistics') {
-				send(response, 200, publicStatistics());
+				send(response, 200, publicStatistics(publicFights));
 				return;
 			}
 			if (fn === 'find_duplicate_video') {
@@ -658,7 +672,7 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 			}
 			if (fn === 'get_fight_favorite_count') {
 				const fightId = String(body.p_fight_id ?? '');
-				const published = PUBLIC_FIGHTS.some((entry) => entry.id === fightId && entry.published)
+				const published = publicFights.some((entry) => entry.id === fightId && entry.published)
 					|| Boolean(state.fight && state.fight.id === fightId && state.fight.published);
 				send(response, 200, published ? state.favorites.filter((favorite) => favorite.fight_id === fightId).length : 0);
 				return;
@@ -716,7 +730,7 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 			}
 			if (table === 'fight_reports') {
 				const rows = state.reports.map((report) => {
-					const reported = [...PUBLIC_FIGHTS, ...(fight ? [fight] : [])].find((entry) => entry.id === report.fight_id);
+					const reported = [...publicFights, ...(fight ? [fight] : [])].find((entry) => entry.id === report.fight_id);
 					const encounter = reported ? encounterFor(reported.encounter_id) : null;
 					return { ...report, fights: reported ? { published: reported.published, encounters: encounter ? { title: encounter.title } : null } : null };
 				});
@@ -736,7 +750,7 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 				return;
 			}
 			if (table === 'fights') {
-				const rows = [...PUBLIC_FIGHTS, ...(fight ? [fight] : [])].map(ownFightRow);
+				const rows = [...publicFights, ...(fight ? [fight] : [])].map(ownFightRow);
 				await readTableRows(request, response, rows, params);
 				return;
 			}
@@ -753,7 +767,7 @@ export async function startMockSupabase(port = MOCK_PORT): Promise<MockSupabase>
 				return;
 			}
 			if (table === 'fight_catalogue') {
-				const fights = [...PUBLIC_FIGHTS, ...(fight ? [fight] : [])].map(fightCatalogueRow);
+				const fights = [...publicFights, ...(fight ? [fight] : [])].map(fightCatalogueRow);
 				await readTableRows(request, response, fights, params);
 				return;
 			}

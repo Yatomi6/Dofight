@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { getFight } from '#lib/server/catalogue.js';
 import { getFavoriteState, listFightScreenshots, listFightTimestamps, removeFightScreenshotRows } from '#lib/server/community.js';
+import { isAdmin } from '#lib/server/admin.js';
 import { parseMarkerTimecode } from '#lib/markdown.js';
 import { REPORT_REASONS, legacyReportReason, reportReasonValues } from '#lib/reports.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -21,15 +22,17 @@ const fightIdSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const [fight, user] = await Promise.all([getFight(locals.supabase, params.id), locals.getUser()]);
 	if (!fight) error(404, 'Combat introuvable');
-	const [screenshots, timestamps, favorite] = await Promise.all([
+	const [screenshots, timestamps, favorite, admin] = await Promise.all([
 		listFightScreenshots(locals.supabase, fight.id),
 		listFightTimestamps(locals.supabase, fight.id),
-		getFavoriteState(locals.supabase, fight.id, user?.id ?? null)
+		getFavoriteState(locals.supabase, fight.id, user?.id ?? null),
+		user && locals.supabase ? isAdmin(locals) : Promise.resolve(false)
 	]);
 	return {
 		fight,
 		loggedIn: Boolean(user),
 		userId: user?.id ?? null,
+		admin,
 		screenshots,
 		timestamps,
 		favoriteCount: favorite.count,
@@ -69,6 +72,7 @@ export const actions: Actions = {
 		if (!user || !supabase) return fail(401, { message: 'Connecte-toi pour ajouter ce combat à tes favoris.' });
 		const form = await request.formData();
 		const wanted = form.get('favorite');
+		if (wanted !== 'true' && wanted !== 'false') return fail(400, { message: 'Demande de favori invalide.' });
 		const fightIdResult = fightIdSchema.safeParse(params.id);
 		if (!fightIdResult.success) return fail(400, { message: 'Combat invalide.' });
 		const fightId = fightIdResult.data;
@@ -110,6 +114,7 @@ export const actions: Actions = {
 		});
 		if (failure) {
 			if (failure.message.includes('BANNED')) return fail(403, { message: 'Ton compte est suspendu.' });
+			if (failure.message.includes('RATE_FIGHT')) return fail(429, { message: 'Limite de 20 temps forts atteinte pour ce combat.' });
 			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: 'Limite de temps forts atteinte pour aujourd’hui.' });
 			if (failure.message.includes('AUTH_REQUIRED')) return fail(401, { message: 'Connecte-toi pour ajouter un temps fort.' });
 			return fail(503, { message: 'Impossible d’enregistrer le temps fort. Réessaie plus tard.' });
@@ -121,8 +126,9 @@ export const actions: Actions = {
 		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour gérer tes temps forts.' });
 		const parsed = timestampIdSchema.safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Temps fort invalide.' });
+		// La RLS autorise l'auteur du temps fort ou un administrateur.
 		const { error: failure } = await locals.supabase.from('fight_timestamps').delete()
-			.eq('id', parsed.data.id).eq('fight_id', params.id).eq('author_id', user.id);
+			.eq('id', parsed.data.id).eq('fight_id', params.id);
 		if (failure) return fail(503, { message: 'Impossible de supprimer ce temps fort. Réessaie plus tard.' });
 		return { message: 'Temps fort supprimé.' };
 	},

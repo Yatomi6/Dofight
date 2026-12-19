@@ -64,6 +64,7 @@
 		<div class="favorite-bar">
 			{#if data.loggedIn}
 				<form method="POST" action="?/favorite">
+					<input type="hidden" name="favorite" value={data.favorited ? 'false' : 'true'} />
 					<button type="submit" class="secondary favorite-button" aria-pressed={data.favorited}>
 						{data.favorited ? '★ Retirer des favoris' : '☆ Ajouter aux favoris'}
 					</button>
@@ -143,7 +144,7 @@
 								<span>{marker.label}</span>
 							</button>
 							<span class="timestamp-meta">{marker.author_name ?? 'Communauté'} · {formatDateTime(marker.created_at)}</span>
-							{#if data.userId && marker.author_id === data.userId}
+							{#if data.userId && (marker.author_id === data.userId || data.admin)}
 								<form method="POST" action="?/deleteTimestamp" class="timestamp-delete">
 									<input type="hidden" name="id" value={marker.id} />
 									<button type="submit" class="secondary">Supprimer</button>
