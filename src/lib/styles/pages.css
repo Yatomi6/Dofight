@@ -349,8 +349,26 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 	.guide-hero { grid-template-columns: 1fr; }
 	.guide-hero-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 16px; }
 }
+.saved-filters { margin-bottom: 16px; display: grid; gap: 12px; padding: 18px 20px; }
+.saved-filters h2 { margin: 0; font-size: 17px; }
+.saved-filter-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.saved-filter-item { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.saved-filter-link { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafcfa; color: var(--green); }
+.saved-filter-link:hover { border-color: #9db8a5; background: #f2f8f3; }
+.saved-filter-link.current { border-color: var(--green); background: #eef5ef; }
+.saved-filter-link strong { font-size: 13px; }
+.saved-filter-link span { color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.saved-filter-item form { display: flex; }
+.saved-filter-delete { min-height: 44px; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+.saved-filter-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; border-top: 1px solid var(--line); padding-top: 12px; }
+.saved-filter-form label { flex: 1 1 220px; min-width: 0; }
+.saved-filter-form input { min-height: 44px; }
+.saved-filters .field-hint { margin: 0; }
 @media (max-width: 650px) {
 	.guide-card-grid, .guide-hub-grid, .podium-grid { grid-template-columns: 1fr; }
 	.guide-hero { padding: 20px; }
 	.panel-heading-row { align-items: flex-start; }
+	.saved-filter-item { flex-wrap: wrap; }
+	.saved-filter-link { flex-basis: 100%; }
+	.saved-filter-delete { width: auto; }
 }

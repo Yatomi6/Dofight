@@ -135,6 +135,38 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.guide-section')).not.toContainText('Conseil E2E');
 		expect(mock.state.guideEntries.some((entry) => entry.title === 'Conseil E2E')).toBe(false);
 
+		// Filtre réutilisable : créer, appliquer en un clic, puis supprimer.
+		await page.goto(`${APP_URL}/combats`);
+		await expect(page.getByRole('heading', { name: /Mes filtres enregistrés/ })).toBeVisible();
+		await page.getByRole('button', { name: 'Crâ', exact: true }).click();
+		await expect(page).toHaveURL(/member=Cr%C3%A2/);
+		await page.getByLabel('Tours maximum').fill('10');
+		await expect(page).toHaveURL(/tours_max=10/);
+		await page.getByLabel('Trier par').selectOption('niveau-min-desc');
+		await expect(page).toHaveURL(/tri=niveau-min-desc/);
+		await page.getByLabel('Nom du filtre').fill('Crâ rapide');
+		await page.getByRole('button', { name: 'Enregistrer ce filtre' }).click();
+		await expect(page.getByText('Filtre enregistré.')).toBeVisible();
+		const savedFilterLink = page.getByRole('link', { name: /Crâ rapide/ });
+		await expect(savedFilterLink).toBeVisible();
+		await expect(savedFilterLink).toHaveAttribute('href', '/combats?member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc');
+		await expect(page.locator('.saved-filters')).toContainText('Classes : Crâ');
+		await expect(page.locator('.saved-filters')).toContainText('≤ 10 tours');
+		expect(mock.state.savedFilters).toEqual([
+			expect.objectContaining({ user_id: TEST_USER.id, name: 'Crâ rapide', query: 'member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc' })
+		]);
+		await expectAccessible(page, '/combats connecté');
+		await page.getByRole('button', { name: 'Réinitialiser' }).click();
+		await expect(page).toHaveURL(`${APP_URL}/combats`);
+		await page.getByRole('link', { name: /Crâ rapide/ }).click();
+		await expect(page).toHaveURL(/member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc/);
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
+		await page.getByRole('button', { name: 'Retirer le filtre Crâ rapide' }).click();
+		await expect(page.getByText('Filtre supprimé.')).toBeVisible();
+		await expect(page.locator('.saved-filters')).not.toContainText('Crâ rapide');
+		expect(mock.state.savedFilters).toHaveLength(0);
+
 		await page.goto(`${APP_URL}/compte`);
 		await page.getByRole('link', { name: 'Publier un combat' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/publier`);

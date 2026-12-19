@@ -7,6 +7,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.locator('body')).not.toContainText(/démo/i);
 		await expect(page.locator('.filter-panel')).toBeVisible();
+		await expect(page.getByRole('heading', { name: /Mes filtres enregistrés/ })).toBeVisible();
+		await expect(page.locator('.saved-filters')).toContainText('Connecte-toi');
 		await expect(page.locator('.result-count')).toContainText('2 combats');
 
 		await page.getByRole('button', { name: 'Pandawa', exact: true }).click();

@@ -4,12 +4,13 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { addFightSort, fightSortKey, fightSortLabel, fightSortOptions, isFightSort, normalize, removeFightSort, setFightSort, type CompositionMode, type Fight, type FightSuggestion, type FightSort } from '#lib/catalogue.js';
+	import { SAVED_FILTER_LIMIT, SAVED_FILTER_NAME_MAX } from '#lib/savedFilters.js';
 	import { createSearchCache } from '#lib/searchCache.js';
 	import { goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import type { PageProps } from './$types';
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	type FilterChanges = {
 		q?: string;
@@ -137,6 +138,8 @@
 	let comboOptions = $derived(suggestions.map((fight) => ({
 		id: fight.encounter_id, title: fight.title, level: fight.level, bosses: fight.boss_details
 	})));
+	let currentQuery = $derived.by(() => libraryUrl(baseChanges()).search.replace(/^\?/, ''));
+	let currentLibraryAction = $derived('/combats' + (currentQuery ? '?' + currentQuery : ''));
 
 	function inputFor(field: BoundField) {
 		switch (field) {
@@ -737,6 +740,52 @@
 </script>
 <Seo title="Combats — Dofight" description="Recherche et filtre les combats DOFUS publiés par la communauté : donjon, classe, succès, auteur, tours, durée et niveau." />
 <h1 class="sr-only">Combats</h1>
+{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
+<section class="saved-filters panel" aria-labelledby="saved-filters-title">
+	<div class="panel-heading-row">
+		<h2 id="saved-filters-title">Mes filtres enregistrés {#if data.loggedIn}<span class="sample">{data.savedFilters.length}/{SAVED_FILTER_LIMIT}</span>{/if}</h2>
+	</div>
+	{#if data.savedFiltersUnavailable}
+		<p class="field-hint">Tes filtres enregistrés sont momentanément indisponibles.</p>
+	{/if}
+	{#if data.loggedIn}
+		{#if data.savedFilters.length}
+			<ul class="saved-filter-list">
+				{#each data.savedFilters as saved (saved.id)}
+					{@const active = saved.query === currentQuery}
+					<li class="saved-filter-item">
+						<a class="saved-filter-link" class:current={active} aria-current={active ? 'true' : undefined} href={'/combats' + (saved.query ? '?' + saved.query : '')} title={saved.summary || saved.name}>
+							<strong>{saved.name}</strong>
+							{#if saved.summary}<span>{saved.summary}</span>{/if}
+						</a>
+						<form method="POST" action={currentLibraryAction}>
+							<input type="hidden" name="intent" value="delete" />
+							<input type="hidden" name="id" value={saved.id} />
+							<button class="secondary saved-filter-delete" type="submit" aria-label={`Retirer le filtre ${saved.name}`}>Retirer</button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="field-hint">Aucun filtre enregistré pour l’instant.</p>
+		{/if}
+		{#if currentQuery}
+			<form class="saved-filter-form" method="POST" action={currentLibraryAction}>
+				<input type="hidden" name="intent" value="save" />
+				<input type="hidden" name="query" value={currentQuery} />
+				<label>Nom du filtre
+					<input name="name" maxlength={SAVED_FILTER_NAME_MAX} required placeholder="Ex. : Crâ rapide ≤ 10 tours" />
+				</label>
+				<button class="button" type="submit">Enregistrer ce filtre</button>
+			</form>
+			<p class="field-hint">Tous les critères actifs sont enregistrés (sans la pagination). Applique ensuite le filtre en un clic depuis la liste.</p>
+		{:else}
+			<p class="field-hint">Règle des critères ci-dessous pour pouvoir enregistrer un filtre.</p>
+		{/if}
+	{:else}
+		<p class="field-hint"><a class="muted-link" href="/connexion?next=/combats">Connecte-toi</a> pour créer et réappliquer tes filtres enregistrés en un clic.</p>
+	{/if}
+</section>
 <div class="filter-panel">
 	{#if selectedDungeon}
 		<div class="selected-dungeon">

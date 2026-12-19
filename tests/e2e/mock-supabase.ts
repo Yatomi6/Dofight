@@ -124,6 +124,7 @@ type MockReport = { id: string; fight_id: string; reporter_id: string; reason: s
 type MockFollow = { follower_id: string; author_id: string; created_at: string };
 type MockNotification = { id: string; user_id: string; author_id: string | null; fight_id: string; type: 'new_fight' | 'fight_updated'; changes: string[]; created_at: string; read_at: string | null };
 type MockGuideEntry = { id: string; target_type: 'dungeon' | 'class' | 'achievement'; target_id: string; kind: 'tip' | 'resource'; title: string; body: string; url: string | null; author_id: string; created_at: string };
+type MockSavedFilter = { id: string; user_id: string; name: string; query: string; summary: string; created_at: string };
 
 const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
 	id: '33333333-3333-4333-8333-333333333331',
@@ -171,6 +172,7 @@ export type MockSupabase = {
 		follows: MockFollow[];
 		notifications: MockNotification[];
 		guideEntries: MockGuideEntry[];
+		savedFilters: MockSavedFilter[];
 	};
 	close: () => Promise<void>;
 };
@@ -600,10 +602,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			{
 				id: '44444444-4444-4444-8444-444444444442', user_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID,
 				fight_id: PUBLIC_FIGHT_KOULOSSE_ID, type: 'new_fight', changes: [],
-				created_at: KOULOSSE_AT, read_at: null
-			}
-		]
-	};
+									created_at: KOULOSSE_AT, read_at: null
+				}
+			],
+			savedFilters: []
+		};
 
 	const server = createServer(async (request, response) => {
 		const method = request.method ?? 'GET';
@@ -847,6 +850,10 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				await readTableRows(request, response, state.guideEntries, params);
 				return;
 			}
+			if (table === 'saved_filters') {
+				await readTableRows(request, response, state.savedFilters, params);
+				return;
+			}
 			if (table === 'classes') {
 				await readTableRows(request, response, CLASSES, params);
 				return;
@@ -1000,6 +1007,29 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					send(response, 201, [row]);
 					return;
 				}
+				if (table === 'saved_filters') {
+					const item = input[0] ?? {};
+					const userId = String(item.user_id ?? '');
+					const name = String(item.name ?? '').trim().slice(0, 60);
+					const query = String(item.query ?? '').trim().slice(0, 2000);
+					const summary = String(item.summary ?? '').trim().slice(0, 500);
+					if (!name || !query) {
+						send(response, 400, { code: '23514', message: 'EMPTY_FILTER' });
+						return;
+					}
+					if (state.savedFilters.some((filter) => filter.user_id === userId && normalize(filter.name) === normalize(name))) {
+						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint "saved_filters_user_name_unique"' });
+						return;
+					}
+					if (state.savedFilters.filter((filter) => filter.user_id === userId).length >= 30) {
+						send(response, 400, { code: 'P0001', message: 'LIMIT_REACHED' });
+						return;
+					}
+					const row: MockSavedFilter = { id: randomUUID(), user_id: userId, name, query, summary, created_at: now };
+					state.savedFilters.push(row);
+					send(response, 201, [row]);
+					return;
+				}
 				if (table === 'fight_favorites') {
 					const item = input[0] ?? {};
 					const userId = String(item.user_id ?? '');
@@ -1055,6 +1085,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (table === 'guide_entries') {
 				state.guideEntries = state.guideEntries.filter((entry) => !matches(entry as unknown as Record<string, unknown>));
+				send(response, 204);
+				return;
+			}
+			if (table === 'saved_filters') {
+				state.savedFilters = state.savedFilters.filter((filter) => !matches(filter as unknown as Record<string, unknown>));
 				send(response, 204);
 				return;
 			}

@@ -1,33 +1,16 @@
-import { redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
 import {
-	LIBRARY_PAGE_SIZE, getDungeonDetails, listClasses, listFightsPage,
+	LIBRARY_PAGE_SIZE, canonicalLibraryParams, getDungeonDetails, listClasses, listFightsPage,
 	parseLibraryFilters, parsePageParam, sanitizeLibraryFilters, type LibraryFilters
 } from '#lib/server/catalogue.js';
-import type { PageServerLoad } from './$types';
-
-function canonicalLibraryParams(filters: LibraryFilters, page: number) {
-	const params = new URLSearchParams();
-	if (filters.q) params.set('q', filters.q);
-	for (const member of filters.members) params.append('member', member);
-	if (filters.donjon) params.set('donjon', filters.donjon);
-	for (const achievement of filters.achievements) params.append('achievement', achievement);
-	if (filters.author) params.set('auteur', filters.author);
-	if (filters.members.length && filters.composition === 'exacte') params.set('composition', 'exacte');
-	if (filters.turnsMin !== null) params.set('tours_min', String(filters.turnsMin));
-	if (filters.turnsMax !== null) params.set('tours_max', String(filters.turnsMax));
-	if (filters.durationMin !== null) params.set('duree_min', String(filters.durationMin));
-	if (filters.durationMax !== null) params.set('duree_max', String(filters.durationMax));
-	if (filters.levelMin !== null) params.set('niveau_min', String(filters.levelMin));
-	if (filters.levelMax !== null) params.set('niveau_max', String(filters.levelMax));
-	const defaultSort = filters.tri.length === 1 && filters.tri[0] === 'recent';
-	if (!defaultSort) for (const value of filters.tri) params.append('tri', value);
-	if (page > 1) params.set('page', String(page));
-	return params;
-}
+import { createSavedFilter, deleteSavedFilter, listSavedFilters } from '#lib/server/savedFilters.js';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const filters: LibraryFilters = parseLibraryFilters(url.searchParams);
 	const requestedPage = parsePageParam(url.searchParams);
+	const user = await locals.getUser();
 
 	let selectedDungeon: { id: string; title: string } | null = null;
 	let dungeonAchievements: string[] = [];
@@ -44,9 +27,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	// « Charger plus » est cumulatif : ?page=N affiche les N premières pages (rechargement et historique inclus).
 	const pageCount = Math.min(requestedPage, 50);
-	const [classes, result] = await Promise.all([
+	const [classes, result, saved] = await Promise.all([
 		listClasses(locals.supabase),
-		listFightsPage(locals.supabase, filters, 1, pageCount * LIBRARY_PAGE_SIZE)
+		listFightsPage(locals.supabase, filters, 1, pageCount * LIBRARY_PAGE_SIZE),
+		user && locals.supabase ? listSavedFilters(locals.supabase, user.id) : Promise.resolve({ filters: [], unavailable: false })
 	]);
 	const totalPages = Math.max(1, Math.ceil(result.total / LIBRARY_PAGE_SIZE));
 	const page = Math.min(requestedPage, totalPages, 50);
@@ -66,6 +50,31 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		filters,
 		classes,
 		selectedDungeon,
-		dungeonAchievements
+		dungeonAchievements,
+		loggedIn: Boolean(user),
+		savedFilters: saved.filters,
+		savedFiltersUnavailable: saved.unavailable
 	};
+};
+
+export const actions: Actions = {
+	default: async ({ locals, request }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour gérer tes filtres enregistrés.' });
+		const values = Object.fromEntries(await request.formData());
+		const intent = typeof values.intent === 'string' ? values.intent : '';
+		if (intent === 'delete') {
+			const parsed = z.object({ id: z.uuid() }).safeParse(values);
+			if (!parsed.success) return fail(400, { message: 'Filtre invalide.' });
+			const result = await deleteSavedFilter(locals.supabase, user.id, parsed.data.id);
+			if (!result.ok) return fail(result.status, { message: result.message });
+			return { message: result.message };
+		}
+		if (intent !== 'save') return fail(400, { message: 'Demande invalide.' });
+		const name = typeof values.name === 'string' ? values.name : '';
+		const query = typeof values.query === 'string' ? values.query : '';
+		const result = await createSavedFilter(locals.supabase, user.id, name, query);
+		if (!result.ok) return fail(result.status, { message: result.message });
+		return { message: result.message };
+	}
 };
