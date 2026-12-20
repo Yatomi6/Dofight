@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { getDungeonDetails, listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { listFightScreenshots, removeFightScreenshotRows, uploadFightScreenshots } from '#lib/server/community.js';
 import { publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
+import type { ScreenshotKind } from '#lib/community.js';
 import type { Actions, PageServerLoad } from './$types';
 
 async function requireOwnFight(locals: App.Locals, id: string) {
@@ -61,8 +62,20 @@ export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
 		const { user, supabase, fight, isAdmin } = await requireOwnFight(locals, params.id);
 		const form = await request.formData();
-		const screenshotForm = readScreenshotForm(form);
-		if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
+		let screenshotForm: ReturnType<typeof readScreenshotForm>;
+		let existingRows: { id: string; storage_path: string; kind: ScreenshotKind; caption: string; position: number }[] = [];
+		if (form.get('screenshotManifest') === null) {
+			// Ancien formulaire sans captures : on ne touche pas aux captures existantes.
+			screenshotForm = readScreenshotForm(form);
+			if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
+		} else {
+			const { data: existingScreenshotRows, error: existingScreenshotsError } = await supabase.from('fight_screenshots')
+				.select('id,storage_path,kind,caption,position').eq('fight_id', fight.id);
+			if (existingScreenshotsError) return fail(503, { message: 'Impossible de vérifier les captures existantes. Réessaie plus tard.' });
+			existingRows = (existingScreenshotRows ?? []) as { id: string; storage_path: string; kind: ScreenshotKind; caption: string; position: number }[];
+			screenshotForm = readScreenshotForm(form, existingRows.map((row) => row.id));
+			if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
+		}
 		const parsed = readPublicationForm(form);
 		if (!parsed.success) {
 			return fail(400, { message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' });
@@ -81,18 +94,41 @@ export const actions: Actions = {
 			const mapped = publicationRpcError(rpcError.message);
 			return fail(mapped.status, { message: mapped.message });
 		}
-		// Retirer d'abord les captures cochées pour permettre de remplacer l'écran de fin de combat.
-		if (screenshotForm.removals.length) {
-			const removal = await removeFightScreenshotRows(supabase, fight.id, screenshotForm.removals);
-			if (removal.error) return fail(503, { message: 'Combat enregistré, mais ' + removal.error.charAt(0).toLowerCase() + removal.error.slice(1) });
-		}
-		if (screenshotForm.uploads.length) {
-			const uploadResult = await uploadFightScreenshots(supabase, fight.id, user.id, screenshotForm.uploads);
-			if (uploadResult.error) return fail(400, { message: 'Combat enregistré, mais ' + uploadResult.error.charAt(0).toLowerCase() + uploadResult.error.slice(1) });
-		}
-		if (screenshotForm.removals.length || screenshotForm.uploads.length) {
-			const { error: notifyError } = await supabase.rpc('notify_fight_screenshots', { p_fight_id: fight.id });
-			if (notifyError) return fail(503, { message: 'Combat enregistré, mais impossible de prévenir tes abonnés. Réessaie plus tard.' });
+		if (screenshotForm.manifestProvided) {
+			// Retirer les captures supprimées, puis libérer l’unique place d’écran de fin si nécessaire.
+			const keptIds = new Set(screenshotForm.updates.map((update) => update.id));
+			const removedIds = existingRows.filter((row) => !keptIds.has(row.id)).map((row) => row.id);
+			if (removedIds.length) {
+				const removal = await removeFightScreenshotRows(supabase, fight.id, removedIds);
+				if (removal.error) return fail(503, { message: 'Combat enregistré, mais ' + removal.error.charAt(0).toLowerCase() + removal.error.slice(1) });
+			}
+			const oldById = new Map(existingRows.map((row) => [row.id, row]));
+			const finRowsToFree = screenshotForm.updates
+				.filter((update) => oldById.get(update.id)?.kind === 'fin_combat' && update.kind !== 'fin_combat')
+				.map((update) => update.id);
+			if (finRowsToFree.length) {
+				const { error: freeError } = await supabase.from('fight_screenshots')
+					.update({ kind: 'autre' }).eq('fight_id', fight.id).in('id', finRowsToFree);
+				if (freeError) return fail(503, { message: 'Combat enregistré, mais impossible de mettre à jour les captures. Réessaie plus tard.' });
+			}
+			if (screenshotForm.uploads.length) {
+				const uploadResult = await uploadFightScreenshots(supabase, fight.id, user.id, screenshotForm.uploads);
+				if (uploadResult.error) return fail(400, { message: 'Combat enregistré, mais ' + uploadResult.error.charAt(0).toLowerCase() + uploadResult.error.slice(1) });
+			}
+			for (const update of screenshotForm.updates) {
+				const { error: updateError } = await supabase.from('fight_screenshots')
+					.update({ kind: update.kind, caption: update.caption, position: update.position })
+					.eq('id', update.id).eq('fight_id', fight.id);
+				if (updateError) return fail(503, { message: 'Combat enregistré, mais impossible de mettre à jour les captures. Réessaie plus tard.' });
+			}
+			const metadataChanged = screenshotForm.updates.some((update) => {
+				const old = oldById.get(update.id);
+				return !old || old.kind !== update.kind || old.caption !== update.caption || old.position !== update.position;
+			});
+			if (removedIds.length || screenshotForm.uploads.length || metadataChanged) {
+				const { error: notifyError } = await supabase.rpc('notify_fight_screenshots', { p_fight_id: fight.id });
+				if (notifyError) return fail(503, { message: 'Combat enregistré, mais impossible de prévenir tes abonnés. Réessaie plus tard.' });
+			}
 		}
 		redirect(303, isAdmin ? '/administration' : '/compte');
 	}

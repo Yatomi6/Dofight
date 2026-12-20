@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupApprovedTimestamps, type FightTimestamp } from '../../src/lib/community.js';
 import { readScreenshotForm } from '../../src/lib/server/publication.js';
+import { SCREENSHOT_MAX_TOTAL_BYTES, SCREENSHOT_MIN_TARGET_BYTES, SCREENSHOT_TARGET_BYTES, screenshotTargetBytes } from '../../src/lib/imageCompression.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 const pngFile = (name = 'fin.png') => new File([PNG], name, { type: 'image/png' });
@@ -32,41 +33,75 @@ describe('timecodes structurés par titre', () => {
 });
 
 describe('captures d’écran du formulaire de publication', () => {
-	it('accepte un écran de fin et des captures supplémentaires', () => {
+	it('accepte un seul champ ordonné avec un écran de fin, une capture supplémentaire et une capture existante', () => {
 		const form = new FormData();
-		form.append('endScreen', pngFile());
-		form.append('endScreenCaption', 'Composition finale');
-		form.append('otherScreenshots', pngFile('stuff.png'));
-		form.append('otherCaption', 'Stuff');
-		form.append('removeScreenshot', '33333333-3333-4333-8333-333333333333');
-		const result = readScreenshotForm(form);
+		form.append('screenshots', pngFile('stuff.png'));
+		form.append('screenshots', pngFile('fin.png'));
+		form.append('screenshotManifest', JSON.stringify([
+			{ type: 'existing', id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: 'Ancienne capture' },
+			{ type: 'new', fileIndex: 0, kind: 'autre', caption: 'Stuff' },
+			{ type: 'new', fileIndex: 1, kind: 'fin_combat', caption: 'Composition finale' }
+		]));
+		const result = readScreenshotForm(form, ['33333333-3333-4333-8333-333333333333']);
 		expect(result.error).toBe('');
+		expect(result.updates).toEqual([
+			{ id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: 'Ancienne capture', position: 0 }
+		]);
 		expect(result.uploads).toHaveLength(2);
-		expect(result.uploads[0]).toMatchObject({ kind: 'fin_combat', caption: 'Composition finale' });
-		expect(result.uploads[1]).toMatchObject({ kind: 'autre', caption: 'Stuff' });
-		expect(result.removals).toEqual(['33333333-3333-4333-8333-333333333333']);
+		expect(result.uploads[0]).toMatchObject({ kind: 'autre', caption: 'Stuff', position: 1 });
+		expect(result.uploads[1]).toMatchObject({ kind: 'fin_combat', caption: 'Composition finale', position: 2 });
 	});
 
 	it('refuse les types non images, les fichiers vides et les légendes trop longues', () => {
 		const badType = new FormData();
-		badType.append('endScreen', new File(['hello'], 'note.txt', { type: 'text/plain' }));
+		badType.append('screenshots', new File(['hello'], 'note.txt', { type: 'text/plain' }));
+		badType.append('screenshotManifest', JSON.stringify([{ type: 'new', fileIndex: 0, kind: 'autre', caption: '' }]));
 		expect(readScreenshotForm(badType).error).toContain('PNG');
 		const empty = new FormData();
-		empty.append('endScreen', new File([], 'vide.png', { type: 'image/png' }));
-		expect(readScreenshotForm(empty).uploads).toHaveLength(0);
+		empty.append('screenshots', new File([], 'vide.png', { type: 'image/png' }));
+		empty.append('screenshotManifest', JSON.stringify([{ type: 'new', fileIndex: 0, kind: 'autre', caption: '' }]));
+		const emptyResult = readScreenshotForm(empty);
+		expect(emptyResult.error).not.toBe('');
+		expect(emptyResult.uploads).toHaveLength(0);
 		const longCaption = new FormData();
-		longCaption.append('endScreen', pngFile());
-		longCaption.append('endScreenCaption', 'x'.repeat(201));
+		longCaption.append('screenshots', pngFile());
+		longCaption.append('screenshotManifest', JSON.stringify([{ type: 'new', fileIndex: 0, kind: 'autre', caption: 'x'.repeat(201) }]));
 		expect(readScreenshotForm(longCaption).error).toContain('200');
 	});
 
-	it('refuse plus de 6 captures ou plusieurs écrans de fin', () => {
+	it('refuse plus de 6 captures, plusieurs écrans de fin ou une capture existante inconnue', () => {
 		const tooMany = new FormData();
-		for (let index = 0; index < 7; index += 1) tooMany.append('otherScreenshots', pngFile(`shot-${index}.png`));
+		const manifest = [];
+		for (let index = 0; index < 7; index += 1) {
+			tooMany.append('screenshots', pngFile(`shot-${index}.png`));
+			manifest.push({ type: 'new', fileIndex: index, kind: 'autre', caption: '' });
+		}
+		tooMany.append('screenshotManifest', JSON.stringify(manifest));
 		expect(readScreenshotForm(tooMany).error).toContain('6');
 		const twoEnds = new FormData();
-		twoEnds.append('endScreen', pngFile('a.png'));
-		twoEnds.append('endScreen', pngFile('b.png'));
+		twoEnds.append('screenshots', pngFile('a.png'));
+		twoEnds.append('screenshots', pngFile('b.png'));
+		twoEnds.append('screenshotManifest', JSON.stringify([
+			{ type: 'new', fileIndex: 0, kind: 'fin_combat', caption: '' },
+			{ type: 'new', fileIndex: 1, kind: 'fin_combat', caption: '' }
+		]));
 		expect(readScreenshotForm(twoEnds).error).toContain('Une seule');
+		const unknownExisting = new FormData();
+		unknownExisting.append('screenshotManifest', JSON.stringify([
+			{ type: 'existing', id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: '' }
+		]));
+		expect(readScreenshotForm(unknownExisting).error).toContain('introuvable');
+	});
+
+	it('accepte un formulaire sans captures et répartit le budget de compression', () => {
+		const withoutScreenshots = readScreenshotForm(new FormData());
+		expect(withoutScreenshots).toMatchObject({ error: '', manifestProvided: false, uploads: [], updates: [] });
+		const withLegacyField = new FormData();
+		withLegacyField.append('endScreen', pngFile());
+		expect(readScreenshotForm(withLegacyField).error).toContain('invalide');
+		expect(screenshotTargetBytes(1)).toBe(SCREENSHOT_TARGET_BYTES);
+		expect(screenshotTargetBytes(6)).toBeLessThanOrEqual(Math.floor(SCREENSHOT_MAX_TOTAL_BYTES / 6));
+		expect(screenshotTargetBytes(2, 1_500_000)).toBe(1_000_000);
+		expect(screenshotTargetBytes(4, 10_000_000)).toBe(SCREENSHOT_MIN_TARGET_BYTES);
 	});
 });

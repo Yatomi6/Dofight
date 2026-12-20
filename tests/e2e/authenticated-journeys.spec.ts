@@ -3,10 +3,10 @@ import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
 import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, TEST_FIGHT_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
 import { continueWithDiscord, expectAccessible } from './support';
+import { LARGE_SCREENSHOT_PNG, TINY_PNG } from './image-fixtures';
 
 const APP_PORT = 4174;
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
-const SCREENSHOT_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
 let mock: MockSupabase;
 let preview: ChildProcess;
@@ -230,10 +230,26 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByLabel(/Lien de la vidéo/).fill(videoUrl);
 		await page.getByLabel(/Description/).fill(initialDescription);
 		await expect(page.locator('.description-preview strong')).toHaveText('E2E');
-		await page.getByLabel(/Écran de fin de combat/).setInputFiles({
-			name: 'fin-combat.png', mimeType: 'image/png', buffer: SCREENSHOT_PNG
-		});
-		await page.getByLabel(/Légende de l’écran de fin/).fill('Composition finale');
+		await expect(page.locator('.screenshot-help')).toContainText(/Une capture de la fenêtre de fin de combat est très recommandée/);
+		await page.locator('input[name="screenshots"]').setInputFiles([
+			{ name: 'fin-combat.png', mimeType: 'image/png', buffer: LARGE_SCREENSHOT_PNG },
+			{ name: 'stuff.png', mimeType: 'image/png', buffer: TINY_PNG }
+		]);
+		await expect(page.locator('.screenshot-edit-item')).toHaveCount(2);
+		await expect(page.locator('.screenshot-edit-item').nth(0).locator('.screenshot-size')).toContainText('WebP après optimisation');
+		// Un fichier refusé ne doit pas faire perdre les captures déjà sélectionnées.
+		await page.locator('input[name="screenshots"]').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('pas une image') });
+		await expect(page.locator('.screenshot-message')).toContainText('Formats acceptés');
+		await expect(page.locator('.screenshot-edit-item')).toHaveCount(2);
+		const screenshotRows = page.locator('.screenshot-edit-item');
+		await screenshotRows.nth(0).locator('.screenshot-caption').fill('Composition finale');
+		await screenshotRows.nth(1).locator('.screenshot-caption').fill('Stuff');
+		await screenshotRows.nth(0).getByRole('checkbox', { name: 'Écran de fin de combat' }).check();
+		// Organiser l’ordre : Stuff passe avant l’écran de fin.
+		await screenshotRows.nth(1).locator('.screenshot-move-up').click();
+		await expect(screenshotRows.nth(0).locator('.screenshot-caption')).toHaveValue('Stuff');
+		await expect(screenshotRows.nth(1).locator('.screenshot-caption')).toHaveValue('Composition finale');
+		await expect(screenshotRows.nth(1).getByRole('checkbox', { name: 'Écran de fin de combat' })).toBeChecked();
 		const publishButton = page.getByRole('button', { name: 'Publier le combat' });
 		await expect(publishButton).toBeEnabled();
 		await publishButton.click();
@@ -243,9 +259,12 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.markdown-body strong')).toHaveText('E2E');
 		await expect(page.locator('.markdown-body')).toContainText('Combat E2E publié depuis le navigateur.');
 		await expect(page.locator('.markdown-body .timestamp-link')).toHaveText('1:30');
-		await expect(page.locator('.screenshot-card figcaption')).toContainText('Écran de fin de combat');
-		await expect(page.locator('.screenshot-card figcaption')).toContainText('Composition finale');
-		await expect.poll(() => page.locator('.screenshot-card img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+		await expect(page.locator('.screenshot-card')).toHaveCount(2);
+		await expect(page.locator('.screenshot-card').nth(0).locator('figcaption')).toContainText('Stuff');
+		await expect(page.locator('.screenshot-card').nth(0).locator('figcaption')).not.toContainText('Écran de fin de combat');
+		await expect(page.locator('.screenshot-card').nth(1).locator('figcaption')).toContainText('Écran de fin de combat');
+		await expect(page.locator('.screenshot-card').nth(1).locator('figcaption')).toContainText('Composition finale');
+		await expect.poll(() => page.locator('.screenshot-card').nth(0).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 		expect(mock.state.fight).toMatchObject({
 			id: TEST_FIGHT_ID,
 			encounter_id: 'grange-du-tournesol',
@@ -256,9 +275,11 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 			participants: [{ position: 1, class_id: 'iop', level: 200, stuff: null }],
 			achievement_ids: ['succes-tournesol']
 		});
-		expect(mock.state.screenshots).toEqual(expect.arrayContaining([
-			expect.objectContaining({ fight_id: TEST_FIGHT_ID, kind: 'fin_combat', caption: 'Composition finale' })
-		]));
+		const publishedShots = mock.state.screenshots.filter((shot) => shot.fight_id === TEST_FIGHT_ID);
+		expect(publishedShots).toHaveLength(2);
+		expect(publishedShots[0]).toMatchObject({ kind: 'autre', caption: 'Stuff', position: 0 });
+		expect(publishedShots[1]).toMatchObject({ kind: 'fin_combat', caption: 'Composition finale', position: 1 });
+		expect(publishedShots[1]?.storage_path).toMatch(/\.webp$/);
 
 		// Favori et compteur.
 		await page.getByRole('button', { name: /Ajouter aux favoris/ }).click();
@@ -356,18 +377,31 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByLabel('Tours')).toHaveValue('8');
 		await expect(page.getByLabel(/Description/)).toHaveValue(initialDescription);
 		await expect(page.getByRole('checkbox', { name: 'Jardinier aguerri' })).toBeChecked();
-		await expect(page.locator('.screenshot-edit-item')).toContainText('Écran de fin de combat');
+		await expect(page.locator('.screenshot-edit-item')).toHaveCount(2);
+		await expect(page.locator('.screenshot-edit-item').nth(0).locator('.screenshot-caption')).toHaveValue('Stuff');
+		await expect(page.locator('.screenshot-edit-item').nth(1).locator('.screenshot-caption')).toHaveValue('Composition finale');
+		await expect(page.locator('.screenshot-edit-item').nth(1).getByRole('checkbox', { name: 'Écran de fin de combat' })).toBeChecked();
 		await expectAccessible(page, '/compte/combats/:id');
 
 		await page.getByLabel('Tours').fill('11');
 		const editedDescription = 'Description modifiée depuis le navigateur. **Important** : 1:30.';
 		await page.getByLabel(/Description/).fill(editedDescription);
-		// Remplacer l'écran de fin par une autre capture.
-		await page.locator('.screenshot-edit-item').getByRole('checkbox', { name: 'Supprimer' }).check();
-		await page.locator('input[name="otherScreenshots"]').setInputFiles({
-			name: 'autre-vue.png', mimeType: 'image/png', buffer: SCREENSHOT_PNG
+		// Réorganiser les captures existantes, en supprimer une, en ajouter une et transférer l’écran de fin.
+		const editRows = page.locator('.screenshot-edit-item');
+		await editRows.nth(1).locator('.screenshot-move-up').click();
+		await expect(editRows.nth(0).locator('.screenshot-caption')).toHaveValue('Composition finale');
+		await editRows.nth(1).locator('.screenshot-remove').click();
+		await expect(editRows).toHaveCount(1);
+		await page.locator('input[name="screenshots"]').setInputFiles({
+			name: 'autre-vue.png', mimeType: 'image/png', buffer: TINY_PNG
 		});
-		await page.locator('input[name="otherCaption"]').fill('Autre vue');
+		await expect(editRows).toHaveCount(2);
+		await editRows.nth(1).locator('.screenshot-caption').fill('Autre vue');
+		await editRows.nth(1).locator('.screenshot-move-up').click();
+		await expect(editRows.nth(0).locator('.screenshot-caption')).toHaveValue('Autre vue');
+		await editRows.nth(0).getByRole('checkbox', { name: 'Écran de fin de combat' }).check();
+		await expect(editRows.nth(0).getByRole('checkbox', { name: 'Écran de fin de combat' })).toBeChecked();
+		await expect(editRows.nth(1).getByRole('checkbox', { name: 'Écran de fin de combat' })).not.toBeChecked();
 		const saveButton = page.getByRole('button', { name: 'Enregistrer les modifications' });
 		await expect(saveButton).toBeEnabled();
 		await saveButton.click();
@@ -380,12 +414,16 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.markdown-body strong')).toHaveText('Important');
 		await expect(page.locator('.markdown-body')).toContainText('Description modifiée depuis le navigateur.');
 		await expect(page.locator('.markdown-body .timestamp-link')).toHaveText('1:30');
-		await expect(page.locator('.screenshot-card')).toHaveCount(1);
-		await expect(page.locator('.screenshot-card figcaption')).toContainText('Autre vue');
-		await expect(page.locator('.screenshots-panel')).not.toContainText('Écran de fin de combat');
-		expect(mock.state.screenshots.filter((shot) => shot.fight_id === TEST_FIGHT_ID)).toEqual([
-			expect.objectContaining({ kind: 'autre', caption: 'Autre vue' })
-		]);
+		await expect(page.locator('.screenshot-card')).toHaveCount(2);
+		await expect(page.locator('.screenshot-card').nth(0).locator('figcaption')).toContainText('Autre vue');
+		await expect(page.locator('.screenshot-card').nth(0).locator('figcaption')).toContainText('Écran de fin de combat');
+		await expect(page.locator('.screenshot-card').nth(1).locator('figcaption')).toContainText('Composition finale');
+		await expect(page.locator('.screenshot-card').nth(1).locator('figcaption')).not.toContainText('Écran de fin de combat');
+		const editedShots = mock.state.screenshots.filter((shot) => shot.fight_id === TEST_FIGHT_ID)
+			.sort((left, right) => left.position - right.position);
+		expect(editedShots).toHaveLength(2);
+		expect(editedShots[0]).toMatchObject({ kind: 'fin_combat', caption: 'Autre vue', position: 0 });
+		expect(editedShots[1]).toMatchObject({ kind: 'autre', caption: 'Composition finale', position: 1 });
 		expect(mock.state.fight).toMatchObject({
 			turns: 11,
 			description: editedDescription

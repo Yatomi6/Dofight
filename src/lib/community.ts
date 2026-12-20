@@ -17,6 +17,7 @@ export type FightScreenshot = {
 	kind: ScreenshotKind;
 	caption: string;
 	url: string;
+	position: number;
 	created_at: string;
 };
 

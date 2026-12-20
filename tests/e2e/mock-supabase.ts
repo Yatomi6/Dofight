@@ -148,7 +148,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 	}
 ];
 
-type MockScreenshot = { id: string; fight_id: string; storage_path: string; kind: 'fin_combat' | 'autre'; caption: string; created_at: string };
+type MockScreenshot = { id: string; fight_id: string; storage_path: string; kind: 'fin_combat' | 'autre'; caption: string; position: number; created_at: string };
 type MockTimestamp = {
 	id: string; fight_id: string; author_id: string | null; title: string; label: string; seconds: number;
 	status: 'pending' | 'approved'; approved_at: string | null; approved_by: string | null; created_at: string;
@@ -167,6 +167,7 @@ const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
 	storage_path: 'public/grange/fin-combat.png',
 	kind: 'fin_combat',
 	caption: 'Écran de fin de combat',
+	position: 0,
 	created_at: GRANGE_AT
 }];
 const PUBLIC_TIMESTAMPS: MockTimestamp[] = [
@@ -1213,6 +1214,18 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					else send(response, 204);
 					return;
 				}
+				if (table === 'fight_screenshots') {
+					const updated: MockScreenshot[] = [];
+					state.screenshots = state.screenshots.map((shot) => {
+						if (!matches(shot as unknown as Record<string, unknown>)) return shot;
+						const next = { ...shot, ...body } as MockScreenshot;
+						updated.push(next);
+						return next;
+					});
+					if (params.has('select')) send(response, 200, updated);
+					else send(response, 204);
+					return;
+				}
 				if (table === 'user_notifications') {
 					state.notifications = state.notifications.map((notification) => matches(notification as unknown as Record<string, unknown>)
 						? { ...notification, read_at: body.read_at ? String(body.read_at) : notification.read_at }
@@ -1382,7 +1395,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					const item = input[0] ?? {};
 					const row: MockScreenshot = {
 						id: randomUUID(), fight_id: String(item.fight_id ?? ''), storage_path: String(item.storage_path ?? ''),
-						kind: item.kind === 'autre' ? 'autre' : 'fin_combat', caption: String(item.caption ?? ''), created_at: now
+						kind: item.kind === 'autre' ? 'autre' : 'fin_combat', caption: String(item.caption ?? ''),
+						position: Number(item.position ?? 0), created_at: now
 					};
 					state.screenshots.push(row);
 					send(response, 201, [row]);

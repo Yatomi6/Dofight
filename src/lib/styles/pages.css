@@ -61,11 +61,19 @@
 .description-preview { padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: #fafcfa; }
 .description-preview .field-label { margin-bottom: 6px; }
 .screenshot-help { display: block; margin: -8px 0 0; }
-.screenshot-edit-list { display: grid; gap: 8px; }
-.screenshot-edit-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; }
+.screenshot-edit-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.screenshot-edit-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; background: #fff; }
 .screenshot-edit-item img { width: 96px; height: 54px; flex-shrink: 0; object-fit: cover; border-radius: 5px; background: #eef2ee; }
-.screenshot-edit-item > span { flex: 1 1 180px; min-width: 0; color: var(--muted); }
-.screenshot-edit-item .checkbox-row { flex: 0 0 auto; font-size: 12.5px; }
+.screenshot-edit-fields { display: grid; flex: 1 1 240px; gap: 6px; min-width: 0; }
+.screenshot-edit-fields > label { display: grid; gap: 3px; }
+.screenshot-edit-fields .label-text { font-size: 12px; }
+.screenshot-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.screenshot-item-meta .checkbox-row { flex: 0 0 auto; font-size: 12.5px; }
+.screenshot-size { margin: 0; }
+.screenshot-item-actions { display: flex; flex-shrink: 0; gap: 6px; }
+.screenshot-item-actions button { min-width: 36px; min-height: 36px; padding: 4px 8px; }
+.screenshot-processing { margin: 0; }
+.screenshot-message { margin: 0; }
 .publish-form input[type='file'] { padding: 10px; background: #fafcfa; }
 .publish-form textarea { resize: vertical; min-height: 96px; font: inherit; }
 @media (max-width: 760px) {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-	MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES,
+	MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES, screenshotKinds,
 	type ScreenshotKind
 } from '../community.js';
 
@@ -52,7 +52,23 @@ export function readPublicationForm(form: FormData) {
 	});
 }
 
-export type ScreenshotFormUpload = { file: File; kind: ScreenshotKind; caption: string };
+export type ScreenshotFormUpload = { file: File; kind: ScreenshotKind; caption: string; position: number };
+export type ScreenshotFormUpdate = { id: string; kind: ScreenshotKind; caption: string; position: number };
+
+const screenshotManifestSchema = z.array(z.discriminatedUnion('type', [
+	z.object({
+		type: z.literal('existing'),
+		id: z.uuid(),
+		kind: z.enum(screenshotKinds),
+		caption: z.string()
+	}),
+	z.object({
+		type: z.literal('new'),
+		fileIndex: z.coerce.number().int().min(0),
+		kind: z.enum(screenshotKinds),
+		caption: z.string()
+	})
+]));
 
 function isFileEntry(value: FormDataEntryValue | null): value is File {
 	return typeof value === 'object' && value !== null && 'arrayBuffer' in value && 'size' in value && 'type' in value;
@@ -65,37 +81,60 @@ function validImageFile(file: File) {
 	return '';
 }
 
-export function readScreenshotForm(form: FormData): { uploads: ScreenshotFormUpload[]; removals: string[]; error: string } {
-	const removalResult = z.array(z.uuid()).max(MAX_SCREENSHOTS_PER_FIGHT)
-		.safeParse([...new Set(form.getAll('removeScreenshot').map((value) => String(value)).filter(Boolean))]);
-	if (!removalResult.success) return { uploads: [], removals: [], error: 'Capture à supprimer invalide.' };
-	const removals = removalResult.data;
+export function readScreenshotForm(
+	form: FormData,
+	existingIds: readonly string[] | null = null
+): { uploads: ScreenshotFormUpload[]; updates: ScreenshotFormUpdate[]; error: string; manifestProvided: boolean } {
+	const empty = { uploads: [] as ScreenshotFormUpload[], updates: [] as ScreenshotFormUpdate[], manifestProvided: false };
+	const rawManifest = form.get('screenshotManifest');
+	if (rawManifest === null) {
+		const hasFiles = form.getAll('screenshots').some((value) => isFileEntry(value) && value.size > 0);
+		const hasLegacyFields = form.has('endScreen') || form.has('otherScreenshots');
+		if (hasFiles || hasLegacyFields) return { ...empty, error: 'Formulaire de captures invalide. Recharge la page.' };
+		return { ...empty, error: '' };
+	}
+	let json: unknown;
+	try {
+		json = JSON.parse(String(rawManifest));
+	} catch {
+		return { ...empty, error: 'Formulaire de captures invalide. Recharge la page.' };
+	}
+	const parsed = screenshotManifestSchema.safeParse(json);
+	if (!parsed.success) return { ...empty, error: 'Formulaire de captures invalide. Recharge la page.' };
+	const manifest = parsed.data;
+	if (manifest.length > MAX_SCREENSHOTS_PER_FIGHT) {
+		return { ...empty, error: `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` };
+	}
+	if (manifest.filter((item) => item.kind === 'fin_combat').length > 1) {
+		return { ...empty, error: 'Une seule capture peut être l’écran de fin de combat.' };
+	}
+	const files = form.getAll('screenshots').filter((value): value is File => isFileEntry(value) && value.size > 0);
+	const allowedIds = existingIds ? new Set(existingIds) : null;
+	const seenExisting = new Set<string>();
+	const seenFiles = new Set<number>();
 	const uploads: ScreenshotFormUpload[] = [];
-	const endFiles = form.getAll('endScreen').filter((value) => isFileEntry(value) && value.size > 0) as File[];
-	const otherFiles = form.getAll('otherScreenshots').filter((value) => isFileEntry(value) && value.size > 0) as File[];
-	if (endFiles.length > 1) return { uploads: [], removals: [], error: 'Une seule capture d’écran de fin de combat à la fois.' };
-	if (endFiles.length + otherFiles.length > MAX_SCREENSHOTS_PER_FIGHT) {
-		return { uploads: [], removals: [], error: `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par envoi.` };
-	}
-	const endCaptionRaw = String(form.get('endScreenCaption') ?? '').trim();
-	const otherCaptionRaw = String(form.get('otherCaption') ?? '').trim();
-	if (endCaptionRaw.length > 200 || otherCaptionRaw.length > 200) {
-		return { uploads: [], removals: [], error: 'La légende d’une capture est limitée à 200 caractères.' };
-	}
-	if (endFiles[0]) {
-		const error = validImageFile(endFiles[0]);
-		if (error) return { uploads: [], removals: [], error };
-		uploads.push({ file: endFiles[0], kind: 'fin_combat', caption: endCaptionRaw });
-	}
-	for (const [index, file] of otherFiles.entries()) {
+	const updates: ScreenshotFormUpdate[] = [];
+	for (const [position, item] of manifest.entries()) {
+		const caption = item.caption.trim();
+		if (caption.length > 200) {
+			return { ...empty, error: 'La légende d’une capture est limitée à 200 caractères.' };
+		}
+		if (item.type === 'existing') {
+			if (!allowedIds || !allowedIds.has(item.id)) return { ...empty, error: 'Capture à modifier introuvable.' };
+			if (seenExisting.has(item.id)) return { ...empty, error: 'Capture en double dans le formulaire.' };
+			seenExisting.add(item.id);
+			updates.push({ id: item.id, kind: item.kind, caption, position });
+			continue;
+		}
+		const file = files[item.fileIndex];
+		if (!file || seenFiles.has(item.fileIndex)) return { ...empty, error: 'Capture envoyée invalide.' };
 		const error = validImageFile(file);
-		if (error) return { uploads: [], removals: [], error };
-		const caption = otherFiles.length > 1 && otherCaptionRaw
-			? `${otherCaptionRaw} (${index + 1})`.slice(0, 200)
-			: otherCaptionRaw;
-		uploads.push({ file, kind: 'autre', caption });
+		if (error) return { ...empty, error };
+		seenFiles.add(item.fileIndex);
+		uploads.push({ file, kind: item.kind, caption, position });
 	}
-	return { uploads, removals, error: '' };
+	if (files.length !== seenFiles.size) return { ...empty, error: 'Capture envoyée invalide.' };
+	return { uploads, updates, error: '', manifestProvided: true };
 }
 
 export function publicationRpcError(message: string | undefined) {

@@ -13,6 +13,7 @@ const screenshotSchema = z.object({
 	storage_path: z.string(),
 	kind: z.enum(screenshotKinds),
 	caption: z.string().default(''),
+	position: z.coerce.number().int().min(0).default(0),
 	created_at: z.string()
 });
 
@@ -41,14 +42,15 @@ export async function getFightManagementAccess(supabase: Supabase, fightId: stri
 export async function listFightScreenshots(supabase: App.Locals['supabase'], fightId: string): Promise<FightScreenshot[]> {
 	if (!supabase) return [];
 	const { data, error: failure } = await supabase.from('fight_screenshots')
-		.select('id,fight_id,storage_path,kind,caption,created_at')
-		.eq('fight_id', fightId).order('created_at', { ascending: true }).order('id', { ascending: true });
+		.select('id,fight_id,storage_path,kind,caption,position,created_at')
+		.eq('fight_id', fightId).order('position', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true });
 	if (failure) error(503, 'Les captures d’écran sont temporairement indisponibles.');
 	return z.array(screenshotSchema).parse(data ?? []).map((row) => ({
 		id: row.id,
 		kind: row.kind,
 		caption: row.caption,
 		url: supabase.storage.from(SCREENSHOT_BUCKET).getPublicUrl(row.storage_path).data.publicUrl,
+		position: row.position,
 		created_at: row.created_at
 	}));
 }
@@ -99,7 +101,7 @@ export async function listUserFavoriteRows(supabase: Supabase, userId: string) {
 	return z.array(z.object({ fight_id: z.string(), created_at: z.string() })).parse(data ?? []);
 }
 
-export type ScreenshotUpload = { file: File; kind: ScreenshotKind; caption: string };
+export type ScreenshotUpload = { file: File; kind: ScreenshotKind; caption: string; position: number };
 
 function hasImageSignature(bytes: Uint8Array, type: string) {
 	if (type === 'image/png') return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
@@ -171,7 +173,8 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 			fight_id: fightId,
 			storage_path: path,
 			kind: upload.kind,
-			caption
+			caption,
+			position: upload.position
 		});
 		if (insertError) {
 			await rollback(path);
