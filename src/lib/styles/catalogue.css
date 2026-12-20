@@ -1,15 +1,19 @@
 .fight-list { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
-.fight-row { display: flex; align-items: center; gap: 16px; padding: 17px 20px; border-bottom: 1px solid var(--line); }
+.fight-row { padding: 17px 20px; border-bottom: 1px solid var(--line); }
 .fight-row:last-child { border-bottom: 0; }
+.fight-row:not(a) { display: flex; align-items: center; gap: 16px; }
 .fight-mark { font-size: 19px; background: var(--fight-mark-bg); color: var(--fight-mark-text); }
 .fight-name { display: grid; gap: 5px; min-width: 210px; }
 .fight-name strong { font-size: 15px; }
 .fight-name > span:not(.fight-badges),.turns { color: var(--muted); font-size: 12px; }
 .fight-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
 ul.fight-badges { list-style: none; padding: 0; margin-bottom: 0; }
-.fight-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: var(--badge-bg); border: 1px solid var(--badge-border); color: var(--badge-text); font-size: 10.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; }
-a.fight-badge:hover { background: var(--badge-hover); border-color: var(--badge-border-hover); text-decoration: none; }
-.fight-badge-medal { color: var(--accent); font-size: 10px; line-height: 1; }
+.fight-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: var(--badge-general-bg); border: 1px solid var(--badge-general-border); color: var(--badge-general-text); font-size: 10.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; }
+.fight-badge[data-badge-kind='class'] { background: var(--badge-class-bg); border-color: var(--badge-class-border); color: var(--badge-class-text); }
+a.fight-badge:hover { background: var(--badge-general-hover); border-color: var(--badge-general-border-hover); text-decoration: none; }
+a.fight-badge[data-badge-kind='class']:hover { background: var(--badge-class-hover); border-color: var(--badge-class-border-hover); }
+.fight-badge-medal { color: var(--badge-general-text); font-size: 10px; line-height: 1; }
+.fight-badge[data-badge-kind='class'] .fight-badge-medal { color: var(--badge-class-text); }
 .team { display: flex; flex-wrap: wrap; gap: 6px; }
 .team span { display: inline-flex; align-items: center; gap: 5px; background: var(--chip-bg); color: var(--chip-text); padding: 5px 8px; border-radius: 5px; font-size: 12px; font-weight: 550; }
 .team span img { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }
@@ -33,13 +37,30 @@ a.fight-badge:hover { background: var(--badge-hover); border-color: var(--badge-
 .author-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 16px; }
 .author-heading h1 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.8px; }
 .author-heading span { color: var(--muted); font-size: 13px; }
+a.fight-row { display: grid; grid-template-columns: 39px minmax(160px, 240px) minmax(min-content, 1fr) auto auto; grid-template-areas: "mark name team meta arrow" ". badges badges badges badges"; align-items: center; column-gap: 16px; }
+a.fight-row > .fight-mark { grid-area: mark; }
+a.fight-row .fight-name { grid-area: name; min-width: 0; }
+a.fight-row .fight-name strong { overflow-wrap: anywhere; }
+a.fight-row > .team { grid-area: team; min-width: 0; align-content: center; }
+a.fight-row > .fight-meta { grid-area: meta; margin-left: 0; }
+a.fight-row > .arrow { grid-area: arrow; justify-self: end; flex-shrink: 0; margin-left: 0; }
+a.fight-row > .fight-badges { grid-area: badges; justify-self: start; min-width: 0; margin-top: 8px; }
 @media (max-width: 900px) {
-	.fight-row { flex-wrap: wrap; }
-	.fight-name { flex: 1; min-width: 150px; }
-	.fight-row .team { order: 2; flex: 1 1 100%; padding-left: 54px; }
+	.fight-row:not(a) { flex-wrap: wrap; }
+	.fight-row:not(a) .fight-name { flex: 1; min-width: 150px; }
+	.fight-row:not(a) .team { order: 2; flex: 1 1 100%; padding-left: 54px; }
+}
+@media (max-width: 960px) {
+	a.fight-row { grid-template-columns: 39px minmax(0, 1fr) auto; grid-template-areas: "mark name arrow" "meta meta meta" "team team team" "badges badges badges"; align-items: center; }
+	a.fight-row > .fight-meta { justify-content: flex-start; margin-top: 10px; white-space: normal; }
+	a.fight-row > .team { margin-top: 10px; padding-left: 54px; }
+	a.fight-row > .fight-badges { margin-top: 10px; }
 }
 @media (max-width: 700px) {
-	.fight-row { gap: 10px 16px; }
-	.fight-meta { order: 1; flex: 1 1 100%; margin-left: 0; justify-content: flex-start; gap: 4px 8px; }
-	.fight-row .team { padding-left: 0; }
+	.fight-row:not(a) { gap: 10px 16px; }
+	.fight-row:not(a) .fight-meta { order: 1; flex: 1 1 100%; margin-left: 0; justify-content: flex-start; gap: 4px 8px; }
+	.fight-row:not(a) .team { padding-left: 0; }
+	a.fight-row { column-gap: 16px; }
+	a.fight-row > .fight-meta { gap: 4px 8px; }
+	a.fight-row > .team { padding-left: 0; }
 }

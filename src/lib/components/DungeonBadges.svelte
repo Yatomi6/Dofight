@@ -63,7 +63,7 @@
 		<h3>Badges généraux</h3>
 		<div class="dungeon-badge-grid">
 			{#each generalBadges as badge (badge.id)}
-				<article class="dungeon-badge-card" class:empty={!badge.fight} data-badge={badge.id}>
+				<article class="dungeon-badge-card" class:empty={!badge.fight} data-badge={badge.id} data-badge-kind="general">
 					<header class="dungeon-badge-head">
 						<span class="dungeon-badge-medal" aria-hidden="true">
 							{#if badge.icon === 'speed'}
@@ -106,7 +106,7 @@
 		{#if badges.classes.length}
 			<div class="dungeon-class-grid">
 				{#each badges.classes as entry (entry.class_id)}
-					<article class="dungeon-class-card" data-class={entry.class_id}>
+					<article class="dungeon-class-card" data-class={entry.class_id} data-badge-kind="class">
 						<header class="dungeon-class-head">
 							{#if entry.class_image}
 								<img class="class-icon" src={entry.class_image} alt="" width="32" height="32" loading="lazy" use:hideOnError />

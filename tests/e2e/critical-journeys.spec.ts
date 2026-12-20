@@ -524,6 +524,16 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(cra).toContainText('Moins de tours en solo');
 		await expect(cra).toContainText('14 tours');
 		await expect(cra.getByRole('link', { name: 'Voir le combat : moins de tours en solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
+		await expect(fastest).toHaveAttribute('data-badge-kind', 'general');
+		await expect(cra).toHaveAttribute('data-badge-kind', 'class');
+		const generalBadgeColor = await fastest.locator('.dungeon-badge-result strong').evaluate((element) => getComputedStyle(element).color);
+		const classBadgeColor = await cra.locator('.dungeon-class-record strong').first().evaluate((element) => getComputedStyle(element).color);
+		const generalBadgeChannels = generalBadgeColor.match(/\d+/g)!.map(Number);
+		const classBadgeChannels = classBadgeColor.match(/\d+/g)!.map(Number);
+		expect(generalBadgeChannels[0]).toBeGreaterThan(generalBadgeChannels[1]);
+		expect(generalBadgeChannels[2]).toBeGreaterThan(generalBadgeChannels[1]);
+		expect(classBadgeChannels[2]).toBeGreaterThan(classBadgeChannels[0]);
+		expect(classBadgeChannels[2]).toBeGreaterThan(classBadgeChannels[1]);
 
 		const iop = classCard('iop');
 		await expect(iop.getByRole('link', { name: 'Voir le combat : record de vitesse solo Iop' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
@@ -550,11 +560,24 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const grangeRow = page.locator(`a.fight-row[href="/combats/${PUBLIC_FIGHT_GRANGE_ID}"]`);
 		await expect(grangeRow).toContainText('Plus rapide');
 		await expect(grangeRow).toContainText('Moins de tours en groupe');
+		const iopRow = page.locator(`a.fight-row[href="/combats/${PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID}"]`);
+		const iopRowBadges = iopRow.locator('.fight-badge');
+		await expect(iopRowBadges).toHaveCount(5);
+		expect(await iopRowBadges.evaluateAll((badges) => badges.map((badge) => badge.getAttribute('data-badge-kind')))).toEqual(['general', 'general', 'class', 'class', 'class']);
+		const generalPillColor = await iopRowBadges.first().evaluate((element) => getComputedStyle(element).color);
+		const classPillColor = await iopRowBadges.nth(2).evaluate((element) => getComputedStyle(element).color);
+		const generalPillChannels = generalPillColor.match(/\d+/g)!.map(Number);
+		const classPillChannels = classPillColor.match(/\d+/g)!.map(Number);
+		expect(generalPillChannels[0]).toBeGreaterThan(generalPillChannels[1]);
+		expect(generalPillChannels[2]).toBeGreaterThan(generalPillChannels[1]);
+		expect(classPillChannels[2]).toBeGreaterThan(classPillChannels[0]);
+		expect(classPillChannels[2]).toBeGreaterThan(classPillChannels[1]);
 		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 		const detailBadges = page.locator('.detail-badges');
 		await expect(detailBadges).toContainText('Badges de ce combat');
 		await expect(detailBadges).toContainText('Plus rapide');
 		await expect(detailBadges).toContainText('Moins de tours en groupe');
+		expect(await detailBadges.locator('.fight-badge').evaluateAll((badges) => badges.map((badge) => badge.getAttribute('data-badge-kind')))).toEqual(['general', 'general']);
 
 		await page.goto('/auteurs/' + PUBLIC_AUTHOR_ID);
 		await expect(page.getByRole('heading', { level: 2, name: 'Badges de donjon' })).toBeVisible();
@@ -563,6 +586,23 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(authorBadges).toContainText('Grange du Tournesol Affamé');
 		await expect(authorBadges).toContainText('Caverne du Koulosse');
 		await expect(authorBadges.getByRole('link', { name: /Plus rapide/ }).first()).toHaveAttribute('href', /^\/combats\//);
+		const authorBadgeColors = await authorBadges.locator('.fight-badge').evaluateAll((badges) => badges.map((badge) => ({ kind: badge.getAttribute('data-badge-kind'), color: getComputedStyle(badge).color })));
+		expect(authorBadgeColors.length).toBeGreaterThan(0);
+		for (const { kind, color } of authorBadgeColors) {
+			const [red, green, blue] = color.match(/\d+/g)!.map(Number);
+			if (kind === 'general') {
+				expect(red).toBeGreaterThan(green);
+				expect(blue).toBeGreaterThan(green);
+			} else {
+				expect(kind).toBe('class');
+				expect(blue).toBeGreaterThan(red);
+				expect(blue).toBeGreaterThan(green);
+			}
+		}
+		expect(await authorBadges.locator('.author-badge-item .fight-badges').evaluateAll((lists) => lists.every((list) => {
+			const kinds = [...list.querySelectorAll('.fight-badge')].map((badge) => badge.getAttribute('data-badge-kind'));
+			return kinds.every((kind, index) => index === 0 || kinds[index - 1] !== 'class' || kind !== 'general');
+		}))).toBe(true);
 
 		await page.goto('/palmares?periode=all');
 		await expect(page.getByRole('heading', { level: 2, name: 'Palmarès des badges de donjon' })).toBeVisible();
@@ -574,6 +614,23 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(badgeTable).toContainText('Moins de tours solo · Iop');
 		await expect(badgeTable).toContainText('Moins de tours en groupe');
 		await expect(badgeTable).toContainText('Caverne du Koulosse');
+		expect(await badgeTable.locator('.badge-holder-records').evaluateAll((lists) => lists.every((list) => {
+			const kinds = [...list.querySelectorAll('.badge-holder-record')].map((record) => record.getAttribute('data-badge-kind'));
+			return kinds.every((kind, index) => index === 0 || kinds[index - 1] !== 'class' || kind !== 'general');
+		}))).toBe(true);
+		const holderRecordColors = await badgeTable.locator('.badge-holder-record').evaluateAll((records) => records.map((record) => ({ kind: record.getAttribute('data-badge-kind'), color: getComputedStyle(record.querySelector('a')!).color })));
+		expect(holderRecordColors.length).toBeGreaterThan(0);
+		for (const { kind, color } of holderRecordColors) {
+			const [red, green, blue] = color.match(/\d+/g)!.map(Number);
+			if (kind === 'general') {
+				expect(red).toBeGreaterThan(green);
+				expect(blue).toBeGreaterThan(green);
+			} else {
+				expect(kind).toBe('class');
+				expect(blue).toBeGreaterThan(red);
+				expect(blue).toBeGreaterThan(green);
+			}
+		}
 
 		await page.goto('/combats?donjon=grange-du-tournesol&tri=badges-desc');
 		await expect(page.locator('.filter-sort-label select')).toHaveValue('badges-desc');
@@ -592,5 +649,33 @@ test.describe('parcours critiques de la bibliothèque', () => {
 			expect.objectContaining({ badge_type: 'class_fastest', class_name: 'Iop' }),
 			expect.objectContaining({ badge_type: 'class_fewest_turns', class_name: 'Iop' })
 		]));
+		const apiBadgeTypes = apiPayload.fights[0].badges.map((badge: { badge_type: string }) => badge.badge_type);
+		expect(apiBadgeTypes.slice(0, 2)).toEqual(['fastest_solo', 'fewest_turns_solo']);
+		expect(apiBadgeTypes.slice(2)).toHaveLength(3);
+		expect(apiBadgeTypes.slice(2).every((type: string) => type.startsWith('class_'))).toBe(true);
+		expect(apiBadgeTypes.slice(2)).toEqual(expect.arrayContaining(['class_fastest', 'class_lowest_level', 'class_fewest_turns']));
+	});
+
+	test('les badges ne décalent pas les classes dans la bibliothèque', async ({ page }) => {
+		const measureTeams = () => page.locator('.fight-row').evaluateAll((rows) => rows.map((row) => {
+			const rowBox = row.getBoundingClientRect();
+			const teamBox = row.querySelector('.team')!.getBoundingClientRect();
+			return { x: Math.round(teamBox.x), y: Math.round(teamBox.y - rowBox.y) };
+		}));
+		const expectStable = (before: { x: number; y: number }[], after: { x: number; y: number }[]) => {
+			expect(after).toHaveLength(before.length);
+			for (const [index, position] of before.entries()) {
+				expect(Math.abs(after[index].x - position.x)).toBeLessThanOrEqual(1);
+				expect(Math.abs(after[index].y - position.y)).toBeLessThanOrEqual(1);
+			}
+		};
+		for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 900 }, { width: 901, height: 900 }, { width: 390, height: 844 }]) {
+			await page.setViewportSize(viewport);
+			await page.goto('/combats');
+			await expect(page.locator('.fight-row .fight-badges').first()).toBeVisible();
+			const withBadges = await measureTeams();
+			await page.locator('.fight-row .fight-badges').evaluateAll((nodes) => { nodes.forEach((node) => node.remove()); });
+			expectStable(withBadges, await measureTeams());
+		}
 	});
 });

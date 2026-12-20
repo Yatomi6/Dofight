@@ -4,7 +4,7 @@
 	import FightRow from '#lib/components/FightRow.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { badgeDescription, badgeLabel } from '#lib/badges.js';
+	import { badgeDescription, badgeKind, badgeLabel } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -94,7 +94,7 @@
 					<ul class="fight-badges" aria-label={'Badges remportés sur ' + group.encounter_title}>
 						{#each group.badges as badge, index (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + index)}
 							<li>
-								<a class="fight-badge" href={'/combats/' + badge.fight_id} title={badgeDescription(badge)}>
+								<a class="fight-badge" href={'/combats/' + badge.fight_id} data-badge-kind={badgeKind(badge.badge_type)} title={badgeDescription(badge)}>
 									<span class="fight-badge-medal" aria-hidden="true">★</span>{badgeLabel(badge)}
 								</a>
 							</li>

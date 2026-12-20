@@ -69,6 +69,22 @@ export const fightBadgeSchema = z.object({
 	encounter_title: z.string()
 });
 export type FightBadge = z.infer<typeof fightBadgeSchema>;
+export type BadgeKind = 'general' | 'class';
+
+function isClassBadgeType(type: FightBadge['badge_type']): boolean {
+	return type.startsWith('class_');
+}
+
+export function badgeKind(type: FightBadge['badge_type']): BadgeKind {
+	return isClassBadgeType(type) ? 'class' : 'general';
+}
+
+export function sortBadgesGeneralFirst<T extends Pick<FightBadge, 'badge_type'>>(badges: readonly T[]): T[] {
+	return badges
+		.map((badge, index) => ({ badge, index, isClass: isClassBadgeType(badge.badge_type) }))
+		.sort((left, right) => Number(left.isClass) - Number(right.isClass) || left.index - right.index)
+		.map(({ badge }) => badge);
+}
 
 export const dungeonBadgeRecordSchema = dungeonBadgeFightSchema.extend({
 	encounter_id: z.string(),
@@ -124,6 +140,9 @@ export function badgesByFight(records: readonly DungeonBadgeRecord[]): Map<strin
 		});
 		result.set(record.fight_id, current);
 	}
+	for (const [fightId, badges] of result) {
+		result.set(fightId, sortBadgesGeneralFirst(badges));
+	}
 	return result;
 }
 
@@ -144,10 +163,12 @@ export function groupBadgesByDungeon(records: readonly DungeonBadgeRecord[]): Ba
 		current.badges.push(record);
 		groups.set(record.encounter_id, current);
 	}
-	return [...groups.values()].sort((left, right) =>
-		right.badges.length - left.badges.length
-		|| left.encounter_title.localeCompare(right.encounter_title, 'fr')
-	);
+	return [...groups.values()]
+		.map((group) => ({ ...group, badges: sortBadgesGeneralFirst(group.badges) }))
+		.sort((left, right) =>
+			right.badges.length - left.badges.length
+			|| left.encounter_title.localeCompare(right.encounter_title, 'fr')
+		);
 }
 
 export type BadgeHolder = {
@@ -174,9 +195,11 @@ export function groupBadgesByHolder(records: readonly DungeonBadgeRecord[]): Bad
 		current.badges.push(record);
 		holders.set(key, current);
 	}
-	return [...holders.values()].sort((left, right) =>
-		right.count - left.count
-		|| Number(left.author_id === null) - Number(right.author_id === null)
-		|| left.author_name.localeCompare(right.author_name, 'fr')
-	);
+	return [...holders.values()]
+		.map((holder) => ({ ...holder, badges: sortBadgesGeneralFirst(holder.badges) }))
+		.sort((left, right) =>
+			right.count - left.count
+			|| Number(left.author_id === null) - Number(right.author_id === null)
+			|| left.author_name.localeCompare(right.author_name, 'fr')
+		);
 }

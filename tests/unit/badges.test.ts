@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badgeDescription, badgeGroupLabel, badgeLabel, badgesByFight, dungeonBadgeRecordsSchema, dungeonBadgesSchema, emptyDungeonBadges, groupBadgesByHolder, hasDungeonBadges } from '../../src/lib/badges.js';
+import { badgeDescription, badgeGroupLabel, badgeKind, badgeLabel, badgesByFight, badgeTypeValues, dungeonBadgeRecordsSchema, dungeonBadgesSchema, emptyDungeonBadges, groupBadgesByDungeon, groupBadgesByHolder, hasDungeonBadges } from '../../src/lib/badges.js';
 
 const fight = {
 	fight_id: 'combat-1',
@@ -79,17 +79,24 @@ describe('badges de donjon', () => {
 		expect(turnsRecord.badge_type).toBe('class_fewest_turns');
 	});
 
-	it('indexe les badges par combat et classe les détenteurs', () => {
+	it('distingue les badges généraux des badges par classe', () => {
+		expect(badgeTypeValues.map(badgeKind)).toEqual(['general', 'general', 'general', 'general', 'general', 'class', 'class', 'class']);
+	});
+
+	it('indexe les badges par combat, trie les généraux avant les classes et classe les détenteurs', () => {
 		const base = { ...fight, encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé', class_id: null, class_name: null, class_image: null };
 		const records = dungeonBadgeRecordsSchema.parse([
+			{ ...base, badge_type: 'class_fastest', class_name: 'Crâ' },
 			{ ...base, badge_type: 'fastest' },
-			{ ...base, fight_id: 'combat-2', author_id: 'auteur-2', author_name: 'Soliste', badge_type: 'fastest_solo' },
-			{ ...base, badge_type: 'class_fastest', class_name: 'Crâ' }
+			{ ...base, fight_id: 'combat-2', author_id: 'auteur-2', author_name: 'Soliste', badge_type: 'fastest_solo' }
 		]);
-		expect(badgesByFight(records).get('combat-1')).toHaveLength(2);
-		expect(badgesByFight(records).get('combat-2')?.[0].badge_type).toBe('fastest_solo');
+		const fightBadges = badgesByFight(records);
+		expect(fightBadges.get('combat-1')?.map((badge) => badge.badge_type)).toEqual(['fastest', 'class_fastest']);
+		expect(fightBadges.get('combat-2')?.[0].badge_type).toBe('fastest_solo');
+		expect(groupBadgesByDungeon(records)[0].badges.map((badge) => badge.badge_type)).toEqual(['fastest', 'fastest_solo', 'class_fastest']);
 		const holders = groupBadgesByHolder(records);
 		expect(holders[0]).toMatchObject({ author_id: 'auteur-1', author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png', count: 2 });
+		expect(holders[0].badges.map((badge) => badge.badge_type)).toEqual(['fastest', 'class_fastest']);
 		expect(holders[1]).toMatchObject({ author_id: 'auteur-2', count: 1 });
 	});
 });

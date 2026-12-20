@@ -54,6 +54,22 @@ describe('badges côté serveur', () => {
 		expect(fights[1].badges).toEqual([]);
 	});
 
+	it('trie les badges généraux avant les badges par classe pour un même combat', async () => {
+		const base = { ...badge, encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé', class_id: null, class_name: null, class_image: null };
+		const rpc = vi.fn(async () => ({
+			data: [
+				{ ...base, badge_type: 'class_fastest', class_id: 'cra', class_name: 'Crâ' },
+				{ ...base, badge_type: 'fewest_turns_group' },
+				{ ...base, badge_type: 'fastest' },
+				{ ...base, badge_type: 'class_fewest_turns', class_id: 'cra', class_name: 'Crâ' }
+			],
+			error: null
+		}));
+		const records = await getAllDungeonBadges({ rpc } as never);
+		const fights = attachFightBadges([{ id: 'combat-1', title: 'Combat' }], records);
+		expect(fights[0].badges.map((item) => item.badge_type)).toEqual(['fewest_turns_group', 'fastest', 'class_fastest', 'class_fewest_turns']);
+	});
+
 	it('renvoie une liste vide de badges globaux sans Supabase, en erreur ou avec une réponse invalide', async () => {
 		expect(await getAllDungeonBadges(null)).toEqual([]);
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
