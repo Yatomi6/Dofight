@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
+	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { badgeDescription, badgeLabel } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
@@ -8,10 +10,6 @@
 	let currentPeriod = $derived(data.periods.find((entry) => entry.value === data.period) ?? data.periods[0]);
 	let podium = $derived(data.rows.slice(0, 3));
 	let plural = (count: number) => count === 1 ? '' : 's';
-
-	function initials(name: string) {
-		return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || '?';
-	}
 </script>
 <Seo title="Palmarès des contributeurs — Dofight" description="Palmarès des contributeurs Dofight : classement de la semaine, du mois, de l’année (12 mois glissants) et tout temps par combats publiés." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
@@ -32,8 +30,10 @@
 				{#each podium as row (row.author_id)}
 					<a class="podium-card" class:first={row.rank_position === 1} href={'/auteurs/' + row.author_id}>
 						<span class="podium-rank">#{row.rank_position}</span>
-						<span class="author-avatar" aria-hidden="true">{initials(row.display_name)}</span>
-						<strong>{row.display_name}</strong>
+						<div class="podium-identity">
+							<AuthorAvatar name={row.display_name} avatarUrl={row.author_avatar_url} size="md" />
+							<strong>{row.display_name}</strong>
+						</div>
 						<span>{row.fight_count} combat{plural(row.fight_count)} publié{plural(row.fight_count)}</span>
 						<small>{row.dungeon_count} donjon{plural(row.dungeon_count)} · {row.achievement_count} succès · {row.favorite_count} favori{plural(row.favorite_count)}</small>
 					</a>
@@ -61,7 +61,7 @@
 					{#each data.rows as row (row.author_id)}
 						<tr>
 							<td><strong>#{row.rank_position}</strong></td>
-							<td><a class="muted-link" href={'/auteurs/' + row.author_id}>{row.display_name}</a></td>
+							<td><AuthorLink name={row.display_name} avatarUrl={row.author_avatar_url} href={'/auteurs/' + row.author_id} size="xs" className="muted-link" /></td>
 							<td>{row.fight_count}</td>
 							<td>{row.dungeon_count}</td>
 							<td>{row.achievement_count}</td>
@@ -100,7 +100,7 @@
 					{#each data.badgeHolders as holder, index (holder.author_id ?? 'auteur-supprime')}
 						<tr>
 							<td><strong>#{index + 1}</strong></td>
-							<td>{#if holder.author_id}<a class="muted-link" href={'/auteurs/' + holder.author_id}>{holder.author_name}</a>{:else}{holder.author_name}{/if}</td>
+							<td><AuthorLink name={holder.author_name} avatarUrl={holder.author_avatar_url} href={holder.author_id ? '/auteurs/' + holder.author_id : null} size="xs" className={holder.author_id ? 'muted-link' : ''} /></td>
 							<td>{holder.count}</td>
 							<td>
 								<span class="badge-holder-records">

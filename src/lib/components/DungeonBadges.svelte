@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AuthorLink from './AuthorLink.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { badgeGroupLabel, type DungeonBadgeFight, type DungeonBadges } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
@@ -88,7 +89,7 @@
 							<span>{badge.secondary(fight)}</span>
 						</div>
 						<footer class="dungeon-badge-footer">
-							<span>Par {#if fight.author_id}<a class="muted-link" href={'/auteurs/' + fight.author_id}>{fight.author_name ?? 'Auteur inconnu'}</a>{:else}{fight.author_name ?? 'Auteur inconnu'}{/if}</span>
+							<span>Par <AuthorLink name={fight.author_name ?? 'Auteur inconnu'} avatarUrl={fight.author_avatar_url} href={fight.author_id ? '/auteurs/' + fight.author_id : null} size="xs" className={fight.author_id ? 'muted-link' : ''} /></span>
 							<a class="muted-link" href={'/combats/' + fight.fight_id}>Voir le combat<span class="sr-only"> : {badge.title}</span></a>
 						</footer>
 					{:else}
@@ -122,7 +123,7 @@
 									</span>
 									<strong>{formatDuration(fastest.duration_seconds)}</strong>
 									<span>{fastest.turns} tours · {badgeGroupLabel(fastest)}</span>
-									<span>Par {#if fastest.author_id}<a class="muted-link" href={'/auteurs/' + fastest.author_id}>{fastest.author_name ?? 'Auteur inconnu'}</a>{:else}{fastest.author_name ?? 'Auteur inconnu'}{/if}</span>
+									<span>Par <AuthorLink name={fastest.author_name ?? 'Auteur inconnu'} avatarUrl={fastest.author_avatar_url} href={fastest.author_id ? '/auteurs/' + fastest.author_id : null} size="xs" className={fastest.author_id ? 'muted-link' : ''} /></span>
 									<a class="muted-link" href={'/combats/' + fastest.fight_id}>Voir le combat<span class="sr-only"> : record de vitesse solo {entry.class_name}</span></a>
 								</div>
 							{/if}
@@ -135,7 +136,7 @@
 									</span>
 									<strong>Niveau {lowest.min_level}</strong>
 									<span>{formatDuration(lowest.duration_seconds)} · {lowest.turns} tours</span>
-									<span>Par {#if lowest.author_id}<a class="muted-link" href={'/auteurs/' + lowest.author_id}>{lowest.author_name ?? 'Auteur inconnu'}</a>{:else}{lowest.author_name ?? 'Auteur inconnu'}{/if}</span>
+									<span>Par <AuthorLink name={lowest.author_name ?? 'Auteur inconnu'} avatarUrl={lowest.author_avatar_url} href={lowest.author_id ? '/auteurs/' + lowest.author_id : null} size="xs" className={lowest.author_id ? 'muted-link' : ''} /></span>
 									<a class="muted-link" href={'/combats/' + lowest.fight_id}>Voir le combat<span class="sr-only"> : niveau le plus bas en solo {entry.class_name}</span></a>
 								</div>
 							{/if}
@@ -148,7 +149,7 @@
 									</span>
 									<strong>{turns.turns} tours</strong>
 									<span>{formatDuration(turns.duration_seconds)} · {badgeGroupLabel(turns)}</span>
-									<span>Par {#if turns.author_id}<a class="muted-link" href={'/auteurs/' + turns.author_id}>{turns.author_name ?? 'Auteur inconnu'}</a>{:else}{turns.author_name ?? 'Auteur inconnu'}{/if}</span>
+									<span>Par <AuthorLink name={turns.author_name ?? 'Auteur inconnu'} avatarUrl={turns.author_avatar_url} href={turns.author_id ? '/auteurs/' + turns.author_id : null} size="xs" className={turns.author_id ? 'muted-link' : ''} /></span>
 									<a class="muted-link" href={'/combats/' + turns.fight_id}>Voir le combat<span class="sr-only"> : moins de tours en solo {entry.class_name}</span></a>
 								</div>
 							{/if}

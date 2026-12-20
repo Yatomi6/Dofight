@@ -76,13 +76,19 @@ export async function listFightTimestamps(
 	);
 	const authorIds = [...new Set(rows.map((row) => row.author_id).filter((id): id is string => Boolean(id)))];
 	const names = new Map<string, string>();
+	const avatars = new Map<string, string | null>();
 	if (authorIds.length) {
-		const { data: profiles } = await supabase.from('profiles').select('id,display_name').in('id', authorIds);
+		const { data: profiles } = await supabase.from('profiles').select('id,display_name,avatar_url').in('id', authorIds);
 		for (const profile of profiles ?? []) {
 			if (profile.id && profile.display_name) names.set(String(profile.id), String(profile.display_name));
+			if (profile.id) avatars.set(String(profile.id), profile.avatar_url ? String(profile.avatar_url) : null);
 		}
 	}
-	return rows.map((row) => ({ ...row, author_name: row.author_id ? names.get(row.author_id) ?? null : null }));
+	return rows.map((row) => ({
+		...row,
+		author_name: row.author_id ? names.get(row.author_id) ?? null : null,
+		author_avatar_url: row.author_id ? avatars.get(row.author_id) ?? null : null
+	}));
 }
 
 export async function getFavoriteState(supabase: App.Locals['supabase'], fightId: string, userId: string | null): Promise<{ count: number; favorited: boolean }> {

@@ -24,7 +24,7 @@ function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 		"object-src 'none'",
 		"frame-ancestors 'none'",
 		`form-action 'self'${authFormSources}`,
-		`img-src 'self' data: blob: https://api.dofindex.com https://*.supabase.co${localSupabase ? ' http://127.0.0.1:*' : ''}${supportSources}`,
+		`img-src 'self' data: blob: https://api.dofindex.com https://*.supabase.co https://cdn.discordapp.com${localSupabase ? ' http://127.0.0.1:*' : ''}${supportSources}`,
 		"media-src 'self' https:",
 		`frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com${supportSources}`,
 		"style-src 'self' 'unsafe-inline'",

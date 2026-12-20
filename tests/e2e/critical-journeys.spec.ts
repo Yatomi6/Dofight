@@ -218,6 +218,14 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect.poll(() => page.locator('.screenshot-card img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 	});
 
+	test('un avatar Discord cassé laisse un repli en initiales', async ({ page }) => {
+		await page.route('**/avatar-yatomi.png', (route) => route.abort());
+		await page.goto('/combats/' + PUBLIC_FIGHT_KOULOSSE_ID);
+		const avatar = page.getByRole('link', { name: 'Yatomi', exact: true }).locator('.author-avatar');
+		await expect(avatar).toHaveAttribute('data-initials', 'Y');
+		await expect(avatar.locator('img')).toBeHidden();
+	});
+
 	test('cliquer sur les liens boss, succès et auteur depuis une fiche combat', async ({ page }) => {
 		await page.goto('/combats/' + PUBLIC_FIGHT_KOULOSSE_ID);
 		await expect(page.getByRole('heading', { level: 1, name: 'Caverne du Koulosse' })).toBeVisible();
@@ -243,9 +251,13 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.goto('/combats/' + PUBLIC_FIGHT_KOULOSSE_ID);
 		const authorLink = page.getByRole('link', { name: 'Yatomi', exact: true });
 		await expect(authorLink).toHaveAttribute('href', '/auteurs/' + PUBLIC_AUTHOR_ID);
+		await expect(authorLink.locator('.author-avatar img')).toBeVisible();
+		await expect(authorLink.locator('.author-avatar img')).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 		await authorLink.click();
 		await expect(page).toHaveURL(new RegExp('/auteurs/' + PUBLIC_AUTHOR_ID + '$'));
 		await expect(page.getByRole('heading', { level: 1, name: 'Yatomi' })).toBeVisible();
+		await expect(page.locator('.author-hero .author-avatar img')).toBeVisible();
+		await expect(page.locator('.author-hero .author-avatar img')).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 		await expect(page.getByText('2 combats publiés sur 2 donjons')).toBeVisible();
 		await expect(page.locator('.author-stats > div')).toHaveCount(4);
 		await expect(page.locator('.author-stats')).not.toContainText('Durée moyenne');
@@ -373,6 +385,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page).toHaveURL(/critere=tours/);
 		await expect(page.getByRole('heading', { level: 2, name: 'Conseils des joueurs' })).toBeVisible();
 		await expect(page.locator('.guide-section')).toContainText('Astuce boss');
+		await expect(page.locator('.guide-section .guide-entry-meta .author-avatar img').first()).toBeVisible();
+		await expect(page.locator('.guide-section .guide-entry-meta .author-avatar img').first()).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 		await expect(page.locator('.guide-resources a[href="https://exemple.test/guide-grange"]')).toHaveAttribute('target', '_blank');
 		await expect(page.getByText('Connecte-toi pour proposer un conseil ou une ressource.')).toBeVisible();
 
@@ -421,6 +435,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('heading', { level: 2, name: 'Classement complet — Tout temps' })).toBeVisible();
 		await expect(page.locator('.leaderboard-table')).toContainText('Yatomi');
 		await expect(page.locator('.leaderboard-table')).toContainText('2');
+		await expect(page.locator('.leaderboard-table .author-avatar img').first()).toBeVisible();
+		await expect(page.locator('.podium-card .author-avatar img').first()).toBeVisible();
+		await expect(page.locator('.badge-holder-table .author-avatar img').first()).toBeVisible();
 
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/statistiques');
@@ -467,6 +484,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(fastest).toContainText('8 tours · 4 personnages');
 		await expect(fastest.getByRole('link', { name: 'Voir le combat : Combat le plus rapide' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 		await expect(fastest.getByRole('link', { name: 'Yatomi' })).toHaveAttribute('href', '/auteurs/' + PUBLIC_AUTHOR_ID);
+		await expect(fastest.locator('.author-avatar img')).toBeVisible();
+		await expect(fastest.locator('.author-avatar img')).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 
 		const fastestSolo = generalBadge('fastest_solo');
 		await expect(fastestSolo).toContainText('6 min 30 s');
@@ -498,6 +517,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(cra).toContainText('7 min');
 		await expect(cra).toContainText('14 tours · Solo');
 		await expect(cra.getByRole('link', { name: 'Voir le combat : record de vitesse solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
+		await expect(cra.locator('.author-avatar img').first()).toBeVisible();
+		await expect(cra.locator('.author-avatar img').first()).toHaveAttribute('src', /\/avatar-soliste\.png$/);
 		await expect(cra).toContainText('Niveau 180');
 		await expect(cra.getByRole('link', { name: 'Voir le combat : niveau le plus bas en solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
 		await expect(cra).toContainText('Moins de tours en solo');

@@ -24,6 +24,7 @@ export const guideEntrySchema = z.object({
 	url: z.string().nullable(),
 	author_id: z.string().nullable(),
 	author_name: z.string(),
+	author_avatar_url: z.string().nullable().default(null),
 	created_at: z.string()
 });
 export type GuideEntry = z.infer<typeof guideEntrySchema>;

@@ -13,6 +13,41 @@ export function suggestedDisplayNameFromDiscord(user: { user_metadata?: Record<s
 	return '';
 }
 
+export function parseAvatarUrl(raw: unknown): string | null {
+	if (typeof raw !== 'string') return null;
+	const value = raw.trim();
+	if (value.length < 10 || value.length > 500 || /\s/.test(value)) return null;
+	try {
+		const url = new URL(value);
+		if (url.protocol === 'https:') return url.toString();
+		if (url.protocol === 'http:' && (url.hostname === '127.0.0.1' || url.hostname === 'localhost')) return url.toString();
+	} catch {
+		return null;
+	}
+	return null;
+}
+
+export function discordAvatarUrlFromUser(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string | null {
+	const metadata = user?.user_metadata ?? {};
+	for (const value of [metadata.avatar_url, metadata.picture]) {
+		const url = parseAvatarUrl(value);
+		if (url) return url;
+	}
+	return null;
+}
+
+export function displayAvatarUrl(raw: unknown): string | null {
+	const safe = parseAvatarUrl(raw);
+	if (!safe) return null;
+	try {
+		const url = new URL(safe);
+		if (url.hostname === 'cdn.discordapp.com' && !url.searchParams.has('size')) url.searchParams.set('size', '128');
+		return url.toString();
+	} catch {
+		return safe;
+	}
+}
+
 export function isSafeHttpUrl(value: string) {
 	if (/\s/.test(value)) return false;
 	try {

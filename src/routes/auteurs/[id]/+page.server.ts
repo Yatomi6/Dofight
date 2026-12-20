@@ -12,7 +12,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!uuid.test(params.id)) error(404, 'Auteur introuvable');
 	const profileResult = locals.supabase
-		? locals.supabase.from('profiles').select('display_name,created_at,bio,links').eq('id', params.id).maybeSingle()
+		? locals.supabase.from('profiles').select('display_name,created_at,bio,links,avatar_url').eq('id', params.id).maybeSingle()
 		: Promise.resolve({ data: null, error: null });
 	const [profile, fights, user, allBadges] = await Promise.all([
 		profileResult,
@@ -25,6 +25,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const followState = await getFollowState(locals.supabase, params.id, user?.id ?? null);
 
 	const name = profile.data?.display_name ?? fights[0]?.author_name ?? 'Auteur Dofight';
+	const avatarUrl = profile.data?.avatar_url ?? fights[0]?.author_avatar_url ?? null;
 	const dungeonIds = new Set(fights.map((fight) => fight.encounter_id));
 	const achievementNames = new Set(fights.flatMap((fight) => fight.achievements));
 	const classes = new Map<string, { name: string; count: number; image: string | null }>();
@@ -47,9 +48,10 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const authorBadges = allBadges.filter((badge) => badge.author_id === params.id);
 
 	return {
-		author: {
+					author: {
 			id: params.id,
 			name,
+			avatarUrl,
 			memberSince: profile.data?.created_at ? formatMonthYear(profile.data.created_at) : null,
 			bio: profile.data?.bio?.trim() ?? '',
 			links: parseProfileLinks(profile.data?.links)

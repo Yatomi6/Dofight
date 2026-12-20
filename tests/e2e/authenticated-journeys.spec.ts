@@ -69,6 +69,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByText('Connecté via Discord')).toBeVisible();
+		await expect(page.locator('.profile-account-head .author-avatar img')).toBeVisible();
+		await expect(page.locator('.profile-account-head .author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
 		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
 		await expect(page.getByRole('link', { name: 'Voir mon profil public' })).toHaveCount(0);
@@ -91,6 +93,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.notification-item.unread')).toHaveCount(2);
 		await expect(page.locator('.notification-badge')).toHaveText('2');
 		await expect(page.locator('.notifications-list')).toContainText('a publié un nouveau combat');
+		await expect(page.locator('.notifications-list .author-avatar img').first()).toBeVisible();
+		await expect(page.locator('.notifications-list .author-avatar img').first()).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 		await expect(page.locator('.notifications-list')).toContainText('Données modifiées : tours, vidéo');
 		await page.getByRole('button', { name: 'Tout marquer comme lu' }).click();
 		await expect(page.getByText('Toutes les notifications sont marquées comme lues.')).toBeVisible();
@@ -111,6 +115,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page).toHaveURL(`${APP_URL}/auteurs/${TEST_USER.id}`);
 		await expect(page.locator('.profile-bio')).toHaveText(bio);
 		await expect(page.locator('.profile-links a')).toHaveAttribute('href', 'https://exemple.test/chaine');
+		await expect(page.locator('.author-hero .author-avatar img')).toBeVisible();
+		await expect(page.locator('.author-hero .author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 
 		// Suivre un auteur depuis son profil, le retrouver dans le compte, puis ne plus le suivre.
 		await page.goto(`${APP_URL}/auteurs/${PUBLIC_AUTHOR_ID}`);
@@ -126,6 +132,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.goto(`${APP_URL}/compte`);
 		const followedPanel = page.locator('section.panel', { has: page.getByRole('heading', { name: /Auteurs suivis/ }) });
 		await expect(followedPanel).toContainText('Yatomi');
+		await expect(followedPanel.locator('.author-avatar img')).toBeVisible();
+		await expect(followedPanel.locator('.author-avatar img')).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 		await followedPanel.getByRole('button', { name: 'Ne plus suivre' }).click();
 		await expect(page.getByText('Auteur retiré de tes suivis.')).toBeVisible();
 		await expect(page.getByText('Tu ne suis encore aucun auteur.')).toBeVisible();
@@ -140,6 +148,9 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByRole('button', { name: 'Publier le conseil' }).click();
 		await expect(page.getByText('Conseil publié.')).toBeVisible();
 		await expect(page.locator('.guide-section')).toContainText('Conseil E2E');
+		const ownGuideAvatar = page.locator('.guide-section li.guide-entry', { hasText: 'Conseil E2E' }).locator('.author-avatar img');
+		await expect(ownGuideAvatar).toBeVisible();
+		await expect(ownGuideAvatar).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expectAccessible(page, '/donjons/:id connecté');
 		const ownGuide = page.locator('.guide-section li.guide-entry', { hasText: 'Conseil E2E' });
 		await ownGuide.getByRole('button', { name: /Supprimer/ }).click();
@@ -213,6 +224,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(contributorPending).toContainText('Tes propositions en attente');
 		await expect(contributorPending).toContainText('Tours de jeu · Tour 3');
 		await expect(contributorPending.locator('.timestamp-contributor')).toContainText(TEST_USER.displayName);
+		await expect(contributorPending.locator('.timestamp-contributor .author-avatar img')).toBeVisible();
+		await expect(contributorPending.locator('.timestamp-contributor .author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expect(contributorPending.getByRole('button', { name: 'Valider' })).toHaveCount(0);
 		await expect(page.locator('.timestamp-groups')).not.toContainText('Tour 3');
 		await expect(page.locator('.timestamps-section')).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
@@ -354,6 +367,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(pendingBox).toContainText('Propositions à valider (2)');
 		await expect(pendingBox).toContainText('Phase du boss · Phase 1');
 		await expect(pendingBox.locator('.timestamp-contributor').first()).toContainText('Yatomi');
+		await expect(pendingBox.locator('.timestamp-contributor .author-avatar img').first()).toBeVisible();
+		await expect(pendingBox.locator('.timestamp-contributor .author-avatar img').first()).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 		await expect(pendingBox).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
 		await expect(page.locator('.timestamp-groups')).not.toContainText('Phase du boss');
 		await pendingBox.locator('.timestamp-item', { hasText: 'Phase 1' }).getByRole('button', { name: 'Valider' }).click();
@@ -363,6 +378,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(bossGroup.locator('.timestamp-button')).toContainText('Phase 1');
 		const contributorMeta = bossGroup.locator('.timestamp-contributor');
 		await expect(contributorMeta).toHaveText('par Yatomi');
+		await expect(contributorMeta.locator('.author-avatar img')).toBeVisible();
+		await expect(contributorMeta.locator('.author-avatar img')).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 		await expect(bossGroup).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
 		const contributorStyle = await contributorMeta.evaluate((element) => {
 			const style = getComputedStyle(element);
@@ -467,6 +484,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expectAccessible(page, '/administration');
 		await page.getByRole('tab', { name: /Utilisateurs/ }).click();
 		await expect(page.getByRole('tabpanel')).toContainText(TEST_USER.displayName);
+		await expect(page.getByRole('tabpanel').locator('.author-avatar img')).toBeVisible();
+		await expect(page.getByRole('tabpanel').locator('.author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expect(page.getByRole('tabpanel')).not.toContainText('E-mail indisponible');
 		await expect(page.getByRole('tabpanel')).not.toContainText('@');
 		const publicationsTab = page.getByRole('tab', { name: /Publications/ });

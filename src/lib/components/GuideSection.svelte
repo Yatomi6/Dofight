@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AuthorLink from './AuthorLink.svelte';
 	import { formatDateTime } from '#lib/catalogue.js';
 	import { GUIDE_BODY_MAX, GUIDE_TITLE_MAX, GUIDE_URL_MAX, type GuideEntry, type GuideTargetType } from '#lib/guides.js';
 	import { renderMarkdown } from '#lib/markdown.js';
@@ -36,7 +37,7 @@
 				<li class="guide-entry panel">
 					<div class="guide-entry-head">
 						<strong>{entry.title}</strong>
-						<span class="guide-entry-meta">{entry.author_name} · {formatDateTime(entry.created_at)}</span>
+						<span class="guide-entry-meta"><AuthorLink name={entry.author_name} avatarUrl={entry.author_avatar_url} href={entry.author_id ? '/auteurs/' + entry.author_id : null} size="xs" /> · {formatDateTime(entry.created_at)}</span>
 					</div>
 					<div class="markdown-body">{@html renderMarkdown(entry.body)}</div>
 					{#if userId && (entry.author_id === userId || admin)}
@@ -80,7 +81,7 @@
 						{:else}
 							<strong>{entry.title}</strong>
 						{/if}
-						<span class="guide-entry-meta">{entry.author_name} · {formatDateTime(entry.created_at)}</span>
+						<span class="guide-entry-meta"><AuthorLink name={entry.author_name} avatarUrl={entry.author_avatar_url} href={entry.author_id ? '/auteurs/' + entry.author_id : null} size="xs" /> · {formatDateTime(entry.created_at)}</span>
 					</div>
 					{#if entry.body}<div class="markdown-body">{@html renderMarkdown(entry.body)}</div>{/if}
 					{#if userId && (entry.author_id === userId || admin)}

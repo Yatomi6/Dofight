@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isPublicFightKind } from '#lib/catalogue.js';
-import { parseProfileLinks, readProfileForm, suggestedDisplayNameFromDiscord } from '#lib/profile.js';
+import { discordAvatarUrlFromUser, parseProfileLinks, readProfileForm, suggestedDisplayNameFromDiscord } from '#lib/profile.js';
 import { attachFightBadges, getAllDungeonBadges } from '#lib/server/badges.js';
 import { listFavoriteFights } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = await locals.getUser();
 	if (!user || !locals.supabase) redirect(303, '/connexion');
 	const [profile, publications, ban, favoriteRows] = await Promise.all([
-		locals.supabase.from('profiles').select('display_name,bio,links').eq('id', user.id).maybeSingle(),
+		locals.supabase.from('profiles').select('display_name,avatar_url,bio,links').eq('id', user.id).maybeSingle(),
 		locals.supabase.from('fights')
 			.select('id,turns,duration_seconds,created_at,published,encounters(title,kind,level,bosses(name,image))')
 			.eq('author_id', user.id).order('created_at', { ascending: false }),
@@ -54,6 +54,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		userId: user.id,
 		hasProfile: Boolean(profile.data),
 		displayName: profile.data?.display_name ?? suggestedDisplayNameFromDiscord(user),
+		avatarUrl: profile.data?.avatar_url ?? discordAvatarUrlFromUser(user),
 		bio: profile.data?.bio ?? '',
 		links: parseProfileLinks(profile.data?.links),
 		admin: await isAdmin(locals),

@@ -31,6 +31,7 @@ export type FightTimestamp = {
 	fight_id: string;
 	author_id: string | null;
 	author_name: string | null;
+	author_avatar_url: string | null;
 	title: string;
 	label: string;
 	seconds: number;

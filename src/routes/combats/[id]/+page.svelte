@@ -1,9 +1,10 @@
 <script lang="ts">
+	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightBadges from '#lib/components/FightBadges.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
-	import { groupApprovedTimestamps, TIMESTAMP_LABEL_PRESETS, TIMESTAMP_TITLE_PRESETS, type FightTimestamp } from '#lib/community.js';
+	import { groupApprovedTimestamps, TIMESTAMP_LABEL_PRESETS, TIMESTAMP_TITLE_PRESETS } from '#lib/community.js';
 	import { formatTimecode, renderMarkdown } from '#lib/markdown.js';
 	import { REPORT_REASONS } from '#lib/reports.js';
 	import { truncateDescription } from '#lib/seo.js';
@@ -20,9 +21,6 @@
 	let approvedTimestampGroups = $derived(groupApprovedTimestamps(data.timestamps));
 	let pendingTimestamps = $derived(data.timestamps.filter((marker) => marker.status === 'pending'));
 	let timestampTitles = $derived([...new Set([...TIMESTAMP_TITLE_PRESETS, ...data.timestamps.map((marker) => marker.title)])]);
-	function contributorName(marker: FightTimestamp) {
-		return marker.author_name ?? 'un contributeur';
-	}
 	let videoElement: HTMLVideoElement | undefined = $state();
 	let descriptionElement: HTMLDivElement | undefined = $state();
 
@@ -123,7 +121,7 @@
 		</div>
 		<h2>Auteur</h2>
 		{#if data.fight.author_id}
-			<a class="author-link" href={'/auteurs/' + data.fight.author_id}>{data.fight.author_name ?? 'Auteur Dofight'}</a>
+			<AuthorLink name={data.fight.author_name ?? 'Auteur Dofight'} avatarUrl={data.fight.author_avatar_url} href={'/auteurs/' + data.fight.author_id} size="sm" className="author-link" />
 		{:else}
 			<span class="author-name">Auteur supprimé</span>
 		{/if}
@@ -163,7 +161,7 @@
 											<span>{marker.label}</span>
 										</button>
 										{#if marker.author_id && marker.author_id !== data.fight.author_id}
-											<span class="timestamp-contributor">par {contributorName(marker)}</span>
+											<span class="timestamp-contributor">par <AuthorLink name={marker.author_name ?? 'un contributeur'} avatarUrl={marker.author_avatar_url} href={'/auteurs/' + marker.author_id} size="xs" /></span>
 										{/if}
 										{#if data.canManageTimestamps}
 											<form method="POST" action="?/deleteTimestamp" class="timestamp-delete">
@@ -190,7 +188,7 @@
 									<span class="timestamp-code">{formatTimecode(marker.seconds)}</span>
 									<span>{marker.title} · {marker.label}</span>
 								</button>
-								<span class="timestamp-contributor">par {contributorName(marker)}</span>
+								<span class="timestamp-contributor">par <AuthorLink name={marker.author_name ?? 'un contributeur'} avatarUrl={marker.author_avatar_url} href={marker.author_id ? '/auteurs/' + marker.author_id : null} size="xs" /></span>
 								{#if data.canManageTimestamps || marker.author_id === data.userId}
 									<div class="timestamp-actions">
 										{#if data.canManageTimestamps}

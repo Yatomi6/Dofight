@@ -41,10 +41,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if ([fightsResult, reportsResult, usersResult, adminsResult, auditResult].some((result) => result.error)) {
 		error(503, 'L’administration est temporairement indisponible.');
 	}
-	type AdminUserRow = { id: string; display_name: string | null; created_at: string; publications: number; banned: boolean; ban_reason: string | null; admin: boolean };
+	type AdminUserRow = { id: string; display_name: string | null; avatar_url: string | null; created_at: string; publications: number; banned: boolean; ban_reason: string | null; admin: boolean };
 	const users = ((usersResult.data ?? []) as AdminUserRow[]).map((user) => ({
 		id: user.id,
 		displayName: user.display_name ?? '',
+		avatarUrl: user.avatar_url ?? null,
 		createdAt: user.created_at,
 		publications: Number(user.publications ?? 0),
 		banned: user.banned ? { reason: user.ban_reason ?? '' } : null,
@@ -52,6 +53,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}));
 	const profileNames = new Map(users.filter((user) => user.displayName).map((user) => [user.id, user.displayName]));
 	const userLabels = new Map(users.map((user) => [user.id, user.displayName || user.id]));
+	const avatarByUser = new Map(users.map((user) => [user.id, user.avatarUrl]));
 	const publications = ((fightsResult.data ?? []) as Record<string, unknown>[]).map((row) => {
 		const encounter = first(row.encounters as { title?: string; level?: number } | { title?: string; level?: number }[] | null);
 		const authorId = (row.author_id as string | null) ?? null;
@@ -61,6 +63,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			level: encounter?.level ?? 0,
 			authorId,
 			authorName: authorId ? (profileNames.get(authorId) ?? 'Auteur sans pseudo') : 'Dofight',
+			authorAvatarUrl: authorId ? (avatarByUser.get(authorId) ?? null) : null,
 			published: Boolean(row.published),
 			turns: Number(row.turns ?? 0),
 			durationSeconds: Number(row.duration_seconds ?? 0),
@@ -80,6 +83,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			fightPublished: Boolean(fight?.published),
 			reporterId: (row.reporter_id as string | null) ?? null,
 			reporterName: row.reporter_id ? (userLabels.get(String(row.reporter_id)) ?? 'Compte supprimé') : 'Compte supprimé',
+			reporterAvatarUrl: row.reporter_id ? (avatarByUser.get(String(row.reporter_id)) ?? null) : null,
 			reason: String(row.reason),
 			reasons: Array.isArray(row.reasons) && row.reasons.length
 				? row.reasons.map((value) => String(value))
@@ -95,12 +99,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 		publications: publications.map((publication) => ({ ...publication, openReports: openReportsByFight.get(publication.id) ?? 0 })),
 		reports,
 		users,
-		admins: ((adminsResult.data ?? []) as { id: string }[]).map((row) => ({ id: row.id, name: userLabels.get(row.id) ?? 'Administrateur sans profil' })),
+		admins: ((adminsResult.data ?? []) as { id: string }[]).map((row) => ({ id: row.id, name: userLabels.get(row.id) ?? 'Administrateur sans profil', avatarUrl: avatarByUser.get(row.id) ?? null })),
 		supportEntries,
 		audit: ((auditResult.data ?? []) as Record<string, unknown>[]).map((row) => ({
 			id: Number(row.id),
 			adminId: (row.admin_id as string | null) ?? null,
 			adminName: row.admin_id ? (userLabels.get(String(row.admin_id)) ?? String(row.admin_id)) : 'Système',
+			adminAvatarUrl: row.admin_id ? (avatarByUser.get(String(row.admin_id)) ?? null) : null,
 			action: String(row.action),
 			tableName: String(row.table_name),
 			rowId: row.row_id ? String(row.row_id) : '',

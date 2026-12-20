@@ -28,7 +28,7 @@ export async function getFollowState(supabase: App.Locals['supabase'], authorId:
 	return { count, following: Boolean(userId && ownResult.data) };
 }
 
-export async function listFollowedAuthors(supabase: Supabase, userId: string): Promise<{ id: string; name: string; createdAt: string }[]> {
+export async function listFollowedAuthors(supabase: Supabase, userId: string): Promise<{ id: string; name: string; avatarUrl: string | null; createdAt: string }[]> {
 	const { data, error: failure } = await supabase.from('author_follows')
 		.select('author_id,created_at').eq('follower_id', userId)
 		.order('created_at', { ascending: false }).limit(200);
@@ -36,15 +36,18 @@ export async function listFollowedAuthors(supabase: Supabase, userId: string): P
 	const rows = z.array(z.object({ author_id: z.string(), created_at: z.string() })).parse(data ?? []);
 	const authorIds = [...new Set(rows.map((row) => row.author_id))];
 	const names = new Map<string, string>();
+	const avatars = new Map<string, string | null>();
 	if (authorIds.length) {
-		const { data: profiles } = await supabase.from('profiles').select('id,display_name').in('id', authorIds);
+		const { data: profiles } = await supabase.from('profiles').select('id,display_name,avatar_url').in('id', authorIds);
 		for (const profile of profiles ?? []) {
 			if (profile.id && profile.display_name) names.set(String(profile.id), String(profile.display_name));
+			if (profile.id) avatars.set(String(profile.id), profile.avatar_url ? String(profile.avatar_url) : null);
 		}
 	}
 	return rows.map((row) => ({
 		id: row.author_id,
 		name: names.get(row.author_id) ?? 'Auteur Dofight',
+		avatarUrl: avatars.get(row.author_id) ?? null,
 		createdAt: row.created_at
 	}));
 }
@@ -55,7 +58,9 @@ export type UserNotification = {
 	fightId: string | null;
 	fightTitle: string;
 	fightAvailable: boolean;
+	authorId: string | null;
 	authorName: string;
+	authorAvatarUrl: string | null;
 	changes: NotificationChange[];
 	createdAt: string;
 	readAt: string | null;
@@ -73,15 +78,17 @@ export async function listUserNotifications(supabase: Supabase, userId: string, 
 	const authorIds = [...new Set(rows.map((row) => row.author_id).filter((id): id is string => Boolean(id)))];
 	const [fightsResult, profilesResult] = await Promise.all([
 		fightIds.length ? supabase.from('fight_catalogue').select('id,title').in('id', fightIds).in('kind', PUBLIC_FIGHT_KINDS) : Promise.resolve({ data: [], error: null }),
-		authorIds.length ? supabase.from('profiles').select('id,display_name').in('id', authorIds) : Promise.resolve({ data: [], error: null })
+		authorIds.length ? supabase.from('profiles').select('id,display_name,avatar_url').in('id', authorIds) : Promise.resolve({ data: [], error: null })
 	]);
 	const titles = new Map<string, string>();
 	for (const fight of fightsResult.data ?? []) {
 		if (fight.id && fight.title) titles.set(String(fight.id), String(fight.title));
 	}
 	const names = new Map<string, string>();
+	const avatars = new Map<string, string | null>();
 	for (const profile of profilesResult.data ?? []) {
 		if (profile.id && profile.display_name) names.set(String(profile.id), String(profile.display_name));
+		if (profile.id) avatars.set(String(profile.id), profile.avatar_url ? String(profile.avatar_url) : null);
 	}
 	return {
 		hasMore,
@@ -93,7 +100,9 @@ export async function listUserNotifications(supabase: Supabase, userId: string, 
 				fightId: row.fight_id,
 				fightTitle: fightTitle ?? 'Combat non disponible',
 				fightAvailable: Boolean(row.fight_id && fightTitle),
+				authorId: row.author_id,
 				authorName: (row.author_id ? names.get(row.author_id) : undefined) ?? 'Auteur Dofight',
+				authorAvatarUrl: (row.author_id ? avatars.get(row.author_id) : undefined) ?? null,
 				changes: parseNotificationChanges(row.changes),
 				createdAt: row.created_at,
 				readAt: row.read_at

@@ -27,6 +27,7 @@ a.fight-badge:hover { background: var(--badge-hover); border-color: var(--badge-
 .detail-heading h1 { font-size: clamp(22px, 2.4vw, 28px); letter-spacing: -.7px; line-height: 1.2; }
 .panel .detail-heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .author-link { color: var(--green); font-size: 13px; font-weight: 650; }
+.author-link.author-inline { gap: 7px; }
 .author-link:hover { text-decoration: underline; }
 .author-name { color: var(--muted); font-size: 13px; }
 .author-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 16px; }

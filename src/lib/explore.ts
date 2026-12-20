@@ -55,6 +55,7 @@ export const leaderboardRowSchema = z.object({
 	rank_position: countNumber,
 	author_id: z.string(),
 	display_name: z.string(),
+	author_avatar_url: z.string().nullable().default(null),
 	fight_count: countNumber,
 	dungeon_count: countNumber,
 	achievement_count: countNumber,

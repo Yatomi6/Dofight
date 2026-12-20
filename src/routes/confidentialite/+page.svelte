@@ -9,7 +9,7 @@
 	<h2>Données collectées</h2>
 	<ul>
 		<li><strong>Compte</strong> : identifiant technique du compte et données d’autorisation Discord transmises lors de la connexion via Discord OAuth (identifiant Discord, pseudo et avatar). Supabase Auth reçoit aussi l’adresse e-mail associée au compte Discord pour l’authentification ; Dofight ne l’affiche pas et ne l’utilise pas dans ses fonctionnalités.</li>
-		<li><strong>Profil</strong> : pseudo, date de création, bio et liens personnalisés (facultatifs). Le pseudo, la bio et les liens sont publics lorsque tu as au moins un combat publié ; tu peux suivre des auteurs et recevoir des notifications privées (nouveaux combats et modifications cruciales), visibles uniquement par toi. Tes filtres de bibliothèque enregistrés sont privés, visibles uniquement par toi.</li>
+		<li><strong>Profil</strong> : avatar Discord, pseudo, date de création, bio et liens personnalisés (facultatifs). L’avatar Discord, le pseudo, la date de création, la bio et les liens sont publics lorsque tu as au moins un combat publié ; tu peux suivre des auteurs et recevoir des notifications privées (nouveaux combats et modifications cruciales), visibles uniquement par toi. Tes filtres de bibliothèque enregistrés sont privés, visibles uniquement par toi.</li>
 		<li><strong>Publications</strong> : donjon, composition, niveaux, stuff, tours, durée, lien vidéo, description, succès, date de publication et statut de publication.</li>
 		<li><strong>Signalements</strong> : identifiant du combat signalé, motif, message et statut de traitement.</li>
 		<li><strong>Modération</strong> : motifs de suspension et journal des actions d’administration.</li>

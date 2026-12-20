@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
+	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightBadges from '#lib/components/FightBadges.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
@@ -28,8 +30,13 @@
 <div class="account-grid">
 	<div class="account-column">
 		<section class="panel publish-form">
-			<h2>Mon profil</h2>
-			<p class="account-provider">Connecté via Discord</p>
+			<div class="profile-account-head">
+				<AuthorAvatar name={data.displayName} avatarUrl={data.avatarUrl} size="md" />
+				<div>
+					<h2>Mon profil</h2>
+					<p class="account-provider">Connecté via Discord</p>
+				</div>
+			</div>
 			{#if data.admin}<a class="muted-link" href="/administration">Gérer le catalogue et la modération →</a>{/if}
 			<form class="publish-form" method="POST" action="?/profile">
 				<label>Pseudo public<input name="displayName" value={data.displayName} minlength="2" maxlength="40" required autocomplete="nickname" /></label>
@@ -70,7 +77,7 @@
 						<li class="notification-item" class:unread={!notification.readAt}>
 							<div class="notification-copy">
 								<span>
-									<strong>{notification.authorName}</strong>
+									<strong><AuthorLink name={notification.authorName} avatarUrl={notification.authorAvatarUrl} href={notification.authorId ? '/auteurs/' + notification.authorId : null} size="xs" /></strong>
 									{notification.type === 'new_fight' ? ' a publié un nouveau combat' : ' a modifié ce combat'} : 
 									{#if notification.fightAvailable && notification.fightId}<a class="muted-link" href={'/combats/' + notification.fightId}>{notification.fightTitle}</a>{:else}<span>{notification.fightTitle}</span>{/if}
 								</span>
@@ -99,7 +106,7 @@
 				<ul class="followed-list">
 					{#each data.followedAuthors as author (author.id)}
 						<li>
-							<a class="muted-link" href={'/auteurs/' + author.id}>{author.name}</a>
+							<AuthorLink name={author.name} avatarUrl={author.avatarUrl} href={'/auteurs/' + author.id} size="sm" className="muted-link" />
 							<form method="POST" action="?/unfollowAuthor">
 								<input type="hidden" name="authorId" value={author.id} />
 								<button class="secondary" type="submit">Ne plus suivre</button>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
+	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightRow from '#lib/components/FightRow.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
@@ -7,7 +9,6 @@
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let summary = $derived(data.summary);
-	let initials = $derived(data.author.name.trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]?.toUpperCase() ?? '').join('') || '?');
 	let plural = (count: number) => count === 1 ? '' : 's';
 </script>
 <Seo title={`${data.author.name} — Dofight`} description={'Découvre les combats publiés et les statistiques de ' + data.author.name + ' sur Dofight.'} type="profile" />
@@ -16,7 +17,7 @@
 
 <section class="panel author-hero">
 	<div class="author-identity">
-		<div class="author-avatar" aria-hidden="true">{initials}</div>
+		<AuthorAvatar name={data.author.name} avatarUrl={data.author.avatarUrl} size="lg" />
 		<div class="author-copy">
 			<span class="eyebrow"><span class="dot"></span> Profil contributeur</span>
 			<h1>{data.author.name}</h1>
@@ -81,7 +82,7 @@
 	<div class="panel-heading-row">
 		<div>
 			<h2 id="author-dungeon-badges-title">Badges de donjon</h2>
-			<p class="field-hint">Records actuels des donjons remportés par {data.author.name}.</p>
+			<p class="field-hint">Records actuels des donjons remportés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.</p>
 		</div>
 		<span class="sample">{data.dungeonBadgeCount} badge{plural(data.dungeonBadgeCount)}</span>
 	</div>
@@ -109,7 +110,7 @@
 
 <section class="section">
 	<div class="section-heading">
-		<div><h2>Publications</h2><p>Retrouve les combats et les stratégies partagés par {data.author.name}.</p></div>
+		<div><h2>Publications</h2><p>Retrouve les combats et les stratégies partagés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.</p></div>
 	</div>
 	{#if data.fights.length}
 		<div class="fight-list">

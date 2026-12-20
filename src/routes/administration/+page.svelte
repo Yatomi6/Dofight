@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import { reportReasonLabel } from '#lib/reports.js';
@@ -86,7 +87,7 @@
 						<div class="fight-row">
 							<div class="fight-name">
 								<strong>{publication.title}{#if publication.openReports} <span class="sample">{publication.openReports} signalement{publication.openReports === 1 ? '' : 's'}</span>{/if}</strong>
-								<span>{publication.authorName} · Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.durationSeconds)}</span>
+								<span>{#if publication.authorId}<AuthorLink name={publication.authorName} avatarUrl={publication.authorAvatarUrl} size="xs" />{:else}{publication.authorName}{/if} · Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.durationSeconds)}</span>
 								<span>{formatPublicationDate(publication.createdAt)}</span>
 							</div>
 							<span class="status-pill" class:online={publication.published}>{publication.published ? 'En ligne' : 'Masquée'}</span>
@@ -121,7 +122,7 @@
 						<article class="admin-row">
 							<div class="admin-row-main">
 								<strong>{report.fightTitle} <span class="status-pill" class:online={report.status !== 'open'}>{report.status === 'open' ? 'À traiter' : report.status === 'resolved' ? 'Traité' : 'Rejeté'}</span></strong>
-								<span>{report.reasons.map((reason) => reportReasonLabel(reason)).join(' · ')} · par {report.reporterName} · {formatDateTime(report.createdAt)}</span>
+								<span>{report.reasons.map((reason) => reportReasonLabel(reason)).join(' · ')} · par {#if report.reporterId}<AuthorLink name={report.reporterName} avatarUrl={report.reporterAvatarUrl} size="xs" />{:else}{report.reporterName}{/if} · {formatDateTime(report.createdAt)}</span>
 								{#if report.message}<span>« {report.message} »</span>{/if}
 								<span class="admin-meta">Combat : {report.fightId}{report.fightPublished ? ' (en ligne)' : ' (masqué)'}</span>
 							</div>
@@ -157,7 +158,7 @@
 					{#each data.users as user (user.id)}
 						<article class="admin-row">
 							<div class="admin-row-main">
-								<strong>{user.displayName || 'Sans pseudo'}{#if user.admin} <span class="status-pill online">Admin</span>{/if}{#if user.banned} <span class="status-pill">Suspendu</span>{/if}</strong>
+								<strong><AuthorLink name={user.displayName || 'Sans pseudo'} avatarUrl={user.avatarUrl} size="sm" />{#if user.admin} <span class="status-pill online">Admin</span>{/if}{#if user.banned} <span class="status-pill">Suspendu</span>{/if}</strong>
 								<span>{user.publications} publication{user.publications === 1 ? '' : 's'} · inscrit le {formatDate(user.createdAt)}</span>
 								<span class="admin-meta">{user.id}</span>
 								{#if user.banned}<span>Motif : {user.banned.reason || 'non précisé'}</span>{/if}
@@ -299,7 +300,7 @@
 				{#each data.admins as admin (admin.id)}
 					<article class="admin-row">
 						<div class="admin-row-main">
-							<strong>{admin.name}</strong>
+							<strong><AuthorLink name={admin.name} avatarUrl={admin.avatarUrl} size="sm" /></strong>
 							<span class="admin-meta">{admin.id}</span>
 						</div>
 						<div class="admin-row-actions">
@@ -327,7 +328,7 @@
 						<article class="admin-row">
 							<div class="admin-row-main">
 								<strong>{entry.action} · {entry.tableName}</strong>
-								<span>{entry.adminName} · {formatDateTime(entry.createdAt)}{#if entry.rowId} · {entry.rowId}{/if}</span>
+								<span>{#if entry.adminId}<AuthorLink name={entry.adminName} avatarUrl={entry.adminAvatarUrl} size="xs" />{:else}{entry.adminName}{/if} · {formatDateTime(entry.createdAt)}{#if entry.rowId} · {entry.rowId}{/if}</span>
 								<details class="audit-details">
 									<summary>Détails</summary>
 									<pre>{JSON.stringify(entry.details, null, 2)}</pre>

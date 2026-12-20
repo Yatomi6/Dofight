@@ -96,8 +96,8 @@ const ENCOUNTERS: MockEncounter[] = [
 	}
 ];
 
-type MockProfile = { id: string; display_name: string; created_at: string; bio: string; links: { label: string; url: string }[] };
-const PROFILES: MockProfile[] = [
+type MockProfile = { id: string; display_name: string; avatar_url: string | null; created_at: string; bio: string; links: { label: string; url: string }[] };
+const PROFILES: Omit<MockProfile, 'avatar_url'>[] = [
 	{ id: PUBLIC_AUTHOR_ID, display_name: 'Yatomi', created_at: '2024-12-01T10:00:00.000Z', bio: 'Passionné de combats partagés.', links: [{ label: 'Site', url: 'https://exemple.test/yatomi' }] },
 	{ id: PUBLIC_SOLO_AUTHOR_ID, display_name: 'Soliste E2E', created_at: '2024-12-02T10:00:00.000Z', bio: '', links: [] }
 ];
@@ -232,6 +232,18 @@ const PUBLIC_TIMESTAMPS: MockTimestamp[] = [
 ];
 const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
+const MOCK_AVATAR_FILES: Record<string, string> = {
+	[PUBLIC_AUTHOR_ID]: 'avatar-yatomi.png',
+	[PUBLIC_SOLO_AUTHOR_ID]: 'avatar-soliste.png',
+	[TEST_USER.id]: 'avatar-test.png'
+};
+let mockOrigin = MOCK_URL;
+
+function profileAvatar(profileId: string | null | undefined) {
+	const file = profileId ? MOCK_AVATAR_FILES[profileId] : null;
+	return file ? `${mockOrigin}/storage/v1/object/public/fight-screenshots/${file}` : null;
+}
+
 const USER = {
 	id: TEST_USER.id,
 	aud: 'authenticated',
@@ -246,7 +258,7 @@ const USER = {
 		user_name: 'testeur_e2e',
 		username: 'testeur_e2e',
 		global_name: TEST_USER.displayName,
-		avatar_url: 'https://cdn.discordapp.com/embed/avatars/0.png'
+		avatar_url: `${MOCK_URL}/storage/v1/object/public/fight-screenshots/avatar-test.png`
 	},
 	identities: [],
 	created_at: CREATED_AT,
@@ -331,6 +343,7 @@ function fightCatalogueRow(fight: MockFight, allFights: MockFight[] = PUBLIC_FIG
 		achievement_details: achievementDetails,
 		author_id: fight.author_id,
 		author_name: profileName(fight.author_id),
+		author_avatar_url: profileAvatar(fight.author_id),
 		created_at: fight.created_at,
 		group_size: fight.participants.length,
 		min_level: fight.participants.length ? Math.min(...fight.participants.map((participant) => participant.level)) : 0,
@@ -485,6 +498,7 @@ type MockBadgeFight = {
 	created_at: string;
 	author_id: string | null;
 	author_name: string | null;
+	author_avatar_url: string | null;
 };
 
 type MockClassBadge = {
@@ -511,7 +525,8 @@ function dungeonBadges(fights: MockFight[], encounterId: string) {
 			team: fight.participants.map((participant) => className(participant.class_id)),
 			created_at: fight.created_at,
 			author_id: fight.author_id,
-			author_name: profileName(fight.author_id)
+			author_name: profileName(fight.author_id),
+			author_avatar_url: profileAvatar(fight.author_id)
 		};
 	};
 	const compareSpeed = (left: MockBadgeFight, right: MockBadgeFight) =>
@@ -766,6 +781,7 @@ function sessionPayload() {
 }
 
 export async function startMockSupabase(port = MOCK_PORT, options: { extraPublicFights?: number } = {}): Promise<MockSupabase> {
+	mockOrigin = `http://127.0.0.1:${port}`;
 	const publicFights: MockFight[] = [...PUBLIC_FIGHTS];
 	for (let index = 1; index <= (options.extraPublicFights ?? 0); index += 1) {
 		publicFights.push({
@@ -782,7 +798,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			achievement_ids: []
 		});
 	}
-	const profiles: MockProfile[] = PROFILES.map((profile) => ({ ...profile, links: profile.links.map((link) => ({ ...link })) }));
+	const profiles: MockProfile[] = PROFILES.map((profile) => ({ ...profile, avatar_url: profileAvatar(profile.id), links: profile.links.map((link) => ({ ...link })) }));
 	const state: MockSupabase['state'] = {
 		fight: null,
 		admin: false,
@@ -1002,6 +1018,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				const rows = [...grouped.entries()].map(([authorId, entry]) => ({
 					author_id: authorId,
 					display_name: profileName(authorId) ?? TEST_USER.displayName,
+					author_avatar_url: profileAvatar(authorId),
 					fight_count: entry.fight_count,
 					dungeon_count: entry.dungeonIds.size,
 					achievement_count: entry.achievementIds.size,
@@ -1095,6 +1112,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				send(response, 200, state.admin ? [{
 					id: TEST_USER.id,
 					display_name: TEST_USER.displayName,
+					avatar_url: profileAvatar(TEST_USER.id),
 					created_at: CREATED_AT,
 					publications: state.fight ? 1 : 0,
 					banned: false,
@@ -1281,14 +1299,15 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint "profiles_display_name_unique"' });
 						return;
 					}
+					const existing = profiles.findIndex((profile) => profile.id === id);
 					const row: MockProfile = {
 						id,
 						display_name: displayName,
+						avatar_url: existing >= 0 ? profiles[existing].avatar_url : profileAvatar(id),
 						created_at: String(item.created_at ?? now),
 						bio: String(item.bio ?? ''),
 						links: Array.isArray(item.links) ? item.links.map((link) => ({ label: String((link as { label?: unknown }).label ?? ''), url: String((link as { url?: unknown }).url ?? '') })) : []
 					};
-					const existing = profiles.findIndex((profile) => profile.id === id);
 					if (existing >= 0) profiles[existing] = { ...profiles[existing], ...row, created_at: profiles[existing].created_at };
 					else profiles.push(row);
 					send(response, 201, [row]);

@@ -11,7 +11,8 @@ const fight = {
 	team: ['Pandawa', 'Crâ'],
 	created_at: '2026-01-01T00:00:00.000Z',
 	author_id: 'auteur-1',
-	author_name: 'Yatomi'
+	author_name: 'Yatomi',
+	author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png'
 };
 
 describe('badges de donjon', () => {
@@ -25,7 +26,8 @@ describe('badges de donjon', () => {
 				fewest_turns: { ...fight, turns: 7 }
 			}]
 		});
-		expect(badges.general.fastest).toMatchObject({ fight_id: 'combat-1', duration_seconds: 240, turns: 8 });
+		expect(badges.general.fastest).toMatchObject({ fight_id: 'combat-1', duration_seconds: 240, turns: 8, author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png' });
+		expect(dungeonBadgesSchema.parse({ general: { fastest: { ...fight, author_avatar_url: undefined } } }).general.fastest?.author_avatar_url).toBeNull();
 		expect(badges.general.fastest_solo).toBeNull();
 		expect(badges.classes[0]).toMatchObject({ class_id: 'cra', class_name: 'Crâ', lowest_level: null, fewest_turns: { turns: 7 } });
 		const defaultClass = dungeonBadgesSchema.parse({ classes: [{ class_id: 'cra', class_name: 'Crâ' }] });
@@ -87,7 +89,7 @@ describe('badges de donjon', () => {
 		expect(badgesByFight(records).get('combat-1')).toHaveLength(2);
 		expect(badgesByFight(records).get('combat-2')?.[0].badge_type).toBe('fastest_solo');
 		const holders = groupBadgesByHolder(records);
-		expect(holders[0]).toMatchObject({ author_id: 'auteur-1', count: 2 });
+		expect(holders[0]).toMatchObject({ author_id: 'auteur-1', author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png', count: 2 });
 		expect(holders[1]).toMatchObject({ author_id: 'auteur-2', count: 1 });
 	});
 });

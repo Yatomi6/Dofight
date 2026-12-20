@@ -12,7 +12,8 @@ export const dungeonBadgeFightSchema = z.object({
 	team: z.array(z.string()).default([]),
 	created_at: z.string(),
 	author_id: z.string().nullable().default(null),
-	author_name: z.string().nullable().default(null)
+	author_name: z.string().nullable().default(null),
+	author_avatar_url: z.string().nullable().default(null)
 });
 export type DungeonBadgeFight = z.infer<typeof dungeonBadgeFightSchema>;
 
@@ -152,6 +153,7 @@ export function groupBadgesByDungeon(records: readonly DungeonBadgeRecord[]): Ba
 export type BadgeHolder = {
 	author_id: string | null;
 	author_name: string;
+	author_avatar_url: string | null;
 	count: number;
 	badges: DungeonBadgeRecord[];
 };
@@ -163,9 +165,11 @@ export function groupBadgesByHolder(records: readonly DungeonBadgeRecord[]): Bad
 		const current = holders.get(key) ?? {
 			author_id: record.author_id,
 			author_name: record.author_name?.trim() || 'Auteur supprimé',
+			author_avatar_url: record.author_avatar_url ?? null,
 			count: 0,
 			badges: []
 		};
+		if (!current.author_avatar_url && record.author_avatar_url) current.author_avatar_url = record.author_avatar_url;
 		current.count += 1;
 		current.badges.push(record);
 		holders.set(key, current);

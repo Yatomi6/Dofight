@@ -126,6 +126,7 @@ export const fightSchema = encounterSchema.extend({
 	encounter_id: z.string(),
 	author_id: z.string().nullable().optional(),
 	author_name: z.string().nullable().optional(),
+	author_avatar_url: z.string().nullable().optional(),
 	badges: z.array(fightBadgeSchema).default([]),
 	created_at: z.string()
 });
