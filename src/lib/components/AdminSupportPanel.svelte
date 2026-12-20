@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { tick } from 'svelte';
 	import { SUPPORT_ADSENSE_CLIENT_MAX, SUPPORT_ADSENSE_SLOT_MAX, SUPPORT_DESCRIPTION_MAX, SUPPORT_EMBED_URL_MAX, SUPPORT_ENTRY_LIMIT, SUPPORT_TITLE_MAX, SUPPORT_URL_MAX, type SupportEntry } from '#lib/support.js';
 
 	type Props = { entries: SupportEntry[] };
@@ -10,11 +11,16 @@
 	let supportFormVersion = $state(0);
 	let selectedSupport = $derived(entries.find((entry) => entry.id === supportSelectedId));
 
-	function chooseSupport(id: string) {
+	async function chooseSupport(id: string, scroll = false) {
 		supportSelectedId = id;
 		const entry = entries.find((item) => item.id === id);
 		supportKind = entry?.kind ?? 'link';
 		supportFormat = entry?.kind === 'ad' ? (entry.adsenseClient ? 'adsense' : entry.embedUrl ? 'iframe' : 'banner') : 'banner';
+		if (scroll) {
+			await tick();
+			document.getElementById('support-form')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+			document.getElementById('support-title')?.focus({ preventScroll: true });
+		}
 	}
 </script>
 
@@ -32,6 +38,7 @@
 			</select>
 		</label>
 		<form
+			id="support-form"
 			class="publish-form"
 			method="POST"
 			action="?/saveSupport"
@@ -56,7 +63,7 @@
 			{/if}
 			{#key supportSelectedId + '/' + supportKind + '/' + supportFormat + '/' + supportFormVersion}
 				<label>
-					Titre<input name="title" value={selectedSupport?.title ?? ''} maxlength={SUPPORT_TITLE_MAX} required placeholder={supportKind === 'ad' ? 'Ex. : Partenaire Dofight' : 'Ex. : Cagnotte Dofight'} />
+					Titre<input id="support-title" name="title" value={selectedSupport?.title ?? ''} maxlength={SUPPORT_TITLE_MAX} required placeholder={supportKind === 'ad' ? 'Ex. : Partenaire Dofight' : 'Ex. : Cagnotte Dofight'} />
 				</label>
 				<label>
 					Description<textarea name="description" maxlength={SUPPORT_DESCRIPTION_MAX} rows="3" placeholder="Texte court affiché sous le titre (facultatif)">{selectedSupport?.description ?? ''}</textarea>
@@ -137,7 +144,7 @@
 							</span>
 						</div>
 						<div class="admin-row-actions">
-							<button class="secondary" type="button" onclick={() => chooseSupport(entry.id)}>Modifier</button>
+							<button class="secondary" type="button" onclick={() => void chooseSupport(entry.id, true)}>Modifier</button>
 						</div>
 					</article>
 				{/each}

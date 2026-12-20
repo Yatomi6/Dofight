@@ -36,22 +36,50 @@ const accountFightRowSchema = z.object({
 		.nullable()
 		.optional()
 });
+const guideContributionRowSchema = z.object({
+	id: z.string(),
+	target_type: z.enum(['dungeon', 'class', 'achievement']),
+	target_id: z.string(),
+	kind: z.enum(['tip', 'resource']),
+	title: z.string(),
+	url: z.string().nullable().optional(),
+	created_at: z.string()
+});
+const guideTargetMeta = {
+	dungeon: { label: 'Donjon', path: '/donjons/' },
+	class: { label: 'Classe', path: '/classes/' },
+	achievement: { label: 'Succès', path: '/succes/' }
+} as const;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = await locals.getUser();
 	if (!user || !locals.supabase) redirect(303, '/connexion');
-	const [profile, publications, ban, favoriteRows] = await Promise.all([
+	const [profile, publications, ban, favoriteRows, guideContributionRows] = await Promise.all([
 		locals.supabase.from('profiles').select('display_name,avatar_url,bio,links').eq('id', user.id).maybeSingle(),
 		locals.supabase.from('fights').select('id,turns,duration_seconds,game_version,created_at,published,encounters(title,kind,level,bosses(name,image))').eq('author_id', user.id).order('created_at', { ascending: false }),
 		locals.supabase.from('banned_users').select('reason').eq('user_id', user.id).maybeSingle(),
-		listUserFavoriteRows(locals.supabase, user.id)
+		listUserFavoriteRows(locals.supabase, user.id),
+		locals.supabase.from('guide_entries').select('id,target_type,target_id,kind,title,url,created_at').eq('author_id', user.id).order('created_at', { ascending: false }).order('id', { ascending: true })
 	]);
 	if (profile.error) error(503, 'Le profil est temporairement indisponible.');
 	if (publications.error) error(503, 'Tes publications sont temporairement indisponibles.');
 	if (ban.error) error(503, 'Ton compte est temporairement indisponible.');
+	if (guideContributionRows.error) error(503, 'Tes contributions aux guides sont temporairement indisponibles.');
 	const parsedProfile = profileRowSchema.safeParse(profile.data ?? {});
 	const parsedPublications = z.array(accountFightRowSchema).safeParse(publications.data ?? []);
-	if (!parsedProfile.success || !parsedPublications.success) error(503, 'Tes publications sont temporairement indisponibles.');
+	const parsedGuideContributions = z.array(guideContributionRowSchema).safeParse(guideContributionRows.data ?? []);
+	if (!parsedProfile.success || !parsedPublications.success || !parsedGuideContributions.success) error(503, 'Tes publications sont temporairement indisponibles.');
+	const guideContributions = parsedGuideContributions.data.map((row) => ({
+		id: row.id,
+		targetType: row.target_type,
+		targetId: row.target_id,
+		targetLabel: guideTargetMeta[row.target_type].label,
+		targetHref: guideTargetMeta[row.target_type].path + encodeURIComponent(row.target_id),
+		kind: row.kind,
+		title: row.title,
+		url: row.url ?? null,
+		createdAt: row.created_at
+	}));
 	const profileData = parsedProfile.data;
 	const fights = parsedPublications.data
 		.map((row) => {
@@ -99,7 +127,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		notifications: notifications.items,
 		notificationsHasMore: notifications.hasMore,
 		nextNotificationsPage: notificationPages + 1,
-		unreadNotifications
+		unreadNotifications,
+		guideContributions
 	};
 };
 
@@ -185,6 +214,16 @@ export const actions: Actions = {
 		resetAllDungeonBadgesCache();
 		await removeStoragePaths(locals.supabase, paths);
 		return { message: 'Publication supprimée.' };
+	},
+	deleteGuideContribution: async ({ locals, request }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) redirect(303, '/connexion');
+		const parsed = z.object({ id: z.uuid() }).safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { message: 'Contribution invalide.' });
+		const { data: deleted, error: failure } = await locals.supabase.from('guide_entries').delete().eq('id', parsed.data.id).eq('author_id', user.id).select('id');
+		if (failure) return fail(503, { message: 'Impossible de supprimer cette contribution. Réessaie plus tard.' });
+		if (!deleted?.length) return fail(404, { message: 'Contribution introuvable.' });
+		return { message: 'Contribution supprimée.' };
 	},
 	deleteAccount: async ({ locals, request }) => {
 		const user = await locals.getUser();

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightBadges from '#lib/components/FightBadges.svelte';
 	import FightVersion from '#lib/components/FightVersion.svelte';
@@ -8,11 +9,13 @@
 	import { groupApprovedTimestamps, lastTimestampTitle, TIMESTAMP_LABEL_PRESETS, TIMESTAMP_TITLE_PRESETS } from '#lib/community.js';
 	import { formatTimecode, renderMarkdown } from '#lib/markdown.js';
 	import { REPORT_REASONS } from '#lib/reports.js';
+	import { loginHref } from '#lib/navigation.js';
 	import { truncateDescription } from '#lib/seo.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let seekSeconds = $state<number | undefined>(undefined);
 	let seekNonce = $state(0);
+	let loginUrl = $derived(loginHref(page.url.pathname, page.url.search));
 	let baseEmbedUrl = $derived(videoEmbedUrl(data.fight.video_url));
 	let embedUrl = $derived(videoEmbedUrl(data.fight.video_url, seekSeconds));
 	let videoFile = $derived(directVideoUrl(data.fight.video_url));
@@ -98,7 +101,7 @@
 					</button>
 				</form>
 			{:else}
-				<a class="secondary favorite-button" href="/connexion" title="Connecte-toi pour sauvegarder ce combat"> ☆ Ajouter aux favoris </a>
+				<a class="secondary favorite-button" href={loginUrl} title="Connecte-toi pour sauvegarder ce combat"> ☆ Ajouter aux favoris </a>
 			{/if}
 			<span class="favorite-count" aria-live="polite">
 				{data.favoriteCount} favori{data.favoriteCount === 1 ? '' : 's'}
@@ -287,7 +290,7 @@
 				{/if}
 			{:else}
 				<p class="field-hint">
-					<a class="muted-link" href="/connexion">Connecte-toi</a> pour proposer un timecode à cette vidéo.
+					<a class="muted-link" href={loginUrl}>Connecte-toi</a> pour proposer un timecode à cette vidéo.
 				</p>
 			{/if}
 		</section>
@@ -330,7 +333,7 @@
 				<button class="secondary" type="submit">Envoyer le signalement</button>
 			</form>
 		{:else}
-			<p><a class="muted-link" href="/connexion">Connecte-toi</a> pour signaler ce combat.</p>
+			<p><a class="muted-link" href={loginUrl}>Connecte-toi</a> pour signaler ce combat.</p>
 		{/if}
 	</details>
 </section>

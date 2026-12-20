@@ -82,9 +82,18 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByRole('link', { name: 'Voir mon profil public' })).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: /Mes favoris/ })).toBeVisible();
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
-		await expect(page.getByRole('link', { name: /Exporter mes données/ })).toHaveCount(0);
-		const removedExport = await page.request.get(`${APP_URL}/compte/export`);
-		expect(removedExport.status()).toBe(404);
+		await expect(page.getByRole('link', { name: 'Exporter mes données (JSON)' })).toBeVisible();
+		const exportResponse = await page.request.get(`${APP_URL}/compte/export`);
+		expect(exportResponse.status()).toBe(200);
+		expect(exportResponse.headers()['content-disposition']).toContain('attachment; filename="dofight-donnees.json"');
+		const exported = await exportResponse.json();
+		expect(exported.account).toEqual({ id: TEST_USER.id });
+		expect(exported).toMatchObject({
+			favorites: expect.any(Array),
+			publications: expect.any(Array),
+			guide_contributions: expect.any(Array),
+			saved_filters: expect.any(Array)
+		});
 		await expectAccessible(page, '/compte connecté');
 
 		// Pseudo déjà pris : refus explicite, sans modifier le profil.
@@ -174,6 +183,20 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByText('Contribution supprimée.')).toBeVisible();
 		await expect(page.locator('.guide-section')).not.toContainText('Conseil E2E');
 		expect(mock.state.guideEntries.some((entry) => entry.title === 'Conseil E2E')).toBe(false);
+
+		// Contribution retrouvée et supprimée depuis la vue centralisée du compte.
+		await page.getByLabel('Titre du conseil').fill('Conseil compte E2E');
+		await page.getByLabel('Conseil', { exact: true }).fill('Un conseil retrouvé depuis la liste de mes contributions.');
+		await page.getByRole('button', { name: 'Publier le conseil' }).click();
+		await expect(page.getByText('Conseil publié.')).toBeVisible();
+		await page.goto(`${APP_URL}/compte`);
+		const guideContributionsPanel = page.locator('section.panel', { has: page.getByRole('heading', { name: /Mes contributions aux guides/ }) });
+		await expect(guideContributionsPanel).toContainText('Conseil compte E2E');
+		await expect(guideContributionsPanel.getByRole('link', { name: 'grange-du-tournesol' })).toHaveAttribute('href', '/donjons/grange-du-tournesol');
+		await guideContributionsPanel.getByRole('button', { name: 'Supprimer Conseil compte E2E' }).click();
+		await expect(page.getByText('Contribution supprimée.')).toBeVisible();
+		await expect(guideContributionsPanel).not.toContainText('Conseil compte E2E');
+		expect(mock.state.guideEntries.some((entry) => entry.title === 'Conseil compte E2E')).toBe(false);
 
 		// Filtre réutilisable : créer, appliquer en un clic, puis supprimer.
 		await page.goto(`${APP_URL}/combats`);
@@ -343,7 +366,29 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.timestamp-pending')).toHaveCount(0);
 
 		await page.goto(`${APP_URL}/compte`);
+		// Un brouillon dont le donjon ne se charge pas reste intact dans le stockage local.
+		const blockedDraft = JSON.stringify({
+			encounterId: 'grange-du-tournesol',
+			description: 'Brouillon bloqué E2E',
+			turns: 11,
+			hours: 0,
+			minutes: 6,
+			seconds: 0,
+			videoUrl: '',
+			gameVersion: '3.8.4.9',
+			slots: [{ classId: 'cra', level: '200', stuff: '' }],
+			achievements: ['succes-tournesol']
+		});
+		await page.evaluate((raw) => localStorage.setItem('dofight-draft', raw), blockedDraft);
+		await page.route('**/api/dungeons/grange-du-tournesol', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
 		await page.getByRole('link', { name: 'Publier un combat' }).click();
+		await expect(page).toHaveURL(`${APP_URL}/publier`);
+		await expect(page.getByText('Ton ancien brouillon a été restauré. Choisis un combat du catalogue.')).toBeVisible();
+		await expect(page.locator('textarea[name="description"]')).toHaveValue('Brouillon bloqué E2E');
+		expect(await page.evaluate(() => localStorage.getItem('dofight-draft'))).toBe(blockedDraft);
+		await page.unroute('**/api/dungeons/grange-du-tournesol');
+		await page.evaluate(() => localStorage.removeItem('dofight-draft'));
+		await page.reload();
 		await expect(page).toHaveURL(`${APP_URL}/publier`);
 		await expectAccessible(page, '/publier connecté');
 		await page.getByRole('combobox', { name: /Rechercher un donjon/ }).fill('Grange');
@@ -421,6 +466,13 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 
 		await expect(page).toHaveURL(`${APP_URL}/combats/${TEST_FIGHT_ID}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
+		// Le brouillon local est effacé après une publication réussie.
+		expect(await page.evaluate(() => localStorage.getItem('dofight-draft'))).toBeNull();
+		await page.goto(`${APP_URL}/publier`);
+		await expect(page.getByRole('combobox', { name: /Rechercher un donjon/ })).toHaveValue('');
+		await expect(page.locator('textarea[name="description"]')).toHaveValue('');
+		await page.goto(`${APP_URL}/combats/${TEST_FIGHT_ID}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
 		await expect(page.locator('.detail-heading .fight-version')).toHaveText('Version 3.8.4.9');
 		await expect(page.locator('.markdown-body strong')).toHaveText('E2E');
 		await expect(page.locator('.markdown-body')).toContainText('Combat E2E publié depuis le navigateur.');
@@ -464,6 +516,23 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByRole('button', { name: /Retirer des favoris/ })).toBeVisible();
 		await expect(page.locator('.favorite-count')).toHaveText('1 favori');
 		expect(mock.state.favorites).toEqual(expect.arrayContaining([{ user_id: TEST_USER.id, fight_id: TEST_FIGHT_ID, created_at: expect.any(String) }]));
+
+		// Export complet avec profil, publication, participants, succès, captures et favori.
+		const populatedExportResponse = await page.request.get(`${APP_URL}/compte/export`);
+		expect(populatedExportResponse.status()).toBe(200);
+		const populatedExport = await populatedExportResponse.json();
+		expect(populatedExport.profile).toMatchObject({ display_name: TEST_USER.displayName });
+		expect(populatedExport.profile.avatar_url).toMatch(/\/avatar-test\.png$/);
+		expect(populatedExport.publications).toHaveLength(1);
+		expect(populatedExport.publications[0]).toMatchObject({
+			id: TEST_FIGHT_ID,
+			game_version: '3.8.4.9',
+			achievements: ['succes-tournesol'],
+			participants: [expect.objectContaining({ class_id: 'iop', level: 200 })],
+			screenshots: expect.arrayContaining([expect.objectContaining({ kind: 'autre', position: 0, storage_path: expect.any(String) })])
+		});
+		expect(populatedExport.publications[0].screenshots).toHaveLength(2);
+		expect(populatedExport.favorites).toEqual([expect.objectContaining({ fight_id: TEST_FIGHT_ID })]);
 
 		// Timecode de l'auteur : publié immédiatement.
 		const timestampForm = page.locator('.timestamp-form');
@@ -798,6 +867,11 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 				})
 			])
 		);
+		const supportRow = page.locator('article.admin-row', { hasText: 'Cagnotte E2E' });
+		await expect(supportRow).toHaveCount(1);
+		await supportRow.getByRole('button', { name: 'Modifier' }).click();
+		await expect(page.getByLabel('Titre')).toBeFocused();
+		await expect(page.getByLabel('Titre')).toHaveValue('Cagnotte E2E');
 		await page.getByLabel('Entrée de soutien').selectOption({ label: 'Lien — Cagnotte E2E' });
 		await page.getByLabel('Titre').fill('Cagnotte E2E modifiée');
 		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
@@ -811,5 +885,21 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.keyboard.press('End');
 		await expect(page.getByRole('tab', { name: /Journal/ })).toBeFocused();
 		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-audit');
+		await expect(page.getByRole('tabpanel')).toContainText('Modification · Donjons');
+		await expect(page.getByRole('tabpanel')).toContainText('Grange du Tournesol Affamé');
+		await page.getByRole('tabpanel').locator('summary').first().click();
+		await expect(page.getByRole('tabpanel')).toContainText('Ancienne grange → Grange du Tournesol Affamé');
+		await expect(page.getByRole('tabpanel')).not.toContainText('"old"');
+		await page.getByRole('tab', { name: 'Catalogue' }).click();
+		await expect(page.getByRole('button', { name: 'Donjons', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Combats', exact: true })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Classes', exact: true }).click();
+		await page.getByLabel('Identifiant').fill('classe-e2e');
+		await page.getByLabel('Nom', { exact: true }).fill('Classe E2E');
+		await page.getByLabel('URL de l’image').fill('https://exemple.test/image.png');
+		await expect(page.getByText('Hôtes autorisés en HTTPS')).toBeVisible();
+		await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+		await expect(page.getByText(/URL d’image invalide/)).toBeVisible();
+		await expect(page.locator('.notice')).toBeFocused();
 	});
 });

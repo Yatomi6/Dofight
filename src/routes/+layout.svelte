@@ -3,6 +3,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import statsIcon from '#lib/assets/stats-icon.svg';
 	import { page } from '$app/state';
+	import { loginHref } from '#lib/navigation.js';
 	import type { LayoutProps } from './$types';
 	import '../app.css';
 	let { children, data }: LayoutProps = $props();
@@ -61,7 +62,7 @@
 					<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" />
 				</svg>
 			</button>
-			<a class="header-action" href={data.user ? '/compte' : '/connexion'}>
+			<a class="header-action" href={data.user ? '/compte' : loginHref(page.url.pathname, page.url.search)}>
 				{data.user ? 'Mon compte' : 'Connexion'}{#if data.user && data.unreadNotifications > 0}<span class="notification-badge" aria-label={`${data.unreadNotifications} notification${data.unreadNotifications === 1 ? '' : 's'} non lue${data.unreadNotifications === 1 ? '' : 's'}`}>
 						{data.unreadNotifications}
 					</span>{/if}

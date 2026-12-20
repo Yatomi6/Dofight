@@ -255,6 +255,46 @@ describe('suppression du compte Discord', () => {
 	});
 });
 
+describe('contributions aux guides depuis le compte', () => {
+	it('refuse un visiteur non connecté', async () => {
+		const { redirect, status } = await capture(() =>
+			accountActions.deleteGuideContribution({
+				request: formRequest({ id: '55555555-5555-4555-8555-555555555551' }),
+				locals: localsWith(null, null)
+			} as never)
+		);
+		expect(status).toBe(303);
+		expect(redirect).toBe('/connexion');
+	});
+
+	it('supprime uniquement une contribution de son auteur et signale une absence en 404', async () => {
+		const select = vi.fn(async () => ({ data: [{ id: '55555555-5555-4555-8555-555555555551' }], error: null }));
+		const eqAuthor = vi.fn(() => ({ select }));
+		const eqId = vi.fn(() => ({ eq: eqAuthor }));
+		const del = vi.fn(() => ({ eq: eqId }));
+		const from = vi.fn(() => ({ delete: del }));
+		const result = await accountActions.deleteGuideContribution({
+			request: formRequest({ id: '55555555-5555-4555-8555-555555555551' }),
+			locals: localsWith({ from }, { id: 'user-1' })
+		} as never);
+		expect(result).toEqual({ message: 'Contribution supprimée.' });
+		expect(from).toHaveBeenCalledWith('guide_entries');
+		expect(eqId).toHaveBeenCalledWith('id', '55555555-5555-4555-8555-555555555551');
+		expect(eqAuthor).toHaveBeenCalledWith('author_id', 'user-1');
+
+		const missing = await accountActions.deleteGuideContribution({
+			request: formRequest({ id: '55555555-5555-4555-8555-555555555551' }),
+			locals: localsWith({ from: vi.fn(() => ({ delete: () => ({ eq: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) }) })) }, { id: 'user-1' })
+		} as never);
+		expect(missing).toMatchObject({ status: 404 });
+		const invalid = await accountActions.deleteGuideContribution({
+			request: formRequest({ id: 'invalide' }),
+			locals: localsWith({ from }, { id: 'user-1' })
+		} as never);
+		expect(invalid).toMatchObject({ status: 400 });
+	});
+});
+
 describe('profil public', () => {
 	it('refuse un pseudo déjà pris avec un message explicite sans modifier le profil', async () => {
 		const select = vi.fn(async () => ({

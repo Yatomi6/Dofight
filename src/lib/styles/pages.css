@@ -129,6 +129,8 @@
 .status-pill.online { background: var(--surface-accent); color: var(--green); }
 .audit-details pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; background: var(--surface-subtle); padding: 10px; border-radius: 7px; max-height: 240px; overflow: auto; }
 .audit-details summary { cursor: pointer; color: var(--green); font-size: 12px; font-weight: 600; }
+.audit-changes { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12px; }
+.audit-changes strong { font-size: 12px; }
 @media (max-width: 900px) { .account-grid { grid-template-columns: 1fr; } }
 .account-provider { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
 .edit-back { margin: 0 0 14px; }

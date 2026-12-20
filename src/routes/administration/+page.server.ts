@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
+import { CATALOGUE_IMAGE_ERROR, catalogueImageSchema } from '#lib/catalogueImages.js';
 import { resetAllDungeonBadgesCache } from '#lib/server/badges.js';
 import { listFightScreenshotPaths, removeStoragePaths } from '#lib/server/community.js';
 import { requireAdmin } from '#lib/server/admin.js';
@@ -14,11 +15,7 @@ const id = z
 	.max(100);
 const publicKind = PUBLIC_FIGHT_KINDS[0];
 const name = z.string().trim().min(1).max(80);
-const image = z
-	.string()
-	.trim()
-	.max(500)
-	.refine((value) => value === '' || /^https?:\/\//i.test(value), 'URL d’image invalide.');
+const image = catalogueImageSchema;
 const table = z.enum(['classes', 'encounters', 'bosses', 'achievements']);
 const input = z.discriminatedUnion('table', [
 	z.object({ table: z.literal('classes'), id, name, image }),
@@ -44,7 +41,10 @@ export const actions: Actions = {
 	save: async ({ locals, request }) => {
 		const supabase = await requireAdmin(locals);
 		const parsed = input.safeParse(Object.fromEntries(await request.formData()));
-		if (!parsed.success) return fail(400, { message: 'Vérifie les champs du formulaire.' });
+		if (!parsed.success) {
+			const imageInvalid = parsed.error.issues.some((issue) => issue.path[0] === 'image');
+			return fail(400, { message: imageInvalid ? CATALOGUE_IMAGE_ERROR : 'Vérifie les champs du formulaire.' });
+		}
 		const { table: target, ...fields } = parsed.data;
 		let row: Record<string, unknown> = 'image' in parsed.data ? { ...fields, image: parsed.data.image || null } : fields;
 		if (parsed.data.table === 'encounters') {

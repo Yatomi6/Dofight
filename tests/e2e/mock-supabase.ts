@@ -193,6 +193,7 @@ type MockNotification = { id: string; user_id: string; author_id: string | null;
 type MockGuideEntry = { id: string; target_type: 'dungeon' | 'class' | 'achievement'; target_id: string; kind: 'tip' | 'resource'; title: string; body: string; url: string | null; author_id: string; created_at: string };
 type MockSavedFilter = { id: string; user_id: string; name: string; query: string; summary: string; created_at: string };
 type MockSupportEntry = { id: string; kind: 'link' | 'ad'; title: string; description: string; url: string | null; image_url: string | null; embed_url: string | null; adsense_client: string | null; adsense_slot: string | null; active: boolean; sort_order: number; created_at: string; updated_at: string };
+type MockAudit = { id: number; admin_id: string | null; action: string; table_name: string; row_id: string | null; details: unknown; created_at: string };
 
 const PUBLIC_SCREENSHOTS: MockScreenshot[] = [
 	{
@@ -292,6 +293,7 @@ export type MockSupabase = {
 		guideEntries: MockGuideEntry[];
 		savedFilters: MockSavedFilter[];
 		supportEntries: MockSupportEntry[];
+		adminAudit: MockAudit[];
 	};
 	close: () => Promise<void>;
 };
@@ -797,6 +799,32 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				created_at: GRANGE_AT,
 				updated_at: GRANGE_AT
 			}
+		],
+		adminAudit: [
+			{
+				id: 2,
+				admin_id: TEST_USER.id,
+				action: 'UPDATE',
+				table_name: 'encounters',
+				row_id: 'grange-du-tournesol',
+				details: {
+					old: { title: 'Ancienne grange', level: 40 },
+					new: { title: 'Grange du Tournesol Affamé', level: 40 }
+				},
+				created_at: GRANGE_AT
+			},
+			{
+				id: 1,
+				admin_id: TEST_USER.id,
+				action: 'INSERT',
+				table_name: 'support_entries',
+				row_id: '66666666-6666-4666-8666-666666666660',
+				details: {
+					old: null,
+					new: { title: 'Ko-fi', kind: 'link', active: true }
+				},
+				created_at: GRANGE_AT
+			}
 		]
 	};
 
@@ -1189,8 +1217,12 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				send(response, 200, state.admin ? [{ id: TEST_USER.id }] : []);
 				return;
 			}
-			if (table === 'banned_users' || table === 'admin_audit_log') {
+			if (table === 'banned_users') {
 				send(response, 200, []);
+				return;
+			}
+			if (table === 'admin_audit_log') {
+				await readTableRows(request, response, state.adminAudit as unknown as Record<string, unknown>[], params);
 				return;
 			}
 			if (table === 'fight_reports') {

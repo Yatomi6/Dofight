@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import ScreenshotManager from '#lib/components/ScreenshotManager.svelte';
 	import { hideOnError } from '#lib/actions.js';
@@ -8,6 +9,7 @@
 	import type { FightScreenshot } from '#lib/community.js';
 	import { debounce } from '#lib/debounce.js';
 	import { renderMarkdown } from '#lib/markdown.js';
+	import { loginHref } from '#lib/navigation.js';
 	import { parseStoredDraft, serializeDraft } from '#lib/publicationDraft.js';
 	import { createSearchCache } from '#lib/searchCache.js';
 
@@ -80,8 +82,12 @@
 	let descriptionPreview = $derived(renderMarkdown(description));
 	let search = $state(setup.search);
 	let message = $state('');
+	let loginUrl = $derived(loginHref(page.url.pathname, page.url.search));
 	let saving = $state(false);
 	let mounted = $state(false);
+	let skipDraftSave = false;
+	let restoredDraftEncounterId = '';
+	let restoredDraftAchievements: string[] = [];
 	let suggestions = $state<DungeonOption[]>([]);
 	let suggestionTotal = $state(0);
 	let loadingSuggestions = $state(false);
@@ -250,6 +256,10 @@
 	async function selectEncounter(entry: { id: string; title: string }) {
 		const seq = ++detailsSeq;
 		const cached = detailsCache.get(entry.id);
+		skipDraftSave = false;
+		const restoredAchievements = restoredDraftEncounterId === entry.id ? restoredDraftAchievements : [];
+		restoredDraftEncounterId = '';
+		restoredDraftAchievements = [];
 		encounterId = entry.id;
 		search = cached?.encounter.title ?? entry.title;
 		open = false;
@@ -259,6 +269,8 @@
 		if (cached) {
 			selectedDungeon = cached;
 			encounterId = cached.encounter.id;
+			const valid = new Set(cached.achievements.map((item) => item.id));
+			achievements = restoredAchievements.filter((id) => valid.has(id));
 			loadingDungeon = false;
 			return;
 		}
@@ -270,6 +282,8 @@
 			selectedDungeon = details;
 			encounterId = details.encounter.id;
 			search = details.encounter.title;
+			const valid = new Set(details.achievements.map((item) => item.id));
+			achievements = restoredAchievements.filter((id) => valid.has(id));
 		} else {
 			encounterId = '';
 			message = 'Impossible de charger ce donjon. Réessaie.';
@@ -278,6 +292,9 @@
 	}
 
 	function clearSelection() {
+		skipDraftSave = false;
+		restoredDraftEncounterId = '';
+		restoredDraftAchievements = [];
 		detailsSeq += 1;
 		loadingDungeon = false;
 		selectedDungeon = undefined;
@@ -324,6 +341,9 @@
 	}
 
 	function handleSearch(value: string) {
+		skipDraftSave = false;
+		restoredDraftEncounterId = '';
+		restoredDraftAchievements = [];
 		search = value.slice(0, 120);
 		detailsSeq += 1;
 		loadingDungeon = false;
@@ -395,7 +415,12 @@
 				search = details.encounter.title;
 				const valid = new Set(details.achievements.map((item) => item.id));
 				achievements = wanted.filter((id) => valid.has(id));
+				skipDraftSave = false;
 			} else if (draft.encounterId || draft.title) {
+				// Ne pas écraser le brouillon stocké tant que le donjon n’est pas rechargé ou rechoisi.
+				skipDraftSave = true;
+				restoredDraftEncounterId = draft.encounterId;
+				restoredDraftAchievements = wanted;
 				message = 'Ton ancien brouillon a été restauré. Choisis un combat du catalogue.';
 			}
 		} catch {
@@ -404,13 +429,19 @@
 	}
 
 	onMount(() => {
+		let cancelled = false;
 		if (!initialDungeons?.length) loadSuggestions('', { immediate: true });
-		if (!initial) void restoreDraft();
-		mounted = true;
+		const restore = initial ? Promise.resolve() : restoreDraft();
+		void restore.finally(() => {
+			if (!cancelled) mounted = true;
+		});
+		return () => {
+			cancelled = true;
+		};
 	});
 
 	$effect(() => {
-		if (!mounted || initial) return;
+		if (!mounted || initial || skipDraftSave) return;
 		try {
 			localStorage.setItem(
 				'dofight-draft',
@@ -445,6 +476,14 @@
 			if (result.type === 'error') {
 				message = 'L’enregistrement a échoué. Réessaie plus tard.';
 				return;
+			}
+			if (!initial && (result.type === 'success' || result.type === 'redirect')) {
+				skipDraftSave = true;
+				try {
+					localStorage.removeItem('dofight-draft');
+				} catch {
+					// Stockage local indisponible : aucun brouillon à effacer.
+				}
 			}
 			await update({ reset: false });
 		};
@@ -514,7 +553,7 @@
 		<h2>Détails du combat</h2>
 		{#if !data.loggedIn}
 			<p class="notice">
-				Connecte-toi pour publier ton combat. <a class="muted-link" href="/connexion">Se connecter</a>
+				Connecte-toi pour publier ton combat. <a class="muted-link" href={loginUrl}>Se connecter</a>
 			</p>
 		{:else if data.hasPseudo === false}
 			<p class="notice">

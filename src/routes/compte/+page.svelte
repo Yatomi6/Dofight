@@ -76,6 +76,7 @@
 			<div class="account-links">
 				{#if data.hasProfile}<a class="muted-link" href={'/auteurs/' + data.userId}>Voir mon profil public</a>{/if}
 				<a class="muted-link" href="/publier">Publier un combat</a>
+				<a class="muted-link" href="/compte/export">Exporter mes données (JSON)</a>
 				<form method="POST" action="?/logout"><button class="secondary" type="submit">Se déconnecter</button></form>
 			</div>
 		</section>
@@ -229,9 +230,33 @@
 		</section>
 	</div>
 	<div class="account-column">
+		<section class="panel publish-form">
+			<h2>Mes contributions aux guides <span class="sample">{data.guideContributions.length}</span></h2>
+			<p class="field-hint">Conseils et ressources que tu as publiés sur les pages donjon, classe et succès.</p>
+			{#if data.guideContributions.length}
+				<div class="fight-list">
+					{#each data.guideContributions as contribution (contribution.id)}
+						<div class="fight-row">
+							<div class="fight-name">
+								<strong>{contribution.title}</strong>
+								<span>{contribution.kind === 'tip' ? 'Conseil' : 'Ressource'} · {contribution.targetLabel} : <a class="muted-link" href={contribution.targetHref}>{contribution.targetId}</a> · {formatDateTime(contribution.createdAt)}</span>
+							</div>
+							<div class="account-actions">
+								<form method="POST" action="?/deleteGuideContribution">
+									<input type="hidden" name="id" value={contribution.id} />
+									<button class="secondary danger" type="submit" aria-label={`Supprimer ${contribution.title}`}>Supprimer</button>
+								</form>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<p>Tu n’as pas encore publié de conseil ni de ressource.</p>
+			{/if}
+		</section>
 		<section class="panel publish-form danger-zone">
 			<h2>Supprimer mon compte</h2>
-			<p>Cette action est définitive : ton profil, tes publications et tes signalements Dofight sont supprimés. Ton compte Discord n’est pas supprimé.</p>
+			<p>Cette action est définitive : ton profil et tes publications sont supprimés, et tes signalements ainsi que tes contributions sur les combats d’autres auteurs sont anonymisés puis conservés pour la modération. Ton compte Discord n’est pas supprimé.</p>
 			<form
 				class="publish-form"
 				method="POST"

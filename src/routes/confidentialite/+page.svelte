@@ -22,6 +22,9 @@
 			<strong>Publications</strong> : donjon, composition, niveaux, stuff, tours, durée, lien vidéo, description, succès, date de publication et statut de publication.
 		</li>
 		<li>
+			<strong>Contributions et timecodes</strong> : conseils et ressources publiés sur les pages guides, timecodes proposés ou validés, filtres de bibliothèque enregistrés et captures d’écran jointes aux publications.
+		</li>
+		<li>
 			<strong>Signalements</strong> : identifiant du combat signalé, motif, message, statut de traitement et identifiant du compte qui a signalé (conservé tant que ce compte existe, puis anonymisé à sa suppression).
 		</li>
 		<li><strong>Modération</strong> : motifs de suspension et journal des actions d’administration.</li>
@@ -53,7 +56,10 @@
 		peuvent être chargés et déposer leurs propres cookies ou traceurs ; ton choix, sa version et sa date sont mémorisés dans le stockage local du navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
 	</p>
 	<h2>Tes droits</h2>
-	<p>Tu peux modifier ton pseudo, ta bio et tes liens depuis « Mon compte », et supprimer définitivement ton compte Dofight depuis « Mon compte » (cette suppression ne supprime pas ton compte Discord). Pour exercer tes droits (accès, rectification, effacement, portabilité, limitation, opposition), écris à l’adresse de contact. Tu peux aussi saisir la CNIL en France (cnil.fr).</p>
+	<p>
+		Tu peux modifier ton pseudo, ta bio et tes liens depuis « Mon compte », exporter toutes tes données au format JSON depuis « Mon compte » (lien « Exporter mes données (JSON) ») et supprimer définitivement ton compte Dofight depuis « Mon compte » (cette suppression ne supprime pas ton compte Discord). Pour les autres demandes (rectification, limitation, opposition, réclamation), écris à
+		l’adresse de contact. Tu peux aussi saisir la CNIL en France (cnil.fr).
+	</p>
 	<h2>Sécurité</h2>
 	<p>
 		Les accès sont protégés par l’authentification Discord via Supabase Auth (OAuth 2.0 avec PKCE) ; aucun mot de passe Dofight n’est créé ni stocké. Les cookies de session sont HttpOnly et SameSite=Lax. Les règles de sécurité de la base limitent chaque utilisateur à ses propres données, et les actions d’administration sont journalisées. Aucun système n’étant infaillible, signale tout incident via

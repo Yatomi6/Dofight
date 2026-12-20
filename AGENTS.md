@@ -53,16 +53,19 @@ src/
     explore.ts            critères des meilleurs combats, périodes du palmarès, options du graphique, schémas
     guides.ts             validation des conseils et ressources communautaires
     limits.ts             constantes de limites anti-spam partagées (guides, timecodes, signalements, publications)
-    navigation.ts         safeNextPath (redirections internes sûres après connexion)
+    navigation.ts         safeNextPath et loginHref (retour contextuel sûr après connexion, sans boucle ni cible externe)
+    audit.ts              formatage lisible du journal d’administration (actions, tables, références, champs modifiés)
+    catalogueImages.ts    validation des URL d’images du catalogue sur les hôtes autorisés par la CSP
     support.ts            schémas, limites et helpers des contenus de la page /soutenir (liens, publicités)
     badges.ts             schémas et helpers des badges de donjon (records généraux et par classe)
     savedFilters.ts       schémas, limites et résumé lisible des filtres de bibliothèque enregistrés
     seo.ts                constantes SEO/Open Graph, normalisation de SITE_URL et troncature des descriptions
     actions.ts            actions Svelte (hideOnError)
-    components/           AuthorAvatar, AuthorLink, FightRow, SearchCombobox, PublicationForm, ScreenshotManager, AdminSupportPanel, BestFightList, DungeonBadges, GuideSection, TimelineChart, Seo.svelte, etc.
+    components/           AuthorAvatar, AuthorLink, FightRow, SearchCombobox, PublicationForm, ScreenshotManager, AdminSupportPanel, GuideSearch, GuidePagination, BestFightList, DungeonBadges, GuideSection, TimelineChart, Seo.svelte, etc.
     styles/               base.css (variables CSS clair/sombre, layout, header), catalogue.css, pages.css, components.css (importés dans l'ordre par app.css)
     server/
-      catalogue.ts        lectures publiques : vue fight_catalogue, RPC, classes, donjons, stats, favoris
+      catalogue.ts        lectures publiques : vue fight_catalogue, RPC, classes, donjons (recherche et pagination), stats, favoris
+      accountExport.ts    export JSON des données personnelles de l’utilisateur connecté (portabilité RGPD)
       community.ts        favoris, timecodes (lecture filtrée par statut), captures (upload/validation/suppression storage)
       publication.ts      lecture/validation du formulaire de publication (dont captures) et constantes de limites
       follows.ts          état de suivi, auteurs suivis (pagination complète), comptage des notifications non lues (count en base)
@@ -83,12 +86,12 @@ src/
     sitemap.xml/          plan du site dynamique (pages publiques, donjons, classes, succès, combats, auteurs)
     combats/              bibliothèque paginée côté serveur + fiche combat
     publier/              formulaire de publication allégé
-    compte/               espace utilisateur, édition et suppression de ses publications
+    compte/               espace utilisateur, export JSON (/compte/export), contributions aux guides, édition et suppression de ses publications
     connexion/            bouton unique « Continuer avec Discord » (OAuth Supabase, acceptation CGU)
     auth/callback/        échange PKCE du code OAuth Discord (aucun OTP e-mail)
     auteurs/[id]/         profil auteur
-    guides/               hub des pages guides (donjons, classes, succès)
-    donjons/              liste et page dédiée par donjon (badges et records, meilleurs combats, conseils, ressources)
+    guides/               hub des pages guides (donjons, classes, succès, palmarès)
+    donjons/              liste recherchable et paginée + page dédiée par donjon (badges et records, meilleurs combats, conseils, ressources)
     classes/              liste et page dédiée par classe (meilleurs combats, conseils, ressources)
     succes/               liste recherchable et page dédiée par succès (meilleurs combats, conseils, ressources)
     palmares/             palmarès des contributeurs (semaine, mois, année, tout temps)
@@ -98,7 +101,7 @@ src/
     api/                  API publique (voir § 5)
 static/og-image.png       image Open Graph 1200×630
 tests/unit/               tests Vitest des filtres/tris, schémas et repli vide
-tests/server/             tests Vitest des actions serveur (connexion Discord, publication, modification)
+tests/server/             tests Vitest des actions serveur et lectures (connexion Discord, publication, modification, donjons paginés, export)
 tests/e2e/                tests Playwright (parcours, Supabase simulé, accessibilité, SEO, mobile)
 supabase/migrations/      schéma, vues, RPC, RLS et données versionnés
 docs/                     exploitation, sécurité, modération, authentification, légal, qualité, travailler

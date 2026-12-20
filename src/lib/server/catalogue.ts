@@ -351,6 +351,24 @@ export async function searchDungeons(supabase: App.Locals['supabase'], query: st
 	};
 }
 
+export const DUNGEONS_PAGE_SIZE = 24;
+
+export async function listPublicDungeons(supabase: App.Locals['supabase'], query: string, page = 1, pageSize = DUNGEONS_PAGE_SIZE): Promise<{ dungeons: DungeonOption[]; total: number; page: number; pageSize: number; totalPages: number }> {
+	if (!supabase) return { dungeons: [], total: 0, page: 1, pageSize, totalPages: 1 };
+	const safePage = Math.min(Math.max(1, Math.trunc(page) || 1), 10000);
+	const cleanQuery = query.trim().replace(/[%_]/g, ' ').replace(/\s+/g, ' ').slice(0, 120).trim();
+	const offsetFor = (targetPage: number) => (targetPage - 1) * pageSize;
+	let result = await searchDungeons(supabase, cleanQuery, pageSize, offsetFor(safePage));
+	const total = result.total;
+	const totalPages = Math.max(1, Math.ceil(total / pageSize));
+	let actualPage = safePage;
+	if (actualPage > totalPages) {
+		actualPage = totalPages;
+		result = await searchDungeons(supabase, cleanQuery, pageSize, offsetFor(actualPage));
+	}
+	return { dungeons: result.dungeons, total, page: actualPage, pageSize, totalPages };
+}
+
 export async function getDungeonDetails(supabase: App.Locals['supabase'], id: string): Promise<DungeonDetails | undefined> {
 	if (!supabase) return undefined;
 	const [encounterResult, achievementResult] = await Promise.all([supabase.from('encounters').select('id,title,kind,level,bosses(name,image)').eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle(), supabase.from('achievements').select('id,encounter_id,name,image').eq('encounter_id', id).order('name')]);

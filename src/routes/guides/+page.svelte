@@ -23,4 +23,10 @@
 			<strong>Succès</strong><small>Meilleurs combats réussis avec chaque succès et conseils.</small>
 		</span>
 	</a>
+	<a class="guide-card guide-hub-card" href="/palmares">
+		<span class="guide-card-icon" aria-hidden="true">◆</span>
+		<span class="guide-card-copy">
+			<strong>Palmarès</strong><small>Classement des contributeurs par période et combats publiés.</small>
+		</span>
+	</a>
 </div>

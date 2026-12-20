@@ -3,6 +3,8 @@
 	import { formatDateTime } from '#lib/catalogue.js';
 	import { GUIDE_BODY_MAX, GUIDE_TITLE_MAX, GUIDE_URL_MAX, type GuideEntry, type GuideTargetType } from '#lib/guides.js';
 	import { renderMarkdown } from '#lib/markdown.js';
+	import { loginHref } from '#lib/navigation.js';
+	import { page } from '$app/state';
 
 	let {
 		entries = [],
@@ -21,6 +23,7 @@
 	let tips = $derived(entries.filter((entry) => entry.kind === 'tip'));
 	let resources = $derived(entries.filter((entry) => entry.kind === 'resource'));
 	let targetLabel = $derived(targetType === 'dungeon' ? 'ce donjon' : targetType === 'class' ? 'cette classe' : 'ce succès');
+	let loginUrl = $derived(loginHref(page.url.pathname, page.url.search));
 </script>
 
 <section class="section guide-section" aria-labelledby="guide-tips-title">
@@ -68,7 +71,7 @@
 		</form>
 	{:else}
 		<p class="field-hint">
-			<a class="muted-link" href="/connexion">Connecte-toi</a> pour proposer un conseil ou une ressource.
+			<a class="muted-link" href={loginUrl}>Connecte-toi</a> pour proposer un conseil ou une ressource.
 		</p>
 	{/if}
 </section>

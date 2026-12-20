@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { listReferences } from './catalogue.js';
 import { requireAdmin } from './admin.js';
 import { listAdminSupportEntries } from './support.js';
+import { auditRowLabel, formatAuditReference } from '../audit.js';
 
 function first<T>(value: T | T[] | null | undefined): T | undefined {
 	return Array.isArray(value) ? value[0] : (value ?? undefined);
@@ -175,6 +176,13 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 	}));
 	const profileNames = new Map(users.filter((user) => user.displayName).map((user) => [user.id, user.displayName]));
 	const userLabels = new Map(users.map((user) => [user.id, user.displayName || user.id]));
+	const auditLabels = new Map<string, Map<string, string>>([
+		['encounters', new Map(references.encounters.map((entry) => [entry.id, entry.title]))],
+		['classes', new Map(references.classes.map((entry) => [entry.id, entry.name]))],
+		['bosses', new Map(references.bosses.map((entry) => [entry.id, entry.name]))],
+		['achievements', new Map(references.achievements.map((entry) => [entry.id, entry.name]))],
+		['support_entries', new Map(supportEntries.map((entry) => [entry.id, entry.title]))]
+	]);
 	const avatarByUser = new Map(users.map((user) => [user.id, user.avatarUrl]));
 	const publications = fightsPage.rows.map((row) => {
 		const encounter = first(row.encounters);
@@ -193,6 +201,11 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 			createdAt: row.created_at
 		};
 	});
+	const auditLookups = {
+		users: userLabels,
+		publications: new Map(publications.map((entry) => [entry.id, entry.title])),
+		references: auditLabels
+	};
 	const reports = reportsPage.rows.map((row) => {
 		const fight = first(row.fights);
 		const encounter = first(fight?.encounters);
@@ -233,17 +246,20 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 			avatarUrl: avatarByUser.get(row.id) ?? null
 		})),
 		supportEntries,
-		audit: auditPage.rows.map((row) => ({
-			id: row.id,
-			adminId: row.admin_id ?? null,
-			adminName: row.admin_id ? (userLabels.get(row.admin_id) ?? row.admin_id) : 'Système',
-			adminAvatarUrl: row.admin_id ? (avatarByUser.get(row.admin_id) ?? null) : null,
-			action: row.action,
-			tableName: row.table_name,
-			rowId: row.row_id ?? '',
-			details: row.details ?? {},
-			createdAt: row.created_at
-		})),
+		audit: auditPage.rows.map((row) => {
+			const rowId = row.row_id ?? '';
+			return {
+				id: row.id,
+				adminId: row.admin_id ?? null,
+				adminName: row.admin_id ? (userLabels.get(row.admin_id) ?? formatAuditReference(row.admin_id)) : 'Système',
+				adminAvatarUrl: row.admin_id ? (avatarByUser.get(row.admin_id) ?? null) : null,
+				action: row.action,
+				tableName: row.table_name,
+				rowLabel: auditRowLabel(row.table_name, rowId, auditLookups),
+				details: row.details ?? {},
+				createdAt: row.created_at
+			};
+		}),
 		auditTotal: auditPage.total,
 		auditPage: auditPage.page,
 		auditTotalPages: auditPage.totalPages,

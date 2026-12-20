@@ -1,4 +1,6 @@
 <script lang="ts">
+	import GuidePagination from '#lib/components/GuidePagination.svelte';
+	import GuideSearch from '#lib/components/GuideSearch.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import type { PageProps } from './$types';
@@ -22,14 +24,7 @@
 	<p>Chaque succès a sa page dédiée : meilleurs combats publiés avec ce succès, conseils des joueurs et ressources externes.</p>
 </div>
 
-<form class="filter-panel guide-search" method="GET" action="/succes">
-	<label class="filter-search">
-		Rechercher un succès ou un donjon
-		<input name="q" value={data.q} maxlength="120" placeholder="Ex. : Koulosse, sans faute…" />
-	</label>
-	<button class="button" type="submit">Rechercher</button>
-	{#if data.q}<a class="muted-link" href="/succes">Réinitialiser</a>{/if}
-</form>
+<GuideSearch action="/succes" query={data.q} label="Rechercher un succès ou un donjon" placeholder="Ex. : Koulosse, sans faute…" />
 
 <p class="result-count">{data.total} succès{data.q ? ` pour « ${data.q} »` : ''}</p>
 {#if data.achievements.length}
@@ -46,13 +41,7 @@
 			</a>
 		{/each}
 	</div>
-	{#if data.totalPages > 1}
-		<nav class="pagination" aria-label="Pagination des succès">
-			{#if data.page > 1}<a class="secondary" href={pageHref(data.page - 1)} rel="prev">← Précédent</a>{:else}<span class="secondary disabled" aria-disabled="true"> ← Précédent </span>{/if}
-			<span class="pagination-info">Page {data.page} sur {data.totalPages}</span>
-			{#if data.page < data.totalPages}<a class="secondary" href={pageHref(data.page + 1)} rel="next"> Suivant → </a>{:else}<span class="secondary disabled" aria-disabled="true">Suivant →</span>{/if}
-		</nav>
-	{/if}
+	<GuidePagination ariaLabel="Pagination des succès" page={data.page} totalPages={data.totalPages} {pageHref} />
 {:else}
 	<div class="empty">Aucun succès trouvé pour cette recherche.</div>
 {/if}

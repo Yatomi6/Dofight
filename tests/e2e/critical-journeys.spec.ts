@@ -428,17 +428,26 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.locator('h1.sr-only')).toHaveText('Guides');
 		await expect(page.locator('body')).not.toContainText('Retrouve les meilleurs combats par donjon');
-		await expect(page.locator('main .guide-card')).toHaveCount(3);
+		await expect(page.locator('main .guide-card')).toHaveCount(4);
 		await expect(page.getByRole('link', { name: /Donjons/ })).toHaveAttribute('href', '/donjons');
 		await expect(page.getByRole('link', { name: /Classes/ })).toHaveAttribute('href', '/classes');
 		await expect(page.getByRole('link', { name: /Succès/ })).toHaveAttribute('href', '/succes');
-		for (const href of ['/palmares', '/statistiques', '/combats']) {
+		await expect(page.locator('main').getByRole('link', { name: /Palmarès/ })).toHaveAttribute('href', '/palmares');
+		for (const href of ['/statistiques', '/combats']) {
 			await expect(page.locator('main').locator(`a[href^="${href}"]`)).toHaveCount(0);
 		}
 
 		await page.goto('/donjons');
 		await expect(page.getByRole('heading', { level: 1, name: 'Donjons' })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Expédition/ })).toHaveCount(0);
+		await page.getByLabel('Rechercher un donjon ou un boss').fill('Koulosse');
+		await page.getByRole('button', { name: 'Rechercher' }).click();
+		await expect(page).toHaveURL(/\/donjons\?q=Koulosse/);
+		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toHaveCount(0);
+		await page.goto('/donjons?q=introuvable');
+		await expect(page.getByText('Aucun donjon trouvé pour cette recherche.')).toBeVisible();
+		await page.goto('/donjons');
 		const expeditionSearch = await page.request.get('/api/dungeons?q=Exp%C3%A9dition');
 		expect(expeditionSearch.ok()).toBe(true);
 		expect(await expeditionSearch.json()).toEqual({ dungeons: [], total: 0 });
@@ -777,5 +786,24 @@ test.describe('parcours critiques de la bibliothèque', () => {
 			});
 			expectStable(withBadges, await measureTeams());
 		}
+	});
+
+	test('les liens de connexion ramènent à la page d’origine', async ({ page }) => {
+		await page.goto(`/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
+		const fightNext = `/connexion?next=${encodeURIComponent(`/combats/${PUBLIC_FIGHT_GRANGE_ID}`)}`;
+		await expect(page.getByRole('link', { name: /Ajouter aux favoris/ })).toHaveAttribute('href', fightNext);
+		await expect(page.locator('.timestamps-section').getByRole('link', { name: 'Connecte-toi' })).toHaveAttribute('href', fightNext);
+		await expect(page.locator('.report-panel a[href^="/connexion"]')).toHaveAttribute('href', fightNext);
+		await page.goto(`/auteurs/${PUBLIC_AUTHOR_ID}`);
+		await expect(page.getByRole('link', { name: 'Connecte-toi pour suivre' })).toHaveAttribute('href', `/connexion?next=${encodeURIComponent(`/auteurs/${PUBLIC_AUTHOR_ID}`)}`);
+		await page.goto('/donjons/grange-du-tournesol');
+		await expect(page.locator('.guide-section').getByRole('link', { name: 'Connecte-toi' })).toHaveAttribute('href', `/connexion?next=${encodeURIComponent('/donjons/grange-du-tournesol')}`);
+		await page.goto('/publier');
+		await expect(page.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', `/connexion?next=${encodeURIComponent('/publier')}`);
+	});
+
+	test('l’export des données exige une connexion', async ({ request }) => {
+		const response = await request.get('/compte/export');
+		expect(response.status()).toBe(401);
 	});
 });

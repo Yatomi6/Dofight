@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightRow from '#lib/components/FightRow.svelte';
@@ -7,9 +8,11 @@
 	import { hideOnError } from '#lib/actions.js';
 	import { badgeDescription, badgeKind, badgeLabel } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
+	import { loginHref } from '#lib/navigation.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let summary = $derived(data.summary);
+	let loginUrl = $derived(loginHref(page.url.pathname, page.url.search));
 	let plural = (count: number) => (count === 1 ? '' : 's');
 </script>
 
@@ -51,7 +54,7 @@
 					<form method="POST" action="?/follow"><button class="button" type="submit">Suivre cet auteur</button></form>
 				{/if}
 			{:else if !data.loggedIn}
-				<a class="secondary" href="/connexion">Connecte-toi pour suivre</a>
+				<a class="secondary" href={loginUrl}>Connecte-toi pour suivre</a>
 			{:else}
 				<a class="secondary" href="/compte">Modifier mon profil</a>
 			{/if}

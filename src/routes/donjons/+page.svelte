@@ -1,23 +1,19 @@
 <script lang="ts">
+	import GuidePagination from '#lib/components/GuidePagination.svelte';
+	import GuideSearch from '#lib/components/GuideSearch.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const ranges = [
-		{ label: 'Niveaux 1 à 50', min: 1, max: 50 },
-		{ label: 'Niveaux 51 à 100', min: 51, max: 100 },
-		{ label: 'Niveaux 101 à 150', min: 101, max: 150 },
-		{ label: 'Niveaux 151 à 200', min: 151, max: 200 }
-	];
-	let groups = $derived(
-		ranges
-			.map((range) => ({
-				...range,
-				items: data.dungeons.filter((dungeon) => dungeon.level >= range.min && dungeon.level <= range.max)
-			}))
-			.filter((group) => group.items.length > 0)
-	);
+
+	function pageHref(targetPage: number) {
+		const params = new URLSearchParams();
+		if (data.q) params.set('q', data.q);
+		if (targetPage > 1) params.set('page', String(targetPage));
+		const query = params.toString();
+		return query ? '/donjons?' + query : '/donjons';
+	}
 </script>
 
 <Seo title="Donjons — Badges, guides et meilleurs combats — Dofight" description="Tous les donjons DOFUS : badges et records, meilleurs combats publiés, conseils des joueurs et ressources externes." />
@@ -27,32 +23,27 @@
 	<h1>Donjons</h1>
 	<p>Chaque donjon a sa page dédiée : badges et records, meilleurs combats publiés, conseils des joueurs et ressources externes.</p>
 </div>
-{#if groups.length}
-	{#each groups as group (group.label)}
-		<section class="section" aria-labelledby={'donjons-' + group.min}>
-			<div class="section-heading">
-				<div>
-					<h2 id={'donjons-' + group.min}>{group.label}</h2>
-					<p>{group.items.length} donjon{group.items.length === 1 ? '' : 's'}</p>
-				</div>
-			</div>
-			<div class="guide-card-grid">
-				{#each group.items as dungeon (dungeon.id)}
-					<a class="guide-card" href={'/donjons/' + dungeon.id}>
-						<span class="guide-card-bosses" aria-hidden="true">
-							{#each dungeon.bosses.slice(0, 3) as boss (boss.name)}
-								{#if boss.image}<img src={boss.image} alt="" width="34" height="34" loading="lazy" use:hideOnError />{/if}
-							{/each}
-						</span>
-						<span class="guide-card-copy">
-							<strong>{dungeon.title}</strong>
-							<small>Niveau {dungeon.level} · Voir la page du donjon →</small>
-						</span>
-					</a>
-				{/each}
-			</div>
-		</section>
-	{/each}
+
+<GuideSearch action="/donjons" query={data.q} label="Rechercher un donjon ou un boss" placeholder="Ex. : Grange, Koulosse…" />
+
+<p class="result-count">{data.total} donjon{data.total === 1 ? '' : 's'}{data.q ? ` pour « ${data.q} »` : ''}</p>
+{#if data.dungeons.length}
+	<div class="guide-card-grid">
+		{#each data.dungeons as dungeon (dungeon.id)}
+			<a class="guide-card" href={'/donjons/' + dungeon.id}>
+				<span class="guide-card-bosses" aria-hidden="true">
+					{#each dungeon.bosses.slice(0, 3) as boss (boss.name)}
+						{#if boss.image}<img src={boss.image} alt="" width="34" height="34" loading="lazy" use:hideOnError />{/if}
+					{/each}
+				</span>
+				<span class="guide-card-copy">
+					<strong>{dungeon.title}</strong>
+					<small>Niveau {dungeon.level} · Voir la page du donjon →</small>
+				</span>
+			</a>
+		{/each}
+	</div>
+	<GuidePagination ariaLabel="Pagination des donjons" page={data.page} totalPages={data.totalPages} {pageHref} />
 {:else}
-	<div class="empty">Aucun donjon disponible pour le moment.</div>
+	<div class="empty">{data.q ? 'Aucun donjon trouvé pour cette recherche.' : 'Aucun donjon disponible pour le moment.'}</div>
 {/if}

@@ -4,6 +4,7 @@
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightVersion from '#lib/components/FightVersion.svelte';
 	import Seo from '#lib/components/Seo.svelte';
+	import { auditActionLabel, auditChangeSummary, auditChanges, auditTableLabel } from '#lib/audit.js';
 	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import { reportReasonLabel } from '#lib/reports.js';
 	import { untrack } from 'svelte';
@@ -12,7 +13,7 @@
 	type Table = 'classes' | 'encounters' | 'bosses' | 'achievements';
 	type Tab = 'publications' | 'reports' | 'users' | 'catalogue' | 'support' | 'admins' | 'audit';
 	const tables: { id: Table; label: string }[] = [
-		{ id: 'encounters', label: 'Combats' },
+		{ id: 'encounters', label: 'Donjons' },
 		{ id: 'bosses', label: 'Boss' },
 		{ id: 'classes', label: 'Classes' },
 		{ id: 'achievements', label: 'Succès' }
@@ -20,6 +21,13 @@
 	let tab = $state<Tab>(untrack(() => data.tab));
 	let selectedTable = $state<Table>('encounters');
 	let selectedId = $state('');
+	let noticeElement: HTMLParagraphElement | undefined = $state();
+	$effect(() => {
+		const text = form?.message;
+		if (!text || !noticeElement) return;
+		noticeElement.scrollIntoView({ block: 'center' });
+		noticeElement.focus({ preventScroll: true });
+	});
 	let entries = $derived(data[selectedTable]);
 	let selected = $derived(entries.find((entry) => entry.id === selectedId));
 	let promotable = $derived(data.users.filter((user) => !user.admin));
@@ -58,7 +66,7 @@
 			<p>Gère le catalogue, les publications, les signalements, les comptes et consulte le journal des actions.</p>
 		</div>
 	</div>
-	{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
+	{#if form?.message}<p class="notice" role="status" tabindex="-1" bind:this={noticeElement}>{form.message}</p>{/if}
 	<div class="auth-tabs admin-tabs" role="tablist" aria-label="Sections d’administration">
 		{#each tabs as entry, index (entry.id)}
 			<button type="button" role="tab" id={'admin-tab-' + entry.id} aria-selected={tab === entry.id} aria-controls={'admin-panel-' + entry.id} tabindex={tab === entry.id ? 0 : -1} class:current={tab === entry.id} onclick={() => selectTab(entry.id)} onkeydown={(event) => handleTabKeydown(event, index)}>
@@ -256,6 +264,7 @@
 								<label>
 									URL de l’image<input name="image" type="url" value={selected && 'image' in selected ? (selected.image ?? '') : ''} maxlength="500" placeholder="https://api.dofindex.com/..." />
 								</label>
+								<p class="field-hint">Hôtes autorisés en HTTPS : api.dofindex.com, *.supabase.co et cdn.discordapp.com.</p>
 							{/if}
 							{#if selectedTable === 'encounters'}
 								<label>
@@ -263,8 +272,8 @@
 								</label>
 							{:else if selectedTable === 'bosses' || selectedTable === 'achievements'}
 								<label>
-									Combat associé<select name="encounter_id" required value={selected && 'encounter_id' in selected ? selected.encounter_id : ''}>
-										<option value=""> Choisir un combat </option>{#each data.encounters as encounter (encounter.id)}<option value={encounter.id}>
+									Donjon associé<select name="encounter_id" required value={selected && 'encounter_id' in selected ? selected.encounter_id : ''}>
+										<option value=""> Choisir un donjon </option>{#each data.encounters as encounter (encounter.id)}<option value={encounter.id}>
 												{encounter.title}
 											</option>{/each}
 									</select>
@@ -287,7 +296,7 @@
 							<button class="secondary" type="submit">Supprimer cette entrée</button>
 						</form>
 					{/if}
-					<p class="field-hint">Chaque modification du catalogue est inscrite dans le journal.</p>
+					<p class="field-hint">Chaque modification du catalogue est inscrite dans le journal. Les combats publiés se modèrent dans l’onglet Publications.</p>
 				</section>
 				<section class="panel">
 					<h2>Références disponibles</h2>
@@ -348,17 +357,24 @@
 				{#if data.audit.length}
 					<div class="admin-list">
 						{#each data.audit as entry (entry.id)}
+							{@const changes = auditChanges(entry.details)}
 							<article class="admin-row">
 								<div class="admin-row-main">
-									<strong>{entry.action} · {entry.tableName}</strong>
+									<strong>{auditActionLabel(entry.action)} · {auditTableLabel(entry.tableName)}</strong>
 									<span>
-										{#if entry.adminId}<AuthorLink name={entry.adminName} avatarUrl={entry.adminAvatarUrl} size="xs" />{:else}{entry.adminName}{/if} · {formatDateTime(entry.createdAt)}{#if entry.rowId}
-											· {entry.rowId}{/if}
+										{#if entry.adminId}<AuthorLink name={entry.adminName} avatarUrl={entry.adminAvatarUrl} size="xs" />{:else}{entry.adminName}{/if} · {formatDateTime(entry.createdAt)}{#if entry.rowLabel}
+											· {entry.rowLabel}{/if}
 									</span>
-									<details class="audit-details">
-										<summary>Détails</summary>
-										<pre>{JSON.stringify(entry.details, null, 2)}</pre>
-									</details>
+									{#if changes.length}
+										<details class="audit-details">
+											<summary>{auditChangeSummary(changes)}</summary>
+											<ul class="audit-changes">
+												{#each changes as change (change.field)}<li><strong>{change.label}</strong> : {change.text}</li>{/each}
+											</ul>
+										</details>
+									{:else}
+										<span class="admin-meta">Aucun détail</span>
+									{/if}
 								</div>
 							</article>
 						{/each}
