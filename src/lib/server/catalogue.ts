@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
 	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
-	fightSortMeta, fightSuggestionSchema, normalize, parseFightSorts, publicStatisticsSchema, publicStatsSchema,
+	fightSortMeta, fightSuggestionSchema, gameVersionSchema, normalize, parseFightSorts, publicStatisticsSchema, publicStatsSchema,
 	type ClassOption, type CompositionMode, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
 	type FightSort, type PublicStatistics, type PublicStats
 } from '../catalogue.js';
@@ -16,6 +16,7 @@ export type LibraryFilters = {
 	donjon: string;
 	achievements: string[];
 	author: string;
+	version: string;
 	composition: CompositionMode;
 	turnsMin: number | null;
 	turnsMax: number | null;
@@ -62,6 +63,7 @@ export function parseLibraryFilters(searchParams: URLSearchParams): LibraryFilte
 		donjon: pickParam(shape.donjon, searchParams.get('donjon'), ''),
 		achievements,
 		author: pickParam(shape.author, searchParams.get('auteur'), ''),
+		version: pickParam(shape.version, searchParams.get('version'), ''),
 		composition: members.length ? composition : 'partielle',
 		turnsMin: parseBound(searchParams, 'tours_min', 1, 1000),
 		turnsMax: parseBound(searchParams, 'tours_max', 1, 1000),
@@ -94,6 +96,7 @@ export function canonicalLibraryParams(filters: LibraryFilters, page = 1): URLSe
 	if (filters.donjon) params.set('donjon', filters.donjon);
 	for (const achievement of filters.achievements) params.append('achievement', achievement);
 	if (filters.author) params.set('auteur', filters.author);
+	if (filters.version) params.set('version', filters.version);
 	if (filters.members.length && filters.composition === 'exacte') params.set('composition', 'exacte');
 	if (filters.turnsMin !== null) params.set('tours_min', String(filters.turnsMin));
 	if (filters.turnsMax !== null) params.set('tours_max', String(filters.turnsMax));
@@ -115,6 +118,7 @@ function filterLibraryQuery(query: any, filters: LibraryFilters) {
 	if (search) filtered = filtered.ilike('search_text', `%${search}%`);
 	const author = normalize(filters.author.trim()).replace(/[%_\\]/g, ' ').replace(/\s+/g, ' ').trim();
 	if (author) filtered = filtered.ilike('author_search', `%${author}%`);
+	if (filters.version) filtered = filtered.eq('game_version', filters.version);
 	if (filters.members.length) {
 		filtered = filtered.contains('team', filters.members);
 		if (filters.composition === 'exacte') filtered = filtered.eq('group_size', filters.members.length);
@@ -226,6 +230,15 @@ export async function getFight(supabase: App.Locals['supabase'], id: string) {
 	const fight = fightSchema.parse(data);
 	const badgeRecords = await getAllDungeonBadges(supabase);
 	return attachFightBadges([fight], badgeRecords)[0];
+}
+
+export async function listLibraryGameVersions(supabase: App.Locals['supabase']): Promise<string[]> {
+	if (!supabase) return [];
+	const { data, error: failure } = await supabase.rpc('get_library_game_versions');
+	if (failure) error(503, 'Les versions du jeu sont temporairement indisponibles.');
+	const parsed = z.array(gameVersionSchema).safeParse(data ?? []);
+	if (!parsed.success) error(503, 'Les versions du jeu sont temporairement indisponibles.');
+	return parsed.data;
 }
 
 export async function listClasses(supabase: App.Locals['supabase']): Promise<ClassOption[]> {

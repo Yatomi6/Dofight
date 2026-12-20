@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { clampParticipantLevel, encounterSchema, fightSchema, formatDuration, formatPublicationDate, gameVersionSchema, initialGameVersion, isPublicFightKind, isValidParticipantLevel, LATEST_GAME_VERSION, normalizeGameVersionInput, normalizeParticipantLevelInput, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
 import {
 	getDungeonDetails, getFight, getPublicStatistics, getPublicStats, listAuthorFights, listClasses,
-	listFavoriteFights, listFightsPage, listLatestFights, listReferences, listSitemapData, parseLibraryFilters,
+	listFavoriteFights, listFightsPage, listLatestFights, listLibraryGameVersions, listReferences, listSitemapData, parseLibraryFilters,
 	parsePageParam, sanitizeLibraryFilters, searchDungeons
 } from '../../src/lib/server/catalogue.js';
 import { videoEmbedUrl } from '../../src/lib/catalogue.js';
@@ -31,10 +31,11 @@ describe('filtres et tris de la bibliothèque', () => {
 
 	it('lit les succès multiples, l’auteur, la composition et les fourchettes', () => {
 		const filters = parseLibraryFilters(new URLSearchParams(
-			'donjon=caverne&achievement=b&achievement=a&achievement=b&auteur=Y%C3%A1tomi&member=Cr%C3%A2&member=Iop&composition=exacte&tours_min=5&tours_max=10&duree_min=2&duree_max=8&niveau_min=20&niveau_max=80'
+			'donjon=caverne&achievement=b&achievement=a&achievement=b&auteur=Y%C3%A1tomi&version=3.8.4.9&member=Cr%C3%A2&member=Iop&composition=exacte&tours_min=5&tours_max=10&duree_min=2&duree_max=8&niveau_min=20&niveau_max=80'
 		));
 		expect(filters.achievements).toEqual(['a', 'b']);
 		expect(filters.author).toBe('Yátomi');
+		expect(filters.version).toBe('3.8.4.9');
 		expect(filters.composition).toBe('exacte');
 		expect(filters).toMatchObject({
 			turnsMin: 5, turnsMax: 10, durationMin: 2, durationMax: 8, levelMin: 20, levelMax: 80
@@ -42,13 +43,14 @@ describe('filtres et tris de la bibliothèque', () => {
 	});
 
 	it('ignore les bornes invalides et la composition exacte sans classe', () => {
-		const filters = parseLibraryFilters(new URLSearchParams('tours_min=0&tours_max=abc&duree_min=1441&duree_max=-1&niveau_min=201&niveau_max=80&composition=exacte'));
+		const filters = parseLibraryFilters(new URLSearchParams('version=abc&tours_min=0&tours_max=abc&duree_min=1441&duree_max=-1&niveau_min=201&niveau_max=80&composition=exacte'));
 		expect(filters.turnsMin).toBeNull();
 		expect(filters.turnsMax).toBeNull();
 		expect(filters.durationMin).toBeNull();
 		expect(filters.durationMax).toBeNull();
 		expect(filters.levelMin).toBeNull();
 		expect(filters.levelMax).toBe(80);
+		expect(filters.version).toBe('');
 		expect(filters.composition).toBe('partielle');
 	});
 
@@ -80,6 +82,11 @@ describe('absence de Supabase', () => {
 		expect(await listFavoriteFights(offline, ['combat-grange-tournesol'])).toEqual([]);
 		expect(await getFight(offline, 'combat-inconnu')).toBeUndefined();
 		expect(await listClasses(offline)).toEqual([]);
+		expect(await listLibraryGameVersions(offline)).toEqual([]);
+		const versionFailure = { rpc: vi.fn(async () => ({ data: null, error: { message: 'boom' } })) };
+		await expect(listLibraryGameVersions(versionFailure as never)).rejects.toMatchObject({ status: 503 });
+		const versionShape = { rpc: vi.fn(async () => ({ data: 'pas-un-tableau', error: null })) };
+		await expect(listLibraryGameVersions(versionShape as never)).rejects.toMatchObject({ status: 503 });
 		expect(await searchDungeons(offline, 'Koulosse')).toEqual({ dungeons: [], total: 0 });
 		expect(await getDungeonDetails(offline, 'grange-du-tournesol')).toBeUndefined();
 		expect(await getPublicStats(offline)).toEqual({ total_fights: 0, classes: [] });

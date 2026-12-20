@@ -9,7 +9,7 @@ import {
 } from '../../src/lib/savedFilters.js';
 
 const baseFilters: SavedFilterSummaryFields = {
-	q: '', members: [], donjon: '', achievements: [], author: '', composition: 'partielle',
+	q: '', members: [], donjon: '', achievements: [], author: '', version: '', composition: 'partielle',
 	turnsMin: null, turnsMax: null, durationMin: null, durationMax: null, levelMin: null, levelMax: null,
 	tri: ['recent']
 };
@@ -26,7 +26,7 @@ describe('filtres enregistrés', () => {
 
 	it('décrit tous les critères actifs et borne le résumé', () => {
 		const filters = parseLibraryFilters(new URLSearchParams(
-			'q=Koulosse&donjon=caverne-du-koulosse&member=Cr%C3%A2&member=Iop&composition=exacte&achievement=Vaincre+le+Koulosse&auteur=Yatomi&tours_min=5&tours_max=10&duree_min=2&duree_max=8&niveau_min=20&niveau_max=80&tri=niveau-min-desc'
+			'q=Koulosse&donjon=caverne-du-koulosse&member=Cr%C3%A2&member=Iop&composition=exacte&achievement=Vaincre+le+Koulosse&auteur=Yatomi&version=3.8.4.9&tours_min=5&tours_max=10&duree_min=2&duree_max=8&niveau_min=20&niveau_max=80&tri=niveau-min-desc'
 		));
 		const summary = describeSavedFilter(filters, 'Caverne du Koulosse');
 		expect(summary).toContain('Recherche : « Koulosse »');
@@ -34,6 +34,7 @@ describe('filtres enregistrés', () => {
 		expect(summary).toContain('Composition exacte : Crâ, Iop');
 		expect(summary).toContain('Succès : Vaincre le Koulosse');
 		expect(summary).toContain('Auteur : Yatomi');
+		expect(summary).toContain('Version du jeu : 3.8.4.9');
 		expect(summary).toContain('5 à 10 tours');
 		expect(summary).toContain('Durée : 2 à 8 min');
 		expect(summary).toContain('Niveau du donjon : 20 à 80');
@@ -45,10 +46,10 @@ describe('filtres enregistrés', () => {
 
 	it('construit une query canonique sans pagination ni tri par défaut', () => {
 		const filters = parseLibraryFilters(new URLSearchParams(
-			'tri=recent&page=4&member=Iop&member=Cr%C3%A2&tours_max=10&composition=exacte'
+			'tri=recent&page=4&member=Iop&member=Cr%C3%A2&version=3.8.4.9&tours_max=10&composition=exacte'
 		));
 		const query = canonicalLibraryParams(filters, 1).toString();
-		expect(query).toBe('member=Cr%C3%A2&member=Iop&composition=exacte&tours_max=10');
+		expect(query).toBe('member=Cr%C3%A2&member=Iop&version=3.8.4.9&composition=exacte&tours_max=10');
 		expect(canonicalLibraryParams(filters, 2).toString()).toContain('page=2');
 	});
 });

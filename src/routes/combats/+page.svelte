@@ -18,6 +18,7 @@
 		donjon?: string;
 		achievements?: string[];
 		author?: string;
+		version?: string;
 		composition?: CompositionMode;
 		turnsMin?: number | null;
 		turnsMax?: number | null;
@@ -34,6 +35,7 @@
 		donjon: string;
 		achievements: string[];
 		author: string;
+		version: string;
 		composition: CompositionMode;
 		turnsMin: number | null;
 		turnsMax: number | null;
@@ -105,6 +107,7 @@
 	let dungeonAchievements = $state<string[]>(untrack(() => data.dungeonAchievements));
 	let currentAchievements = $state<string[]>(untrack(() => data.filters.achievements));
 	let authorInput = $state(untrack(() => data.filters.author));
+	let versionFilter = $state(untrack(() => data.filters.version));
 	let compositionMode = $state<CompositionMode>(untrack(() => data.filters.composition));
 	let turnsMinInput = $state(untrack(() => boundInput(data.filters.turnsMin)));
 	let turnsMaxInput = $state(untrack(() => boundInput(data.filters.turnsMax)));
@@ -190,6 +193,7 @@
 		dungeonAchievements = data.dungeonAchievements;
 		currentAchievements = data.filters.achievements;
 		authorInput = data.filters.author;
+		versionFilter = data.filters.version;
 		compositionMode = data.filters.composition;
 		turnsMinInput = boundInput(data.filters.turnsMin);
 		turnsMaxInput = boundInput(data.filters.turnsMax);
@@ -206,7 +210,7 @@
 			&& data.filters.durationMin === null && data.filters.durationMax === null
 			&& data.filters.levelMin === null && data.filters.levelMax === null;
 		if (data.filters.q === '' && data.filters.members.length === 0 && !data.filters.donjon
-			&& data.filters.achievements.length === 0 && !data.filters.author && noBounds
+			&& data.filters.achievements.length === 0 && !data.filters.author && !data.filters.version && noBounds
 			&& data.page === 1 && data.total === data.fights.length
 			&& data.fights.length <= 20
 			&& data.filters.tri.length === 1 && data.filters.tri[0] === 'recent') {
@@ -260,6 +264,8 @@
 		for (const achievement of achievements) params.append('achievement', achievement);
 		const author = (changes.author ?? authorInput.trim()).trim().slice(0, 80);
 		if (author) params.set('auteur', author);
+		const version = (changes.version ?? versionFilter).trim();
+		if (version) params.set('version', version);
 		const composition = changes.composition ?? compositionMode;
 		if (members.length && composition === 'exacte') params.set('composition', 'exacte');
 		for (const field of Object.keys(boundRules) as BoundField[]) {
@@ -300,6 +306,7 @@
 			donjon,
 			achievements: donjon ? [...currentAchievements] : [],
 			author: authorInput.trim().slice(0, 80),
+			version: versionFilter,
 			composition: compositionMode,
 			turnsMin: parseBoundInput(turnsMinInput, 'turnsMin'),
 			turnsMax: parseBoundInput(turnsMaxInput, 'turnsMax'),
@@ -318,6 +325,7 @@
 		if (changes.donjon ?? selectedDungeon?.id ?? '') return undefined;
 		if ((changes.achievements ?? currentAchievements).length) return undefined;
 		if ((changes.author ?? authorInput.trim()).trim()) return undefined;
+		if ((changes.version ?? versionFilter).trim()) return undefined;
 		if ((changes.composition ?? compositionMode) === 'exacte') return undefined;
 		for (const field of Object.keys(boundRules) as BoundField[]) {
 			const value = changes[field] !== undefined ? changes[field] : parseBoundInput(inputFor(field), field);
@@ -336,7 +344,7 @@
 			suggestions: suggestionsFromFights(fights), suggestionTotal: fights.length,
 			selectedDungeon: null, dungeonAchievements: [],
 			filters: {
-				q, members: [], donjon: '', achievements: [], author: '', composition: 'partielle',
+				q, members: [], donjon: '', achievements: [], author: '', version: '', composition: 'partielle',
 				turnsMin: null, turnsMax: null, durationMin: null, durationMax: null, levelMin: null, levelMax: null,
 				tri: ['recent']
 			}
@@ -389,6 +397,7 @@
 		dungeonAchievements = payload.dungeonAchievements;
 		currentAchievements = payload.filters.achievements;
 		authorInput = payload.filters.author;
+		versionFilter = payload.filters.version;
 		compositionMode = payload.filters.composition;
 		turnsMinInput = boundInput(payload.filters.turnsMin);
 		turnsMaxInput = boundInput(payload.filters.turnsMax);
@@ -405,6 +414,7 @@
 			donjon: payload.filters.donjon,
 			achievements: payload.filters.achievements,
 			author: payload.filters.author,
+			version: payload.filters.version,
 			composition: payload.filters.composition,
 			turnsMin: payload.filters.turnsMin,
 			turnsMax: payload.filters.turnsMax,
@@ -626,6 +636,12 @@
 		applyFilterChanges({ composition: value });
 	}
 
+	function setVersion(value: string) {
+		if (value !== '' && !data.gameVersions.includes(value)) return;
+		versionFilter = value;
+		applyFilterChanges({ version: value });
+	}
+
 	function toggleAchievement(name: string) {
 		if (!selectedDungeon) return;
 		open = false;
@@ -755,6 +771,7 @@
 		dungeonAchievements = [];
 		currentAchievements = [];
 		authorInput = '';
+		versionFilter = '';
 		compositionMode = 'partielle';
 		turnsMinInput = '';
 		turnsMaxInput = '';
@@ -764,7 +781,7 @@
 		levelMaxInput = '';
 		pendingSorts = ['recent'];
 		void navigateTo({
-			q: '', members: [], donjon: '', achievements: [], author: '', composition: 'partielle',
+			q: '', members: [], donjon: '', achievements: [], author: '', version: '', composition: 'partielle',
 			turnsMin: null, turnsMax: null, durationMin: null, durationMax: null, levelMin: null, levelMax: null,
 			tri: [], page: undefined
 		});
@@ -774,51 +791,7 @@
 <Seo title="Combats — Dofight" description="Recherche et filtre les combats DOFUS publiés par la communauté : donjon, classe, succès, auteur, tours, durée et niveau." />
 <h1 class="sr-only">Combats</h1>
 {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
-<div class="library-layout">
-	<aside class="saved-filters panel" aria-labelledby="saved-filters-title">
-		<h2 id="saved-filters-title">Mes filtres enregistrés {#if data.loggedIn}<span class="sample">{data.savedFilters.length}/{SAVED_FILTER_LIMIT}</span>{/if}</h2>
-		{#if data.savedFiltersUnavailable}
-			<p class="field-hint">Tes filtres enregistrés sont momentanément indisponibles.</p>
-		{/if}
-		{#if data.loggedIn}
-			{#if data.savedFilters.length}
-				<div class="saved-filter-picker">
-					<label for="saved-filter-select">Filtre enregistré
-						<select id="saved-filter-select" value={activeSavedFilter?.id ?? ''} title={activeSavedFilter ? (activeSavedFilter.summary || activeSavedFilter.name) : 'Choisir un filtre enregistré'} onchange={(event) => applySavedFilter(event.currentTarget.value)}>
-							<option value="" disabled>Choisir un filtre…</option>
-							{#each data.savedFilters as saved (saved.id)}
-								<option value={saved.id} title={saved.summary || saved.name}>{saved.name}</option>
-							{/each}
-						</select>
-					</label>
-					{#if activeSavedFilter}
-						<form method="POST" action={currentLibraryAction}>
-							<input type="hidden" name="intent" value="delete" />
-							<input type="hidden" name="id" value={activeSavedFilter.id} />
-							<button class="secondary saved-filter-delete" type="submit" aria-label={`Retirer le filtre ${activeSavedFilter.name}`} title="Retirer ce filtre">×</button>
-						</form>
-					{/if}
-				</div>
-			{:else}
-				<p class="field-hint">Aucun filtre enregistré pour l’instant.</p>
-			{/if}
-			{#if currentQuery}
-				<form class="saved-filter-form" method="POST" action={currentLibraryAction}>
-					<input type="hidden" name="intent" value="save" />
-					<input type="hidden" name="query" value={currentQuery} />
-					<label>Nom du filtre
-						<input name="name" value={failedFilterName} maxlength={SAVED_FILTER_NAME_MAX} required placeholder="Ex. : Crâ rapide ≤ 10 tours" />
-					</label>
-					<button class="button" type="submit">Enregistrer ce filtre</button>
-				</form>
-			{:else}
-				<p class="field-hint">Règle des critères ci-dessous pour pouvoir enregistrer un filtre.</p>
-			{/if}
-		{:else}
-			<p class="field-hint"><a class="muted-link" href={'/connexion?next=' + encodeURIComponent(currentLibraryAction)}>Connecte-toi</a> pour créer et réappliquer tes filtres enregistrés en un clic.</p>
-		{/if}
-	</aside>
-	<div class="library-main">
+<div class="library-main">
 		<div class="filter-panel library-filter-panel">
 			<div class="filter-search-wrap">
 				<SearchCombobox inputId="library-search" listId="library-suggestions" optionPrefix="library-option"
@@ -860,6 +833,12 @@
 					<option value="exacte">Exacte</option>
 				</select>
 			</label>
+			<label class="filter-version">Version
+				<select value={versionFilter} title="Versions utilisées par les combats de la bibliothèque" onchange={(event) => setVersion(event.currentTarget.value)}>
+					<option value="">Toutes</option>
+					{#each data.gameVersions as version}<option value={version}>{version}</option>{/each}
+				</select>
+			</label>
 			<label class="filter-sort-label">Trier par
 				<select value={sorts[0]} title={fightSortLabel(sorts[0])} onchange={(event) => setSort(0, event.currentTarget.value)}>
 					{#each sortOptionsFor(0) as option}<option value={option.value}>{option.label}</option>{/each}
@@ -887,6 +866,44 @@
 					</div>
 				</details>
 			{/if}
+			<div class="saved-filters" role="group" aria-labelledby="saved-filters-title">
+				<h2 id="saved-filters-title" class="filter-label">Mes filtres enregistrés {#if data.loggedIn}<span class="sample">{data.savedFilters.length}/{SAVED_FILTER_LIMIT}</span>{/if}</h2>
+				<div class="saved-filters-controls">
+					{#if data.savedFiltersUnavailable}
+						<p class="field-hint">Tes filtres enregistrés sont momentanément indisponibles.</p>
+					{/if}
+					{#if data.loggedIn}
+						<div class="saved-filter-picker">
+							<select id="saved-filter-select" aria-label="Filtre enregistré" value={activeSavedFilter?.id ?? ''} title={activeSavedFilter ? (activeSavedFilter.summary || activeSavedFilter.name) : 'Choisir un filtre enregistré'} onchange={(event) => applySavedFilter(event.currentTarget.value)}>
+								<option value="" disabled>{data.savedFilters.length ? 'Choisir un filtre…' : 'Aucun filtre enregistré'}</option>
+								{#each data.savedFilters as saved (saved.id)}
+									<option value={saved.id} title={saved.summary || saved.name}>{saved.name}</option>
+								{/each}
+							</select>
+							{#if activeSavedFilter}
+								<form method="POST" action={currentLibraryAction}>
+									<input type="hidden" name="intent" value="delete" />
+									<input type="hidden" name="id" value={activeSavedFilter.id} />
+									<button class="secondary saved-filter-delete" type="submit" aria-label={`Retirer le filtre ${activeSavedFilter.name}`} title="Retirer ce filtre">×</button>
+								</form>
+							{/if}
+						</div>
+						{#if currentQuery}
+							<form class="saved-filter-form" method="POST" action={currentLibraryAction}>
+								<input type="hidden" name="intent" value="save" />
+								<input type="hidden" name="query" value={currentQuery} />
+								<label class="sr-only" for="saved-filter-name">Nom du filtre</label>
+								<input id="saved-filter-name" name="name" value={failedFilterName} maxlength={SAVED_FILTER_NAME_MAX} required placeholder="Nom du filtre" />
+								<button class="button" type="submit" aria-label="Enregistrer ce filtre" title="Enregistrer ce filtre">Enregistrer</button>
+							</form>
+						{:else}
+							<p class="field-hint">Règle des critères pour enregistrer un filtre.</p>
+						{/if}
+					{:else}
+						<p class="field-hint"><a class="muted-link" href={'/connexion?next=' + encodeURIComponent(currentLibraryAction)}>Connecte-toi</a> pour créer et réappliquer tes filtres enregistrés en un clic.</p>
+					{/if}
+				</div>
+			</div>
 			<button class="secondary filter-reset" aria-label="Réinitialiser" title="Réinitialiser les filtres" onclick={resetFilters}>↺</button>
 			<fieldset class="filter-ranges">
 				<legend class="sr-only">Fourchettes</legend>
@@ -951,4 +968,3 @@
 			</div>
 		{/if}
 	</div>
-</div>

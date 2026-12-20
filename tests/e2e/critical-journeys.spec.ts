@@ -21,15 +21,21 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const rowVersionSize = await page.locator('.fight-row .fight-version').first().evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
 		expect(rowVersionSize).toBeLessThanOrEqual(12);
 		const layout = await page.evaluate(() => {
-			const saved = document.querySelector('.saved-filters')!.getBoundingClientRect();
 			const panel = document.querySelector('.filter-panel')!;
+			const savedNode = panel.querySelector('.saved-filters')!;
+			const sortNode = panel.querySelector('.filter-sort-add')!;
+			const saved = savedNode.getBoundingClientRect();
+			const sort = sortNode.getBoundingClientRect();
 			const panelBox = panel.getBoundingClientRect();
 			const chips = panel.querySelector('.filter-chips')!;
 			const chipBoxes = [...chips.querySelectorAll('.filter-chip')].map((element) => element.getBoundingClientRect());
 			const controls = [...panel.children].map((element) => element.getBoundingClientRect());
 			return {
-				savedWidth: saved.width, savedRight: saved.right, panelLeft: panelBox.left,
-				panelRight: panelBox.right,
+				savedParentIsPanel: savedNode.parentElement === panel,
+				savedAfterSortInDom: sortNode.nextElementSibling === savedNode,
+				savedLeft: saved.left, savedRight: saved.right, savedTop: saved.top,
+				sortRight: sort.right, sortBottom: sort.bottom,
+				panelLeft: panelBox.left, panelRight: panelBox.right,
 				controlsMaxRight: Math.max(...controls.map((box) => box.right)),
 				panelScrollWidth: panel.scrollWidth, panelClientWidth: panel.clientWidth,
 				chipsWrap: getComputedStyle(chips).flexWrap, chipsOverflowX: getComputedStyle(chips).overflowX,
@@ -38,8 +44,12 @@ test.describe('parcours critiques de la bibliothèque', () => {
 				chipsInsidePanel: chipBoxes.every((box) => box.left >= panelBox.left - 1 && box.right <= panelBox.right + 1)
 			};
 		});
-		expect(layout.savedWidth).toBeLessThan(250);
-		expect(layout.savedRight).toBeLessThanOrEqual(layout.panelLeft);
+		expect(layout.savedParentIsPanel).toBe(true);
+		expect(layout.savedAfterSortInDom).toBe(true);
+		expect(layout.savedLeft).toBeGreaterThanOrEqual(layout.sortRight - 1);
+		expect(layout.savedTop).toBeLessThan(layout.sortBottom);
+		expect(layout.savedLeft).toBeGreaterThanOrEqual(layout.panelLeft);
+		expect(layout.savedRight).toBeLessThanOrEqual(layout.panelRight);
 		expect(layout.controlsMaxRight).toBeLessThanOrEqual(layout.panelRight);
 		expect(layout.panelScrollWidth).toBeLessThanOrEqual(layout.panelClientWidth + 1);
 		expect(layout.chipsWrap).toBe('wrap');
@@ -47,6 +57,19 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		expect(layout.chipsScrollWidth).toBeLessThanOrEqual(layout.chipsClientWidth + 1);
 		expect(layout.chipsCount).toBe(21);
 		expect(layout.chipsInsidePanel).toBe(true);
+
+		const versionSelect = page.locator('.filter-version select');
+		await expect(versionSelect.locator('option')).toHaveText(['Toutes', '3.8.4.9', '3.8.3.6']);
+		await versionSelect.selectOption('3.8.3.6');
+		await expect(page).toHaveURL(/version=3\.8\.3\.6/);
+		await expect(page.locator('.result-count')).toContainText('1 combat');
+		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Réinitialiser' }).click();
+		await expect(page).toHaveURL(/\/combats$/);
+		await expect(versionSelect).toHaveValue('');
+		await page.goto('/combats?version=9.9.9');
+		await expect(page).toHaveURL(/\/combats$/);
 
 		await page.getByRole('button', { name: 'Pandawa', exact: true }).click();
 		await expect(page).toHaveURL(/member=Pandawa/);
@@ -276,7 +299,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
 		await expect(page.locator('.section .fight-row .fight-version')).toHaveCount(2);
-		await expect(page.locator('.section .fight-row .fight-version').first()).toHaveText('Version 3.8.4.9');
+		const authorPublicationVersions = await page.locator('.section .fight-row .fight-version').allTextContents();
+		expect(authorPublicationVersions.sort()).toEqual(['Version 3.8.3.6', 'Version 3.8.4.9']);
 		await expect(page.getByText('Toi aussi, partage tes combats')).toHaveCount(0);
 	});
 
@@ -594,7 +618,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('heading', { level: 2, name: 'Badges de donjon' })).toBeVisible();
 		const authorBadges = page.locator('.author-dungeon-badges');
 		await expect(authorBadges).toContainText('Plus rapide');
-		await expect(authorBadges.locator('.fight-badge .fight-version').first()).toHaveText('Version 3.8.4.9');
+		await expect(authorBadges).toContainText('Version 3.8.4.9');
+		await expect(authorBadges).toContainText('Version 3.8.3.6');
 		await expect(authorBadges).toContainText('Grange du Tournesol Affamé');
 		await expect(authorBadges).toContainText('Caverne du Koulosse');
 		await expect(authorBadges.getByRole('link', { name: /Plus rapide/ }).first()).toHaveAttribute('href', /^\/combats\//);
@@ -626,7 +651,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(badgeTable).toContainText('Moins de tours solo · Iop');
 		await expect(badgeTable).toContainText('Moins de tours en groupe');
 		await expect(badgeTable).toContainText('Caverne du Koulosse');
-		await expect(badgeTable.locator('.badge-holder-record .fight-version').first()).toHaveText('Version 3.8.4.9');
+		await expect(badgeTable).toContainText('Version 3.8.4.9');
+		await expect(badgeTable).toContainText('Version 3.8.3.6');
 		expect(await badgeTable.locator('.badge-holder-records').evaluateAll((lists) => lists.every((list) => {
 			const kinds = [...list.querySelectorAll('.badge-holder-record')].map((record) => record.getAttribute('data-badge-kind'));
 			return kinds.every((kind, index) => index === 0 || kinds[index - 1] !== 'class' || kind !== 'general');

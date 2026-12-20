@@ -25,6 +25,7 @@ export type SavedFilterSummaryFields = {
 	donjon: string;
 	achievements: string[];
 	author: string;
+	version: string;
 	composition: CompositionMode;
 	turnsMin: number | null;
 	turnsMax: number | null;
@@ -57,6 +58,7 @@ export function describeSavedFilter(filters: SavedFilterSummaryFields, dungeonTi
 	}
 	if (filters.achievements.length) parts.push(`Succès : ${filters.achievements.join(', ')}`);
 	if (filters.author) parts.push(`Auteur : ${filters.author}`);
+	if (filters.version) parts.push(`Version du jeu : ${filters.version}`);
 	const defaultSort = filters.tri.length === 1 && filters.tri[0] === 'recent';
 	if (filters.tri.length && !defaultSort) parts.push(`Tri : ${filters.tri.map(fightSortLabel).join(' puis ')}`);
 	const turns = boundedRange(filters.turnsMin, filters.turnsMax, 'tours');

@@ -32,6 +32,21 @@ describe('filtres enregistrés côté serveur', () => {
 		expect(await createSavedFilter(failure as never, 'user-1', 'Crâ', 'tours_max=10')).toMatchObject({ ok: false, status: 503 });
 	});
 
+	it('valide la version du jeu contre celles de la bibliothèque', async () => {
+		const rpc = vi.fn(async () => ({ data: ['3.8.4.9', '3.8.3.6'], error: null }));
+		const insert = vi.fn(async () => ({ error: null }));
+		const supabase = { from: vi.fn(() => ({ insert })), rpc };
+		expect(await createSavedFilter(supabase as never, 'user-1', 'Version inconnue', 'version=3.8.2.1')).toMatchObject({
+			ok: false, status: 400, message: expect.stringContaining('version du jeu')
+		});
+		expect(insert).not.toHaveBeenCalled();
+		expect(rpc).toHaveBeenCalledWith('get_library_game_versions');
+		expect(await createSavedFilter(supabase as never, 'user-1', 'Version 3.8.3.6', 'version=3.8.3.6&tours_max=10')).toEqual({ ok: true, message: 'Filtre enregistré.' });
+		expect(insert).toHaveBeenCalledWith(expect.objectContaining({ query: 'version=3.8.3.6&tours_max=10', summary: expect.stringContaining('Version du jeu : 3.8.3.6') }));
+		const down = { from: vi.fn(), rpc: vi.fn(async () => ({ data: null, error: { message: 'boom' } })) };
+		expect(await createSavedFilter(down as never, 'user-1', 'Version 3.8.4.9', 'version=3.8.4.9')).toMatchObject({ ok: false, status: 503 });
+	});
+
 	it('supprime uniquement son propre filtre et lit la liste', async () => {
 		const idEq = vi.fn(async () => ({ error: null }));
 		const userEq = vi.fn(() => ({ eq: idEq }));

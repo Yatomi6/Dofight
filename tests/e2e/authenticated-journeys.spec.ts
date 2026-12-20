@@ -161,6 +161,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		// Filtre réutilisable : créer, appliquer en un clic, puis supprimer.
 		await page.goto(`${APP_URL}/combats`);
 		await expect(page.getByRole('heading', { name: /Mes filtres enregistrés/ })).toBeVisible();
+		const versionSelect = page.locator('.filter-version select');
+		await expect(versionSelect.locator('option')).toHaveText(['Toutes', '3.8.4.9', '3.8.3.6']);
+		await versionSelect.selectOption('3.8.4.9');
+		await expect(page).toHaveURL(/version=3\.8\.4\.9/);
 		await page.getByRole('button', { name: 'Crâ', exact: true }).click();
 		await expect(page).toHaveURL(/member=Cr%C3%A2/);
 		await page.getByLabel('Tours maximum').fill('10');
@@ -175,10 +179,21 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide');
 		await expect(savedFilterSelect.locator('option[title]')).toHaveAttribute('title', /Classes : Crâ/);
 		await expect(savedFilterSelect.locator('option[title]')).toHaveAttribute('title', /≤ 10 tours/);
+		await expect(savedFilterSelect.locator('option[title]')).toHaveAttribute('title', /Version du jeu : 3\.8\.4\.9/);
 		expect(mock.state.savedFilters).toEqual([
-			expect.objectContaining({ user_id: TEST_USER.id, name: 'Crâ rapide', query: 'member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc' })
+			expect.objectContaining({ user_id: TEST_USER.id, name: 'Crâ rapide', query: 'member=Cr%C3%A2&version=3.8.4.9&tours_max=10&tri=niveau-min-desc' })
 		]);
 		await expectAccessible(page, '/combats connecté');
+		const savedFilterGeometry = await page.locator('.filter-panel').evaluate((panel) => {
+			const saved = panel.querySelector('.saved-filters')!.getBoundingClientRect();
+			const sort = panel.querySelector('.filter-sort-add')!.getBoundingClientRect();
+			const bounds = panel.getBoundingClientRect();
+			return { savedLeft: saved.left, savedRight: saved.right, sortRight: sort.right, savedTop: saved.top, sortBottom: sort.bottom, boundsRight: bounds.right, overflow: panel.scrollWidth - panel.clientWidth };
+		});
+		expect(savedFilterGeometry.savedLeft).toBeGreaterThanOrEqual(savedFilterGeometry.sortRight - 1);
+		expect(savedFilterGeometry.savedTop).toBeLessThan(savedFilterGeometry.sortBottom);
+		expect(savedFilterGeometry.savedRight).toBeLessThanOrEqual(savedFilterGeometry.boundsRight + 1);
+		expect(savedFilterGeometry.overflow).toBeLessThanOrEqual(1);
 
 		// Deux filtres aux mêmes critères restent sélectionnables et supprimables séparément.
 		await page.getByLabel('Nom du filtre').fill('Crâ rapide bis');
@@ -196,7 +211,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page).toHaveURL(`${APP_URL}/combats`);
 		await expect(savedFilterSelect).toHaveValue('');
 		await savedFilterSelect.selectOption({ label: 'Crâ rapide' });
-		await expect(page).toHaveURL(/member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc/);
+		await expect(page).toHaveURL(/member=Cr%C3%A2&version=3\.8\.4\.9&tours_max=10&tri=niveau-min-desc/);
 		await expect(page.locator('.result-count')).toContainText('1 combat');
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
 		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide');

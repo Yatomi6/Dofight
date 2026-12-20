@@ -9,6 +9,7 @@ import {
 import {
 	canonicalLibraryParams,
 	getDungeonDetails,
+	listLibraryGameVersions,
 	parseLibraryFilters,
 	sanitizeLibraryFilters
 } from './catalogue.js';
@@ -34,7 +35,7 @@ export async function listSavedFilters(supabase: App.Locals['supabase'], userId:
 export async function normalizeSavedFilterQuery(
 	supabase: App.Locals['supabase'],
 	rawQuery: string
-): Promise<{ query: string; summary: string } | { message: string }> {
+): Promise<{ query: string; summary: string } | { message: string; status?: number }> {
 	if (rawQuery.length > SAVED_FILTER_QUERY_MAX) return { message: 'Ce filtre est trop long pour être enregistré.' };
 	const filters = parseLibraryFilters(new URLSearchParams(rawQuery));
 	let dungeonTitle = '';
@@ -45,6 +46,17 @@ export async function normalizeSavedFilterQuery(
 		sanitizeLibraryFilters(filters, details.achievements.map((achievement) => achievement.name));
 	} else {
 		sanitizeLibraryFilters(filters, []);
+	}
+	if (filters.version) {
+		let versions: string[];
+		try {
+			versions = await listLibraryGameVersions(supabase);
+		} catch {
+			return { message: 'Les versions du jeu sont temporairement indisponibles. Réessaie plus tard.', status: 503 };
+		}
+		if (!versions.includes(filters.version)) {
+			return { message: 'Cette version du jeu n’est utilisée par aucun combat de la bibliothèque.' };
+		}
 	}
 	const canonical = canonicalLibraryParams(filters, 1).toString();
 	if (!canonical) return { message: 'Choisis au moins un critère avant d’enregistrer un filtre.' };
@@ -63,7 +75,7 @@ export async function createSavedFilter(
 		return { ok: false, status: 400, message: nameResult.error.issues[0]?.message ?? 'Nom de filtre invalide.' };
 	}
 	const normalized = await normalizeSavedFilterQuery(supabase, rawQuery);
-	if ('message' in normalized) return { ok: false, status: 400, message: normalized.message };
+	if ('message' in normalized) return { ok: false, status: normalized.status ?? 400, message: normalized.message };
 	const { error: failure } = await supabase.from('saved_filters').insert({
 		user_id: userId,
 		name: nameResult.data,

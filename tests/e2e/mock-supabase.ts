@@ -131,7 +131,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		duration_seconds: 360,
 		video_url: 'https://exemple.test/combat-koulosse.mp4',
 		description: 'Combat contre le Koulosse.',
-		game_version: '3.8.4.9',
+		game_version: '3.8.3.6',
 		published: true,
 		created_at: KOULOSSE_AT,
 		participants: [
@@ -972,6 +972,22 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (fn === 'get_public_stats') {
 				send(response, 200, publicStats(publicFights));
+				return;
+			}
+			if (fn === 'get_library_game_versions') {
+				const allFights = [...publicFights, ...(state.fight?.published ? [state.fight] : [])];
+				const compareVersions = (left: string, right: string) => {
+					const leftParts = left.split('.').map(Number);
+					const rightParts = right.split('.').map(Number);
+					const length = Math.max(leftParts.length, rightParts.length);
+					for (let index = 0; index < length; index += 1) {
+						const diff = (rightParts[index] ?? 0) - (leftParts[index] ?? 0);
+						if (diff) return diff;
+					}
+					return right.localeCompare(left);
+				};
+				const versions = [...new Set(allFights.filter((entry) => entry.published && entry.game_version).map((entry) => entry.game_version))].sort(compareVersions);
+				send(response, 200, versions);
 				return;
 			}
 			if (fn === 'get_public_statistics') {

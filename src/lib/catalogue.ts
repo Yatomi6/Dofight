@@ -168,6 +168,7 @@ export const filterSchema = z.object({
 	q: z.string().trim().max(120).default(''),
 	donjon: z.string().trim().regex(/^[a-z0-9-]*$/).max(100).default(''),
 	author: z.string().trim().max(80).default(''),
+	version: z.union([z.literal(''), gameVersionSchema]).default(''),
 	composition: z.enum(compositionModes).default('partielle')
 });
 
