@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { reportServerError, serverErrorMessage, serverErrorSummary } from '../../src/lib/server/monitoring.js';
+
+function mockFetch(result: () => Promise<Response>) {
+	return vi.fn(async (_url: string, _init?: RequestInit) => result());
+}
+
+function freshOptions(overrides: Record<string, unknown> = {}) {
+	return {
+		webhookUrl: 'https://discord.test/api/webhooks/1/token',
+		throttle: { lastAlertAt: 0 },
+		now: () => new Date('2026-12-20T12:00:00.000Z'),
+		...overrides
+	};
+}
+
+describe('supervision des erreurs serveur', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('classe les erreurs et ignore les statuts inférieurs à 500', () => {
+		expect(serverErrorSummary('validation', { status: 400, message: 'Bad Request' })).toBeNull();
+		expect(serverErrorSummary('framework', { status: 404, message: 'Not Found' })).toBeNull();
+		expect(serverErrorSummary('app', { status: 403, message: 'Interdit' })).toBeNull();
+		expect(serverErrorSummary('app', { status: 503, message: 'Base indisponible' })).toEqual({ status: 503, detail: 'Base indisponible' });
+		const unknown = new Error('boom');
+		expect(serverErrorSummary('unknown', unknown)).toEqual({ status: 500, detail: unknown });
+		expect(serverErrorSummary('unknown', { status: 200, message: 'x' })).toEqual({ status: 500, detail: { status: 200, message: 'x' } });
+	});
+
+	it('journalise un JSON sans query et envoie une alerte Discord sans mentions', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchMock = mockFetch(async () => new Response(null, { status: 204 }));
+		await reportServerError(
+			{ status: 500, method: 'get', path: '/combats', routeId: '/combats', error: new Error('boom @everyone') },
+			freshOptions({ fetchImpl: fetchMock as unknown as typeof fetch }) as never
+		);
+		expect(log).toHaveBeenCalledWith(JSON.stringify({
+			source: 'dofight',
+			level: 'error',
+			timestamp: '2026-12-20T12:00:00.000Z',
+			status: 500,
+			method: 'GET',
+			path: '/combats',
+			routeId: '/combats',
+			message: 'boom @everyone'
+		}));
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toBe('https://discord.test/api/webhooks/1/token');
+		expect(init?.method).toBe('POST');
+		expect(init?.headers).toEqual({ 'content-type': 'application/json' });
+		expect(JSON.parse(String(init?.body))).toEqual({
+			content: '[Dofight] 500 GET /combats (/combats) — boom @everyone',
+			allowed_mentions: { parse: [] }
+		});
+	});
+
+	it('ignore les URL absentes ou non https', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchMock = mockFetch(async () => new Response(null, { status: 204 }));
+		const input = { status: 503, method: 'GET', path: '/', routeId: null, error: new Error('base indisponible') };
+		await reportServerError(input, { fetchImpl: fetchMock as unknown as typeof fetch, throttle: { lastAlertAt: 0 } });
+		await reportServerError(input, freshOptions({ webhookUrl: 'http://discord.test/webhook', fetchImpl: fetchMock as unknown as typeof fetch }) as never);
+		await reportServerError(input, freshOptions({ webhookUrl: '   ', fetchImpl: fetchMock as unknown as typeof fetch }) as never);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('tronque le message et ne lève pas si le webhook échoue', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const fetchMock = mockFetch(async () => {
+			throw new Error('hors ligne');
+		});
+		await expect(reportServerError(
+			{ status: 500, method: 'POST', path: '/publier', routeId: '/publier', error: new Error('x'.repeat(900)) },
+			freshOptions({ fetchImpl: fetchMock as unknown as typeof fetch }) as never
+		)).resolves.toBeUndefined();
+		expect(serverErrorMessage(new Error('x'.repeat(900)))).toHaveLength(500);
+		const [, init] = fetchMock.mock.calls[0];
+		expect(JSON.parse(String(init?.body)).content.length).toBeLessThanOrEqual(1900);
+		expect(warn).toHaveBeenCalledWith('Alerte d’erreur non envoyée :', 'hors ligne');
+	});
+
+	it('signale une réponse webhook non 2xx sans lever', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const fetchMock = mockFetch(async () => new Response(null, { status: 429 }));
+		await expect(reportServerError(
+			{ status: 500, method: 'GET', path: '/', routeId: null, error: new Error('boom') },
+			freshOptions({ fetchImpl: fetchMock as unknown as typeof fetch }) as never
+		)).resolves.toBeUndefined();
+		expect(warn).toHaveBeenCalledWith('Alerte d’erreur refusée :', 429);
+	});
+
+	it('limite les alertes à une par minute', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchMock = mockFetch(async () => new Response(null, { status: 204 }));
+		const throttle = { lastAlertAt: 0 };
+		let clock = new Date('2026-12-20T12:00:00.000Z').getTime();
+		const options = () => ({ webhookUrl: 'https://discord.test/webhook', fetchImpl: fetchMock as unknown as typeof fetch, throttle, now: () => new Date(clock) });
+		const input = { status: 503, method: 'GET', path: '/combats', routeId: '/combats', error: new Error('base indisponible') };
+		await reportServerError(input, options());
+		clock += 30_000;
+		await reportServerError(input, options());
+		clock += 31_000;
+		await reportServerError(input, options());
+		expect(log).toHaveBeenCalledTimes(3);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+});

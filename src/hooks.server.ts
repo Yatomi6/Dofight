@@ -2,10 +2,12 @@ import { createServerClient } from '@supabase/ssr';
 import { dev } from '$app/env';
 import {
 	SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY,
-	NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY
+	NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+	ERROR_WEBHOOK_URL
 } from '$app/env/private';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { isDiscordUser } from '#lib/auth.js';
+import { reportServerError, serverErrorSummary } from '#lib/server/monitoring.js';
 
 function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 	const localSupabase = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(supabaseUrl);
@@ -71,4 +73,20 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('x-frame-options', 'DENY');
 	response.headers.set('cross-origin-opener-policy', 'same-origin-allow-popups');
 	return response;
+};
+
+export const handleError: HandleServerError = async ({ kind, error, event }) => {
+	const summary = serverErrorSummary(kind, error);
+	if (!summary) return;
+	try {
+		await reportServerError({
+			status: summary.status,
+			method: event.request.method,
+			path: event.url.pathname,
+			routeId: event.route.id ?? null,
+			error: summary.detail
+		}, { webhookUrl: ERROR_WEBHOOK_URL });
+	} catch {
+		// Le hook d’erreur ne doit jamais lever.
+	}
 };

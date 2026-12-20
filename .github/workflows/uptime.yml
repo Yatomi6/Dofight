@@ -1,0 +1,32 @@
+name: Supervision
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: supervision
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Vérifier /api/health et les pages clés
+        run: |
+          set -euo pipefail
+          body="$(curl --fail --silent --show-error --max-time 20 https://dofight.vercel.app/api/health)"
+          echo "$body"
+          printf '%s' "$body" | grep -q '"ok":true'
+          printf '%s' "$body" | grep -q '"database":"ok"'
+          for path in / /combats /soutenir; do
+            code="$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "https://dofight.vercel.app$path")"
+            echo "$path -> $code"
+            test "$code" = "200"
+          done

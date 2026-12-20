@@ -22,7 +22,7 @@ npm run test:e2e  # Playwright : parcours critiques, accessibilité axe, SEO, mo
 npm test          # unit puis e2e
 ```
 
-- Variables d'application : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`), lues dans `src/env.ts` et `src/hooks.server.ts`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` ni `SUPABASE_JWT_SECRET` dans l'application.
+- Variables d'application : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`), lues dans `src/env.ts` et `src/hooks.server.ts`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` ni `SUPABASE_JWT_SECRET` dans l'application. Variable facultative de supervision : `ERROR_WEBHOOK_URL` (webhook Discord https, serveur uniquement). Les variables Supabase/Postgres de Vercel ne sont affectées qu'à Production et Development, jamais à Preview (préversions sans base).
 - Migrations : appliquer avec `psql "$POSTGRES_URL_NON_POOLING" -v ON_ERROR_STOP=1 -f supabase/migrations/<fichier>.sql` après avoir chargé l'environnement de production avec `vercel env pull`, puis `psql "$POSTGRES_URL_NON_POOLING" -c "notify pgrst, 'reload schema';"`. Ne jamais modifier une migration déjà appliquée. Voir `docs/EXPLOITATION.md`.
 - Déploiement : `npx --no-install vercel deploy --prod --yes`, puis vérifier `https://dofight.vercel.app/api/health`.
 - Tests : la CI (`ci.yml`) exécute `check`, `build`, `test:unit` puis `test:e2e`. Playwright construit l'application, lance un serveur Supabase simulé public (`tests/e2e/public-mock-server.ts`, port 54322, fixtures non-démo) et `npm run preview` sur `127.0.0.1:4173` branché sur ce mock ; `tests/e2e/authenticated-journeys.spec.ts` lance sa propre instance du mock (`tests/e2e/mock-supabase.ts`, port 54321) et une prévisualisation sur `127.0.0.1:4174`. Ne jamais faire pointer les tests vers la base de production. Détails et checklist mobile réelle : `docs/QUALITE.md`.
@@ -33,7 +33,7 @@ npm test          # unit puis e2e
 src/
   app.css                 imports des feuilles de style
   app.css / routes        pages, layouts, actions serveur et API
-  hooks.server.ts         client Supabase par requête (locals.supabase), session, en-têtes de sécurité (CSP)
+  hooks.server.ts         client Supabase par requête (locals.supabase), session, en-têtes de sécurité (CSP), handleError (journalisation et alerte des 5xx via monitoring.ts)
   env.ts                  variables d'environnement validées
   lib/
     catalogue.ts          schémas Zod, types, métadonnées de tri, formatage, PUBLIC_FIGHT_KINDS (client + serveur)
@@ -65,6 +65,7 @@ src/
       support.ts          lecture publique (actifs) et admin, enregistrement/suppression des liens et publicités
       badges.ts           lecture des badges d’un donjon (get_dungeon_badges) et de tous les badges (get_all_dungeon_badges), rattachement aux combats
       admin.ts            requireAdmin, helpers d'administration
+      monitoring.ts       journalisation JSON des erreurs serveur 5xx et alerte webhook Discord optionnelle
       supabase.ts         clients serveur
   routes/
     +page.*               accueil (3 derniers combats + stats)

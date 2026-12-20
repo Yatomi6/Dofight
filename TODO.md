@@ -65,12 +65,15 @@ Mise à jour : décembre 2026.
 
 ## Exploitation et fiabilité
 
-- [ ] Créer un projet Supabase de **staging** séparé et y appliquer toutes les migrations ; ne plus développer sur la base de production.
+- [x] Isoler les préversions de la production (20 décembre 2026) : les 15 variables Supabase/Postgres ont été retirées de l'environnement Vercel **Preview** (elles restent en Production et Development) ; une préversion n'a plus de base et ne peut plus écrire en production.
+- [ ] Créer un projet Supabase de **staging** séparé et y appliquer toutes les migrations ; ne plus développer sur la base de production (nécessite l'accès au compte Supabase du propriétaire ; procédure dans `docs/EXPLOITATION.md`, section « Environnements, préversions et staging »).
 - [x] Brancher le dépôt GitHub sur Vercel pour les déploiements automatiques (préversions sur pull request, production sur `main`) : liaison `Yatomi6/Dofight` rétablie, branche de production `main`.
 - [ ] Protéger la branche `main` sur GitHub (règles de fusion et interdiction de push direct si souhaité).
-- [ ] Activer et vérifier les **sauvegardes** Supabase ; tester une restauration sur staging ; documenter la fréquence.
-- [ ] Mettre en place une supervision de `/api/health` (UptimeRobot/Better Stack gratuit) avec alerte e-mail.
-- [ ] Ajouter un suivi d'erreurs (Sentry ou équivalent gratuit).
+- [x] Sauvegardes : archivage WAL actif côté Supabase (`archive_mode=on`, WAL-G observé le 20 décembre 2026) et dump logique complet restauré avec succès dans un PostgreSQL 18 jetable le 20 décembre 2026 (0 erreur, compteurs, RLS et policies identiques ; extensions Supabase et fichiers Storage non couverts par ce test local).
+- [ ] Confirmer dans le tableau de bord Supabase la fréquence et la rétention des sauvegardes quotidiennes/PITR, refaire un test de restauration sur staging, et sauvegarder séparément les fichiers du bucket Storage.
+- [x] Supervision de la disponibilité : workflow GitHub Actions `.github/workflows/uptime.yml` toutes les 15 minutes et à chaque push sur `main` (`/api/health` avec `database:"ok"`, `/`, `/combats`, `/soutenir`) ; alerte e-mail GitHub en cas d'échec (vérifier les notifications GitHub).
+- [x] Suivi des erreurs serveur : `handleError` journalise les 5xx en JSON dans Vercel et envoie une alerte via `ERROR_WEBHOOK_URL` si défini (testé par `tests/server/monitoring.test.ts`).
+- [ ] Configurer `ERROR_WEBHOOK_URL` dans Vercel (webhook Discord en https) ou brancher un outil tiers (Sentry) pour activer les alertes d'erreurs en production.
 - [ ] Vérifier les quotas Supabase/Vercel et les limites Auth (rate limits Supabase) après configuration Discord OAuth.
 - [ ] Définir une procédure de rollback de déploiement (Vercel rollback) et la tester.
 
