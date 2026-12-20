@@ -21,7 +21,7 @@
 
 ## Règles d'architecture
 
-Voir `AGENTS.md` pour la référence complète (structure, vue `fight_catalogue`, RPC, API, pagination, conventions). En résumé :
+Voir [les consignes](../AGENTS.md), [la structure](ARCHITECTURE.md), [les vues et RPC](DATABASE.md), [les parcours](FONCTIONNALITES.md) et [les API](API.md). En résumé :
 
 - `src/lib/catalogue.ts` : schémas Zod, types, filtres/tri de secours, formatage partagés, et `PUBLIC_FIGHT_KINDS` (source unique du filtre « donjons uniquement »).
 - `src/lib/server/` : accès Supabase côté serveur uniquement (`catalogue.ts`, `publication.ts`, `community.ts`, `admin.ts`, `adminData.ts`, `follows.ts`, `explore.ts`, `guides.ts`, `savedFilters.ts`, `support.ts`, `badges.ts`, `monitoring.ts`, `site.ts`, `rateLimit.ts`). Les pages publiques passent par ces helpers, jamais par une lecture brute de `fights`. `src/lib/markdown.ts` rend le Markdown complet et sûr avec `markdown-it` et `markdown-it-task-lists` (HTML brut désactivé, titres hiérarchisés, tableaux, listes, code, citations, images, timecodes cliquables) et `src/lib/reports.ts` centralise les motifs de signalement.
@@ -65,4 +65,4 @@ Voir `docs/MODERATION.md` : onglets de `/administration`, traitement des signale
 - `/soutenir` : page publique de soutien (liens de cagnottes/soutien et publicités iframe, bannière ou Google AdSense gérées dans l’onglet « Soutenir » de `/administration`, table `support_entries`, 100 entrées maximum, URL https uniquement). Les publicités ne se chargent qu’après accord explicite du visiteur et la CSP n’autorise les sources https tierces et AdSense que sur cette page.
 - `/administration` : publications, signalements (motifs multiples), utilisateurs, catalogue, soutien (liens et publicités de `/soutenir`), administrateurs, journal (chargement complet des références, réservé aux admins).
 - Qualité et partage : `docs/QUALITE.md` détaille les tests Vitest/Playwright (dont Supabase simulé pour le parcours connecté), l'audit axe WCAG A/AA, le SEO (`Seo.svelte`, `og-image.png`, `robots.txt`, `sitemap.xml`, page 404) et la checklist des tests sur de vrais téléphones (non réalisés sans appareil physique).
-- `README.md` liste les fonctionnalités, `AGENTS.md` documente l'architecture, `TODO.md` liste ce qui reste (configuration Discord OAuth, mentions légales à compléter, staging, supervision, tests réels sur téléphone, etc.).
+- `README.md` liste les fonctionnalités, `AGENTS.md` centralise les consignes, `TODO.md` liste ce qui reste (configuration Discord OAuth, activation AdSense, staging, supervision, tests réels sur téléphone, etc.).
