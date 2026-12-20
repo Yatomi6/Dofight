@@ -1,21 +1,22 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { supportHost } from '#lib/support.js';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const consentKey = 'dofight-ads-consent';
-	const consentVersion = 1;
+	const consentVersion = 2;
 	type AdsConsent = 'pending' | 'accepted' | 'refused';
 	type GtagWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
 	const consentDenied = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' } as const;
-	const consentGranted = { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' } as const;
+	const consentLifetime = 180 * 86400000;
+	let adsenseFailed = $state(false);
 	let adsConsent = $state<AdsConsent>('pending');
 	let failedAds = $state<Record<string, boolean>>({});
 	const hasAdsense = $derived(data.ads.some((ad) => ad.adsenseClient && ad.adsenseSlot));
 
-	// Signaux Google Consent Mode v2 : refus par défaut, mise à jour seulement après le choix du visiteur.
-	function pushConsent(command: 'default' | 'update', granted: boolean) {
+	// Signaux Google Consent Mode v2 : refus par défaut, seule la CMP peut accorder des finalités.
+	function pushConsent(command: 'default' | 'update') {
 		if (typeof window === 'undefined') return;
 		const target = window as GtagWindow;
 		target.dataLayer ??= [];
@@ -24,18 +25,19 @@
 				target.dataLayer?.push(args);
 			};
 		}
-		target.gtag('consent', command, granted ? consentGranted : consentDenied);
+		target.gtag('consent', command, consentDenied);
 	}
 
 	onMount(() => {
-		pushConsent('default', false);
+		pushConsent('default');
 		try {
 			const raw = window.localStorage.getItem(consentKey);
 			if (!raw) return;
-			const stored = JSON.parse(raw) as { choice?: unknown; version?: unknown };
-			if (stored.version === consentVersion && (stored.choice === 'accepted' || stored.choice === 'refused')) {
+			const stored = JSON.parse(raw) as { choice?: unknown; version?: unknown; date?: string };
+			const age = Date.now() - Date.parse(stored.date ?? '');
+			if (age >= 0 && age < consentLifetime && stored.version === consentVersion && (stored.choice === 'accepted' || stored.choice === 'refused')) {
 				adsConsent = stored.choice;
-				pushConsent('update', stored.choice === 'accepted');
+				if (stored.choice === 'refused') pushConsent('update');
 			}
 		} catch {
 			// Stockage indisponible ou choix ancien : le consentement est redemandé.
@@ -44,44 +46,47 @@
 
 	function setAdsConsent(value: 'accepted' | 'refused') {
 		adsConsent = value;
-		pushConsent('update', value === 'accepted');
+		if (value === 'refused') pushConsent('update');
 		try {
 			window.localStorage.setItem(consentKey, JSON.stringify({ choice: value, version: consentVersion, date: new Date().toISOString() }));
 		} catch {
 			// Le choix reste actif pour la page courante.
 		}
-	}
-
-	async function ensureAdsense() {
-		const adsenseAds = data.ads.filter((ad) => ad.adsenseClient && ad.adsenseSlot);
-		if (!adsenseAds.length) return;
-		const client = adsenseAds[0].adsenseClient ?? '';
-		if (!document.querySelector('script[data-dofight-adsense]')) {
-			await new Promise<void>((resolve) => {
-				const script = document.createElement('script');
-				script.async = true;
-				script.crossOrigin = 'anonymous';
-				script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
-				script.dataset.dofightAdsense = 'true';
-				script.addEventListener('load', () => resolve(), { once: true });
-				script.addEventListener('error', () => resolve(), { once: true });
-				document.head.appendChild(script);
-			});
-			await tick();
-		}
-		const adsbygoogle = (window as Window & { adsbygoogle?: unknown[] }).adsbygoogle;
-		if (!Array.isArray(adsbygoogle)) return;
-		for (let index = 0; index < adsenseAds.length; index += 1) {
-			try {
-				adsbygoogle.push({});
-			} catch {
-				break;
-			}
-		}
+		// Un script tiers déjà exécuté ne peut être déchargé qu'en quittant le document.
+		if (value === 'refused' && document.querySelector('script[data-dofight-adsense]')) window.location.reload();
 	}
 
 	$effect(() => {
-		if (adsConsent === 'accepted' && hasAdsense) void ensureAdsense();
+		if (adsConsent !== 'accepted' || !hasAdsense) return;
+		const units = document.querySelectorAll<HTMLModElement>('ins.adsbygoogle');
+		const client = units[0]?.dataset.adClient;
+		if (!client) return;
+		const script = document.createElement('script');
+		script.async = true;
+		script.crossOrigin = 'anonymous';
+		script.nonce = document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce ?? '';
+		script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
+		script.dataset.dofightAdsense = 'true';
+		script.onerror = () => {
+			adsenseFailed = true;
+		};
+		script.onload = () => {
+			if (adsConsent !== 'accepted') return;
+			const target = window as Window & { adsbygoogle?: { push: (request: object) => unknown } };
+			try {
+				const queue = (target.adsbygoogle ??= [] as object[]);
+				for (const unit of units) {
+					if (unit.isConnected && !unit.hasAttribute('data-adsbygoogle-status')) queue.push({});
+				}
+			} catch {
+				adsenseFailed = true;
+			}
+		};
+		document.head.appendChild(script);
+		return () => {
+			script.onload = script.onerror = null;
+			script.remove();
+		};
 	});
 
 	function markAdFailed(id: string) {
@@ -99,7 +104,7 @@
 <div class="support-page">
 	<section class="panel support-intro" aria-labelledby="support-intro-title">
 		<h2 id="support-intro-title">Pourquoi soutenir Dofight ?</h2>
-		<p>Le site vit grâce à la communauté et reste sans abonnement ni compte payant. Tu peux aider de deux façons : utiliser un lien de cagnotte ou de soutien ci-dessous, ou simplement laisser les publicités s’afficher sur cette page.</p>
+		<p>Le site vit grâce à la communauté et reste sans abonnement ni compte payant. Les dons sont facultatifs. Ils ne donnent aucun avantage dans le classement des combats.</p>
 	</section>
 	{#if data.unavailable}
 		<p class="notice" role="status">Les informations de soutien sont momentanément indisponibles.</p>
@@ -130,7 +135,7 @@
 		<section class="support-ads" aria-labelledby="support-ads-title">
 			<div class="support-section-heading">
 				<h2 id="support-ads-title">Publicités</h2>
-				<p>Les publicités ci-dessous financent Dofight. Elles ne s’affichent que sur cette page et uniquement après ton accord.</p>
+				<p>Les annonces ne s’affichent que sur cette page et uniquement après ton accord.</p>
 			</div>
 			{#if adsConsent === 'accepted'}
 				<div class="support-ad-grid">
@@ -138,10 +143,10 @@
 						<article class="support-ad">
 							<span class="support-ad-tag">Publicité</span>
 							{#if ad.adsenseClient && ad.adsenseSlot}
-								<div class="support-ad-adsense">
-									<ins class="adsbygoogle" data-ad-client={ad.adsenseClient} data-ad-slot={ad.adsenseSlot} data-ad-format="auto" data-full-width-responsive="true"></ins>
-								</div>
-							{:else if ad.embedUrl}
+								{#if adsenseFailed}<p role="status">Annonce indisponible.</p>{:else}<div class="support-ad-adsense">
+										<ins class="adsbygoogle" data-ad-client={ad.adsenseClient} data-ad-slot={ad.adsenseSlot} data-ad-format="auto" data-full-width-responsive="true"></ins>
+									</div>
+								{/if}{:else if ad.embedUrl}
 								<iframe class="support-ad-frame" src={ad.embedUrl} title={ad.title} loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 							{:else if !failedAds[ad.id]}
 								<a class="support-ad-banner" href={ad.url} target="_blank" rel="noopener noreferrer sponsored">
@@ -165,8 +170,8 @@
 			{:else}
 				<div class="panel support-consent">
 					<p>
-						<strong>Afficher les publicités ?</strong> Uniquement sur cette page, des publicités de partenaires tiers{#if hasAdsense}, dont Google AdSense,{/if} peuvent être chargées pour financer Dofight et mesurer leur diffusion. Google AdSense et ses partenaires peuvent déposer des cookies ou des traceurs et utiliser des données techniques, avec ton consentement transmis par le signal Consent Mode.
-						Ton choix (version et date) est enregistré dans ce navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
+						<strong>Afficher les publicités ?</strong> Uniquement sur cette page, des publicités de partenaires tiers{#if hasAdsense}, dont Google AdSense,{/if} peuvent être chargées. Ces partenaires peuvent utiliser des données techniques et déposer des cookies. Ce bouton ne donne pas ton accord à la personnalisation des annonces. Ton choix (version et date) est enregistré pendant 180 jours dans ce
+						navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
 					</p>
 					<div class="support-consent-actions">
 						<button class="button" type="button" onclick={() => setAdsConsent('accepted')}> Afficher les publicités </button>

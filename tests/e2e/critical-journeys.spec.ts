@@ -330,6 +330,21 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByText('Toi aussi, partage tes combats')).toHaveCount(0);
 	});
 
+	test('Soutenir redemande un accord expiré et tolère le blocage de Google', async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem('dofight-ads-consent', JSON.stringify({ choice: 'accepted', version: 2, date: new Date(Date.now() - 181 * 86400000).toISOString() }));
+		});
+		await page.route('https://googleads.g.doubleclick.net/**', (route) => route.abort());
+		await page.route('https://pagead2.googlesyndication.com/**', (route) => route.abort());
+		await page.goto('/');
+		await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Soutenir', exact: true }).click();
+		await page.getByRole('button', { name: 'Non merci' }).click();
+		await expect(page.locator('script[data-dofight-adsense]')).toHaveCount(0);
+		await page.getByRole('button', { name: 'Afficher les publicités' }).click();
+		await expect(page.getByText('Annonce indisponible.')).toBeVisible();
+		await expect(page.getByRole('link', { name: /Ouvrir le lien pour Ko-fi/ })).toBeVisible();
+	});
+
 	test('la page Soutenir affiche les liens et charge les publicités uniquement après accord', async ({ page }) => {
 		const cspErrors: string[] = [];
 		page.on('console', (message) => {
@@ -340,7 +355,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 			route.fulfill({
 				status: 200,
 				contentType: 'application/javascript',
-				body: 'window.adsbygoogle = window.adsbygoogle || [];'
+				body: 'window.adsbygoogle = {push() { document.body.dataset.adRequests = String(Number(document.body.dataset.adRequests || 0) + 1); }};'
 			})
 		);
 		await page.goto('/');
@@ -348,8 +363,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(navSupport).toHaveAttribute('href', '/soutenir');
 		const footerLink = page.locator('.site-footer').getByRole('link', { name: 'Soutenir Dofight' });
 		await expect(footerLink).toHaveAttribute('href', '/soutenir');
-		await footerLink.click();
-		const response = await page.goto('/soutenir');
+		const [response] = await Promise.all([page.waitForResponse((r) => r.request().resourceType() === 'document' && r.url().endsWith('/soutenir')), footerLink.click()]);
 		const csp = response?.headers()['content-security-policy'] ?? '';
 		const frameSrc = csp.split('; ').find((part) => part.startsWith('frame-src ')) ?? '';
 		const scriptSrc = csp.split('; ').find((part) => part.startsWith('script-src ')) ?? '';
@@ -391,7 +405,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		expect(hasConsentSignal(await readConsentLayer(), 'default', 'denied')).toBe(true);
 		await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('[style]')].filter((element) => element.id !== 'svelte-announcer' && element.getAttribute('style')?.trim()).length)).toBe(0);
 		await ads.getByRole('button', { name: 'Afficher les publicités' }).click();
-		await expect.poll(async () => hasConsentSignal(await readConsentLayer(), 'update', 'granted')).toBe(true);
+		await expect(page.locator('body')).toHaveAttribute('data-ad-requests', '1');
+		expect(hasConsentSignal(await readConsentLayer(), 'update', 'granted')).toBe(false);
 		const frame = ads.locator('iframe.support-ad-frame');
 		await expect(frame).toHaveCount(1);
 		await expect(frame).toHaveAttribute('title', 'Publicité partenaire');
@@ -404,7 +419,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(adsenseScript).toHaveCount(1);
 		await expect(adsenseScript).toHaveAttribute('src', /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-1234567890123456/);
 		const storedConsent = await page.evaluate(() => JSON.parse(window.localStorage.getItem('dofight-ads-consent') ?? 'null'));
-		expect(storedConsent).toMatchObject({ choice: 'accepted', version: 1 });
+		expect(storedConsent).toMatchObject({ choice: 'accepted', version: 2 });
 		expect(Number.isNaN(Date.parse(storedConsent.date))).toBe(false);
 		await page.reload();
 		await expect(page.locator('.support-ads iframe.support-ad-frame')).toHaveCount(1);
@@ -413,10 +428,10 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.support-ads iframe')).toHaveCount(0);
 		await expect(page.locator('.support-ads ins.adsbygoogle')).toHaveCount(0);
 		await expect(page.locator('.support-ads')).toContainText('Publicités masquées');
-		await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('dofight-ads-consent') ?? 'null'))).toMatchObject({ choice: 'refused', version: 1 });
+		await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('dofight-ads-consent') ?? 'null'))).toMatchObject({ choice: 'refused', version: 2 });
 		await expect.poll(async () => hasConsentSignal(await readConsentLayer(), 'update', 'denied')).toBe(true);
 		expect(cspErrors).toEqual([]);
-		const libraryResponse = await page.goto('/combats');
+		const [libraryResponse] = await Promise.all([page.waitForResponse((r) => r.request().resourceType() === 'document' && r.url().endsWith('/combats')), page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Combats' }).click()]);
 		const libraryCsp = libraryResponse?.headers()['content-security-policy'] ?? '';
 		const libraryFrameSrc = libraryCsp.split('; ').find((part) => part.startsWith('frame-src ')) ?? '';
 		const libraryScriptSrc = libraryCsp.split('; ').find((part) => part.startsWith('script-src ')) ?? '';

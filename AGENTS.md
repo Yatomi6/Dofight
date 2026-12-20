@@ -203,6 +203,8 @@ Les réponses publiques de recherche (`/api/combats`, `/api/combats/search`, `/a
 - Une fois le travail terminé et vérifié, committer et pousser immédiatement sur `main` (ou la branche de travail) : garder des modifications locales après la fin du travail ne sert à rien. Ne pas attendre une demande séparée pour pousser.
 - Mettre à jour `AGENTS.md`, `README.md`, `docs/` et `TODO.md` quand l'architecture, les règles, les limites ou les procédures changent.
 
+Les liens vers et depuis `/soutenir` doivent recharger le document pour isoler sa CSP et les scripts tiers. Le choix local d’affichage (version 2, 180 jours) ne doit accorder aucune finalité Google. Maintenir le verrou serveur `ADSENSE_CMP_CERTIFIED`.
+
 ## 7. Limites et travaux connus
 
 Voir `TODO.md` pour la liste à jour : configuration Discord OAuth dans Supabase, mentions légales à compléter, staging/sauvegardes/supervision, cache/proxy d'images, tests sur de vrais téléphones et test manuel avec lecteur d'écran (checklist dans `docs/QUALITE.md`), CSP par nonces.

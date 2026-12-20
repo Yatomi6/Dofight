@@ -7,6 +7,7 @@
 	import type { LayoutProps } from './$types';
 	import '../app.css';
 	let { children, data }: LayoutProps = $props();
+	const supportPage = $derived(page.url.pathname === '/soutenir');
 	const links = [
 		{ href: '/combats', label: 'Combats', icon: '▤', image: combatIcon },
 		{ href: '/guides', label: 'Guides', icon: '✦' },
@@ -41,13 +42,13 @@
 </svelte:head>
 
 <a class="skip-link" href="#contenu">Aller au contenu principal</a>
-<header class="site-header">
+<header data-sveltekit-reload={supportPage || undefined} class="site-header">
 	<div class="header-inner">
 		<a class="brand" href="/"><img src={favicon} alt="" width="34" height="34" /> Dofight<span>.</span></a>
 		<nav aria-label="Navigation principale">
 			{#each links as link (link.href)}
 				{@const active = isActive(link.href)}
-				<a href={link.href} class:active aria-current={active ? 'page' : undefined}>
+				<a data-sveltekit-reload={link.href === '/soutenir' || supportPage || undefined} href={link.href} class:active aria-current={active ? 'page' : undefined}>
 					<span aria-hidden="true">
 						{#if link.image}<img class="nav-icon" src={link.image} alt="" width="22" height="22" />{:else}{link.icon}{/if}
 					</span>{link.label}
@@ -71,13 +72,13 @@
 		</div>
 	</div>
 </header>
-<main id="contenu" class="container" tabindex="-1">
+<main data-sveltekit-reload={supportPage || undefined} id="contenu" class="container" tabindex="-1">
 	{@render children()}
 </main>
-<footer class="site-footer">
+<footer data-sveltekit-reload={supportPage || undefined} class="site-footer">
 	<span>Dofight</span>
 	<div class="footer-links">
-		<a href="/soutenir">Soutenir Dofight</a>
+		<a data-sveltekit-reload href="/soutenir">Soutenir Dofight</a>
 		<a href="/mentions-legales">Mentions légales</a>
 		<a href="/confidentialite">Confidentialité</a>
 		<a href="/cgu">CGU</a>

@@ -29,7 +29,7 @@
 		</li>
 		<li><strong>Modération</strong> : motifs de suspension et journal des actions d’administration.</li>
 		<li>
-			<strong>Soutien et publicités</strong> : sur la page <a class="muted-link" href="/soutenir">/soutenir</a>, ton choix d’afficher ou de masquer les publicités, sa version et sa date sont enregistrés uniquement dans le stockage local de ton navigateur et ne sont pas envoyés à Dofight.
+			<strong>Soutien et publicités</strong> : sur la page <a class="muted-link" data-sveltekit-reload href="/soutenir">/soutenir</a>, ton choix d’afficher ou de masquer les publicités, sa version et sa date sont enregistrés uniquement dans le stockage local de ton navigateur et ne sont pas envoyés à Dofight.
 		</li>
 	</ul>
 	<h2>Finalités et bases légales</h2>
@@ -41,9 +41,9 @@
 	<h2>Destinataires et sous-traitants</h2>
 	<p>
 		Les données sont traitées par Supabase Inc. (authentification et base de données) et Vercel Inc. (hébergement du site). La connexion et la création de compte passent par Discord OAuth : Discord Inc. transmet à Supabase Auth les données de profil et d’autorisation nécessaires. Les services de vidéo (YouTube, Dailymotion) reçoivent uniquement les informations nécessaires à l’affichage des
-		vidéos. Sur la seule page <a class="muted-link" href="/soutenir"> /soutenir </a> et uniquement après ton accord, les partenaires publicitaires configurés par l’éditeur (notamment Google AdSense, exploité par Google Ireland Limited / Google LLC) ainsi que les services de cagnotte externes peuvent recevoir des données techniques (adresse IP, agent utilisateur, page de provenance, identifiants d’appareil
-		ou de navigateur) et déposer ou lire des cookies lors du chargement d’une publicité ou de l’ouverture d’un lien. Google AdSense peut utiliser ces données pour afficher des publicités personnalisées ou non personnalisées et mesurer leur diffusion ; ton consentement est transmis à Google par le signal Consent Mode et, pour l’Espace économique européen, le Royaume-Uni et la Suisse, par une plateforme
-		de gestion du consentement certifiée configurée par l’éditeur. Les données ne sont pas vendues par Dofight.
+		vidéos. Sur la seule page <a class="muted-link" data-sveltekit-reload href="/soutenir"> /soutenir </a> et uniquement après ton accord, les partenaires publicitaires configurés par l’éditeur (notamment Google AdSense, exploité par Google Ireland Limited / Google LLC) ainsi que les services de cagnotte externes peuvent recevoir des données techniques (adresse IP, agent utilisateur, page de provenance,
+		identifiants d’appareil ou de navigateur) et déposer ou lire des cookies lors du chargement d’une publicité ou de l’ouverture d’un lien. Google AdSense peut utiliser ces données pour afficher des publicités personnalisées ou non personnalisées et mesurer leur diffusion ; pour l’Espace économique européen, le Royaume-Uni et la Suisse, les préférences Google sont gérées par une plateforme de gestion
+		du consentement certifiée configurée par l’éditeur. Les données ne sont pas vendues par Dofight.
 	</p>
 	<h2>Durées de conservation</h2>
 	<p>
@@ -53,9 +53,9 @@
 	</p>
 	<h2>Cookies</h2>
 	<p>
-		Dofight utilise des cookies techniques strictement nécessaires à la connexion (état OAuth/PKCE et session Supabase) et aucune mesure d’audience. Aucune publicité n’est chargée sur les autres pages du site. Sur la seule page <a class="muted-link" href="/soutenir"> /soutenir </a>, si tu cliques sur « Afficher les publicités », des contenus publicitaires tiers (iframe, bannière ou Google AdSense)
-		peuvent être chargés et déposer leurs propres cookies ou traceurs (par exemple les cookies publicitaires Google) ; le signal Consent Mode est refusé par défaut et n’est activé qu’après ton choix. Ton choix, sa version et sa date sont mémorisés dans le stockage local du navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton
-		accord.
+		Dofight utilise des cookies techniques strictement nécessaires à la connexion (état OAuth/PKCE et session Supabase) et aucune mesure d’audience. Aucune publicité n’est chargée sur les autres pages du site. Sur la seule page <a class="muted-link" data-sveltekit-reload href="/soutenir"> /soutenir </a>, si tu cliques sur « Afficher les publicités », des contenus publicitaires tiers (iframe,
+		bannière ou Google AdSense) peuvent être chargés et déposer leurs propres cookies ou traceurs (par exemple les cookies publicitaires Google) ; Dofight initialise Consent Mode sur refus. Afficher les publicités ne donne pas automatiquement ton accord pour la personnalisation ou la mesure d’audience. Ton choix d’affichage, sa version et sa date sont mémorisés pendant 180 jours dans le stockage
+		local du navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
 	</p>
 	<h2>Tes droits</h2>
 	<p>
