@@ -52,6 +52,8 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 - [ ] Configurer le retour Discord vers `/auth/v1/callback` du projet Supabase de test, puis le retour Supabase vers `/auth/callback` sur l’URL exacte du site de test. Conserver PKCE et la validation de `next`.
 - [x] Vérifier séparément le mode sans configuration Supabase. Les listes sont vides et les comptes désactivés.
 
+**Avancement au 20 décembre 2026 (branche `staging`, commit `d47ecda`).** Projet `dofight-staging` (`wcdldapphstxvqbctgni`) créé avec sa branche `staging` protégée par Vercel Authentication et `noindex` ; migrations, audit sécurité et données fictives validés ; préversion vérifiée par `vercel curl` (`/api/health` → `database: "ok"`, seuls les contenus `[TEST]`/`[PRÉPRODUCTION]`, aucune publicité). Reste à créer l’application Discord de test et à activer le provider Discord du staging pour valider le retour OAuth.
+
 **Validation.** Comparer les références de projets avant toute écriture. Vérifier que le site isolé affiche ses seuls contenus fictifs et que son API de santé indique une base opérationnelle. Une réponse HTTP 200 seule ne prouve pas l’isolation.
 
 ### A2 · P0 · Récupérer les accès et contrôler les déploiements
