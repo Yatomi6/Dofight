@@ -11,5 +11,6 @@ export const variables = defineEnvVars({
 	NEXT_PUBLIC_SUPABASE_ANON_KEY: optional,
 	ADSENSE_CLIENT: optional,
 	ADSENSE_SLOT: optional,
+	SITE_URL: optional,
 	ERROR_WEBHOOK_URL: optional
 });

@@ -1,30 +1,13 @@
 import { z } from 'zod';
-import {
-	SAVED_FILTER_QUERY_MAX,
-	describeSavedFilter,
-	savedFilterNameSchema,
-	savedFilterSchema,
-	type SavedFilter
-} from '../savedFilters.js';
-import {
-	canonicalLibraryParams,
-	getDungeonDetails,
-	listLibraryGameVersions,
-	parseLibraryFilters,
-	sanitizeLibraryFilters
-} from './catalogue.js';
+import { SAVED_FILTER_QUERY_MAX, describeSavedFilter, savedFilterNameSchema, savedFilterSchema, type SavedFilter } from '../savedFilters.js';
+import { canonicalLibraryParams, getDungeonDetails, listLibraryGameVersions, parseLibraryFilters, sanitizeLibraryFilters } from './catalogue.js';
 
 export type SavedFiltersLoad = { filters: SavedFilter[]; unavailable: boolean };
 export type SavedFilterMutation = { ok: true; message: string } | { ok: false; status: number; message: string };
 
 export async function listSavedFilters(supabase: App.Locals['supabase'], userId: string): Promise<SavedFiltersLoad> {
 	if (!supabase) return { filters: [], unavailable: false };
-	const { data, error: failure } = await supabase.from('saved_filters')
-		.select('id,name,query,summary,created_at')
-		.eq('user_id', userId)
-		.order('created_at', { ascending: false })
-		.order('id', { ascending: true })
-		.limit(30);
+	const { data, error: failure } = await supabase.from('saved_filters').select('id,name,query,summary,created_at').eq('user_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(30);
 	if (failure) {
 		console.warn('Filtres enregistrés indisponibles :', failure.message);
 		return { filters: [], unavailable: true };
@@ -32,10 +15,7 @@ export async function listSavedFilters(supabase: App.Locals['supabase'], userId:
 	return { filters: z.array(savedFilterSchema).parse(data ?? []), unavailable: false };
 }
 
-export async function normalizeSavedFilterQuery(
-	supabase: App.Locals['supabase'],
-	rawQuery: string
-): Promise<{ query: string; summary: string } | { message: string; status?: number }> {
+export async function normalizeSavedFilterQuery(supabase: App.Locals['supabase'], rawQuery: string): Promise<{ query: string; summary: string } | { message: string; status?: number }> {
 	if (rawQuery.length > SAVED_FILTER_QUERY_MAX) return { message: 'Ce filtre est trop long pour être enregistré.' };
 	const filters = parseLibraryFilters(new URLSearchParams(rawQuery));
 	let dungeonTitle = '';
@@ -43,7 +23,10 @@ export async function normalizeSavedFilterQuery(
 		const details = await getDungeonDetails(supabase, filters.donjon);
 		if (!details) return { message: 'Le donjon de ce filtre est introuvable.' };
 		dungeonTitle = details.encounter.title;
-		sanitizeLibraryFilters(filters, details.achievements.map((achievement) => achievement.name));
+		sanitizeLibraryFilters(
+			filters,
+			details.achievements.map((achievement) => achievement.name)
+		);
 	} else {
 		sanitizeLibraryFilters(filters, []);
 	}
@@ -63,12 +46,7 @@ export async function normalizeSavedFilterQuery(
 	return { query: canonical, summary: describeSavedFilter(filters, dungeonTitle) };
 }
 
-export async function createSavedFilter(
-	supabase: App.Locals['supabase'],
-	userId: string,
-	rawName: string,
-	rawQuery: string
-): Promise<SavedFilterMutation> {
+export async function createSavedFilter(supabase: App.Locals['supabase'], userId: string, rawName: string, rawQuery: string): Promise<SavedFilterMutation> {
 	if (!supabase) return { ok: false, status: 503, message: 'Les filtres enregistrés sont temporairement indisponibles.' };
 	const nameResult = savedFilterNameSchema.safeParse(rawName);
 	if (!nameResult.success) {
@@ -104,16 +82,11 @@ export async function createSavedFilter(
 	return { ok: true, message: 'Filtre enregistré.' };
 }
 
-export async function deleteSavedFilter(
-	supabase: App.Locals['supabase'],
-	userId: string,
-	id: string
-): Promise<SavedFilterMutation> {
+export async function deleteSavedFilter(supabase: App.Locals['supabase'], userId: string, id: string): Promise<SavedFilterMutation> {
 	if (!supabase) return { ok: false, status: 503, message: 'Les filtres enregistrés sont temporairement indisponibles.' };
 	const parsed = z.uuid().safeParse(id);
 	if (!parsed.success) return { ok: false, status: 400, message: 'Filtre invalide.' };
-	const { error: failure } = await supabase.from('saved_filters').delete()
-		.eq('user_id', userId).eq('id', parsed.data);
+	const { error: failure } = await supabase.from('saved_filters').delete().eq('user_id', userId).eq('id', parsed.data);
 	if (failure) return { ok: false, status: 503, message: 'Impossible de supprimer ce filtre. Réessaie plus tard.' };
 	return { ok: true, message: 'Filtre supprimé.' };
 }

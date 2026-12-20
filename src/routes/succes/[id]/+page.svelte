@@ -10,6 +10,7 @@
 	let dungeonTitle = $derived(data.dungeon.encounter.title);
 	let libraryHref = $derived('/combats?donjon=' + data.dungeon.encounter.id + '&achievement=' + encodeURIComponent(name));
 </script>
+
 <Seo title={`${name} — Meilleurs combats et conseils — Dofight`} description={`Succès ${name} (${dungeonTitle}) : meilleurs combats publiés, conseils des joueurs et ressources externes.`} />
 <p class="detail-back"><a class="muted-link" href="/succes">← Tous les succès</a></p>
 {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
@@ -17,11 +18,15 @@
 <section class="panel guide-hero">
 	<div class="guide-hero-main">
 		{#if data.achievement.image}
-			<div class="guide-hero-bosses"><img src={data.achievement.image} alt={`Icône du succès ${name}`} width="64" height="64" loading="lazy" use:hideOnError /></div>
+			<div class="guide-hero-bosses">
+				<img src={data.achievement.image} alt={`Icône du succès ${name}`} width="64" height="64" loading="lazy" use:hideOnError />
+			</div>
 		{/if}
 		<span class="eyebrow"><span class="dot"></span> Page succès</span>
 		<h1>{name}</h1>
-		<p>Donjon : <a class="muted-link" href={'/donjons/' + data.dungeon.encounter.id}>{dungeonTitle}</a> · {data.best.total} combat{data.best.total === 1 ? '' : 's'} publié{data.best.total === 1 ? '' : 's'} avec ce succès</p>
+		<p>
+			Donjon : <a class="muted-link" href={'/donjons/' + data.dungeon.encounter.id}>{dungeonTitle}</a> · {data.best.total} combat{data.best.total === 1 ? '' : 's'} publié{data.best.total === 1 ? '' : 's'} avec ce succès
+		</p>
 		<div class="guide-hero-links">
 			<a class="button" href={libraryHref}>Tous les combats avec ce succès</a>
 			<a class="muted-link" href={'/donjons/' + data.dungeon.encounter.id}>Voir la page du donjon →</a>
@@ -41,14 +46,6 @@
 	{/if}
 </section>
 
-<BestFightList
-	fights={data.best.fights}
-	total={data.best.total}
-	page={data.best.page}
-	totalPages={data.best.totalPages}
-	criterion={data.criterion}
-	basePath={'/succes/' + data.achievement.id}
-	emptyText={`Aucun combat publié avec le succès ${name} pour le moment.`}
-/>
+<BestFightList fights={data.best.fights} total={data.best.total} page={data.best.page} totalPages={data.best.totalPages} criterion={data.criterion} basePath={'/succes/' + data.achievement.id} emptyText={`Aucun combat publié avec le succès ${name} pour le moment.`} />
 
 <GuideSection entries={data.entries} targetType="achievement" loggedIn={data.loggedIn} userId={data.userId} admin={data.admin} />

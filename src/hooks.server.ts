@@ -1,12 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { dev } from '$app/env';
-import {
-	SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY,
-	NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY,
-	ERROR_WEBHOOK_URL
-} from '$app/env/private';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY, ERROR_WEBHOOK_URL } from '$app/env/private';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { isDiscordUser } from '#lib/auth.js';
+import { hasAuthSessionCookie, isDiscordUser } from '#lib/auth.js';
 import { reportServerError, serverErrorSummary } from '#lib/server/monitoring.js';
 
 function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
@@ -17,9 +13,7 @@ function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 	// du document reste celle de la page d’origine après une navigation cliente vers /connexion.
 	const authFormSources = ` https://*.supabase.co https://discord.com${localSupabase ? ' http://127.0.0.1:* http://localhost:*' : ''}`;
 	const supportSources = supportPage ? ' https:' : '';
-	const adsenseSources = supportPage
-		? ' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://adservice.google.com https://*.doubleclick.net'
-		: '';
+	const adsenseSources = supportPage ? ' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://adservice.google.com https://*.doubleclick.net' : '';
 	return [
 		"default-src 'self'",
 		"base-uri 'self'",
@@ -39,28 +33,36 @@ function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const url = SUPABASE_URL || NEXT_PUBLIC_SUPABASE_URL;
-	const key = SUPABASE_PUBLISHABLE_KEY || NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-		SUPABASE_ANON_KEY || NEXT_PUBLIC_SUPABASE_ANON_KEY;
-	const supabase = url && key
-		? createServerClient(url, key, {
-			cookies: {
-				getAll: () => event.cookies.getAll(),
-				setAll: (cookies) => {
-					for (const { name, value, options } of cookies) {
-						event.cookies.set(name, value, { ...options, path: '/', httpOnly: true, sameSite: 'lax', secure: event.url.protocol === 'https:' });
+	const key = SUPABASE_PUBLISHABLE_KEY || NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || SUPABASE_ANON_KEY || NEXT_PUBLIC_SUPABASE_ANON_KEY;
+	const supabase =
+		url && key
+			? createServerClient(url, key, {
+					cookies: {
+						getAll: () => event.cookies.getAll(),
+						setAll: (cookies) => {
+							for (const { name, value, options } of cookies) {
+								event.cookies.set(name, value, {
+									...options,
+									path: '/',
+									httpOnly: true,
+									sameSite: 'lax',
+									secure: event.url.protocol === 'https:'
+								});
+							}
+						}
 					}
-				}
-			}
-		})
-		: null;
+				})
+			: null;
 
 	event.locals.supabase = supabase;
+	const hasSessionCookie = hasAuthSessionCookie(event.cookies.getAll());
 	let userPromise: ReturnType<App.Locals['getUser']> | undefined;
-	event.locals.getUser = () => userPromise ??= (async () => {
-		if (!supabase) return null;
-		const { data, error } = await supabase.auth.getUser();
-		return error || !isDiscordUser(data.user) ? null : data.user;
-	})();
+	event.locals.getUser = () =>
+		(userPromise ??= (async () => {
+			if (!supabase || !hasSessionCookie) return null;
+			const { data, error } = await supabase.auth.getUser();
+			return error || !isDiscordUser(data.user) ? null : data.user;
+		})());
 	const response = await resolve(event);
 	// Les réponses HTML peuvent contenir des informations de session.
 	if (supabase && response.headers.get('content-type')?.includes('text/html')) {
@@ -79,13 +81,16 @@ export const handleError: HandleServerError = async ({ kind, error, event }) => 
 	const summary = serverErrorSummary(kind, error);
 	if (!summary) return;
 	try {
-		await reportServerError({
-			status: summary.status,
-			method: event.request.method,
-			path: event.url.pathname,
-			routeId: event.route.id ?? null,
-			error: summary.detail
-		}, { webhookUrl: ERROR_WEBHOOK_URL });
+		await reportServerError(
+			{
+				status: summary.status,
+				method: event.request.method,
+				path: event.url.pathname,
+				routeId: event.route.id ?? null,
+				error: summary.detail
+			},
+			{ webhookUrl: ERROR_WEBHOOK_URL }
+		);
 	} catch {
 		// Le hook d’erreur ne doit jamais lever.
 	}

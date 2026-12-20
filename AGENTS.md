@@ -17,15 +17,19 @@ npm ci
 npm run dev       # http://localhost:5173
 npm run check     # svelte-check : doit afficher 0 erreur / 0 avertissement
 npm run build     # build de production
+npm run lint      # ESLint (TypeScript, Svelte, règles a11y)
+npm run format:check # Prettier : vérifie le formatage
 npm run test:unit # Vitest : filtres, tris, schémas, repli vide, actions serveur (Supabase simulé)
+npm run test:coverage # Vitest + couverture V8 (texte et lcov)
 npm run test:e2e  # Playwright : parcours critiques, accessibilité axe, SEO, mobile tactile
+npm run audit:deps # npm audit des dépendances de production (seuil high)
 npm test          # unit puis e2e
 ```
 
-- Variables d'application : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`), lues dans `src/env.ts` et `src/hooks.server.ts`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` ni `SUPABASE_JWT_SECRET` dans l'application. Variable facultative de supervision : `ERROR_WEBHOOK_URL` (webhook Discord https, serveur uniquement). Les variables Supabase/Postgres de Vercel ne sont affectées qu'à Production et Development, jamais à Preview (préversions sans base).
+- Variables d'application : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`), lues dans `src/env.ts` et `src/hooks.server.ts`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` ni `SUPABASE_JWT_SECRET` dans l'application. Variable facultative de supervision : `ERROR_WEBHOOK_URL` (webhook Discord https, serveur uniquement). Variable facultative `SITE_URL` (URL publique sans slash final, ex. `https://dofight.vercel.app`) : si absente ou invalide, repli sur `DEFAULT_SITE_URL` (`https://dofight.vercel.app`) pour les balises canonical/Open Graph, le sitemap et `/robots.txt`. Les variables Supabase/Postgres de Vercel ne sont affectées qu'à Production et Development, jamais à Preview (préversions sans base).
 - Migrations : appliquer avec `psql "$POSTGRES_URL_NON_POOLING" -v ON_ERROR_STOP=1 -f supabase/migrations/<fichier>.sql` après avoir chargé l'environnement de production avec `vercel env pull`, puis `psql "$POSTGRES_URL_NON_POOLING" -c "notify pgrst, 'reload schema';"`. Ne jamais modifier une migration déjà appliquée. Voir `docs/EXPLOITATION.md`.
 - Déploiement : `npx --no-install vercel deploy --prod --yes`, puis vérifier `https://dofight.vercel.app/api/health`.
-- Tests : la CI (`ci.yml`) exécute `check`, `build`, `test:unit` puis `test:e2e`. Playwright construit l'application, lance un serveur Supabase simulé public (`tests/e2e/public-mock-server.ts`, port 54322, fixtures non-démo) et `npm run preview` sur `127.0.0.1:4173` branché sur ce mock ; `tests/e2e/authenticated-journeys.spec.ts` lance sa propre instance du mock (`tests/e2e/mock-supabase.ts`, port 54321) et une prévisualisation sur `127.0.0.1:4174`. Ne jamais faire pointer les tests vers la base de production. Détails et checklist mobile réelle : `docs/QUALITE.md`.
+- Tests : la CI (`ci.yml`) exécute `lint`, `format:check`, `check`, `build`, `test:coverage`, `audit:deps` puis `test:e2e`. Playwright construit l'application, lance un serveur Supabase simulé public (`tests/e2e/public-mock-server.ts`, port 54322, fixtures non-démo) et `npm run preview` sur `127.0.0.1:4173` branché sur ce mock ; `tests/e2e/authenticated-journeys.spec.ts` lance sa propre instance du mock (`tests/e2e/mock-supabase.ts`, port 54321) et une prévisualisation sur `127.0.0.1:4174`. Ne jamais faire pointer les tests vers la base de production. Détails et checklist mobile réelle : `docs/QUALITE.md`.
 
 ## 3. Structure des fichiers
 
@@ -41,35 +45,41 @@ src/
     imageCompression.ts   compression navigateur des captures en WebP (qualité 90 %, cible 1,5 Mo par image et budget total 3,5 Mo par envoi, redimensionnement léger si besoin) et formatage des tailles
     markdown.ts           rendu Markdown complet et sûr (markdown-it + markdown-it-task-lists, HTML brut désactivé, titres classés md-h1 à md-h6) et timecodes cliquables
     reports.ts            motifs de signalement, libellés, compatibilité anciens motifs
+    debounce.ts           minuteur annulable partagé (recherches instantanées, préchargements)
+    libraryFilters.ts     état/URL canonique et helpers purs de la bibliothèque (bornes, tris, cache)
+    publicationDraft.ts   lecture/écriture validée du brouillon local de publication
     profile.ts            validation bio/liens du profil public (http(s), 5 liens max) et helpers d’avatar Discord (URL sûre, repli, taille)
     follows.ts            libellés des changements notifiés et résumé des notifications
     explore.ts            critères des meilleurs combats, périodes du palmarès, options du graphique, schémas
     guides.ts             validation des conseils et ressources communautaires
+    limits.ts             constantes de limites anti-spam partagées (guides, timecodes, signalements, publications)
     navigation.ts         safeNextPath (redirections internes sûres après connexion)
     support.ts            schémas, limites et helpers des contenus de la page /soutenir (liens, publicités)
     badges.ts             schémas et helpers des badges de donjon (records généraux et par classe)
     savedFilters.ts       schémas, limites et résumé lisible des filtres de bibliothèque enregistrés
-    seo.ts                constantes SEO/Open Graph et troncature des descriptions
+    seo.ts                constantes SEO/Open Graph, normalisation de SITE_URL et troncature des descriptions
     actions.ts            actions Svelte (hideOnError)
-    components/           AuthorAvatar, AuthorLink, FightRow, SearchCombobox, PublicationForm, BestFightList, DungeonBadges, GuideSection, TimelineChart, Seo.svelte, etc.
+    components/           AuthorAvatar, AuthorLink, FightRow, SearchCombobox, PublicationForm, ScreenshotManager, AdminSupportPanel, BestFightList, DungeonBadges, GuideSection, TimelineChart, Seo.svelte, etc.
     styles/               base.css (variables CSS clair/sombre, layout, header), catalogue.css, pages.css, components.css (importés dans l'ordre par app.css)
     server/
       catalogue.ts        lectures publiques : vue fight_catalogue, RPC, classes, donjons, stats, favoris
       community.ts        favoris, timecodes (lecture filtrée par statut), captures (upload/validation/suppression storage)
-      publication.ts      lecture/validation du formulaire de publication (dont captures)
-      reports.ts          validation des motifs de signalement
-      follows.ts          état de suivi, auteurs suivis, notifications non lues
+      publication.ts      lecture/validation du formulaire de publication (dont captures) et constantes de limites
+      follows.ts          état de suivi, auteurs suivis (pagination complète), comptage des notifications non lues (count en base)
       explore.ts          meilleurs combats, palmarès, chronologie, pages classes/succès, sitemap guides
       guides.ts           lecture, ajout et suppression des conseils et ressources communautaires
       savedFilters.ts     liste, création (query canonique + résumé) et suppression des filtres enregistrés
       support.ts          lecture publique (actifs) et admin, enregistrement/suppression des liens et publicités
-      badges.ts           lecture des badges d’un donjon (get_dungeon_badges) et de tous les badges (get_all_dungeon_badges), rattachement aux combats
-      admin.ts            requireAdmin, helpers d'administration
+      badges.ts           lecture des badges d’un donjon (get_dungeon_badges) et de tous les badges (get_all_dungeon_badges), cache mémoire 30 s avec déduplication des appels, erreurs 503, rattachement aux combats
+      admin.ts            requireAdmin, isAdmin, helpers d'administration
+      adminData.ts        chargement paginé et validé (Zod) de /administration (publications, signalements, journal, utilisateurs, soutien)
       monitoring.ts       journalisation JSON des erreurs serveur 5xx et alerte webhook Discord optionnelle
-      supabase.ts         clients serveur
+      site.ts             résolution serveur de SITE_URL (repli DEFAULT_SITE_URL)
+      rateLimit.ts        limitation de débit mémoire par IP des API publiques (429 + Retry-After)
   routes/
     +page.*               accueil (3 derniers combats + stats)
     +error.svelte         page 404/erreur personnalisée avec liens de retour
+    robots.txt/           règles d'exploration dynamiques (SITE_URL) et lien vers le sitemap
     sitemap.xml/          plan du site dynamique (pages publiques, donjons, classes, succès, combats, auteurs)
     combats/              bibliothèque paginée côté serveur + fiche combat
     publier/              formulaire de publication allégé
@@ -86,7 +96,6 @@ src/
     soutenir/             page publique de soutien : liens de cagnottes et publicités (après accord du visiteur)
     administration/       espace admin (réservé, dont l’onglet « Soutenir » pour gérer /soutenir)
     api/                  API publique (voir § 5)
-static/robots.txt         règles d'exploration et lien vers le sitemap
 static/og-image.png       image Open Graph 1200×630
 tests/unit/               tests Vitest des filtres/tris, schémas et repli vide
 tests/server/             tests Vitest des actions serveur (connexion Discord, publication, modification)
@@ -161,16 +170,16 @@ docs/                     exploitation, sécurité, modération, authentificatio
 
 ### API publiques
 
-| Route | Paramètres | Réponse |
-| --- | --- | --- |
-| `GET /api/health` | — | `{ ok, database, timestamp }`, 200/503 |
-| `GET /api/combats` | `q`, `member` (répétable, toutes les classes requises), `donjon`, `achievement` (répétable), `auteur`, `composition` (`partielle`/`exacte`), `tours_min`, `tours_max`, `duree_min`, `duree_max` (minutes), `niveau_min`, `niveau_max`, `tri` (répétable, `recent`, `ancien`, `groupe-desc`, `groupe-asc`, `niveau-min-desc`, `niveau-min-asc`, `niveau-max-desc`, `niveau-max-asc`), `page` (≥1, bornée à la dernière page), `limit` (1–50, défaut 20), `kind` (`Donjon`, sinon liste vide) | `{ fights, total, page, limit }` |
-| `GET /api/combats/search` | mêmes paramètres de filtres/tri que `/api/combats` (sans `limit`) | `{ fights, total, page, totalPages, limit, suggestions, suggestionTotal, selectedDungeon, dungeonAchievements, filters }` ; donjon et succès résolus en parallèle des résultats et suggestions |
-| `GET /api/combats/suggestions` | `q`, `member` (répétable), `donjon`, `achievement` (répétable), `auteur`, `composition`, fourchettes, `tri` (répétable) | `{ suggestions, total }` (20 donjons max) |
-| `GET /api/combats/check-video` | `url` (http/https, max 500), `exclude` (id de publication à ignorer, optionnel) | `{ duplicate, fight: { id, title } \| null }` ; détecte aussi les variantes YouTube/Dailymotion d'une même vidéo, 400 si URL invalide, `Cache-Control: private, no-store` |
-| `GET /api/dungeons` | `q`, `limit` (1–50, défaut 20), `offset` (même hors limites : `total` exact via `count_dungeons`) | `{ dungeons, total }` |
-| `GET /api/dungeons/[id]` | — | `{ encounter, bosses, achievements }` ou 404 |
-| `GET /api/catalogue` | `q`, `limit` (1–50, défaut 20), `offset` | `{ classes, dungeons, total, limit, offset }` |
+| Route                          | Paramètres                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Réponse                                                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`              | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `{ ok, database, timestamp }`, 200/503                                                                                                                                                         |
+| `GET /api/combats`             | `q`, `member` (répétable, toutes les classes requises), `donjon`, `achievement` (répétable), `auteur`, `composition` (`partielle`/`exacte`), `tours_min`, `tours_max`, `duree_min`, `duree_max` (minutes), `niveau_min`, `niveau_max`, `tri` (répétable, `recent`, `ancien`, `groupe-desc`, `groupe-asc`, `niveau-min-desc`, `niveau-min-asc`, `niveau-max-desc`, `niveau-max-asc`), `page` (≥1, bornée à la dernière page), `limit` (1–50, défaut 20), `kind` (`Donjon`, sinon liste vide) | `{ fights, total, page, limit }`                                                                                                                                                               |
+| `GET /api/combats/search`      | mêmes paramètres de filtres/tri que `/api/combats` (sans `limit`)                                                                                                                                                                                                                                                                                                                                                                                                                           | `{ fights, total, page, totalPages, limit, suggestions, suggestionTotal, selectedDungeon, dungeonAchievements, filters }` ; donjon et succès résolus en parallèle des résultats et suggestions |
+| `GET /api/combats/suggestions` | `q`, `member` (répétable), `donjon`, `achievement` (répétable), `auteur`, `composition`, fourchettes, `tri` (répétable)                                                                                                                                                                                                                                                                                                                                                                     | `{ suggestions, total }` (20 donjons max)                                                                                                                                                      |
+| `GET /api/combats/check-video` | `url` (http/https, max 500), `exclude` (id de publication à ignorer, optionnel)                                                                                                                                                                                                                                                                                                                                                                                                             | `{ duplicate, fight: { id, title } \| null }` ; détecte aussi les variantes YouTube/Dailymotion d'une même vidéo, 400 si URL invalide, `Cache-Control: private, no-store`                      |
+| `GET /api/dungeons`            | `q`, `limit` (1–50, défaut 20), `offset` (même hors limites : `total` exact via `count_dungeons`)                                                                                                                                                                                                                                                                                                                                                                                           | `{ dungeons, total }`                                                                                                                                                                          |
+| `GET /api/dungeons/[id]`       | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `{ encounter, bosses, achievements }` ou 404                                                                                                                                                   |
+| `GET /api/catalogue`           | `q`, `limit` (1–50, défaut 20), `offset`                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `{ classes, dungeons, total, limit, offset }`                                                                                                                                                  |
 
 Les réponses publiques de recherche (`/api/combats`, `/api/combats/search`, `/api/combats/suggestions`) déclarent `Cache-Control: public, max-age=10, s-maxage=30, stale-while-revalidate=120` ; `/api/dungeons`, `/api/dungeons/[id]` et `/api/catalogue` déclarent `public, max-age=60, s-maxage=300, stale-while-revalidate=600`. En production, Vercel normalise actuellement l'en-tête servi en `public, max-age=10` (recherche) et `public, max-age=60` (donjons/catalogue) et gère le cache edge (`x-vercel-cache: HIT` observé, avec `age`). `check-video` reste `private, no-store`. Les erreurs de lecture Supabase renvoient 503 avec un message français générique (sauf préchargement facultatif des options de donjons qui retombe sur une liste vide).
 
@@ -183,7 +192,7 @@ Les réponses publiques de recherche (`/api/combats`, `/api/combats/search`, `/a
 - Garder les types partagés dans `src/lib/catalogue.ts` ; les imports serveur utilisent `#lib/server/...`.
 - Styles : les règles communes sont dans `src/lib/styles/` ; ne pas recréer un monolithe `app.css`.
 - Accessibilité : labels associés, `aria-expanded`/`aria-activedescendant` pour les combobox, `aria-busy` pendant les navigations, `aria-current` pour la pagination, lien d'évitement vers `main#contenu`, un seul `h1` par page (`class="sr-only"` quand aucun titre visible n'est souhaité, notamment sur les onglets principaux), `alt` sur les images porteuses de sens (`alt=""` pour les décoratives), contrastes WCAG AA. `tests/e2e/accessibility.spec.ts` (et le test authentifié pour `/compte`, `/publier`, édition) vérifie axe WCAG A/AA : toute nouvelle page doit y être ajoutée si elle est publique.
-- SEO : chaque page utilise `<Seo>` (titre, description, canonical, Open Graph/Twitter ; `noindex` pour les pages privées). Une nouvelle page publique doit être ajoutée au `sitemap.xml` (`src/routes/sitemap.xml/+server.ts`) et ne pas être bloquée par `static/robots.txt`.
+- SEO : chaque page utilise `<Seo>` (titre, description, canonical, Open Graph/Twitter ; `noindex` pour les pages privées). Une nouvelle page publique doit être ajoutée au `sitemap.xml` (`src/routes/sitemap.xml/+server.ts`) et ne pas être bloquée par `/robots.txt` (`src/routes/robots.txt/+server.ts`, qui utilise `SITE_URL`).
 - Tests : toute règle de filtre/tri ou action serveur modifiée doit être couverte par Vitest (par exemple `tests/unit/profile.test.ts` pour la bio, les liens, les avatars Discord et les notifications) ; tout parcours critique (connexion, publication, modification, filtres, liens auteur/boss/succès, pages donjon/classe/succès, palmarès, graphique d’évolution, conseils communautaires) doit rester couvert par Playwright. Ne jamais utiliser la base de production dans les tests ; utiliser le mock Supabase local (`tests/e2e/mock-supabase.ts`) ou les tests mockés.
 - Ne jamais committer `.env.local`, `.vercel/`, des jetons, secrets Discord/OAuth, clés `service_role` ou des données personnelles ; ne jamais exposer d’adresse e-mail d’utilisateur ou de compte de test dans les réponses ou la documentation.
 - Après une modification : `npm run check` doit rester à 0 erreur / 0 avertissement, puis `npm test` et `npm run build`. Vérifier la page/API touchée et les règles SQL dans une transaction `begin; ... rollback;`.
@@ -192,4 +201,6 @@ Les réponses publiques de recherche (`/api/combats`, `/api/combats/search`, `/a
 
 ## 7. Limites et travaux connus
 
-Voir `TODO.md` pour la liste à jour : configuration Discord OAuth dans Supabase, mentions légales à compléter, staging/sauvegardes/supervision, cache/proxy d'images, tests sur de vrais téléphones et test manuel avec lecteur d'écran (checklist dans `docs/QUALITE.md`), pagination éventuelle de l'administration, CSP par nonces.
+Voir `TODO.md` pour la liste à jour : configuration Discord OAuth dans Supabase, mentions légales à compléter, staging/sauvegardes/supervision, cache/proxy d'images, tests sur de vrais téléphones et test manuel avec lecteur d'écran (checklist dans `docs/QUALITE.md`), CSP par nonces.
+
+Dettes et défauts traités le 20 décembre 2026 : cache 30 s et erreurs 503 pour les badges et guides ; comptage des notifications non lues en base (`head: true`) ; suppression des plafonds silencieux (pagination complète des suivis, favoris, guides et favoris de la bibliothèque) ; pagination de l'administration (100 lignes par page, 500/300/150 supprimés) avec validation Zod ; `SITE_URL` centralisé (route `/robots.txt` dynamique) ; pré-vérification du cookie de session dans `hooks.server.ts` (pas d'appel réseau `auth.getUser()` pour les visiteurs anonymes) ; `data-sveltekit-preload-data="tap"` ; validation Zod des lignes admin/compte et suppression des `any` ; limitation de débit mémoire des API publiques (recherche 180/min, détail 120/min, catalogue 120/min) ; `deleteGuideEntry` filtré par page cible (404 sinon) ; limites anti-spam centralisées en constantes TypeScript (miroirs des triggers SQL) ; refactorisations (`libraryFilters.ts`, `publicationDraft.ts`, `debounce.ts`, `ScreenshotManager.svelte`, `AdminSupportPanel.svelte`, `adminData.ts`) ; ESLint, Prettier, couverture V8 et audit des dépendances dans les scripts et la CI.

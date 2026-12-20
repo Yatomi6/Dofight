@@ -20,19 +20,34 @@ describe('badges de donjon', () => {
 	it('valide la réponse de la RPC et applique les valeurs par défaut', () => {
 		const badges = dungeonBadgesSchema.parse({
 			general: { fastest: fight, fastest_solo: null, lowest_level_solo: null },
-			classes: [{
-				class_id: 'cra', class_name: 'Crâ', class_image: null,
-				fastest: { ...fight, author_id: null, author_name: null },
-				lowest_level: null,
-				fewest_turns: { ...fight, turns: 7 }
-			}]
+			classes: [
+				{
+					class_id: 'cra',
+					class_name: 'Crâ',
+					class_image: null,
+					fastest: { ...fight, author_id: null, author_name: null },
+					lowest_level: null,
+					fewest_turns: { ...fight, turns: 7 }
+				}
+			]
 		});
-		expect(badges.general.fastest).toMatchObject({ fight_id: 'combat-1', duration_seconds: 240, turns: 8, author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png', game_version: '3.8.4.9' });
+		expect(badges.general.fastest).toMatchObject({
+			fight_id: 'combat-1',
+			duration_seconds: 240,
+			turns: 8,
+			author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png',
+			game_version: '3.8.4.9'
+		});
 		expect(dungeonBadgesSchema.parse({ general: { fastest: { ...fight, author_avatar_url: undefined } } }).general.fastest?.author_avatar_url).toBeNull();
 		expect(dungeonBadgesSchema.parse({ general: { fastest: { ...fight, game_version: undefined } } }).general.fastest?.game_version).toBeNull();
 		expect(dungeonBadgesSchema.parse({ general: { fastest: { ...fight, game_version: null } } }).general.fastest?.game_version).toBeNull();
 		expect(badges.general.fastest_solo).toBeNull();
-		expect(badges.classes[0]).toMatchObject({ class_id: 'cra', class_name: 'Crâ', lowest_level: null, fewest_turns: { turns: 7 } });
+		expect(badges.classes[0]).toMatchObject({
+			class_id: 'cra',
+			class_name: 'Crâ',
+			lowest_level: null,
+			fewest_turns: { turns: 7 }
+		});
 		const defaultClass = dungeonBadgesSchema.parse({ classes: [{ class_id: 'cra', class_name: 'Crâ' }] });
 		expect(defaultClass.classes[0].fewest_turns).toBeNull();
 		const minimal = dungeonBadgesSchema.parse({});
@@ -42,12 +57,51 @@ describe('badges de donjon', () => {
 
 	it('détecte la présence de badges et produit une structure vide neuve', () => {
 		const empty = emptyDungeonBadges();
-		expect(empty).toEqual({ general: { fastest: null, fastest_solo: null, lowest_level_solo: null, fewest_turns_solo: null, fewest_turns_group: null }, classes: [] });
+		expect(empty).toEqual({
+			general: {
+				fastest: null,
+				fastest_solo: null,
+				lowest_level_solo: null,
+				fewest_turns_solo: null,
+				fewest_turns_group: null
+			},
+			classes: []
+		});
 		expect(emptyDungeonBadges()).not.toBe(empty);
 		expect(hasDungeonBadges(empty)).toBe(false);
-		expect(hasDungeonBadges({ ...empty, general: { ...empty.general, fastest_solo: dungeonBadgesSchema.parse({ general: { fastest_solo: fight } }).general.fastest_solo } })).toBe(true);
-		expect(hasDungeonBadges({ ...empty, general: { ...empty.general, fewest_turns_group: dungeonBadgesSchema.parse({ general: { fewest_turns_group: fight } }).general.fewest_turns_group } })).toBe(true);
-		expect(hasDungeonBadges({ ...empty, classes: [{ class_id: 'cra', class_name: 'Crâ', class_image: null, fastest: null, lowest_level: null, fewest_turns: null }] })).toBe(true);
+		expect(
+			hasDungeonBadges({
+				...empty,
+				general: {
+					...empty.general,
+					fastest_solo: dungeonBadgesSchema.parse({ general: { fastest_solo: fight } }).general.fastest_solo
+				}
+			})
+		).toBe(true);
+		expect(
+			hasDungeonBadges({
+				...empty,
+				general: {
+					...empty.general,
+					fewest_turns_group: dungeonBadgesSchema.parse({ general: { fewest_turns_group: fight } }).general.fewest_turns_group
+				}
+			})
+		).toBe(true);
+		expect(
+			hasDungeonBadges({
+				...empty,
+				classes: [
+					{
+						class_id: 'cra',
+						class_name: 'Crâ',
+						class_image: null,
+						fastest: null,
+						lowest_level: null,
+						fewest_turns: null
+					}
+				]
+			})
+		).toBe(true);
 	});
 
 	it('formate la taille du groupe', () => {
@@ -56,11 +110,17 @@ describe('badges de donjon', () => {
 	});
 
 	it('valide les records globaux et produit des libellés lisibles', () => {
-		const record = dungeonBadgeRecordsSchema.parse([{
-			...fight,
-			encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé',
-			badge_type: 'class_fastest', class_id: 'cra', class_name: 'Crâ', class_image: null
-		}])[0];
+		const record = dungeonBadgeRecordsSchema.parse([
+			{
+				...fight,
+				encounter_id: 'grange-du-tournesol',
+				encounter_title: 'Grange du Tournesol Affamé',
+				badge_type: 'class_fastest',
+				class_id: 'cra',
+				class_name: 'Crâ',
+				class_image: null
+			}
+		])[0];
 		expect(record.badge_type).toBe('class_fastest');
 		expect(badgeLabel(record)).toBe('Plus rapide solo · Crâ');
 		expect(badgeDescription(record)).toContain('Crâ');
@@ -76,10 +136,17 @@ describe('badges de donjon', () => {
 		expect(badgeLabel({ badge_type: 'class_fewest_turns', class_name: 'Crâ' })).toBe('Moins de tours solo · Crâ');
 		expect(badgeLabel({ badge_type: 'class_fewest_turns', class_name: null })).toBe('Moins de tours solo par classe');
 		expect(badgeDescription({ badge_type: 'class_fewest_turns', class_name: 'Crâ', encounter_title: 'Donjon' })).toContain('moins de tours en solo avec Crâ');
-		const turnsRecord = dungeonBadgeRecordsSchema.parse([{
-			...fight, encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé',
-			badge_type: 'class_fewest_turns', class_id: 'cra', class_name: 'Crâ', class_image: null
-		}])[0];
+		const turnsRecord = dungeonBadgeRecordsSchema.parse([
+			{
+				...fight,
+				encounter_id: 'grange-du-tournesol',
+				encounter_title: 'Grange du Tournesol Affamé',
+				badge_type: 'class_fewest_turns',
+				class_id: 'cra',
+				class_name: 'Crâ',
+				class_image: null
+			}
+		])[0];
 		expect(turnsRecord.badge_type).toBe('class_fewest_turns');
 	});
 
@@ -88,7 +155,14 @@ describe('badges de donjon', () => {
 	});
 
 	it('indexe les badges par combat, trie les généraux avant les classes et classe les détenteurs', () => {
-		const base = { ...fight, encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé', class_id: null, class_name: null, class_image: null };
+		const base = {
+			...fight,
+			encounter_id: 'grange-du-tournesol',
+			encounter_title: 'Grange du Tournesol Affamé',
+			class_id: null,
+			class_name: null,
+			class_image: null
+		};
 		const records = dungeonBadgeRecordsSchema.parse([
 			{ ...base, badge_type: 'class_fastest', class_name: 'Crâ' },
 			{ ...base, badge_type: 'fastest' },
@@ -99,7 +173,11 @@ describe('badges de donjon', () => {
 		expect(fightBadges.get('combat-2')?.[0].badge_type).toBe('fastest_solo');
 		expect(groupBadgesByDungeon(records)[0].badges.map((badge) => badge.badge_type)).toEqual(['fastest', 'fastest_solo', 'class_fastest']);
 		const holders = groupBadgesByHolder(records);
-		expect(holders[0]).toMatchObject({ author_id: 'auteur-1', author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png', count: 2 });
+		expect(holders[0]).toMatchObject({
+			author_id: 'auteur-1',
+			author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png',
+			count: 2
+		});
 		expect(holders[0].badges.map((badge) => badge.badge_type)).toEqual(['fastest', 'class_fastest']);
 		expect(holders[1]).toMatchObject({ author_id: 'auteur-2', count: 1 });
 	});

@@ -17,23 +17,28 @@ const notificationRowSchema = z.object({
 
 export async function getFollowState(supabase: App.Locals['supabase'], authorId: string, userId: string | null): Promise<{ count: number; following: boolean }> {
 	if (!supabase) return { count: 0, following: false };
-	const [countResult, ownResult] = await Promise.all([
-		supabase.rpc('get_author_follower_count', { p_author_id: authorId }),
-		userId
-			? supabase.from('author_follows').select('author_id').eq('follower_id', userId).eq('author_id', authorId).maybeSingle()
-			: Promise.resolve({ data: null, error: null })
-	]);
+	const [countResult, ownResult] = await Promise.all([supabase.rpc('get_author_follower_count', { p_author_id: authorId }), userId ? supabase.from('author_follows').select('author_id').eq('follower_id', userId).eq('author_id', authorId).maybeSingle() : Promise.resolve({ data: null, error: null })]);
 	if (countResult.error || ownResult.error) error(503, 'Le suivi de cet auteur est temporairement indisponible.');
 	const count = z.coerce.number().int().nonnegative().catch(0).parse(countResult.data);
 	return { count, following: Boolean(userId && ownResult.data) };
 }
 
 export async function listFollowedAuthors(supabase: Supabase, userId: string): Promise<{ id: string; name: string; avatarUrl: string | null; createdAt: string }[]> {
-	const { data, error: failure } = await supabase.from('author_follows')
-		.select('author_id,created_at').eq('follower_id', userId)
-		.order('created_at', { ascending: false }).limit(200);
-	if (failure) error(503, 'Tes auteurs suivis sont temporairement indisponibles.');
-	const rows = z.array(z.object({ author_id: z.string(), created_at: z.string() })).parse(data ?? []);
+	const rows: { author_id: string; created_at: string }[] = [];
+	const pageSize = 500;
+	for (let offset = 0; ; offset += pageSize) {
+		const { data, error: failure } = await supabase
+			.from('author_follows')
+			.select('author_id,created_at')
+			.eq('follower_id', userId)
+			.order('created_at', { ascending: false })
+			.order('author_id', { ascending: true })
+			.range(offset, offset + pageSize - 1);
+		if (failure) error(503, 'Tes auteurs suivis sont temporairement indisponibles.');
+		const page = z.array(z.object({ author_id: z.string(), created_at: z.string() })).parse(data ?? []);
+		rows.push(...page);
+		if (page.length < pageSize) break;
+	}
 	const authorIds = [...new Set(rows.map((row) => row.author_id))];
 	const names = new Map<string, string>();
 	const avatars = new Map<string, string | null>();
@@ -67,19 +72,19 @@ export type UserNotification = {
 };
 
 export async function listUserNotifications(supabase: Supabase, userId: string, limit = 50): Promise<{ items: UserNotification[]; hasMore: boolean }> {
-	const { data, error: failure } = await supabase.from('user_notifications')
-		.select('id,type,fight_id,author_id,changes,created_at,read_at').eq('user_id', userId)
-		.order('created_at', { ascending: false }).limit(limit + 1);
+	const { data, error: failure } = await supabase
+		.from('user_notifications')
+		.select('id,type,fight_id,author_id,changes,created_at,read_at')
+		.eq('user_id', userId)
+		.order('created_at', { ascending: false })
+		.limit(limit + 1);
 	if (failure) error(503, 'Tes notifications sont temporairement indisponibles.');
 	const allRows = z.array(notificationRowSchema).parse(data ?? []);
 	const hasMore = allRows.length > limit;
 	const rows = allRows.slice(0, limit);
 	const fightIds = [...new Set(rows.map((row) => row.fight_id).filter((id): id is string => Boolean(id)))];
 	const authorIds = [...new Set(rows.map((row) => row.author_id).filter((id): id is string => Boolean(id)))];
-	const [fightsResult, profilesResult] = await Promise.all([
-		fightIds.length ? supabase.from('fight_catalogue').select('id,title').in('id', fightIds).in('kind', PUBLIC_FIGHT_KINDS) : Promise.resolve({ data: [], error: null }),
-		authorIds.length ? supabase.from('profiles').select('id,display_name,avatar_url').in('id', authorIds) : Promise.resolve({ data: [], error: null })
-	]);
+	const [fightsResult, profilesResult] = await Promise.all([fightIds.length ? supabase.from('fight_catalogue').select('id,title').in('id', fightIds).in('kind', PUBLIC_FIGHT_KINDS) : Promise.resolve({ data: [], error: null }), authorIds.length ? supabase.from('profiles').select('id,display_name,avatar_url').in('id', authorIds) : Promise.resolve({ data: [], error: null })]);
 	const titles = new Map<string, string>();
 	for (const fight of fightsResult.data ?? []) {
 		if (fight.id && fight.title) titles.set(String(fight.id), String(fight.title));
@@ -112,8 +117,10 @@ export async function listUserNotifications(supabase: Supabase, userId: string, 
 }
 
 export async function countUnreadNotifications(supabase: Supabase, userId: string): Promise<number> {
-	const { data, error: failure } = await supabase.from('user_notifications')
-		.select('id').eq('user_id', userId).is('read_at', null);
-	if (failure) return 0;
-	return (data ?? []).length;
+	const { count, error: failure } = await supabase.from('user_notifications').select('id', { count: 'exact', head: true }).eq('user_id', userId).is('read_at', null);
+	if (failure) {
+		console.warn('Notifications non lues indisponibles :', failure.message);
+		return 0;
+	}
+	return count ?? 0;
 }

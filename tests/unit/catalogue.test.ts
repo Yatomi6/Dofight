@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { clampParticipantLevel, encounterSchema, fightSchema, formatDuration, formatPublicationDate, gameVersionSchema, initialGameVersion, isPublicFightKind, isValidParticipantLevel, LATEST_GAME_VERSION, normalizeGameVersionInput, normalizeParticipantLevelInput, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
-import {
-	getDungeonDetails, getFight, getPublicStatistics, getPublicStats, listAuthorFights, listClasses,
-	listFavoriteFights, listFightsPage, listLatestFights, listLibraryGameVersions, listReferences, listSitemapData, parseLibraryFilters,
-	parsePageParam, sanitizeLibraryFilters, searchDungeons
-} from '../../src/lib/server/catalogue.js';
+import { getDungeonDetails, getFight, getPublicStatistics, getPublicStats, listAuthorFights, listClasses, listFavoriteFights, listFightsPage, listLatestFights, listLibraryGameVersions, listReferences, listSitemapData, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters, searchDungeons } from '../../src/lib/server/catalogue.js';
 import { videoEmbedUrl } from '../../src/lib/catalogue.js';
 
 const offline = null;
@@ -30,15 +26,18 @@ describe('filtres et tris de la bibliothèque', () => {
 	});
 
 	it('lit les succès multiples, l’auteur, la composition et les fourchettes', () => {
-		const filters = parseLibraryFilters(new URLSearchParams(
-			'donjon=caverne&achievement=b&achievement=a&achievement=b&auteur=Y%C3%A1tomi&version=3.8.4.9&member=Cr%C3%A2&member=Iop&composition=exacte&tours_min=5&tours_max=10&duree_min=2&duree_max=8&niveau_min=20&niveau_max=80'
-		));
+		const filters = parseLibraryFilters(new URLSearchParams('donjon=caverne&achievement=b&achievement=a&achievement=b&auteur=Y%C3%A1tomi&version=3.8.4.9&member=Cr%C3%A2&member=Iop&composition=exacte&tours_min=5&tours_max=10&duree_min=2&duree_max=8&niveau_min=20&niveau_max=80'));
 		expect(filters.achievements).toEqual(['a', 'b']);
 		expect(filters.author).toBe('Yátomi');
 		expect(filters.version).toBe('3.8.4.9');
 		expect(filters.composition).toBe('exacte');
 		expect(filters).toMatchObject({
-			turnsMin: 5, turnsMax: 10, durationMin: 2, durationMax: 8, levelMin: 20, levelMax: 80
+			turnsMin: 5,
+			turnsMax: 10,
+			durationMin: 2,
+			durationMax: 8,
+			levelMin: 20,
+			levelMax: 80
 		});
 	});
 
@@ -139,27 +138,57 @@ describe('niveau d’un personnage', () => {
 
 describe('schémas publics', () => {
 	it('accepte les rencontres et combats sans champ de démonstration', () => {
-		const encounter = encounterSchema.parse({ id: 'grange-du-tournesol', title: 'Grange du Tournesol Affamé', kind: 'Donjon', level: 20 });
+		const encounter = encounterSchema.parse({
+			id: 'grange-du-tournesol',
+			title: 'Grange du Tournesol Affamé',
+			kind: 'Donjon',
+			level: 20
+		});
 		expect(encounter.id).toBe('grange-du-tournesol');
 		expect(encounterSchema.parse({ id: 'expedition-test', title: 'Expédition - Test', kind: 'Expédition', level: 200 }).kind).toBe('Expédition');
 		expect(isPublicFightKind('Donjon')).toBe(true);
 		expect(isPublicFightKind('Quête')).toBe(false);
 		expect(isPublicFightKind('Expédition')).toBe(false);
 		const fight = fightSchema.parse({
-			id: 'combat-grange-tournesol', title: 'Grange du Tournesol Affamé', kind: 'Donjon', level: 20,
-			team: ['Pandawa'], participants: [{ class_id: 'pandawa', name: 'Pandawa', level: 200, stuff: null }],
-			turns: 8, duration_seconds: 240, video_url: 'https://exemple.test/combat.mp4',
-			description: 'Combat.', game_version: ' 3.8.4.9 ', bosses: [], boss_details: [], achievements: [],
-			encounter_id: 'grange-du-tournesol', author_id: null, author_name: null, created_at: '2025-01-15T10:00:00.000Z'
+			id: 'combat-grange-tournesol',
+			title: 'Grange du Tournesol Affamé',
+			kind: 'Donjon',
+			level: 20,
+			team: ['Pandawa'],
+			participants: [{ class_id: 'pandawa', name: 'Pandawa', level: 200, stuff: null }],
+			turns: 8,
+			duration_seconds: 240,
+			video_url: 'https://exemple.test/combat.mp4',
+			description: 'Combat.',
+			game_version: ' 3.8.4.9 ',
+			bosses: [],
+			boss_details: [],
+			achievements: [],
+			encounter_id: 'grange-du-tournesol',
+			author_id: null,
+			author_name: null,
+			created_at: '2025-01-15T10:00:00.000Z'
 		});
 		expect(fight.team).toEqual(['Pandawa']);
 		expect(fight.game_version).toBe('3.8.4.9');
 		const baseFight = {
-			id: 'combat-sans-version', title: 'Sans version', kind: 'Donjon', level: 20,
-			team: ['Pandawa'], participants: [{ class_id: 'pandawa', name: 'Pandawa', level: 200, stuff: null }],
-			turns: 8, duration_seconds: 240, video_url: 'https://exemple.test/combat.mp4',
-			description: 'Combat.', bosses: [], boss_details: [], achievements: [],
-			encounter_id: 'grange-du-tournesol', author_id: null, author_name: null, created_at: '2025-01-15T10:00:00.000Z'
+			id: 'combat-sans-version',
+			title: 'Sans version',
+			kind: 'Donjon',
+			level: 20,
+			team: ['Pandawa'],
+			participants: [{ class_id: 'pandawa', name: 'Pandawa', level: 200, stuff: null }],
+			turns: 8,
+			duration_seconds: 240,
+			video_url: 'https://exemple.test/combat.mp4',
+			description: 'Combat.',
+			bosses: [],
+			boss_details: [],
+			achievements: [],
+			encounter_id: 'grange-du-tournesol',
+			author_id: null,
+			author_name: null,
+			created_at: '2025-01-15T10:00:00.000Z'
 		};
 		expect(fightSchema.parse({ ...baseFight, game_version: null }).game_version).toBeNull();
 		expect(fightSchema.safeParse({ ...baseFight, game_version: 'abc' }).success).toBe(false);
@@ -183,14 +212,24 @@ describe('schémas publics', () => {
 	it('accepte les statistiques publiques sans compteurs de démonstration', () => {
 		expect(publicStatsSchema.parse({ total_fights: 1, classes: [] })).toEqual({ total_fights: 1, classes: [] });
 		const stats = publicStatisticsSchema.parse({
-			total_fights: 1, classes: [], avg_duration_seconds: 60,
-			top_dungeons: [{
-				id: 'grange-du-tournesol', title: 'Grange du Tournesol Affamé', level: 20,
-				count: 1, avg_duration_seconds: 60,
-				bosses: [{ name: 'Tournesol Affamé', image: 'https://example.test/boss.png' }]
-			}],
-			durations_by_dungeon: [], durations_by_class: [], durations_by_achievement: [],
-			durations_by_group_size: [], durations_by_level: []
+			total_fights: 1,
+			classes: [],
+			avg_duration_seconds: 60,
+			top_dungeons: [
+				{
+					id: 'grange-du-tournesol',
+					title: 'Grange du Tournesol Affamé',
+					level: 20,
+					count: 1,
+					avg_duration_seconds: 60,
+					bosses: [{ name: 'Tournesol Affamé', image: 'https://example.test/boss.png' }]
+				}
+			],
+			durations_by_dungeon: [],
+			durations_by_class: [],
+			durations_by_achievement: [],
+			durations_by_group_size: [],
+			durations_by_level: []
 		});
 		expect(stats.top_dungeons[0].bosses[0].name).toBe('Tournesol Affamé');
 	});

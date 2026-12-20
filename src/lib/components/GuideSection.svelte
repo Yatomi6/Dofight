@@ -37,7 +37,9 @@
 				<li class="guide-entry panel">
 					<div class="guide-entry-head">
 						<strong>{entry.title}</strong>
-						<span class="guide-entry-meta"><AuthorLink name={entry.author_name} avatarUrl={entry.author_avatar_url} href={entry.author_id ? '/auteurs/' + entry.author_id : null} size="xs" /> · {formatDateTime(entry.created_at)}</span>
+						<span class="guide-entry-meta">
+							<AuthorLink name={entry.author_name} avatarUrl={entry.author_avatar_url} href={entry.author_id ? '/auteurs/' + entry.author_id : null} size="xs" /> · {formatDateTime(entry.created_at)}
+						</span>
 					</div>
 					<div class="markdown-body">{@html renderMarkdown(entry.body)}</div>
 					{#if userId && (entry.author_id === userId || admin)}
@@ -56,12 +58,18 @@
 		<form class="publish-form panel guide-form" method="POST" action="?/addGuide">
 			<input type="hidden" name="kind" value="tip" />
 			<h3>Proposer un conseil</h3>
-			<label>Titre du conseil<input name="title" required maxlength={GUIDE_TITLE_MAX} placeholder="Ex. : gérer le boss au tour 4" /></label>
-			<label>Conseil<textarea name="body" rows="4" required minlength="10" maxlength={GUIDE_BODY_MAX} placeholder="Explique ta stratégie, ton stuff ou un piège à éviter."></textarea></label>
+			<label>
+				Titre du conseil<input name="title" required maxlength={GUIDE_TITLE_MAX} placeholder="Ex. : gérer le boss au tour 4" />
+			</label>
+			<label>
+				Conseil<textarea name="body" rows="4" required minlength="10" maxlength={GUIDE_BODY_MAX} placeholder="Explique ta stratégie, ton stuff ou un piège à éviter."></textarea>
+			</label>
 			<button class="button" type="submit">Publier le conseil</button>
 		</form>
 	{:else}
-		<p class="field-hint"><a class="muted-link" href="/connexion">Connecte-toi</a> pour proposer un conseil ou une ressource.</p>
+		<p class="field-hint">
+			<a class="muted-link" href="/connexion">Connecte-toi</a> pour proposer un conseil ou une ressource.
+		</p>
 	{/if}
 </section>
 
@@ -77,11 +85,15 @@
 				<li class="guide-entry resource-entry">
 					<div class="guide-entry-head">
 						{#if entry.url}
-							<h3><a class="muted-link" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.title} ↗</a></h3>
+							<h3>
+								<a class="muted-link" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.title} ↗</a>
+							</h3>
 						{:else}
 							<strong>{entry.title}</strong>
 						{/if}
-						<span class="guide-entry-meta"><AuthorLink name={entry.author_name} avatarUrl={entry.author_avatar_url} href={entry.author_id ? '/auteurs/' + entry.author_id : null} size="xs" /> · {formatDateTime(entry.created_at)}</span>
+						<span class="guide-entry-meta">
+							<AuthorLink name={entry.author_name} avatarUrl={entry.author_avatar_url} href={entry.author_id ? '/auteurs/' + entry.author_id : null} size="xs" /> · {formatDateTime(entry.created_at)}
+						</span>
 					</div>
 					{#if entry.body}<div class="markdown-body">{@html renderMarkdown(entry.body)}</div>{/if}
 					{#if userId && (entry.author_id === userId || admin)}
@@ -100,9 +112,13 @@
 		<form class="publish-form panel guide-form guide-resource-form" method="POST" action="?/addGuide">
 			<input type="hidden" name="kind" value="resource" />
 			<h3>Partager une ressource</h3>
-			<label>Titre de la ressource<input name="title" required maxlength={GUIDE_TITLE_MAX} placeholder="Ex. : guide vidéo du donjon" /></label>
+			<label>
+				Titre de la ressource<input name="title" required maxlength={GUIDE_TITLE_MAX} placeholder="Ex. : guide vidéo du donjon" />
+			</label>
 			<label>URL<input name="url" type="url" required maxlength={GUIDE_URL_MAX} placeholder="https://…" /></label>
-			<label>Description (facultatif)<textarea name="body" rows="3" maxlength={GUIDE_BODY_MAX} placeholder="Explique en quelques mots ce que contient la ressource."></textarea></label>
+			<label>
+				Description (facultatif)<textarea name="body" rows="3" maxlength={GUIDE_BODY_MAX} placeholder="Explique en quelques mots ce que contient la ressource."></textarea>
+			</label>
 			<button class="button" type="submit">Partager la ressource</button>
 		</form>
 	{/if}

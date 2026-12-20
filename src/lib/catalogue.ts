@@ -11,7 +11,10 @@ export const PUBLIC_FIGHT_KINDS = ['Donjon'] as const;
 export const isPublicFightKind = (kind: string) => (PUBLIC_FIGHT_KINDS as readonly string[]).includes(kind);
 
 export const encounterSchema = z.object({
-	id: z.string().regex(/^[a-z0-9-]+$/).max(100),
+	id: z
+		.string()
+		.regex(/^[a-z0-9-]+$/)
+		.max(100),
 	title: z.string().min(1).max(160),
 	kind: z.enum(fightKinds),
 	level: z.number().int().min(1).max(200)
@@ -20,8 +23,14 @@ export const encounterSchema = z.object({
 export type Encounter = z.infer<typeof encounterSchema>;
 
 export const bossSchema = z.object({
-	id: z.string().regex(/^[a-z0-9-]+$/).max(120),
-	encounter_id: z.string().regex(/^[a-z0-9-]+$/).max(100),
+	id: z
+		.string()
+		.regex(/^[a-z0-9-]+$/)
+		.max(120),
+	encounter_id: z
+		.string()
+		.regex(/^[a-z0-9-]+$/)
+		.max(100),
 	name: z.string().min(1).max(160),
 	image: z.string().max(500).nullable()
 });
@@ -166,15 +175,29 @@ export type CompositionMode = (typeof compositionModes)[number];
 
 export const filterSchema = z.object({
 	q: z.string().trim().max(120).default(''),
-	donjon: z.string().trim().regex(/^[a-z0-9-]*$/).max(100).default(''),
+	donjon: z
+		.string()
+		.trim()
+		.regex(/^[a-z0-9-]*$/)
+		.max(100)
+		.default(''),
 	author: z.string().trim().max(80).default(''),
 	version: z.union([z.literal(''), gameVersionSchema]).default(''),
 	composition: z.enum(compositionModes).default('partielle')
 });
 
-export const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
+export const normalize = (value: string) =>
+	value
+		.normalize('NFD')
+		.replace(/\p{Diacritic}/gu, '')
+		.toLocaleLowerCase('fr');
 
-const shortDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' });
+const shortDate = new Intl.DateTimeFormat('fr-FR', {
+	day: 'numeric',
+	month: 'short',
+	year: 'numeric',
+	timeZone: 'Europe/Paris'
+});
 
 export function formatDate(value: string) {
 	const date = new Date(value);
@@ -182,9 +205,14 @@ export function formatDate(value: string) {
 }
 
 const publicationDateTime = new Intl.DateTimeFormat('fr-FR', {
-	day: '2-digit', month: '2-digit', year: 'numeric',
-	hour: '2-digit', minute: '2-digit', second: '2-digit',
-	hourCycle: 'h23', timeZone: 'Europe/Paris'
+	day: '2-digit',
+	month: '2-digit',
+	year: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit',
+	second: '2-digit',
+	hourCycle: 'h23',
+	timeZone: 'Europe/Paris'
 });
 
 export function formatPublicationDate(value: string) {
@@ -195,7 +223,11 @@ export function formatPublicationDate(value: string) {
 	return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}:${parts.second}`;
 }
 
-const adminDateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' });
+const adminDateTime = new Intl.DateTimeFormat('fr-FR', {
+	dateStyle: 'short',
+	timeStyle: 'short',
+	timeZone: 'Europe/Paris'
+});
 
 export function formatDateTime(value: string) {
 	const date = new Date(value);
@@ -221,7 +253,7 @@ export function formatDuration(totalSeconds: number) {
 }
 
 export function fightMarkImage(fight: Fight) {
-	return isPublicFightKind(fight.kind) ? fight.boss_details.find((boss) => boss.image)?.image ?? null : null;
+	return isPublicFightKind(fight.kind) ? (fight.boss_details.find((boss) => boss.image)?.image ?? null) : null;
 }
 
 export function directVideoUrl(value: string) {
@@ -275,9 +307,7 @@ export function videoIdentity(value: string) {
 
 export function videoEmbedUrl(value: string, startSeconds?: number) {
 	const source = videoSource(value);
-	const start = typeof startSeconds === 'number' && Number.isFinite(startSeconds) && startSeconds > 0
-		? Math.floor(startSeconds)
-		: null;
+	const start = typeof startSeconds === 'number' && Number.isFinite(startSeconds) && startSeconds > 0 ? Math.floor(startSeconds) : null;
 	if (source?.provider === 'youtube') {
 		return `https://www.youtube-nocookie.com/embed/${source.id}` + (start !== null ? `?start=${start}&autoplay=1` : '');
 	}
@@ -294,10 +324,34 @@ export const fightSortOptions = [
 	{ value: 'ancien', label: 'Plus anciens', key: 'date', column: 'created_at', ascending: true },
 	{ value: 'groupe-desc', label: 'Plus de personnages', key: 'groupe', column: 'group_size', ascending: false },
 	{ value: 'groupe-asc', label: 'Moins de personnages', key: 'groupe', column: 'group_size', ascending: true },
-	{ value: 'niveau-min-desc', label: 'Niveau minimum des personnages : plus élevé d’abord', key: 'niveau-min', column: 'min_level', ascending: false },
-	{ value: 'niveau-min-asc', label: 'Niveau minimum des personnages : plus bas d’abord', key: 'niveau-min', column: 'min_level', ascending: true },
-	{ value: 'niveau-max-desc', label: 'Niveau maximum des personnages : plus élevé d’abord', key: 'niveau-max', column: 'max_level', ascending: false },
-	{ value: 'niveau-max-asc', label: 'Niveau maximum des personnages : plus bas d’abord', key: 'niveau-max', column: 'max_level', ascending: true },
+	{
+		value: 'niveau-min-desc',
+		label: 'Niveau minimum des personnages : plus élevé d’abord',
+		key: 'niveau-min',
+		column: 'min_level',
+		ascending: false
+	},
+	{
+		value: 'niveau-min-asc',
+		label: 'Niveau minimum des personnages : plus bas d’abord',
+		key: 'niveau-min',
+		column: 'min_level',
+		ascending: true
+	},
+	{
+		value: 'niveau-max-desc',
+		label: 'Niveau maximum des personnages : plus élevé d’abord',
+		key: 'niveau-max',
+		column: 'max_level',
+		ascending: false
+	},
+	{
+		value: 'niveau-max-asc',
+		label: 'Niveau maximum des personnages : plus bas d’abord',
+		key: 'niveau-max',
+		column: 'max_level',
+		ascending: true
+	},
 	{ value: 'badges-desc', label: 'Plus de badges de donjon', key: 'badges', column: 'badge_count', ascending: false },
 	{ value: 'badges-asc', label: 'Moins de badges de donjon', key: 'badges', column: 'badge_count', ascending: true }
 ] as const satisfies readonly { value: string; label: string; key: FightSortKey; column: string; ascending: boolean }[];
@@ -374,4 +428,3 @@ export function fightGroupStats(fight: Pick<Fight, 'participants'>) {
 		max: levels.length ? Math.max(...levels) : 0
 	};
 }
-

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SITE_URL } from '../../src/lib/seo.js';
+import { DEFAULT_SITE_URL } from '../../src/lib/seo.js';
 import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_KOULOSSE_ID } from './mock-supabase';
 
-const siteUrl = SITE_URL;
+const siteUrl = DEFAULT_SITE_URL;
 
 async function meta(page: Page, attribute: 'name' | 'property', key: string) {
 	return page.locator(`meta[${attribute}="${key}"]`).getAttribute('content');
@@ -71,13 +71,7 @@ test.describe('SEO et partage', () => {
 		const xml = await response.text();
 		expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
 		expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-		for (const path of [
-			'/', '/combats', '/statistiques', '/guides', '/donjons', '/classes', '/succes', '/palmares', '/soutenir',
-			'/mentions-legales', '/confidentialite', '/cgu',
-			'/combats/' + PUBLIC_FIGHT_GRANGE_ID, '/combats/' + PUBLIC_FIGHT_KOULOSSE_ID,
-			'/auteurs/' + PUBLIC_AUTHOR_ID,
-			'/donjons/grange-du-tournesol', '/classes/cra', '/succes/succes-koulosse'
-		]) {
+		for (const path of ['/', '/combats', '/statistiques', '/guides', '/donjons', '/classes', '/succes', '/palmares', '/soutenir', '/mentions-legales', '/confidentialite', '/cgu', '/combats/' + PUBLIC_FIGHT_GRANGE_ID, '/combats/' + PUBLIC_FIGHT_KOULOSSE_ID, '/auteurs/' + PUBLIC_AUTHOR_ID, '/donjons/grange-du-tournesol', '/classes/cra', '/succes/succes-koulosse']) {
 			expect(xml).toContain(`<loc>${siteUrl}${path}</loc>`);
 		}
 		expect(xml).not.toContain('/compte</loc>');

@@ -3,8 +3,7 @@ import { error, redirect } from '@sveltejs/kit';
 export async function isAdmin(locals: App.Locals) {
 	const user = await locals.getUser();
 	if (!locals.supabase || !user) return false;
-	const { data, error: failure } = await locals.supabase.from('admin_users')
-		.select('id').eq('id', user.id).maybeSingle();
+	const { data, error: failure } = await locals.supabase.from('admin_users').select('id').eq('id', user.id).maybeSingle();
 	return !failure && Boolean(data);
 }
 

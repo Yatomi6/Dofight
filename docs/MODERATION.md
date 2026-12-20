@@ -8,13 +8,13 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 
 ## Onglets de `/administration`
 
-- **Publications** : liste toutes les publications (y compris masquées), auteur, date, nombre de signalements ouverts. Boutons : Voir, Masquer / Publier (modère la visibilité), Supprimer (définitif ; les captures du combat dans le bucket `fight-screenshots` sont supprimées aussi).
-- **Signalements** : liste des signalements avec tous les motifs choisis (erreur de données, contenu inapproprié, hors sujet, harcèlement), message, auteur, état du combat. Les signalements d'un compte supprimé restent visibles avec la mention « Compte supprimé » (anonymisés). Boutons : Voir, Marquer traité, Rejeter.
+- **Publications** : liste paginée (100 par page) de toutes les publications (y compris masquées), auteur, date, nombre de signalements ouverts. Boutons : Voir, Masquer / Publier (modère la visibilité), Supprimer (définitif ; les captures du combat dans le bucket `fight-screenshots` sont supprimées aussi).
+- **Signalements** : liste paginée (100 par page) des signalements avec tous les motifs choisis (erreur de données, contenu inapproprié, hors sujet, harcèlement), message, auteur, état du combat. Les signalements d'un compte supprimé restent visibles avec la mention « Compte supprimé » (anonymisés). Boutons : Voir, Marquer traité, Rejeter.
 - **Utilisateurs** : profils, nombre de publications, statut admin/suspendu, identifiant. Boutons : Suspendre (avec motif), Réactiver.
 - **Catalogue** : gestion des combats (donjons), boss, classes, succès (création, modification, suppression), comme auparavant.
 - **Soutenir** : gestion des contenus de la page publique `/soutenir` : liens de cagnottes/soutien et publicités (iframe, bannière cliquable ou Google AdSense), actif/masqué et ordre d’affichage, 100 entrées maximum. Toutes les URL doivent être en https. Les modifications sont inscrites au Journal (trigger `audit_support_entries`). Les publicités ne s’affichent qu’après accord du visiteur et uniquement sur `/soutenir`.
 - **Administrateurs** : liste, ajout d'un utilisateur ayant un profil, retrait (sauf soi-même).
-- **Journal** : 150 dernières modifications d'administration (qui, quand, table, ligne, anciennes/nouvelles valeurs).
+- **Journal** : modifications d'administration paginées (100 par page ; qui, quand, table, ligne, anciennes/nouvelles valeurs).
 
 Les conseils et ressources des pages guides sont modérés directement depuis la page concernée : leur auteur ou un administrateur peut les supprimer ; les modifications faites par un administrateur sur ces contributions sont inscrites au Journal (trigger `audit_guide_entries`).
 
@@ -32,20 +32,23 @@ Les conseils et ressources des pages guides sont modérés directement depuis la
 
 ## Limites anti-spam en vigueur
 
-| Règle | Valeur | Où c'est appliqué |
-| --- | --- | --- |
-| Délai entre deux publications | 60 secondes | `create_fight` (base) |
-| Publications par 24 h | 5 | `create_fight` (base) |
-| Publications totales par compte | 100 | `create_fight` (base) |
-| Signalements par 24 h | 20 | trigger `limit_fight_reports` |
-| Signalements par combat et par utilisateur | 1 (contrainte unique) | table `fight_reports` |
-| Pseudo obligatoire pour publier | oui | application + `create_fight` |
-| Pseudo unique (casse/espaces ignorés) | oui, changement refusé avec un message explicite | index unique `profiles_display_name_unique` + action profil |
-| Contributions guides par utilisateur et cible | 10 | trigger `prepare_guide_entry` (base) |
-| Contributions guides par 24 h | 20 | trigger `prepare_guide_entry` (base) |
-| Longueur titre / texte / URL d’une contribution | 120 / 2000 / 500 caractères, URL http(s) obligatoire pour une ressource | contraintes `guide_entries` + validation formulaire |
+| Règle                                           | Valeur                                                                  | Où c'est appliqué                                                |
+| ----------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Délai entre deux publications                   | 60 secondes                                                             | `create_fight` (base)                                            |
+| Publications par 24 h                           | 5                                                                       | `create_fight` (base)                                            |
+| Publications totales par compte                 | 100                                                                     | `create_fight` (base)                                            |
+| Timecodes par utilisateur et combat             | 20                                                                      | trigger `limit_fight_timestamps` (base) + constante TS           |
+| Timecodes par utilisateur et par 24 h           | 100                                                                     | trigger `limit_fight_timestamps` (base) + constante TS           |
+| Captures par combat                             | 6                                                                       | trigger base (`fight_screenshots`) + `MAX_SCREENSHOTS_PER_FIGHT` |
+| Signalements par 24 h                           | 20                                                                      | trigger `limit_fight_reports`                                    |
+| Signalements par combat et par utilisateur      | 1 (contrainte unique)                                                   | table `fight_reports`                                            |
+| Pseudo obligatoire pour publier                 | oui                                                                     | application + `create_fight`                                     |
+| Pseudo unique (casse/espaces ignorés)           | oui, changement refusé avec un message explicite                        | index unique `profiles_display_name_unique` + action profil      |
+| Contributions guides par utilisateur et cible   | 10                                                                      | trigger `prepare_guide_entry` (base)                             |
+| Contributions guides par 24 h                   | 20                                                                      | trigger `prepare_guide_entry` (base)                             |
+| Longueur titre / texte / URL d’une contribution | 120 / 2000 / 500 caractères, URL http(s) obligatoire pour une ressource | contraintes `guide_entries` + validation formulaire              |
 
-Pour modifier ces limites, créer une nouvelle migration qui remplace `public.create_fight` ou `public.limit_fight_reports` (ne pas éditer la migration déjà appliquée).
+Les limites sont centralisées dans `src/lib/limits.ts` (réexporté par `src/lib/guides.ts`, `src/lib/community.ts`, `src/lib/server/publication.ts`, `src/lib/reports.ts`) et restent des miroirs des triggers SQL pour les messages et validations côté application ; le mock E2E importe les mêmes constantes pour les guides. Pour modifier une limite, mettre à jour la constante TS, le mock si besoin et créer une nouvelle migration qui remplace la fonction/trigger concerné (ne pas éditer la migration déjà appliquée).
 
 ## Que faire en cas de compromission d'un compte admin
 

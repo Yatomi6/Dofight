@@ -22,12 +22,17 @@
 		profileLinks.splice(index, 1);
 	}
 </script>
+
 <Seo title="Mon compte — Dofight" description="Gère ton profil, tes publications et tes données Dofight." noindex />
 <h1 class="sr-only">Mon compte</h1>
 {#if data.banned !== null}
-	<p class="notice" role="alert">Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu ne peux pas publier ni signaler de combat.</p>
+	<p class="notice" role="alert">
+		Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu ne peux pas publier ni signaler de combat.
+	</p>
 {/if}
-{#if form?.message}<p class="notice" class:notice-error={formIsError} role={formIsError ? 'alert' : 'status'}>{form.message}</p>{/if}
+{#if form?.message}<p class="notice" class:notice-error={formIsError} role={formIsError ? 'alert' : 'status'}>
+		{form.message}
+	</p>{/if}
 <div class="account-grid">
 	<div class="account-column">
 		<section class="panel publish-form">
@@ -40,16 +45,26 @@
 			</div>
 			{#if data.admin}<a class="muted-link" href="/administration">Gérer le catalogue et la modération →</a>{/if}
 			<form class="publish-form" method="POST" action="?/profile">
-				<label>Pseudo public<input name="displayName" value={data.displayName} minlength="2" maxlength="40" required autocomplete="nickname" /></label>
+				<label>
+					Pseudo public<input name="displayName" value={data.displayName} minlength="2" maxlength="40" required autocomplete="nickname" />
+				</label>
 				<p class="field-hint">Obligatoire pour publier. Il doit être unique et apparaît sur tes publications.</p>
-				<label>Bio <span class="field-hint">{bio.length}/{MAX_PROFILE_BIO}</span><textarea name="bio" rows="4" maxlength={MAX_PROFILE_BIO} bind:value={bio} placeholder="Présente-toi, tes classes, tes donjons préférés…"></textarea></label>
+				<label>
+					Bio <span class="field-hint">{bio.length}/{MAX_PROFILE_BIO}</span><textarea name="bio" rows="4" maxlength={MAX_PROFILE_BIO} bind:value={bio} placeholder="Présente-toi, tes classes, tes donjons préférés…"></textarea>
+				</label>
 				<div class="profile-links-editor">
-					<p class="field-label">Liens <span class="field-hint">http(s) uniquement, {MAX_PROFILE_LINKS} maximum</span></p>
+					<p class="field-label">
+						Liens <span class="field-hint">http(s) uniquement, {MAX_PROFILE_LINKS} maximum</span>
+					</p>
 					{#each profileLinks as link, index (index)}
 						<div class="profile-link-row">
-							<label>Libellé<input name="linkLabel" maxlength="40" bind:value={link.label} aria-label={`Libellé du lien ${index + 1}`} placeholder="Ex. : chaîne, guide…" /></label>
-							<label>URL<input name="linkUrl" type="url" maxlength="300" bind:value={link.url} aria-label={`URL du lien ${index + 1}`} placeholder="https://…" /></label>
-							<button class="secondary" type="button" onclick={() => removeProfileLink(index)} aria-label={`Retirer le lien ${index + 1}`}>Retirer</button>
+							<label>
+								Libellé<input name="linkLabel" maxlength="40" bind:value={link.label} aria-label={`Libellé du lien ${index + 1}`} placeholder="Ex. : chaîne, guide…" />
+							</label>
+							<label>
+								URL<input name="linkUrl" type="url" maxlength="300" bind:value={link.url} aria-label={`URL du lien ${index + 1}`} placeholder="https://…" />
+							</label>
+							<button class="secondary" type="button" onclick={() => removeProfileLink(index)} aria-label={`Retirer le lien ${index + 1}`}> Retirer </button>
 						</div>
 					{/each}
 					{#if profileLinks.length < MAX_PROFILE_LINKS}
@@ -66,9 +81,15 @@
 		</section>
 		<section class="panel publish-form">
 			<div class="panel-heading-row">
-				<h2>Notifications {#if data.unreadNotifications > 0}<span class="sample">{data.unreadNotifications} non lue{data.unreadNotifications === 1 ? '' : 's'}</span>{/if}</h2>
+				<h2>
+					Notifications {#if data.unreadNotifications > 0}<span class="sample">
+							{data.unreadNotifications} non lue{data.unreadNotifications === 1 ? '' : 's'}
+						</span>{/if}
+				</h2>
 				{#if data.unreadNotifications > 0}
-					<form method="POST" action="?/markAllNotificationsRead"><button class="secondary" type="submit">Tout marquer comme lu</button></form>
+					<form method="POST" action="?/markAllNotificationsRead">
+						<button class="secondary" type="submit">Tout marquer comme lu</button>
+					</form>
 				{/if}
 			</div>
 			<p class="field-hint">Suis un auteur depuis son profil public pour être prévenu de ses nouveaux combats et des modifications de ses données (hors description).</p>
@@ -78,12 +99,20 @@
 						<li class="notification-item" class:unread={!notification.readAt}>
 							<div class="notification-copy">
 								<span>
-									<strong><AuthorLink name={notification.authorName} avatarUrl={notification.authorAvatarUrl} href={notification.authorId ? '/auteurs/' + notification.authorId : null} size="xs" /></strong>
-									{notification.type === 'new_fight' ? ' a publié un nouveau combat' : ' a modifié ce combat'} : 
-									{#if notification.fightAvailable && notification.fightId}<a class="muted-link" href={'/combats/' + notification.fightId}>{notification.fightTitle}</a>{:else}<span>{notification.fightTitle}</span>{/if}
+									<strong>
+										<AuthorLink name={notification.authorName} avatarUrl={notification.authorAvatarUrl} href={notification.authorId ? '/auteurs/' + notification.authorId : null} size="xs" />
+									</strong>
+									{notification.type === 'new_fight' ? ' a publié un nouveau combat' : ' a modifié ce combat'} :
+									{#if notification.fightAvailable && notification.fightId}<a class="muted-link" href={'/combats/' + notification.fightId}>
+											{notification.fightTitle}
+										</a>{:else}<span>{notification.fightTitle}</span>{/if}
 								</span>
-								{#if notification.type === 'fight_updated'}<span class="notification-changes">{notificationSummary(notification.type, notification.changes)}</span>{/if}
-								<span class="notification-meta">{formatDateTime(notification.createdAt)}{notification.readAt ? ' · Lu' : ''}</span>
+								{#if notification.type === 'fight_updated'}<span class="notification-changes">
+										{notificationSummary(notification.type, notification.changes)}
+									</span>{/if}
+								<span class="notification-meta">
+									{formatDateTime(notification.createdAt)}{notification.readAt ? ' · Lu' : ''}
+								</span>
 							</div>
 							{#if !notification.readAt}
 								<form method="POST" action="?/markNotificationRead">
@@ -95,7 +124,9 @@
 					{/each}
 				</ul>
 				{#if data.notificationsHasMore}
-					<p><a class="muted-link" href={`/compte?notifs=${data.nextNotificationsPage}`}>Afficher plus de notifications</a></p>
+					<p>
+						<a class="muted-link" href={`/compte?notifs=${data.nextNotificationsPage}`}> Afficher plus de notifications </a>
+					</p>
 				{/if}
 			{:else}
 				<p>Tu n’as pas encore de notification.</p>
@@ -121,17 +152,23 @@
 		</section>
 		<section class="panel publish-form">
 			<h2>Mes favoris <span class="sample">{data.favoriteCount}</span></h2>
-			<p class="field-hint">{data.favoriteCount} combat{data.favoriteCount === 1 ? '' : 's'} favori{data.favoriteCount === 1 ? '' : 's'}</p>
+			<p class="field-hint">
+				{data.favoriteCount} combat{data.favoriteCount === 1 ? '' : 's'} favori{data.favoriteCount === 1 ? '' : 's'}
+			</p>
 			{#if data.favorites.length}
 				<div class="fight-list">
 					{#each data.favorites as favorite (favorite.id)}
 						<div class="fight-row">
 							<div class="fight-name">
 								<strong>{favorite.title}</strong>
-								<span>Niveau {favorite.level} · {favorite.turns} tours · {formatDuration(favorite.duration_seconds)} · <FightVersion version={favorite.game_version} /></span>
+								<span>
+									Niveau {favorite.level} · {favorite.turns} tours · {formatDuration(favorite.duration_seconds)} · <FightVersion version={favorite.game_version} />
+								</span>
 								<FightBadges badges={favorite.badges} />
-								{#if favorite.boss_details.some(boss => boss.image)}
-									<span class="boss-thumbs">{#each favorite.boss_details as boss}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}</span>
+								{#if favorite.boss_details.some((boss) => boss.image)}
+									<span class="boss-thumbs">
+										{#each favorite.boss_details as boss (boss.name)}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}
+									</span>
 								{/if}
 							</div>
 							<div class="account-actions">
@@ -155,17 +192,30 @@
 					{#each data.publications as publication (publication.id)}
 						<div class="fight-row">
 							<div class="fight-name">
-								<strong>{publication.title}{#if !publication.published} <span class="sample">Masquée</span>{/if}</strong>
-								<span>Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)} · <FightVersion version={publication.game_version} /> · {formatPublicationDate(publication.created_at)}</span>
+								<strong>
+									{publication.title}{#if !publication.published}
+										<span class="sample">Masquée</span>{/if}
+								</strong>
+								<span>
+									Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)} · <FightVersion version={publication.game_version} /> · {formatPublicationDate(publication.created_at)}
+								</span>
 								<FightBadges badges={publication.badges} />
-								{#if publication.bosses.some(boss => boss.image)}
-									<span class="boss-thumbs">{#each publication.bosses as boss}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}</span>
+								{#if publication.bosses.some((boss) => boss.image)}
+									<span class="boss-thumbs">
+										{#each publication.bosses as boss (boss.name)}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}
+									</span>
 								{/if}
 							</div>
 							<div class="account-actions">
 								{#if publication.published}<a class="muted-link" href={'/combats/' + publication.id}>Voir</a>{/if}
 								<a class="header-action" href={'/compte/combats/' + publication.id}>Modifier</a>
-								<form method="POST" action="?/deletePublication" onsubmit={(event) => { if (!confirm('Supprimer définitivement cette publication ?')) event.preventDefault(); }}>
+								<form
+									method="POST"
+									action="?/deletePublication"
+									onsubmit={(event) => {
+										if (!confirm('Supprimer définitivement cette publication ?')) event.preventDefault();
+									}}
+								>
 									<input type="hidden" name="id" value={publication.id} />
 									<button class="secondary danger" type="submit">Supprimer</button>
 								</form>
@@ -182,8 +232,17 @@
 		<section class="panel publish-form danger-zone">
 			<h2>Supprimer mon compte</h2>
 			<p>Cette action est définitive : ton profil, tes publications et tes signalements Dofight sont supprimés. Ton compte Discord n’est pas supprimé.</p>
-			<form class="publish-form" method="POST" action="?/deleteAccount" onsubmit={(event) => { if (!confirm('Supprimer définitivement ton compte et toutes tes publications ?')) event.preventDefault(); }}>
-				<label>Écris SUPPRIMER pour confirmer<input name="confirmation" type="text" pattern="SUPPRIMER" autocomplete="off" required /></label>
+			<form
+				class="publish-form"
+				method="POST"
+				action="?/deleteAccount"
+				onsubmit={(event) => {
+					if (!confirm('Supprimer définitivement ton compte et toutes tes publications ?')) event.preventDefault();
+				}}
+			>
+				<label>
+					Écris SUPPRIMER pour confirmer<input name="confirmation" type="text" pattern="SUPPRIMER" autocomplete="off" required />
+				</label>
 				<button class="button danger" type="submit">Supprimer définitivement mon compte</button>
 			</form>
 		</section>

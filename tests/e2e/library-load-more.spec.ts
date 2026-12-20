@@ -24,9 +24,15 @@ test.describe('bibliothèque — bouton Charger plus', () => {
 			env,
 			stdio: ['ignore', 'pipe', 'pipe']
 		});
-		preview.stdout?.on('data', (chunk) => { output += String(chunk); });
-		preview.stderr?.on('data', (chunk) => { output += String(chunk); });
-		preview.on('exit', (code) => { output += `\n[preview exit ${code}]`; });
+		preview.stdout?.on('data', (chunk) => {
+			output += String(chunk);
+		});
+		preview.stderr?.on('data', (chunk) => {
+			output += String(chunk);
+		});
+		preview.on('exit', (code) => {
+			output += `\n[preview exit ${code}]`;
+		});
 		const deadline = Date.now() + 30_000;
 		let detail = '';
 		while (Date.now() < deadline && preview.exitCode === null) {

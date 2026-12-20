@@ -33,9 +33,30 @@ describe('timecodes structurés par titre', () => {
 
 	it('préremplit le titre du dernier timecode de l’utilisateur, sinon du dernier visible', () => {
 		const timestamps = [
-			marker({ id: '1', author_id: 'other', title: 'Phase du boss', label: 'Phase 1', seconds: 10, created_at: '2026-01-02T10:00:00.000Z' }),
-			marker({ id: '2', author_id: 'me', title: 'Tours de jeu', label: 'Tour 1', seconds: 20, created_at: '2026-01-03T10:00:00.000Z' }),
-			marker({ id: '3', author_id: 'other', title: 'Placement', label: 'Place', seconds: 30, created_at: '2026-01-04T10:00:00.000Z' })
+			marker({
+				id: '1',
+				author_id: 'other',
+				title: 'Phase du boss',
+				label: 'Phase 1',
+				seconds: 10,
+				created_at: '2026-01-02T10:00:00.000Z'
+			}),
+			marker({
+				id: '2',
+				author_id: 'me',
+				title: 'Tours de jeu',
+				label: 'Tour 1',
+				seconds: 20,
+				created_at: '2026-01-03T10:00:00.000Z'
+			}),
+			marker({
+				id: '3',
+				author_id: 'other',
+				title: 'Placement',
+				label: 'Place',
+				seconds: 30,
+				created_at: '2026-01-04T10:00:00.000Z'
+			})
 		];
 		expect(lastTimestampTitle(timestamps, 'me')).toBe('Tours de jeu');
 		expect(lastTimestampTitle(timestamps, 'new')).toBe('Placement');
@@ -48,16 +69,17 @@ describe('captures d’écran du formulaire de publication', () => {
 		const form = new FormData();
 		form.append('screenshots', pngFile('stuff.png'));
 		form.append('screenshots', pngFile('fin.png'));
-		form.append('screenshotManifest', JSON.stringify([
-			{ type: 'existing', id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: 'Ancienne capture' },
-			{ type: 'new', fileIndex: 0, kind: 'autre', caption: 'Stuff' },
-			{ type: 'new', fileIndex: 1, kind: 'fin_combat', caption: 'Composition finale' }
-		]));
+		form.append(
+			'screenshotManifest',
+			JSON.stringify([
+				{ type: 'existing', id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: 'Ancienne capture' },
+				{ type: 'new', fileIndex: 0, kind: 'autre', caption: 'Stuff' },
+				{ type: 'new', fileIndex: 1, kind: 'fin_combat', caption: 'Composition finale' }
+			])
+		);
 		const result = readScreenshotForm(form, ['33333333-3333-4333-8333-333333333333']);
 		expect(result.error).toBe('');
-		expect(result.updates).toEqual([
-			{ id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: 'Ancienne capture', position: 0 }
-		]);
+		expect(result.updates).toEqual([{ id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: 'Ancienne capture', position: 0 }]);
 		expect(result.uploads).toHaveLength(2);
 		expect(result.uploads[0]).toMatchObject({ kind: 'autre', caption: 'Stuff', position: 1 });
 		expect(result.uploads[1]).toMatchObject({ kind: 'fin_combat', caption: 'Composition finale', position: 2 });
@@ -92,15 +114,16 @@ describe('captures d’écran du formulaire de publication', () => {
 		const twoEnds = new FormData();
 		twoEnds.append('screenshots', pngFile('a.png'));
 		twoEnds.append('screenshots', pngFile('b.png'));
-		twoEnds.append('screenshotManifest', JSON.stringify([
-			{ type: 'new', fileIndex: 0, kind: 'fin_combat', caption: '' },
-			{ type: 'new', fileIndex: 1, kind: 'fin_combat', caption: '' }
-		]));
+		twoEnds.append(
+			'screenshotManifest',
+			JSON.stringify([
+				{ type: 'new', fileIndex: 0, kind: 'fin_combat', caption: '' },
+				{ type: 'new', fileIndex: 1, kind: 'fin_combat', caption: '' }
+			])
+		);
 		expect(readScreenshotForm(twoEnds).error).toContain('Une seule');
 		const unknownExisting = new FormData();
-		unknownExisting.append('screenshotManifest', JSON.stringify([
-			{ type: 'existing', id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: '' }
-		]));
+		unknownExisting.append('screenshotManifest', JSON.stringify([{ type: 'existing', id: '33333333-3333-4333-8333-333333333333', kind: 'autre', caption: '' }]));
 		expect(readScreenshotForm(unknownExisting).error).toContain('introuvable');
 	});
 

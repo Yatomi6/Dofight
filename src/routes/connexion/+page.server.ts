@@ -14,7 +14,10 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const next = safeNextPath(form.get('next') as string | null);
 		if (form.get('acceptTerms') !== 'on') {
-			return fail(400, { message: 'Tu dois accepter les conditions générales et la politique de confidentialité.', next });
+			return fail(400, {
+				message: 'Tu dois accepter les conditions générales et la politique de confidentialité.',
+				next
+			});
 		}
 		if (!locals.supabase) return fail(503, { message: 'Les comptes seront disponibles une fois la base connectée.', next });
 		const cookieOptions = {

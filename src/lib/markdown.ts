@@ -37,6 +37,7 @@ const ALLOWED_IMAGE_SOURCE = /^(?:\/(?!\/)|https:\/\/api\.dofindex\.com\/|https:
 
 function validateMarkdownLink(url: string) {
 	const value = url.trim();
+	// eslint-disable-next-line no-control-regex -- refus volontaire des caractères de contrôle dans les URL.
 	if (!value || /[\u0000-\u001f\u007f]/.test(value)) return false;
 	if (/^(https?:|mailto:)/i.test(value)) return true;
 	return /^\/(?!\/)/.test(value) || value.startsWith('#');
@@ -164,9 +165,7 @@ markdown.renderer.rules.table_close = () => '</table></div>\n';
 markdown.renderer.rules.timestamp = (tokens, idx, options, env, self) => {
 	const token = tokens[idx];
 	const seconds = Number(token?.meta?.seconds ?? 0);
-	const label = token?.children?.length
-		? self.renderInline(token.children, options, env)
-		: markdown.utils.escapeHtml(token?.content ?? '');
+	const label = token?.children?.length ? self.renderInline(token.children, options, env) : markdown.utils.escapeHtml(token?.content ?? '');
 	return `<button type="button" class="timestamp-link" data-timestamp="${seconds}">${label}</button>`;
 };
 
@@ -178,9 +177,7 @@ markdown.renderer.rules.link_open = (tokens, idx, options, env, self) => {
 		token.attrSet('target', '_blank');
 		token.attrSet('rel', 'noopener noreferrer');
 	}
-	return defaultLinkOpen
-		? defaultLinkOpen(tokens, idx, options, env, self)
-		: self.renderToken(tokens, idx, options);
+	return defaultLinkOpen ? defaultLinkOpen(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
 };
 
 const defaultImage = markdown.renderer.rules.image;
@@ -188,9 +185,7 @@ markdown.renderer.rules.image = (tokens, idx, options, env, self) => {
 	const token = tokens[idx];
 	const src = token ? String(token.attrGet('src') ?? '') : '';
 	if (!token || !ALLOWED_IMAGE_SOURCE.test(src)) {
-		const label = token?.children?.length
-			? self.renderInlineAsText(token.children, options, env)
-			: token?.content ?? '';
+		const label = token?.children?.length ? self.renderInlineAsText(token.children, options, env) : (token?.content ?? '');
 		if (/^https?:\/\//i.test(src)) {
 			return `<a class="markdown-image-link" href="${markdown.utils.escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${markdown.utils.escapeHtml(label || src)} ↗</a>`;
 		}
@@ -199,9 +194,7 @@ markdown.renderer.rules.image = (tokens, idx, options, env, self) => {
 	token.attrSet('loading', 'lazy');
 	token.attrSet('decoding', 'async');
 	token.attrSet('referrerpolicy', 'no-referrer');
-	return defaultImage
-		? defaultImage(tokens, idx, options, env, self)
-		: self.renderToken(tokens, idx, options);
+	return defaultImage ? defaultImage(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
 };
 
 export function renderMarkdown(source: string): string {

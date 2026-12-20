@@ -36,8 +36,12 @@ function localsWith(supabase: unknown, user: { id: string } | null = null) {
 
 function oauthCookies(initial: Record<string, string> = {}) {
 	const store = new Map<string, string>(Object.entries(initial));
-	const setMock = vi.fn((name: string, value: string) => { store.set(name, value); });
-	const deleteMock = vi.fn((name: string) => { store.delete(name); });
+	const setMock = vi.fn((name: string, value: string) => {
+		store.set(name, value);
+	});
+	const deleteMock = vi.fn((name: string) => {
+		store.delete(name);
+	});
 	return {
 		get: (name: string) => store.get(name) ?? null,
 		set: setMock,
@@ -65,21 +69,25 @@ const publicationFields: FormValues = {
 describe('connexion Discord', () => {
 	it('exige l’acceptation des CGU avant de lancer Discord', async () => {
 		const signInWithOAuth = vi.fn();
-		const { result } = await capture(() => loginActions.discord({
-			request: formRequest({ next: '/combats' }),
-			locals: localsWith({ auth: { signInWithOAuth } }),
-			url: new URL('https://dofight.test/connexion')
-		} as never));
+		const { result } = await capture(() =>
+			loginActions.discord({
+				request: formRequest({ next: '/combats' }),
+				locals: localsWith({ auth: { signInWithOAuth } }),
+				url: new URL('https://dofight.test/connexion')
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('conditions générales') } });
 		expect(signInWithOAuth).not.toHaveBeenCalled();
 	});
 
 	it('indique que les comptes sont indisponibles sans Supabase', async () => {
-		const { result } = await capture(() => loginActions.discord({
-			request: formRequest({ acceptTerms: 'on' }),
-			locals: localsWith(null),
-			url: new URL('https://dofight.test/connexion')
-		} as never));
+		const { result } = await capture(() =>
+			loginActions.discord({
+				request: formRequest({ acceptTerms: 'on' }),
+				locals: localsWith(null),
+				url: new URL('https://dofight.test/connexion')
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 503 });
 	});
 
@@ -90,28 +98,43 @@ describe('connexion Discord', () => {
 		}));
 		const locals = localsWith({ auth: { signInWithOAuth } });
 		const cookies = oauthCookies();
-		const valid = await capture(() => loginActions.discord({
-			request: formRequest({ acceptTerms: 'on', next: '/combats?member=Cr%C3%A2' }),
-			locals,
-			cookies,
-			url: new URL('https://dofight.test/connexion')
-		} as never));
+		const valid = await capture(() =>
+			loginActions.discord({
+				request: formRequest({ acceptTerms: 'on', next: '/combats?member=Cr%C3%A2' }),
+				locals,
+				cookies,
+				url: new URL('https://dofight.test/connexion')
+			} as never)
+		);
 		expect(signInWithOAuth).toHaveBeenCalledWith({
 			provider: 'discord',
 			options: { redirectTo: 'https://dofight.test/auth/callback' }
 		});
-		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, '/combats?member=Cr%C3%A2', expect.objectContaining({
-			path: '/auth/callback', httpOnly: true, sameSite: 'lax', secure: true, maxAge: 600
-		}));
-		expect(valid).toMatchObject({ status: 303, redirect: 'https://mock.supabase.test/auth/v1/authorize?provider=discord' });
+		expect(cookies.setMock).toHaveBeenCalledWith(
+			OAUTH_NEXT_COOKIE,
+			'/combats?member=Cr%C3%A2',
+			expect.objectContaining({
+				path: '/auth/callback',
+				httpOnly: true,
+				sameSite: 'lax',
+				secure: true,
+				maxAge: 600
+			})
+		);
+		expect(valid).toMatchObject({
+			status: 303,
+			redirect: 'https://mock.supabase.test/auth/v1/authorize?provider=discord'
+		});
 		signInWithOAuth.mockClear();
 		cookies.setMock.mockClear();
-		await capture(() => loginActions.discord({
-			request: formRequest({ acceptTerms: 'on', next: '//evil.test' }),
-			locals,
-			cookies,
-			url: new URL('https://dofight.test/connexion')
-		} as never));
+		await capture(() =>
+			loginActions.discord({
+				request: formRequest({ acceptTerms: 'on', next: '//evil.test' }),
+				locals,
+				cookies,
+				url: new URL('https://dofight.test/connexion')
+			} as never)
+		);
 		expect(signInWithOAuth).toHaveBeenCalledWith({
 			provider: 'discord',
 			options: { redirectTo: 'https://dofight.test/auth/callback' }
@@ -121,13 +144,22 @@ describe('connexion Discord', () => {
 
 	it('signale un échec de démarrage OAuth Supabase et efface le cookie de retour', async () => {
 		const cookies = oauthCookies();
-		const { result } = await capture(() => loginActions.discord({
-			request: formRequest({ acceptTerms: 'on' }),
-			locals: localsWith({ auth: { signInWithOAuth: vi.fn(async () => ({ data: { url: null }, error: { message: 'Provider not enabled' } })) } }),
-			cookies,
-			url: new URL('https://dofight.test/connexion')
-		} as never));
-		expect(result).toMatchObject({ status: 503, data: { message: expect.stringContaining('Connexion Discord indisponible') } });
+		const { result } = await capture(() =>
+			loginActions.discord({
+				request: formRequest({ acceptTerms: 'on' }),
+				locals: localsWith({
+					auth: {
+						signInWithOAuth: vi.fn(async () => ({ data: { url: null }, error: { message: 'Provider not enabled' } }))
+					}
+				}),
+				cookies,
+				url: new URL('https://dofight.test/connexion')
+			} as never)
+		);
+		expect(result).toMatchObject({
+			status: 503,
+			data: { message: expect.stringContaining('Connexion Discord indisponible') }
+		});
 		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, { path: '/auth/callback' });
 	});
 });
@@ -137,11 +169,13 @@ describe('retour OAuth Discord', () => {
 		const exchangeCodeForSession = vi.fn(async () => ({ error: null }));
 		const verifyOtp = vi.fn();
 		const cookies = oauthCookies({ [OAUTH_NEXT_COOKIE]: '/combats?member=Cr%C3%A2' });
-		const { redirect, status } = await capture(() => authCallback({
-			locals: localsWith({ auth: { exchangeCodeForSession, verifyOtp } }),
-			cookies,
-			url: new URL('https://dofight.test/auth/callback?code=code-discord')
-		} as never));
+		const { redirect, status } = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession, verifyOtp } }),
+				cookies,
+				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+			} as never)
+		);
 		expect(exchangeCodeForSession).toHaveBeenCalledWith('code-discord');
 		expect(verifyOtp).not.toHaveBeenCalled();
 		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, { path: '/auth/callback' });
@@ -150,27 +184,35 @@ describe('retour OAuth Discord', () => {
 	});
 
 	it('refuse une redirection externe et renvoie vers la connexion si l’échange échoue', async () => {
-		const valid = await capture(() => authCallback({
-			locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ error: null })) } }),
-			cookies: oauthCookies({ [OAUTH_NEXT_COOKIE]: '//evil.test' }),
-			url: new URL('https://dofight.test/auth/callback?code=code-discord')
-		} as never));
+		const valid = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ error: null })) } }),
+				cookies: oauthCookies({ [OAUTH_NEXT_COOKIE]: '//evil.test' }),
+				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+			} as never)
+		);
 		expect(valid).toMatchObject({ status: 303, redirect: '/compte' });
 		const verifyOtp = vi.fn();
-		const failure = await capture(() => authCallback({
-			locals: localsWith({ auth: {
-				exchangeCodeForSession: vi.fn(async () => ({ error: { message: 'invalid_grant' } })),
-				verifyOtp
-			} }),
-			cookies: oauthCookies({ [OAUTH_NEXT_COOKIE]: '/combats' }),
-			url: new URL('https://dofight.test/auth/callback?code=code-discord')
-		} as never));
+		const failure = await capture(() =>
+			authCallback({
+				locals: localsWith({
+					auth: {
+						exchangeCodeForSession: vi.fn(async () => ({ error: { message: 'invalid_grant' } })),
+						verifyOtp
+					}
+				}),
+				cookies: oauthCookies({ [OAUTH_NEXT_COOKIE]: '/combats' }),
+				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+			} as never)
+		);
 		expect(failure).toMatchObject({ status: 303, redirect: '/connexion?erreur=discord' });
-		const otp = await capture(() => authCallback({
-			locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(), verifyOtp } }),
-			cookies: oauthCookies(),
-			url: new URL('https://dofight.test/auth/callback?token_hash=abc&type=magiclink')
-		} as never));
+		const otp = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(), verifyOtp } }),
+				cookies: oauthCookies(),
+				url: new URL('https://dofight.test/auth/callback?token_hash=abc&type=magiclink')
+			} as never)
+		);
 		expect(otp).toMatchObject({ status: 303, redirect: '/connexion?erreur=discord' });
 		expect(verifyOtp).not.toHaveBeenCalled();
 	});
@@ -178,10 +220,12 @@ describe('retour OAuth Discord', () => {
 
 describe('suppression du compte Discord', () => {
 	it('refuse un visiteur non connecté', async () => {
-		const { redirect, status } = await capture(() => accountActions.deleteAccount({
-			request: formRequest({ confirmation: 'SUPPRIMER' }),
-			locals: localsWith(null, null)
-		} as never));
+		const { redirect, status } = await capture(() =>
+			accountActions.deleteAccount({
+				request: formRequest({ confirmation: 'SUPPRIMER' }),
+				locals: localsWith(null, null)
+			} as never)
+		);
 		expect(status).toBe(303);
 		expect(redirect).toBe('/connexion');
 	});
@@ -191,16 +235,20 @@ describe('suppression du compte Discord', () => {
 		const signOut = vi.fn(async () => ({ error: null }));
 		const from = vi.fn(() => ({ select: () => ({ eq: async () => ({ data: [], error: null }) }) }));
 		const locals = localsWith({ from, rpc, auth: { signOut } }, { id: 'user-1' });
-		const refused = await capture(() => accountActions.deleteAccount({
-			request: formRequest({ confirmation: 'oui' }),
-			locals
-		} as never));
+		const refused = await capture(() =>
+			accountActions.deleteAccount({
+				request: formRequest({ confirmation: 'oui' }),
+				locals
+			} as never)
+		);
 		expect(refused.result).toMatchObject({ status: 400, data: { message: expect.stringContaining('SUPPRIMER') } });
 		expect(rpc).not.toHaveBeenCalled();
-		const deleted = await capture(() => accountActions.deleteAccount({
-			request: formRequest({ confirmation: 'SUPPRIMER' }),
-			locals
-		} as never));
+		const deleted = await capture(() =>
+			accountActions.deleteAccount({
+				request: formRequest({ confirmation: 'SUPPRIMER' }),
+				locals
+			} as never)
+		);
 		expect(rpc).toHaveBeenCalledWith('delete_own_account');
 		expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
 		expect(deleted).toMatchObject({ status: 303, redirect: '/' });
@@ -209,20 +257,25 @@ describe('suppression du compte Discord', () => {
 
 describe('profil public', () => {
 	it('refuse un pseudo déjà pris avec un message explicite sans modifier le profil', async () => {
-		const select = vi.fn(async () => ({ data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } }));
+		const select = vi.fn(async () => ({
+			data: null,
+			error: { code: '23505', message: 'duplicate key value violates unique constraint' }
+		}));
 		const eq = vi.fn(() => ({ select }));
 		const update = vi.fn(() => ({ eq }));
 		const insert = vi.fn();
 		const locals = localsWith({ from: vi.fn(() => ({ update, insert })) }, { id: 'user-1' });
-		const { result } = await capture(() => accountActions.profile({
-			request: formRequest({
-				displayName: '  Yatomi  ',
-				bio: 'Ma bio',
-				linkLabel: ['Chaîne'],
-				linkUrl: ['https://exemple.test/chaine']
-			}),
-			locals
-		} as never));
+		const { result } = await capture(() =>
+			accountActions.profile({
+				request: formRequest({
+					displayName: '  Yatomi  ',
+					bio: 'Ma bio',
+					linkLabel: ['Chaîne'],
+					linkUrl: ['https://exemple.test/chaine']
+				}),
+				locals
+			} as never)
+		);
 		expect(update).toHaveBeenCalledWith({
 			display_name: 'Yatomi',
 			bio: 'Ma bio',
@@ -230,7 +283,10 @@ describe('profil public', () => {
 		});
 		expect(eq).toHaveBeenCalledWith('id', 'user-1');
 		expect(insert).not.toHaveBeenCalled();
-		expect(result).toMatchObject({ status: 409, data: { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true } });
+		expect(result).toMatchObject({
+			status: 409,
+			data: { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true }
+		});
 	});
 
 	it('enregistre un profil existant avec une mise à jour sans réécrire id', async () => {
@@ -239,10 +295,12 @@ describe('profil public', () => {
 		const update = vi.fn(() => ({ eq }));
 		const insert = vi.fn();
 		const locals = localsWith({ from: vi.fn(() => ({ update, insert })) }, { id: 'user-1' });
-		const { result } = await capture(() => accountActions.profile({
-			request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
-			locals
-		} as never));
+		const { result } = await capture(() =>
+			accountActions.profile({
+				request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
+				locals
+			} as never)
+		);
 		expect(result).toMatchObject({ message: 'Profil enregistré.' });
 		expect(update).toHaveBeenCalledWith({ display_name: 'Pseudo libre', bio: '', links: [] });
 		expect(eq).toHaveBeenCalledWith('id', 'user-1');
@@ -255,10 +313,12 @@ describe('profil public', () => {
 		const update = vi.fn(() => ({ eq }));
 		const insert = vi.fn(async () => ({ error: null }));
 		const locals = localsWith({ from: vi.fn(() => ({ update, insert })) }, { id: 'user-1' });
-		const { result } = await capture(() => accountActions.profile({
-			request: formRequest({ displayName: 'Nouveau profil', bio: 'Bio', linkLabel: [], linkUrl: [] }),
-			locals
-		} as never));
+		const { result } = await capture(() =>
+			accountActions.profile({
+				request: formRequest({ displayName: 'Nouveau profil', bio: 'Bio', linkLabel: [], linkUrl: [] }),
+				locals
+			} as never)
+		);
 		expect(result).toMatchObject({ message: 'Profil enregistré.' });
 		expect(insert).toHaveBeenCalledWith({ id: 'user-1', display_name: 'Nouveau profil', bio: 'Bio', links: [] });
 	});
@@ -269,41 +329,65 @@ describe('profil public', () => {
 		const update = vi.fn(() => ({ eq }));
 		const insert = vi.fn(async () => ({ error: { code: '23505', message: 'duplicate key' } }));
 		const locals = localsWith({ from: vi.fn(() => ({ update, insert })) }, { id: 'user-1' });
-		const { result } = await capture(() => accountActions.profile({
-			request: formRequest({ displayName: 'Yatomi', bio: '', linkLabel: [], linkUrl: [] }),
-			locals
-		} as never));
-		expect(result).toMatchObject({ status: 409, data: { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true } });
+		const { result } = await capture(() =>
+			accountActions.profile({
+				request: formRequest({ displayName: 'Yatomi', bio: '', linkLabel: [], linkUrl: [] }),
+				locals
+			} as never)
+		);
+		expect(result).toMatchObject({
+			status: 409,
+			data: { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true }
+		});
 	});
 
 	it('traduit une erreur serveur en 503 lors de la mise à jour ou de l’insertion', async () => {
 		const updateSelect = vi.fn(async () => ({ data: null, error: { code: '42501', message: 'permission denied' } }));
 		const updateInsert = vi.fn();
-		const updateLocals = localsWith({ from: vi.fn(() => ({ update: vi.fn(() => ({ eq: vi.fn(() => ({ select: updateSelect })) })), insert: updateInsert })) }, { id: 'user-1' });
-		const updateFailed = await capture(() => accountActions.profile({
-			request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
-			locals: updateLocals
-		} as never));
+		const updateLocals = localsWith(
+			{
+				from: vi.fn(() => ({
+					update: vi.fn(() => ({ eq: vi.fn(() => ({ select: updateSelect })) })),
+					insert: updateInsert
+				}))
+			},
+			{ id: 'user-1' }
+		);
+		const updateFailed = await capture(() =>
+			accountActions.profile({
+				request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
+				locals: updateLocals
+			} as never)
+		);
 		expect(updateFailed.result).toMatchObject({ status: 503, data: { error: true } });
 		expect(updateInsert).not.toHaveBeenCalled();
 		const insertSelect = vi.fn(async () => ({ data: [], error: null }));
-		const insertFailed = await capture(() => accountActions.profile({
-			request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
-			locals: localsWith({ from: vi.fn(() => ({
-				update: vi.fn(() => ({ eq: vi.fn(() => ({ select: insertSelect })) })),
-				insert: vi.fn(async () => ({ error: { code: '42501', message: 'permission denied' } }))
-			})) }, { id: 'user-1' })
-		} as never));
+		const insertFailed = await capture(() =>
+			accountActions.profile({
+				request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
+				locals: localsWith(
+					{
+						from: vi.fn(() => ({
+							update: vi.fn(() => ({ eq: vi.fn(() => ({ select: insertSelect })) })),
+							insert: vi.fn(async () => ({ error: { code: '42501', message: 'permission denied' } }))
+						}))
+					},
+					{ id: 'user-1' }
+				)
+			} as never)
+		);
 		expect(insertFailed.result).toMatchObject({ status: 503, data: { error: true } });
 	});
 
 	it('refuse un pseudo invalide sans appeler Supabase', async () => {
 		const from = vi.fn();
 		const locals = localsWith({ from }, { id: 'user-1' });
-		const { result } = await capture(() => accountActions.profile({
-			request: formRequest({ displayName: 'a', bio: '', linkLabel: [], linkUrl: [] }),
-			locals
-		} as never));
+		const { result } = await capture(() =>
+			accountActions.profile({
+				request: formRequest({ displayName: 'a', bio: '', linkLabel: [], linkUrl: [] }),
+				locals
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 400, data: { error: true } });
 		expect(from).not.toHaveBeenCalled();
 	});
@@ -311,19 +395,23 @@ describe('profil public', () => {
 
 describe('publication d’un combat', () => {
 	it('refuse un visiteur non connecté', async () => {
-		const { result } = await capture(() => publishActions.default({
-			request: formRequest(publicationFields),
-			locals: localsWith(null, null)
-		} as never));
+		const { result } = await capture(() =>
+			publishActions.default({
+				request: formRequest(publicationFields),
+				locals: localsWith(null, null)
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 401 });
 	});
 
 	it('refuse un formulaire incomplet', async () => {
 		const rpc = vi.fn();
-		const { result } = await capture(() => publishActions.default({
-			request: formRequest({ ...publicationFields, turns: '0', videoUrl: 'pas-une-url' }),
-			locals: localsWith({ rpc }, { id: 'user-1' })
-		} as never));
+		const { result } = await capture(() =>
+			publishActions.default({
+				request: formRequest({ ...publicationFields, turns: '0', videoUrl: 'pas-une-url' }),
+				locals: localsWith({ rpc }, { id: 'user-1' })
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 400 });
 		expect(rpc).not.toHaveBeenCalled();
 	});
@@ -331,34 +419,43 @@ describe('publication d’un combat', () => {
 	it('refuse un niveau de personnage hors de 1 à 200', async () => {
 		for (const level of ['0', '201', '1.5', '', 'abc']) {
 			const rpc = vi.fn();
-			const { result } = await capture(() => publishActions.default({
-				request: formRequest({ ...publicationFields, level: [level, '195'] }),
-				locals: localsWith({ rpc }, { id: 'user-1' })
-			} as never));
+			const { result } = await capture(() =>
+				publishActions.default({
+					request: formRequest({ ...publicationFields, level: [level, '195'] }),
+					locals: localsWith({ rpc }, { id: 'user-1' })
+				} as never)
+			);
 			expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('entre 1 et 200') } });
 			expect(rpc).not.toHaveBeenCalled();
 		}
 		const rpc = vi.fn(async () => ({ data: 'nouveau-combat', error: null }));
-		const accepted = await capture(() => publishActions.default({
-			request: formRequest({ ...publicationFields, level: ['1', '200'] }),
-			locals: localsWith({ rpc }, { id: 'user-1' })
-		} as never));
-				expect(accepted).toMatchObject({ status: 303 });
-		expect(rpc).toHaveBeenCalledWith('create_fight', expect.objectContaining({
-			p_participants: [
-				{ class_id: 'iop', level: 1, stuff: 'Stuff Iop' },
-				{ class_id: 'cra', level: 200, stuff: null }
-			]
-		}));
+		const accepted = await capture(() =>
+			publishActions.default({
+				request: formRequest({ ...publicationFields, level: ['1', '200'] }),
+				locals: localsWith({ rpc }, { id: 'user-1' })
+			} as never)
+		);
+		expect(accepted).toMatchObject({ status: 303 });
+		expect(rpc).toHaveBeenCalledWith(
+			'create_fight',
+			expect.objectContaining({
+				p_participants: [
+					{ class_id: 'iop', level: 1, stuff: 'Stuff Iop' },
+					{ class_id: 'cra', level: 200, stuff: null }
+				]
+			})
+		);
 	});
 
 	it('refuse une version du jeu vide, mal formée ou trop longue', async () => {
 		for (const gameVersion of ['', '   ', 'abc', '3..8', '3.8.4.9.1', 'x'.repeat(31)]) {
 			const rpc = vi.fn();
-			const { result } = await capture(() => publishActions.default({
-				request: formRequest({ ...publicationFields, gameVersion }),
-				locals: localsWith({ rpc }, { id: 'user-1' })
-			} as never));
+			const { result } = await capture(() =>
+				publishActions.default({
+					request: formRequest({ ...publicationFields, gameVersion }),
+					locals: localsWith({ rpc }, { id: 'user-1' })
+				} as never)
+			);
 			expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('version du jeu') } });
 			expect(rpc).not.toHaveBeenCalled();
 		}
@@ -366,10 +463,12 @@ describe('publication d’un combat', () => {
 
 	it('publie via la RPC et redirige vers la fiche du combat', async () => {
 		const rpc = vi.fn(async () => ({ data: 'nouveau-combat', error: null }));
-		const { redirect, status } = await capture(() => publishActions.default({
-			request: formRequest(publicationFields),
-			locals: localsWith({ rpc }, { id: 'user-1' })
-		} as never));
+		const { redirect, status } = await capture(() =>
+			publishActions.default({
+				request: formRequest(publicationFields),
+				locals: localsWith({ rpc }, { id: 'user-1' })
+			} as never)
+		);
 		expect(rpc).toHaveBeenCalledWith('create_fight', {
 			p_encounter_id: 'dofindex-dungeon-8',
 			p_turns: 12,
@@ -388,10 +487,12 @@ describe('publication d’un combat', () => {
 	});
 
 	it('traduit les erreurs métier de la RPC', async () => {
-		const { result } = await capture(() => publishActions.default({
-			request: formRequest(publicationFields),
-			locals: localsWith({ rpc: vi.fn(async () => ({ data: null, error: { message: 'BANNED' } })) }, { id: 'user-1' })
-		} as never));
+		const { result } = await capture(() =>
+			publishActions.default({
+				request: formRequest(publicationFields),
+				locals: localsWith({ rpc: vi.fn(async () => ({ data: null, error: { message: 'BANNED' } })) }, { id: 'user-1' })
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 403, data: { message: expect.stringContaining('suspendu') } });
 	});
 });
@@ -407,19 +508,17 @@ const ownedFight = {
 	game_version: '3.8.4.9'
 };
 
-function editSupabase(options: {
-	fight?: typeof ownedFight | null;
-	admin?: boolean;
-	updateError?: { message: string } | null;
-} = {}) {
+function editSupabase(
+	options: {
+		fight?: typeof ownedFight | null;
+		admin?: boolean;
+		updateError?: { message: string } | null;
+	} = {}
+) {
 	const fight = 'fight' in options ? options.fight : ownedFight;
 	const rpc = vi.fn(async () => ({ data: null, error: options.updateError ?? null }));
 	const from = vi.fn((table: string) => {
-		const result = table === 'fights'
-			? { data: fight ?? null, error: null }
-			: table === 'admin_users'
-				? { data: options.admin ? { id: 'admin-1' } : null, error: null }
-				: { data: null, error: null };
+		const result = table === 'fights' ? { data: fight ?? null, error: null } : table === 'admin_users' ? { data: options.admin ? { id: 'admin-1' } : null, error: null } : { data: null, error: null };
 		const builder = {
 			select: () => builder,
 			eq: () => builder,
@@ -433,22 +532,26 @@ function editSupabase(options: {
 describe('modification d’un combat', () => {
 	it('redirige un visiteur non connecté vers la connexion', async () => {
 		const { supabase } = editSupabase();
-		const { redirect, status } = await capture(() => editActions.default({
-			locals: localsWith(supabase, null),
-			params: { id: 'fight-1' },
-			request: formRequest(publicationFields)
-		} as never));
+		const { redirect, status } = await capture(() =>
+			editActions.default({
+				locals: localsWith(supabase, null),
+				params: { id: 'fight-1' },
+				request: formRequest(publicationFields)
+			} as never)
+		);
 		expect(status).toBe(303);
 		expect(redirect).toBe('/connexion');
 	});
 
 	it('refuse la modification d’un combat d’un autre auteur', async () => {
 		const { supabase, rpc } = editSupabase();
-		const { httpError, message } = await capture(() => editActions.default({
-			locals: localsWith(supabase, { id: 'autre-utilisateur' }),
-			params: { id: 'fight-1' },
-			request: formRequest(publicationFields)
-		} as never));
+		const { httpError, message } = await capture(() =>
+			editActions.default({
+				locals: localsWith(supabase, { id: 'autre-utilisateur' }),
+				params: { id: 'fight-1' },
+				request: formRequest(publicationFields)
+			} as never)
+		);
 		expect(httpError).toBe(404);
 		expect(message).toBe('Publication introuvable');
 		expect(rpc).not.toHaveBeenCalled();
@@ -456,44 +559,52 @@ describe('modification d’un combat', () => {
 
 	it('refuse un formulaire invalide sans appeler la RPC', async () => {
 		const { supabase, rpc } = editSupabase();
-		const { result } = await capture(() => editActions.default({
-			locals: localsWith(supabase, { id: 'user-1' }),
-			params: { id: 'fight-1' },
-			request: formRequest({ ...publicationFields, description: '' })
-		} as never));
+		const { result } = await capture(() =>
+			editActions.default({
+				locals: localsWith(supabase, { id: 'user-1' }),
+				params: { id: 'fight-1' },
+				request: formRequest({ ...publicationFields, description: '' })
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 400 });
 		expect(rpc).not.toHaveBeenCalled();
 	});
 
 	it('refuse un niveau invalide lors de la modification', async () => {
 		const { supabase, rpc } = editSupabase();
-		const { result } = await capture(() => editActions.default({
-			locals: localsWith(supabase, { id: 'user-1' }),
-			params: { id: 'fight-1' },
-			request: formRequest({ ...publicationFields, level: ['201', '195'] })
-		} as never));
+		const { result } = await capture(() =>
+			editActions.default({
+				locals: localsWith(supabase, { id: 'user-1' }),
+				params: { id: 'fight-1' },
+				request: formRequest({ ...publicationFields, level: ['201', '195'] })
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('entre 1 et 200') } });
 		expect(rpc).not.toHaveBeenCalled();
 	});
 
 	it('refuse une version du jeu manquante lors de la modification', async () => {
 		const { supabase, rpc } = editSupabase();
-		const { result } = await capture(() => editActions.default({
-			locals: localsWith(supabase, { id: 'user-1' }),
-			params: { id: 'fight-1' },
-			request: formRequest({ ...publicationFields, gameVersion: '' })
-		} as never));
+		const { result } = await capture(() =>
+			editActions.default({
+				locals: localsWith(supabase, { id: 'user-1' }),
+				params: { id: 'fight-1' },
+				request: formRequest({ ...publicationFields, gameVersion: '' })
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('version du jeu') } });
 		expect(rpc).not.toHaveBeenCalled();
 	});
 
 	it('enregistre les modifications de l’auteur via update_fight', async () => {
 		const { supabase, rpc } = editSupabase();
-		const { redirect, status } = await capture(() => editActions.default({
-			locals: localsWith(supabase, { id: 'user-1' }),
-			params: { id: 'fight-1' },
-			request: formRequest({ ...publicationFields, turns: '15', description: 'Description modifiée' })
-		} as never));
+		const { redirect, status } = await capture(() =>
+			editActions.default({
+				locals: localsWith(supabase, { id: 'user-1' }),
+				params: { id: 'fight-1' },
+				request: formRequest({ ...publicationFields, turns: '15', description: 'Description modifiée' })
+			} as never)
+		);
 		expect(rpc).toHaveBeenCalledWith('update_fight', {
 			p_fight_id: 'fight-1',
 			p_encounter_id: 'dofindex-dungeon-8',
@@ -514,22 +625,26 @@ describe('modification d’un combat', () => {
 
 	it('renvoie un administrateur vers l’administration après modification', async () => {
 		const { supabase } = editSupabase({ fight: { ...ownedFight, author_id: 'autre-auteur' }, admin: true });
-		const { redirect, status } = await capture(() => editActions.default({
-			locals: localsWith(supabase, { id: 'admin-1' }),
-			params: { id: 'fight-1' },
-			request: formRequest(publicationFields)
-		} as never));
+		const { redirect, status } = await capture(() =>
+			editActions.default({
+				locals: localsWith(supabase, { id: 'admin-1' }),
+				params: { id: 'fight-1' },
+				request: formRequest(publicationFields)
+			} as never)
+		);
 		expect(status).toBe(303);
 		expect(redirect).toBe('/administration');
 	});
 
 	it('traduit une erreur de la RPC update_fight', async () => {
 		const { supabase } = editSupabase({ updateError: { message: 'FORBIDDEN' } });
-		const { result } = await capture(() => editActions.default({
-			locals: localsWith(supabase, { id: 'user-1' }),
-			params: { id: 'fight-1' },
-			request: formRequest(publicationFields)
-		} as never));
+		const { result } = await capture(() =>
+			editActions.default({
+				locals: localsWith(supabase, { id: 'user-1' }),
+				params: { id: 'fight-1' },
+				request: formRequest(publicationFields)
+			} as never)
+		);
 		expect(result).toMatchObject({ status: 403, data: { message: expect.stringContaining('pas le droit') } });
 	});
 });

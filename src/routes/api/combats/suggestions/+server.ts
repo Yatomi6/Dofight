@@ -1,8 +1,12 @@
 import { json } from '@sveltejs/kit';
+import { enforceRateLimit } from '#lib/server/rateLimit.js';
 import { getDungeonDetails, listFightSuggestions, parseLibraryFilters, sanitizeLibraryFilters } from '#lib/server/catalogue.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ locals, url }) => {
+export const GET: RequestHandler = async (event) => {
+	const limited = enforceRateLimit(event, 'search');
+	if (limited) return limited;
+	const { locals, url } = event;
 	const filters = parseLibraryFilters(url.searchParams);
 	let dungeonAchievements: string[] = [];
 	if (filters.donjon) {

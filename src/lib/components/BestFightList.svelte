@@ -47,7 +47,9 @@
 	</div>
 	<nav class="guide-tabs" aria-label="Critères de classement des combats">
 		{#each BEST_FIGHT_CRITERIA as option (option.value)}
-			<a class="filter-chip" class:current={option.value === criterion} href={criterionHref(option.value)} aria-current={option.value === criterion ? 'true' : undefined}>{option.label}</a>
+			<a class="filter-chip" class:current={option.value === criterion} href={criterionHref(option.value)} aria-current={option.value === criterion ? 'true' : undefined}>
+				{option.label}
+			</a>
 		{/each}
 	</nav>
 	{#if fights.length}

@@ -33,35 +33,28 @@
 		onkeydown: (event: KeyboardEvent) => void;
 	};
 
-	let {
-		inputId, listId, optionPrefix, label, showRequired = false, wrapperClass = '',
-		ariaLabel, placeholder, value, maxlength, options, total, loading, open, activeIndex, emptyText, hint = '',
-		onsearch, onselect, onoptionhover, onfocus, onblur, onkeydown
-	}: Props = $props();
+	let { inputId, listId, optionPrefix, label, showRequired = false, wrapperClass = '', ariaLabel, placeholder, value, maxlength, options, total, loading, open, activeIndex, emptyText, hint = '', onsearch, onselect, onoptionhover, onfocus, onblur, onkeydown }: Props = $props();
 </script>
 
 <div class="encounter-search {wrapperClass}">
-	<label for={inputId}>{#if showRequired}<span class="label-text">{label} <span class="required" aria-hidden="true">*</span></span>{:else}{label}{/if}</label>
-	<input id={inputId} type="search" role="combobox" aria-autocomplete="list" aria-expanded={open}
-		aria-controls={open ? listId : undefined}
-		aria-activedescendant={open && activeIndex >= 0 ? optionPrefix + '-' + options[activeIndex]?.id : undefined}
-		autocomplete="off" {placeholder} {value} maxlength={maxlength}
-		oninput={(event) => onsearch(event.currentTarget.value)}
-		{onfocus} {onblur} {onkeydown} />
+	<label for={inputId}>
+		{#if showRequired}<span class="label-text">
+				{label} <span class="required" aria-hidden="true">*</span>
+			</span>{:else}{label}{/if}
+	</label>
+	<input id={inputId} type="search" role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined} aria-activedescendant={open && activeIndex >= 0 ? optionPrefix + '-' + options[activeIndex]?.id : undefined} autocomplete="off" {placeholder} {value} {maxlength} oninput={(event) => onsearch(event.currentTarget.value)} {onfocus} {onblur} {onkeydown} />
 	{#if hint}<p class="field-hint" role="status">{hint}</p>{/if}
 	{#if open}
 		<div class="encounter-suggestions">
-			<div class="suggestion-count" role="status">{#if loading}Recherche…{:else}{total} résultat{total === 1 ? '' : 's'}{total > options.length ? ' · Affine ta recherche pour voir les autres' : ''}{/if}</div>
+			<div class="suggestion-count" role="status">
+				{#if loading}Recherche…{:else}{total} résultat{total === 1 ? '' : 's'}{total > options.length ? ' · Affine ta recherche pour voir les autres' : ''}{/if}
+			</div>
 			<div id={listId} role="listbox" aria-label={ariaLabel}>
 				{#each options as option, index (option.id)}
-					<button type="button" role="option" id={optionPrefix + '-' + option.id}
-						aria-selected={option.title === value.trim()} tabindex="-1"
-						class:highlighted={index === activeIndex} onpointerdown={(event) => event.preventDefault()}
-						onpointerenter={() => onoptionhover?.(index)}
-						onclick={() => onselect(option)}>
+					<button type="button" role="option" id={optionPrefix + '-' + option.id} aria-selected={option.title === value.trim()} tabindex="-1" class:highlighted={index === activeIndex} onpointerdown={(event) => event.preventDefault()} onpointerenter={() => onoptionhover?.(index)} onclick={() => onselect(option)}>
 						<span class="suggestion-main">
 							<strong>{option.title}</strong>
-							{#each option.bosses as boss}
+							{#each option.bosses as boss (boss.name)}
 								<span class="suggestion-boss">
 									{#if boss.image}<img src={boss.image} alt="" width="24" height="24" loading="lazy" use:hideOnError />{/if}
 									<small>{boss.name}</small>

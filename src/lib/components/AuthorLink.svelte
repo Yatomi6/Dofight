@@ -15,6 +15,7 @@
 		className?: string;
 	} = $props();
 </script>
+
 {#if href}
 	<a class="author-inline {className}" {href}><AuthorAvatar {name} {avatarUrl} {size} /><span>{name}</span></a>
 {:else}

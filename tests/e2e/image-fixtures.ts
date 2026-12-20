@@ -38,12 +38,7 @@ export function noisyPng(width: number, height: number) {
 	header.writeUInt32BE(height, 4);
 	header[8] = 8;
 	header[9] = 2;
-	return Buffer.concat([
-		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-		pngChunk('IHDR', header),
-		pngChunk('IDAT', deflateSync(raw)),
-		pngChunk('IEND', Buffer.alloc(0))
-	]);
+	return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(raw)), pngChunk('IEND', Buffer.alloc(0))]);
 }
 
 export const LARGE_SCREENSHOT_PNG = noisyPng(800, 600);

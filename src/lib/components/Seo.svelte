@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { OG_IMAGE_ALT, OG_IMAGE_HEIGHT, OG_IMAGE_PATH, OG_IMAGE_WIDTH, SITE_NAME, SITE_URL } from '#lib/seo.js';
-	let { title, description, image = OG_IMAGE_PATH, imageAlt = OG_IMAGE_ALT, type = 'website', noindex = false }: {
+	import { DEFAULT_SITE_URL, OG_IMAGE_ALT, OG_IMAGE_HEIGHT, OG_IMAGE_PATH, OG_IMAGE_WIDTH, SITE_NAME } from '#lib/seo.js';
+	let {
+		title,
+		description,
+		image = OG_IMAGE_PATH,
+		imageAlt = OG_IMAGE_ALT,
+		type = 'website',
+		noindex = false
+	}: {
 		title: string;
 		description: string;
 		image?: string;
@@ -9,9 +16,11 @@
 		type?: string;
 		noindex?: boolean;
 	} = $props();
-	let canonical = $derived(SITE_URL + (page.url.pathname === '/' ? '/' : page.url.pathname));
-	let imageUrl = $derived(image.startsWith('http') ? image : SITE_URL + image);
+	let siteUrl = $derived((page.data as { siteUrl?: string }).siteUrl ?? DEFAULT_SITE_URL);
+	let canonical = $derived(siteUrl + (page.url.pathname === '/' ? '/' : page.url.pathname));
+	let imageUrl = $derived(image.startsWith('http') ? image : siteUrl + image);
 </script>
+
 <svelte:head>
 	<title>{title}</title>
 	<meta name="description" content={description} />

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
 </script>
+
 <Seo title="Conditions générales d’utilisation — Dofight" description="Conditions générales d’utilisation de Dofight." />
 <article class="panel legal-panel">
 	<h1>Conditions générales d’utilisation</h1>

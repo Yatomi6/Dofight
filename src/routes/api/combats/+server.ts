@@ -1,13 +1,15 @@
 import { json } from '@sveltejs/kit';
 import { isPublicFightKind } from '#lib/catalogue.js';
-import {
-	LIBRARY_PAGE_SIZE, getDungeonDetails, listFightsPage, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters
-} from '#lib/server/catalogue.js';
+import { enforceRateLimit } from '#lib/server/rateLimit.js';
+import { LIBRARY_PAGE_SIZE, getDungeonDetails, listFightsPage, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters } from '#lib/server/catalogue.js';
 import type { RequestHandler } from './$types';
 
 const cacheHeaders = { 'cache-control': 'public, max-age=10, s-maxage=30, stale-while-revalidate=120' };
 
-export const GET: RequestHandler = async ({ locals, url }) => {
+export const GET: RequestHandler = async (event) => {
+	const limited = enforceRateLimit(event, 'search');
+	if (limited) return limited;
+	const { locals, url } = event;
 	const kind = url.searchParams.get('kind');
 	if (kind && !isPublicFightKind(kind)) return json({ fights: [], total: 0, page: 1, limit: LIBRARY_PAGE_SIZE }, { headers: cacheHeaders });
 	const filters = parseLibraryFilters(url.searchParams);

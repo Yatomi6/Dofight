@@ -1,37 +1,58 @@
 import { z } from 'zod';
 import { PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN } from '../catalogue.js';
 import { gameVersionSchema } from '../gameVersion.js';
-import {
-	MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES, screenshotKinds,
-	type ScreenshotKind
-} from '../community.js';
+import { MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES, screenshotKinds, type ScreenshotKind } from '../community.js';
 
-const idSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
+const idSchema = z
+	.string()
+	.regex(/^[a-z0-9-]+$/)
+	.max(100);
+// Miroir des limites anti-spam des RPC create_fight/update_fight (migration 20261220000800).
+export { PUBLICATION_COOLDOWN_SECONDS, PUBLICATION_DAILY_LIMIT, PUBLICATION_TOTAL_LIMIT } from '../limits.js';
+import { PUBLICATION_COOLDOWN_SECONDS, PUBLICATION_DAILY_LIMIT, PUBLICATION_TOTAL_LIMIT } from '../limits.js';
 
-export const publicationSchema = z.object({
-	encounterId: idSchema,
-	description: z.string().trim().min(1).max(10000).transform((value) => value.replace(/\r\n?/g, '\n')),
-	turns: z.coerce.number().int().min(1).max(1000),
-	durationHours: z.coerce.number().int().min(0).max(23),
-	durationMinutes: z.coerce.number().int().min(0).max(59),
-	durationSeconds: z.coerce.number().int().min(0).max(59),
-	videoUrl: z.url().max(500).refine((value) => /^https?:\/\//i.test(value)),
-	gameVersion: gameVersionSchema,
-	team: z.array(idSchema).min(1).max(8),
-	participants: z.array(z.object({
-		class_id: idSchema,
-		level: z.coerce.number().int().min(PARTICIPANT_LEVEL_MIN).max(PARTICIPANT_LEVEL_MAX),
-		stuff: z.string().trim().max(2000).transform((value) => value || null)
-	})).min(1).max(8),
-	achievements: z.array(idSchema).max(50)
-}).refine((value) => value.durationHours * 3600 + value.durationMinutes * 60 + value.durationSeconds >= 1, {
-	path: ['durationSeconds']
-});
+export const publicationSchema = z
+	.object({
+		encounterId: idSchema,
+		description: z
+			.string()
+			.trim()
+			.min(1)
+			.max(10000)
+			.transform((value) => value.replace(/\r\n?/g, '\n')),
+		turns: z.coerce.number().int().min(1).max(1000),
+		durationHours: z.coerce.number().int().min(0).max(23),
+		durationMinutes: z.coerce.number().int().min(0).max(59),
+		durationSeconds: z.coerce.number().int().min(0).max(59),
+		videoUrl: z
+			.url()
+			.max(500)
+			.refine((value) => /^https?:\/\//i.test(value)),
+		gameVersion: gameVersionSchema,
+		team: z.array(idSchema).min(1).max(8),
+		participants: z
+			.array(
+				z.object({
+					class_id: idSchema,
+					level: z.coerce.number().int().min(PARTICIPANT_LEVEL_MIN).max(PARTICIPANT_LEVEL_MAX),
+					stuff: z
+						.string()
+						.trim()
+						.max(2000)
+						.transform((value) => value || null)
+				})
+			)
+			.min(1)
+			.max(8),
+		achievements: z.array(idSchema).max(50)
+	})
+	.refine((value) => value.durationHours * 3600 + value.durationMinutes * 60 + value.durationSeconds >= 1, {
+		path: ['durationSeconds']
+	});
 
 export type PublicationData = z.infer<typeof publicationSchema>;
 
-export const totalDurationSeconds = (data: PublicationData) =>
-	data.durationHours * 3600 + data.durationMinutes * 60 + data.durationSeconds;
+export const totalDurationSeconds = (data: PublicationData) => data.durationHours * 3600 + data.durationMinutes * 60 + data.durationSeconds;
 
 export function readPublicationForm(form: FormData) {
 	const team = form.getAll('team').map((value) => String(value));
@@ -67,20 +88,22 @@ export function publicationFormMessage(error: { issues: readonly { path: readonl
 export type ScreenshotFormUpload = { file: File; kind: ScreenshotKind; caption: string; position: number };
 export type ScreenshotFormUpdate = { id: string; kind: ScreenshotKind; caption: string; position: number };
 
-const screenshotManifestSchema = z.array(z.discriminatedUnion('type', [
-	z.object({
-		type: z.literal('existing'),
-		id: z.uuid(),
-		kind: z.enum(screenshotKinds),
-		caption: z.string()
-	}),
-	z.object({
-		type: z.literal('new'),
-		fileIndex: z.coerce.number().int().min(0),
-		kind: z.enum(screenshotKinds),
-		caption: z.string()
-	})
-]));
+const screenshotManifestSchema = z.array(
+	z.discriminatedUnion('type', [
+		z.object({
+			type: z.literal('existing'),
+			id: z.uuid(),
+			kind: z.enum(screenshotKinds),
+			caption: z.string()
+		}),
+		z.object({
+			type: z.literal('new'),
+			fileIndex: z.coerce.number().int().min(0),
+			kind: z.enum(screenshotKinds),
+			caption: z.string()
+		})
+	])
+);
 
 function isFileEntry(value: FormDataEntryValue | null): value is File {
 	return typeof value === 'object' && value !== null && 'arrayBuffer' in value && 'size' in value && 'type' in value;
@@ -93,11 +116,12 @@ function validImageFile(file: File) {
 	return '';
 }
 
-export function readScreenshotForm(
-	form: FormData,
-	existingIds: readonly string[] | null = null
-): { uploads: ScreenshotFormUpload[]; updates: ScreenshotFormUpdate[]; error: string; manifestProvided: boolean } {
-	const empty = { uploads: [] as ScreenshotFormUpload[], updates: [] as ScreenshotFormUpdate[], manifestProvided: false };
+export function readScreenshotForm(form: FormData, existingIds: readonly string[] | null = null): { uploads: ScreenshotFormUpload[]; updates: ScreenshotFormUpdate[]; error: string; manifestProvided: boolean } {
+	const empty = {
+		uploads: [] as ScreenshotFormUpload[],
+		updates: [] as ScreenshotFormUpdate[],
+		manifestProvided: false
+	};
 	const rawManifest = form.get('screenshotManifest');
 	if (rawManifest === null) {
 		const hasFiles = form.getAll('screenshots').some((value) => isFileEntry(value) && value.size > 0);
@@ -153,14 +177,21 @@ export function publicationRpcError(message: string | undefined) {
 	const code = message ?? '';
 	if (code.includes('PROFILE_REQUIRED')) return { status: 400, message: 'Choisis d’abord un pseudo dans Mon compte avant de publier.' };
 	if (code.includes('BANNED')) return { status: 403, message: 'Ton compte est suspendu : tu ne peux pas publier.' };
-	if (code.includes('RATE_COOLDOWN')) return { status: 429, message: 'Patiente une minute entre deux publications.' };
-	if (code.includes('RATE_DAILY')) return { status: 429, message: 'Limite de 5 publications par 24 heures atteinte. Réessaie plus tard.' };
-	if (code.includes('RATE_TOTAL')) return { status: 429, message: 'Limite de 100 publications par compte atteinte.' };
+	if (code.includes('RATE_COOLDOWN')) return { status: 429, message: `Patiente ${PUBLICATION_COOLDOWN_SECONDS} secondes entre deux publications.` };
+	if (code.includes('RATE_DAILY'))
+		return {
+			status: 429,
+			message: `Limite de ${PUBLICATION_DAILY_LIMIT} publications par 24 heures atteinte. Réessaie plus tard.`
+		};
+	if (code.includes('RATE_TOTAL')) return { status: 429, message: `Limite de ${PUBLICATION_TOTAL_LIMIT} publications par compte atteinte.` };
 	if (code.includes('INVALID_ENCOUNTER')) return { status: 400, message: 'Ce combat n’est plus disponible. Choisis un autre donjon.' };
 	if (code.includes('INVALID_ACHIEVEMENT')) return { status: 400, message: 'Un succès choisi n’appartient pas à ce combat.' };
 	if (code.includes('INVALID_GAME_VERSION')) return { status: 400, message: 'Indique la version du jeu de ce combat.' };
 	if (code.includes('INVALID_TURNS') || code.includes('INVALID_DURATION') || code.includes('INVALID_DESCRIPTION') || code.includes('INVALID_VIDEO') || code.includes('INVALID_TEAM')) {
-		return { status: 400, message: 'Vérifie le combat, la version du jeu, la composition, les niveaux, les tours, le temps, la vidéo et la description.' };
+		return {
+			status: 400,
+			message: 'Vérifie le combat, la version du jeu, la composition, les niveaux, les tours, le temps, la vidéo et la description.'
+		};
 	}
 	if (code.includes('NOT_FOUND')) return { status: 404, message: 'Publication introuvable.' };
 	if (code.includes('FORBIDDEN')) return { status: 403, message: 'Tu n’as pas le droit de modifier cette publication.' };

@@ -6,10 +6,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const period = parseLeaderboardPeriod(url.searchParams.get('periode'));
-	const [rows, badgeRecords] = await Promise.all([
-		getLeaderboard(locals.supabase, period),
-		getAllDungeonBadges(locals.supabase)
-	]);
+	const [rows, badgeRecords] = await Promise.all([getLeaderboard(locals.supabase, period), getAllDungeonBadges(locals.supabase)]);
 	return {
 		period,
 		periods: LEADERBOARD_PERIODS,

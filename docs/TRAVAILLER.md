@@ -12,7 +12,8 @@
    npm run build
    ```
 
-   `npm run check` doit finir avec 0 erreur et 0 avertissement. `npm test` lance Vitest puis Playwright (sans toucher la production) ; voir `docs/QUALITE.md` pour la couverture, l'accessibilité, le SEO et la checklist mobile réelle.
+   `npm run check` doit finir avec 0 erreur et 0 avertissement, ainsi que `npm run lint` et `npm run format:check`. `npm test` lance Vitest puis Playwright (sans toucher la production), `npm run test:coverage` mesure la couverture V8 et `npm run audit:deps` audite les dépendances de production ; voir `docs/QUALITE.md` pour l'accessibilité, le SEO et la checklist mobile réelle.
+
 4. Si la base change : ajouter un fichier `supabase/migrations/AAAAMMJJHHMMSS_description.sql` dans une transaction `begin; ... commit;`, l'appliquer sur la base de staging d'abord, puis en production avec la procédure de `docs/EXPLOITATION.md`, terminer par `notify pgrst, 'reload schema';`. Ne jamais modifier une migration déjà appliquée.
 5. Vérifier le comportement concerné (au minimum la page ou l'action modifiée, et les règles RLS/RPC touchées dans une transaction annulée avec `rollback`). Mettre à jour ou ajouter les tests Vitest/Playwright et l'audit axe si une page, un filtre, une action ou un parcours change.
 6. Mettre à jour la documentation et `TODO.md` si les règles, limites, procédures ou l'état d'avancement changent.
@@ -23,7 +24,7 @@
 Voir `AGENTS.md` pour la référence complète (structure, vue `fight_catalogue`, RPC, API, pagination, conventions). En résumé :
 
 - `src/lib/catalogue.ts` : schémas Zod, types, filtres/tri de secours, formatage partagés, et `PUBLIC_FIGHT_KINDS` (source unique du filtre « donjons uniquement »).
-- `src/lib/server/` : accès Supabase côté serveur uniquement (`catalogue.ts`, `publication.ts`, `community.ts`, `admin.ts`, `reports.ts`, `follows.ts`, `explore.ts`, `guides.ts`). Les pages publiques passent par ces helpers, jamais par une lecture brute de `fights`. `src/lib/markdown.ts` rend le Markdown complet et sûr avec `markdown-it` et `markdown-it-task-lists` (HTML brut désactivé, titres hiérarchisés, tableaux, listes, code, citations, images, timecodes cliquables) et `src/lib/reports.ts` centralise les motifs de signalement.
+- `src/lib/server/` : accès Supabase côté serveur uniquement (`catalogue.ts`, `publication.ts`, `community.ts`, `admin.ts`, `adminData.ts`, `follows.ts`, `explore.ts`, `guides.ts`, `savedFilters.ts`, `support.ts`, `badges.ts`, `monitoring.ts`, `site.ts`, `rateLimit.ts`). Les pages publiques passent par ces helpers, jamais par une lecture brute de `fights`. `src/lib/markdown.ts` rend le Markdown complet et sûr avec `markdown-it` et `markdown-it-task-lists` (HTML brut désactivé, titres hiérarchisés, tableaux, listes, code, citations, images, timecodes cliquables) et `src/lib/reports.ts` centralise les motifs de signalement.
 - `src/routes/` : pages et actions SvelteKit. Les actions vérifient l'utilisateur et les droits ; les règles critiques sont aussi en base (RLS, RPC, triggers).
 - Styles : les couleurs passent par les variables CSS de `src/lib/styles/base.css` (`:root` pour le clair, `:root[data-theme='dark']` pour le sombre). Ne pas ajouter de couleur claire codée en dur dans un composant ou un autre fichier CSS.
 - Toute écriture de publication passe par les RPC `create_fight` / `update_fight` ; ne jamais rétablir d'insert/update direct sur `fights` pour les utilisateurs.

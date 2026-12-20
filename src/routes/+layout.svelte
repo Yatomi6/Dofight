@@ -43,17 +43,29 @@
 	<div class="header-inner">
 		<a class="brand" href="/"><img src={favicon} alt="" width="34" height="34" /> Dofight<span>.</span></a>
 		<nav aria-label="Navigation principale">
-			{#each links as link}
+			{#each links as link (link.href)}
 				{@const active = isActive(link.href)}
-				<a href={link.href} class:active aria-current={active ? 'page' : undefined}><span aria-hidden="true">{#if link.image}<img class="nav-icon" src={link.image} alt="" width="22" height="22" />{:else}{link.icon}{/if}</span>{link.label}</a>
+				<a href={link.href} class:active aria-current={active ? 'page' : undefined}>
+					<span aria-hidden="true">
+						{#if link.image}<img class="nav-icon" src={link.image} alt="" width="22" height="22" />{:else}{link.icon}{/if}
+					</span>{link.label}
+				</a>
 			{/each}
 		</nav>
 		<div class="header-actions">
 			<button type="button" class="theme-toggle" onclick={toggleTheme} aria-label="Changer de thème" title="Changer de thème">
-				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" /></svg>
-				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" /></svg>
+				<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+					<circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+				</svg>
+				<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" />
+				</svg>
 			</button>
-			<a class="header-action" href={data.user ? '/compte' : '/connexion'}>{data.user ? 'Mon compte' : 'Connexion'}{#if data.user && data.unreadNotifications > 0}<span class="notification-badge" aria-label={`${data.unreadNotifications} notification${data.unreadNotifications === 1 ? '' : 's'} non lue${data.unreadNotifications === 1 ? '' : 's'}`}>{data.unreadNotifications}</span>{/if}</a>
+			<a class="header-action" href={data.user ? '/compte' : '/connexion'}>
+				{data.user ? 'Mon compte' : 'Connexion'}{#if data.user && data.unreadNotifications > 0}<span class="notification-badge" aria-label={`${data.unreadNotifications} notification${data.unreadNotifications === 1 ? '' : 's'} non lue${data.unreadNotifications === 1 ? '' : 's'}`}>
+						{data.unreadNotifications}
+					</span>{/if}
+			</a>
 		</div>
 	</div>
 </header>

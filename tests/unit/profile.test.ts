@@ -13,11 +13,13 @@ function profileForm(values: { displayName?: string; bio?: string; labels?: stri
 
 describe('profil public : bio et liens', () => {
 	it('accepte une bio et jusqu’à cinq liens http(s)', () => {
-		const result = readProfileForm(profileForm({
-			bio: '  Passionné de donjons.  ',
-			labels: ['Chaîne', 'Guide', ''],
-			urls: ['https://exemple.test/video', 'http://exemple.test/guide', '']
-		}));
+		const result = readProfileForm(
+			profileForm({
+				bio: '  Passionné de donjons.  ',
+				labels: ['Chaîne', 'Guide', ''],
+				urls: ['https://exemple.test/video', 'http://exemple.test/guide', '']
+			})
+		);
 		expect(result.success).toBe(true);
 		if (!result.success) return;
 		expect(result.data.bio).toBe('Passionné de donjons.');
@@ -41,12 +43,14 @@ describe('profil public : bio et liens', () => {
 	});
 
 	it('ignore les liens stockés invalides lors de l’affichage public', () => {
-		expect(parseProfileLinks([
-			{ label: 'Valide', url: 'https://exemple.test' },
-			{ label: 'Invalide', url: 'javascript:alert(1)' },
-			{ label: '', url: 'https://exemple.test/vide' },
-			{ label: 'Doublon', url: 'https://EXEMPLE.test' }
-		])).toEqual([{ label: 'Valide', url: 'https://exemple.test' }]);
+		expect(
+			parseProfileLinks([
+				{ label: 'Valide', url: 'https://exemple.test' },
+				{ label: 'Invalide', url: 'javascript:alert(1)' },
+				{ label: '', url: 'https://exemple.test/vide' },
+				{ label: 'Doublon', url: 'https://EXEMPLE.test' }
+			])
+		).toEqual([{ label: 'Valide', url: 'https://exemple.test' }]);
 		expect(parseProfileLinks('pas un tableau')).toEqual([]);
 	});
 });
@@ -82,7 +86,11 @@ describe('avatar Discord des profils', () => {
 
 	it('prend avatar_url puis picture depuis les métadonnées Discord', () => {
 		expect(discordAvatarUrlFromUser({ user_metadata: { avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png' } })).toBe('https://cdn.discordapp.com/avatars/1/a.png');
-		expect(discordAvatarUrlFromUser({ user_metadata: { avatar_url: 'javascript:alert(1)', picture: 'https://cdn.discordapp.com/embed/avatars/2.png' } })).toBe('https://cdn.discordapp.com/embed/avatars/2.png');
+		expect(
+			discordAvatarUrlFromUser({
+				user_metadata: { avatar_url: 'javascript:alert(1)', picture: 'https://cdn.discordapp.com/embed/avatars/2.png' }
+			})
+		).toBe('https://cdn.discordapp.com/embed/avatars/2.png');
 		expect(discordAvatarUrlFromUser({ user_metadata: { avatar_url: '' } })).toBeNull();
 		expect(discordAvatarUrlFromUser(null)).toBeNull();
 	});

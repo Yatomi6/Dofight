@@ -4,6 +4,11 @@ export const OAUTH_NEXT_COOKIE_MAX_AGE = 600;
 
 type DiscordUserLike = { app_metadata?: Record<string, unknown> | null } | null | undefined;
 
+// Évite un appel réseau auth.getUser() sur les pages publiques sans session Supabase.
+export function hasAuthSessionCookie(cookies: readonly { name: string }[]): boolean {
+	return cookies.some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
+}
+
 export function isDiscordUser(user: DiscordUserLike): boolean {
 	const metadata = user?.app_metadata;
 	if (!metadata) return false;

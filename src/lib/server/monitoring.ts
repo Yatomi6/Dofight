@@ -48,16 +48,18 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 	const timestamp = current.toISOString();
 	const message = serverErrorMessage(input.error);
 	const method = input.method.toUpperCase();
-	console.error(JSON.stringify({
-		source: 'dofight',
-		level: 'error',
-		timestamp,
-		status: input.status,
-		method,
-		path: input.path,
-		routeId: input.routeId,
-		message
-	}));
+	console.error(
+		JSON.stringify({
+			source: 'dofight',
+			level: 'error',
+			timestamp,
+			status: input.status,
+			method,
+			path: input.path,
+			routeId: input.routeId,
+			message
+		})
+	);
 	const webhookUrl = (options.webhookUrl ?? '').trim();
 	if (!/^https:\/\//i.test(webhookUrl)) return;
 	const throttle = options.throttle ?? defaultThrottle;

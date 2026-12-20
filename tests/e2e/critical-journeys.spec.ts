@@ -1,8 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-	PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID, PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID,
-	PUBLIC_FIGHT_KOULOSSE_ID, PUBLIC_SOLO_AUTHOR_ID
-} from './mock-supabase';
+import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID, PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID, PUBLIC_FIGHT_KOULOSSE_ID, PUBLIC_SOLO_AUTHOR_ID } from './mock-supabase';
 import { continueWithDiscord } from './support';
 
 test.describe('parcours critiques de la bibliothèque', () => {
@@ -18,7 +15,10 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.result-count')).toContainText('4 combats');
 		await expect(page.locator('.fight-row .fight-version')).toHaveCount(4);
 		await expect(page.locator('.fight-row .fight-version').first()).toHaveText('Version 3.8.4.9');
-		const rowVersionSize = await page.locator('.fight-row .fight-version').first().evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+		const rowVersionSize = await page
+			.locator('.fight-row .fight-version')
+			.first()
+			.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
 		expect(rowVersionSize).toBeLessThanOrEqual(12);
 		const layout = await page.evaluate(() => {
 			const panel = document.querySelector('.filter-panel')!;
@@ -33,13 +33,20 @@ test.describe('parcours critiques de la bibliothèque', () => {
 			return {
 				savedParentIsPanel: savedNode.parentElement === panel,
 				savedAfterSortInDom: sortNode.nextElementSibling === savedNode,
-				savedLeft: saved.left, savedRight: saved.right, savedTop: saved.top,
-				sortRight: sort.right, sortBottom: sort.bottom,
-				panelLeft: panelBox.left, panelRight: panelBox.right,
+				savedLeft: saved.left,
+				savedRight: saved.right,
+				savedTop: saved.top,
+				sortRight: sort.right,
+				sortBottom: sort.bottom,
+				panelLeft: panelBox.left,
+				panelRight: panelBox.right,
 				controlsMaxRight: Math.max(...controls.map((box) => box.right)),
-				panelScrollWidth: panel.scrollWidth, panelClientWidth: panel.clientWidth,
-				chipsWrap: getComputedStyle(chips).flexWrap, chipsOverflowX: getComputedStyle(chips).overflowX,
-				chipsScrollWidth: chips.scrollWidth, chipsClientWidth: chips.clientWidth,
+				panelScrollWidth: panel.scrollWidth,
+				panelClientWidth: panel.clientWidth,
+				chipsWrap: getComputedStyle(chips).flexWrap,
+				chipsOverflowX: getComputedStyle(chips).overflowX,
+				chipsScrollWidth: chips.scrollWidth,
+				chipsClientWidth: chips.clientWidth,
 				chipsCount: chipBoxes.length,
 				chipsInsidePanel: chipBoxes.every((box) => box.left >= panelBox.left - 1 && box.right <= panelBox.right + 1)
 			};
@@ -97,7 +104,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.selected-dungeon')).toContainText('Caverne du Koulosse');
 		await expect(page.locator('.result-count')).toContainText('1 combat');
 		const selectedLayout = await page.locator('.filter-panel').evaluate((element) => ({
-			scrollWidth: element.scrollWidth, clientWidth: element.clientWidth
+			scrollWidth: element.scrollWidth,
+			clientWidth: element.clientWidth
 		}));
 		expect(selectedLayout.scrollWidth).toBeLessThanOrEqual(selectedLayout.clientWidth + 1);
 
@@ -123,7 +131,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page).toHaveURL(/tri=groupe-desc&tri=ancien/);
 		await expect(page.locator('.filter-sort-add summary')).toHaveText('+1');
 		const sortPanelLayout = await page.locator('.filter-panel').evaluate((element) => ({
-			scrollWidth: element.scrollWidth, clientWidth: element.clientWidth
+			scrollWidth: element.scrollWidth,
+			clientWidth: element.clientWidth
 		}));
 		expect(sortPanelLayout.scrollWidth).toBeLessThanOrEqual(sortPanelLayout.clientWidth + 1);
 		await page.locator('.filter-sort-add summary').click();
@@ -133,7 +142,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.filter-sort-add')).not.toHaveAttribute('open', '');
 		await page.setViewportSize({ width: 1280, height: 900 });
 		const compactLayout = await page.locator('.filter-panel').evaluate((element) => ({
-			scrollWidth: element.scrollWidth, clientWidth: element.clientWidth
+			scrollWidth: element.scrollWidth,
+			clientWidth: element.clientWidth
 		}));
 		expect(compactLayout.scrollWidth).toBeLessThanOrEqual(compactLayout.clientWidth + 1);
 		const titles = await page.locator('.fight-row .fight-name strong').allTextContents();
@@ -236,19 +246,25 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const timestamps = page.locator('.timestamps-section');
 		await expect(timestamps.getByRole('heading', { level: 2, name: 'Timecodes' })).toBeVisible();
 		await expect(timestamps).not.toContainText(/temps fort/i);
-		const playTurns = timestamps.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) });
+		const playTurns = timestamps.locator('.timestamp-group', {
+			has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' })
+		});
 		await expect(playTurns.locator('.timestamp-button')).toHaveCount(2);
-		const turnGeometry = await playTurns.locator('.timestamp-button').evaluateAll((buttons) => buttons.map((button) => {
-			const rect = button.getBoundingClientRect();
-			return { left: rect.left, right: rect.right, top: rect.top };
-		}));
+		const turnGeometry = await playTurns.locator('.timestamp-button').evaluateAll((buttons) =>
+			buttons.map((button) => {
+				const rect = button.getBoundingClientRect();
+				return { left: rect.left, right: rect.right, top: rect.top };
+			})
+		);
 		expect(Math.abs(turnGeometry[0].top - turnGeometry[1].top)).toBeLessThanOrEqual(1);
 		expect(turnGeometry[1].left).toBeGreaterThan(turnGeometry[0].right - 1);
 		await expect(playTurns.locator('.timestamp-button').nth(0)).toContainText('0:45');
 		await expect(playTurns.locator('.timestamp-button').nth(0)).toContainText('Tour 1');
 		await expect(playTurns.locator('.timestamp-button').nth(1)).toContainText('1:35');
 		await expect(playTurns.locator('.timestamp-button').nth(1)).toContainText('Tour 2');
-		const bossPhase = timestamps.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Phase du boss' }) });
+		const bossPhase = timestamps.locator('.timestamp-group', {
+			has: page.getByRole('heading', { level: 3, name: 'Phase du boss' })
+		});
 		await expect(bossPhase.locator('.timestamp-button')).toContainText('2:30');
 		await expect(bossPhase.locator('.timestamp-button')).toContainText('Boss');
 		await expect(timestamps).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
@@ -314,9 +330,13 @@ test.describe('parcours critiques de la bibliothèque', () => {
 	});
 
 	test('la page Soutenir affiche les liens et charge les publicités uniquement après accord', async ({ page }) => {
-		await page.route('https://pagead2.googlesyndication.com/**', (route) => route.fulfill({
-			status: 200, contentType: 'application/javascript', body: 'window.adsbygoogle = window.adsbygoogle || [];'
-		}));
+		await page.route('https://pagead2.googlesyndication.com/**', (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/javascript',
+				body: 'window.adsbygoogle = window.adsbygoogle || [];'
+			})
+		);
 		await page.goto('/');
 		const navSupport = page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Soutenir', exact: true });
 		await expect(navSupport).toHaveAttribute('href', '/soutenir');
@@ -385,7 +405,10 @@ test.describe('parcours critiques de la bibliothèque', () => {
 	test('l’accueil mène aux combats et les pages publiques principales répondent', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.locator('body')).not.toContainText(/démo/i);
-		await page.getByRole('link', { name: /Tous les combats/ }).first().click();
+		await page
+			.getByRole('link', { name: /Tous les combats/ })
+			.first()
+			.click();
 		await expect(page).toHaveURL(/\/combats$/);
 		await page.goto('/statistiques');
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
@@ -579,7 +602,10 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(fastest).toHaveAttribute('data-badge-kind', 'general');
 		await expect(cra).toHaveAttribute('data-badge-kind', 'class');
 		const generalBadgeColor = await fastest.locator('.dungeon-badge-result strong').evaluate((element) => getComputedStyle(element).color);
-		const classBadgeColor = await cra.locator('.dungeon-class-record strong').first().evaluate((element) => getComputedStyle(element).color);
+		const classBadgeColor = await cra
+			.locator('.dungeon-class-record strong')
+			.first()
+			.evaluate((element) => getComputedStyle(element).color);
 		const generalBadgeChannels = generalBadgeColor.match(/\d+/g)!.map(Number);
 		const classBadgeChannels = classBadgeColor.match(/\d+/g)!.map(Number);
 		expect(generalBadgeChannels[0]).toBeGreaterThan(generalBadgeChannels[1]);
@@ -653,10 +679,14 @@ test.describe('parcours critiques de la bibliothèque', () => {
 				expect(blue).toBeGreaterThan(green);
 			}
 		}
-		expect(await authorBadges.locator('.author-badge-item .fight-badges').evaluateAll((lists) => lists.every((list) => {
-			const kinds = [...list.querySelectorAll('.fight-badge')].map((badge) => badge.getAttribute('data-badge-kind'));
-			return kinds.every((kind, index) => index === 0 || kinds[index - 1] !== 'class' || kind !== 'general');
-		}))).toBe(true);
+		expect(
+			await authorBadges.locator('.author-badge-item .fight-badges').evaluateAll((lists) =>
+				lists.every((list) => {
+					const kinds = [...list.querySelectorAll('.fight-badge')].map((badge) => badge.getAttribute('data-badge-kind'));
+					return kinds.every((kind, index) => index === 0 || kinds[index - 1] !== 'class' || kind !== 'general');
+				})
+			)
+		).toBe(true);
 
 		await page.goto('/palmares?periode=all');
 		await expect(page.getByRole('heading', { level: 2, name: 'Palmarès des badges de donjon' })).toBeVisible();
@@ -670,11 +700,20 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(badgeTable).toContainText('Caverne du Koulosse');
 		await expect(badgeTable).toContainText('Version 3.8.4.9');
 		await expect(badgeTable).toContainText('Version 3.8.3.6');
-		expect(await badgeTable.locator('.badge-holder-records').evaluateAll((lists) => lists.every((list) => {
-			const kinds = [...list.querySelectorAll('.badge-holder-record')].map((record) => record.getAttribute('data-badge-kind'));
-			return kinds.every((kind, index) => index === 0 || kinds[index - 1] !== 'class' || kind !== 'general');
-		}))).toBe(true);
-		const holderRecordColors = await badgeTable.locator('.badge-holder-record').evaluateAll((records) => records.map((record) => ({ kind: record.getAttribute('data-badge-kind'), color: getComputedStyle(record.querySelector('a')!).color })));
+		expect(
+			await badgeTable.locator('.badge-holder-records').evaluateAll((lists) =>
+				lists.every((list) => {
+					const kinds = [...list.querySelectorAll('.badge-holder-record')].map((record) => record.getAttribute('data-badge-kind'));
+					return kinds.every((kind, index) => index === 0 || kinds[index - 1] !== 'class' || kind !== 'general');
+				})
+			)
+		).toBe(true);
+		const holderRecordColors = await badgeTable.locator('.badge-holder-record').evaluateAll((records) =>
+			records.map((record) => ({
+				kind: record.getAttribute('data-badge-kind'),
+				color: getComputedStyle(record.querySelector('a')!).color
+			}))
+		);
 		expect(holderRecordColors.length).toBeGreaterThan(0);
 		for (const { kind, color } of holderRecordColors) {
 			const [red, green, blue] = color.match(/\d+/g)!.map(Number);
@@ -699,12 +738,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		expect(apiSearch.ok()).toBe(true);
 		const apiPayload = await apiSearch.json();
 		expect(apiPayload.fights[0].id).toBe(PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
-		expect(apiPayload.fights[0].badges).toEqual(expect.arrayContaining([
-			expect.objectContaining({ badge_type: 'fastest_solo', encounter_id: 'grange-du-tournesol' }),
-			expect.objectContaining({ badge_type: 'fewest_turns_solo' }),
-			expect.objectContaining({ badge_type: 'class_fastest', class_name: 'Iop' }),
-			expect.objectContaining({ badge_type: 'class_fewest_turns', class_name: 'Iop' })
-		]));
+		expect(apiPayload.fights[0].badges).toEqual(expect.arrayContaining([expect.objectContaining({ badge_type: 'fastest_solo', encounter_id: 'grange-du-tournesol' }), expect.objectContaining({ badge_type: 'fewest_turns_solo' }), expect.objectContaining({ badge_type: 'class_fastest', class_name: 'Iop' }), expect.objectContaining({ badge_type: 'class_fewest_turns', class_name: 'Iop' })]));
 		const apiBadgeTypes = apiPayload.fights[0].badges.map((badge: { badge_type: string }) => badge.badge_type);
 		expect(apiBadgeTypes.slice(0, 2)).toEqual(['fastest_solo', 'fewest_turns_solo']);
 		expect(apiBadgeTypes.slice(2)).toHaveLength(3);
@@ -713,11 +747,14 @@ test.describe('parcours critiques de la bibliothèque', () => {
 	});
 
 	test('les badges ne décalent pas les classes dans la bibliothèque', async ({ page }) => {
-		const measureTeams = () => page.locator('.fight-row').evaluateAll((rows) => rows.map((row) => {
-			const rowBox = row.getBoundingClientRect();
-			const teamBox = row.querySelector('.team')!.getBoundingClientRect();
-			return { x: Math.round(teamBox.x), y: Math.round(teamBox.y - rowBox.y) };
-		}));
+		const measureTeams = () =>
+			page.locator('.fight-row').evaluateAll((rows) =>
+				rows.map((row) => {
+					const rowBox = row.getBoundingClientRect();
+					const teamBox = row.querySelector('.team')!.getBoundingClientRect();
+					return { x: Math.round(teamBox.x), y: Math.round(teamBox.y - rowBox.y) };
+				})
+			);
 		const expectStable = (before: { x: number; y: number }[], after: { x: number; y: number }[]) => {
 			expect(after).toHaveLength(before.length);
 			for (const [index, position] of before.entries()) {
@@ -725,12 +762,19 @@ test.describe('parcours critiques de la bibliothèque', () => {
 				expect(Math.abs(after[index].y - position.y)).toBeLessThanOrEqual(1);
 			}
 		};
-		for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 900 }, { width: 901, height: 900 }, { width: 390, height: 844 }]) {
+		for (const viewport of [
+			{ width: 1440, height: 900 },
+			{ width: 1024, height: 900 },
+			{ width: 901, height: 900 },
+			{ width: 390, height: 844 }
+		]) {
 			await page.setViewportSize(viewport);
 			await page.goto('/combats');
 			await expect(page.locator('.fight-row .fight-badges').first()).toBeVisible();
 			const withBadges = await measureTeams();
-			await page.locator('.fight-row .fight-badges').evaluateAll((nodes) => { nodes.forEach((node) => node.remove()); });
+			await page.locator('.fight-row .fight-badges').evaluateAll((nodes) => {
+				nodes.forEach((node) => node.remove());
+			});
 			expectStable(withBadges, await measureTeams());
 		}
 	});

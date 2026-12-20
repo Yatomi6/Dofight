@@ -19,31 +19,46 @@
 
 	const generalBadges = $derived<GeneralBadge[]>([
 		{
-			id: 'fastest', icon: 'speed', title: 'Combat le plus rapide', subtitle: 'Toutes compositions',
+			id: 'fastest',
+			icon: 'speed',
+			title: 'Combat le plus rapide',
+			subtitle: 'Toutes compositions',
 			fight: badges.general.fastest,
 			primary: (fight) => formatDuration(fight.duration_seconds),
 			secondary: (fight) => `${fight.turns} tours · ${badgeGroupLabel(fight)}`
 		},
 		{
-			id: 'fastest_solo', icon: 'solo', title: 'Combat le plus rapide en solo', subtitle: 'Un seul personnage',
+			id: 'fastest_solo',
+			icon: 'solo',
+			title: 'Combat le plus rapide en solo',
+			subtitle: 'Un seul personnage',
 			fight: badges.general.fastest_solo,
 			primary: (fight) => formatDuration(fight.duration_seconds),
 			secondary: (fight) => `${fight.turns} tours${fight.team[0] ? ` · ${fight.team[0]}` : ''}`
 		},
 		{
-			id: 'lowest_level_solo', icon: 'level', title: 'Solo au niveau le plus bas', subtitle: 'Toutes classes',
+			id: 'lowest_level_solo',
+			icon: 'level',
+			title: 'Solo au niveau le plus bas',
+			subtitle: 'Toutes classes',
 			fight: badges.general.lowest_level_solo,
 			primary: (fight) => `Niveau ${fight.min_level}`,
 			secondary: (fight) => `${formatDuration(fight.duration_seconds)} · ${fight.turns} tours${fight.team[0] ? ` · ${fight.team[0]}` : ''}`
 		},
 		{
-			id: 'fewest_turns_solo', icon: 'turns', title: 'Moins de tours en solo', subtitle: 'Un seul personnage',
+			id: 'fewest_turns_solo',
+			icon: 'turns',
+			title: 'Moins de tours en solo',
+			subtitle: 'Un seul personnage',
 			fight: badges.general.fewest_turns_solo,
 			primary: (fight) => `${fight.turns} tours`,
 			secondary: (fight) => `${formatDuration(fight.duration_seconds)}${fight.team[0] ? ` · ${fight.team[0]}` : ''}`
 		},
 		{
-			id: 'fewest_turns_group', icon: 'turns', title: 'Moins de tours en groupe', subtitle: 'Deux personnages ou plus',
+			id: 'fewest_turns_group',
+			icon: 'turns',
+			title: 'Moins de tours en groupe',
+			subtitle: 'Deux personnages ou plus',
 			fight: badges.general.fewest_turns_group,
 			primary: (fight) => `${fight.turns} tours`,
 			secondary: (fight) => `${formatDuration(fight.duration_seconds)} · ${badgeGroupLabel(fight)}`
@@ -70,11 +85,17 @@
 							{#if badge.icon === 'speed'}
 								<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor" /></svg>
 							{:else if badge.icon === 'solo'}
-								<svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5" fill="currentColor" /><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5Z" fill="currentColor" /></svg>
+								<svg viewBox="0 0 24 24">
+									<circle cx="12" cy="7.5" r="3.5" fill="currentColor" /><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5Z" fill="currentColor" />
+								</svg>
 							{:else if badge.icon === 'turns'}
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" /><path d="M18 3v4h-4M6 21v-4h4" /></svg>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" /><path d="M18 3v4h-4M6 21v-4h4" />
+								</svg>
 							{:else}
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12M7 9l5 5 5-5M7 14l5 5 5-5" /></svg>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="M6 4h12M7 9l5 5 5-5M7 14l5 5 5-5" />
+								</svg>
 							{/if}
 						</span>
 						<div>
@@ -90,8 +111,12 @@
 							<span>{badge.secondary(fight)}</span>
 						</div>
 						<footer class="dungeon-badge-footer">
-							<span>Par <AuthorLink name={fight.author_name ?? 'Auteur inconnu'} avatarUrl={fight.author_avatar_url} href={fight.author_id ? '/auteurs/' + fight.author_id : null} size="xs" className={fight.author_id ? 'muted-link' : ''} /> · <FightVersion version={fight.game_version} /></span>
-							<a class="muted-link" href={'/combats/' + fight.fight_id}>Voir le combat<span class="sr-only"> : {badge.title}</span></a>
+							<span>
+								Par <AuthorLink name={fight.author_name ?? 'Auteur inconnu'} avatarUrl={fight.author_avatar_url} href={fight.author_id ? '/auteurs/' + fight.author_id : null} size="xs" className={fight.author_id ? 'muted-link' : ''} /> · <FightVersion version={fight.game_version} />
+							</span>
+							<a class="muted-link" href={'/combats/' + fight.fight_id}>
+								Voir le combat<span class="sr-only"> : {badge.title}</span>
+							</a>
 						</footer>
 					{:else}
 						<p class="field-hint">Aucun combat publié pour ce badge.</p>
@@ -119,39 +144,57 @@
 								{@const fastest = entry.fastest}
 								<div class="dungeon-class-record">
 									<span class="record-label">
-										<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor" /></svg>
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor" />
+										</svg>
 										Le plus rapide en solo
 									</span>
 									<strong>{formatDuration(fastest.duration_seconds)}</strong>
 									<span>{fastest.turns} tours · {badgeGroupLabel(fastest)}</span>
-									<span>Par <AuthorLink name={fastest.author_name ?? 'Auteur inconnu'} avatarUrl={fastest.author_avatar_url} href={fastest.author_id ? '/auteurs/' + fastest.author_id : null} size="xs" className={fastest.author_id ? 'muted-link' : ''} /> · <FightVersion version={fastest.game_version} /></span>
-									<a class="muted-link" href={'/combats/' + fastest.fight_id}>Voir le combat<span class="sr-only"> : record de vitesse solo {entry.class_name}</span></a>
+									<span>
+										Par <AuthorLink name={fastest.author_name ?? 'Auteur inconnu'} avatarUrl={fastest.author_avatar_url} href={fastest.author_id ? '/auteurs/' + fastest.author_id : null} size="xs" className={fastest.author_id ? 'muted-link' : ''} /> · <FightVersion version={fastest.game_version} />
+									</span>
+									<a class="muted-link" href={'/combats/' + fastest.fight_id}>
+										Voir le combat<span class="sr-only"> : record de vitesse solo {entry.class_name}</span>
+									</a>
 								</div>
 							{/if}
 							{#if entry.lowest_level}
 								{@const lowest = entry.lowest_level}
 								<div class="dungeon-class-record">
 									<span class="record-label">
-										<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12M7 9l5 5 5-5M7 14l5 5 5-5" /></svg>
+										<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+											<path d="M6 4h12M7 9l5 5 5-5M7 14l5 5 5-5" />
+										</svg>
 										Niveau le plus bas en solo
 									</span>
 									<strong>Niveau {lowest.min_level}</strong>
 									<span>{formatDuration(lowest.duration_seconds)} · {lowest.turns} tours</span>
-									<span>Par <AuthorLink name={lowest.author_name ?? 'Auteur inconnu'} avatarUrl={lowest.author_avatar_url} href={lowest.author_id ? '/auteurs/' + lowest.author_id : null} size="xs" className={lowest.author_id ? 'muted-link' : ''} /> · <FightVersion version={lowest.game_version} /></span>
-									<a class="muted-link" href={'/combats/' + lowest.fight_id}>Voir le combat<span class="sr-only"> : niveau le plus bas en solo {entry.class_name}</span></a>
+									<span>
+										Par <AuthorLink name={lowest.author_name ?? 'Auteur inconnu'} avatarUrl={lowest.author_avatar_url} href={lowest.author_id ? '/auteurs/' + lowest.author_id : null} size="xs" className={lowest.author_id ? 'muted-link' : ''} /> · <FightVersion version={lowest.game_version} />
+									</span>
+									<a class="muted-link" href={'/combats/' + lowest.fight_id}>
+										Voir le combat<span class="sr-only"> : niveau le plus bas en solo {entry.class_name}</span>
+									</a>
 								</div>
 							{/if}
 							{#if entry.fewest_turns}
 								{@const turns = entry.fewest_turns}
 								<div class="dungeon-class-record">
 									<span class="record-label">
-										<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" /><path d="M18 3v4h-4M6 21v-4h4" /></svg>
+										<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+											<path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" /><path d="M18 3v4h-4M6 21v-4h4" />
+										</svg>
 										Moins de tours en solo
 									</span>
 									<strong>{turns.turns} tours</strong>
 									<span>{formatDuration(turns.duration_seconds)} · {badgeGroupLabel(turns)}</span>
-									<span>Par <AuthorLink name={turns.author_name ?? 'Auteur inconnu'} avatarUrl={turns.author_avatar_url} href={turns.author_id ? '/auteurs/' + turns.author_id : null} size="xs" className={turns.author_id ? 'muted-link' : ''} /> · <FightVersion version={turns.game_version} /></span>
-									<a class="muted-link" href={'/combats/' + turns.fight_id}>Voir le combat<span class="sr-only"> : moins de tours en solo {entry.class_name}</span></a>
+									<span>
+										Par <AuthorLink name={turns.author_name ?? 'Auteur inconnu'} avatarUrl={turns.author_avatar_url} href={turns.author_id ? '/auteurs/' + turns.author_id : null} size="xs" className={turns.author_id ? 'muted-link' : ''} /> · <FightVersion version={turns.game_version} />
+									</span>
+									<a class="muted-link" href={'/combats/' + turns.fight_id}>
+										Voir le combat<span class="sr-only"> : moins de tours en solo {entry.class_name}</span>
+									</a>
 								</div>
 							{/if}
 						</div>

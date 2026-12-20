@@ -69,6 +69,7 @@
 		failedAds = { ...failedAds, [id]: true };
 	}
 </script>
+
 <Seo title="Soutenir Dofight — Dofight" description="Soutiens Dofight : liens de cagnottes et de soutien, et publicités qui financent le site." />
 <div class="section-heading support-heading">
 	<div>
@@ -96,7 +97,9 @@
 						<h3>{link.title}</h3>
 						{#if link.description}<p>{link.description}</p>{/if}
 						{#if supportHost(link.url)}<span class="support-link-host">{supportHost(link.url)}</span>{/if}
-						<a class="button" href={link.url} target="_blank" rel="noopener noreferrer">Ouvrir le lien<span class="sr-only"> pour {link.title} (nouvel onglet)</span></a>
+						<a class="button" href={link.url} target="_blank" rel="noopener noreferrer">
+							Ouvrir le lien<span class="sr-only"> pour {link.title} (nouvel onglet)</span>
+						</a>
 					</li>
 				{/each}
 			</ul>
@@ -120,9 +123,7 @@
 									<ins class="adsbygoogle" style="display:block" data-ad-client={ad.adsenseClient} data-ad-slot={ad.adsenseSlot} data-ad-format="auto" data-full-width-responsive="true"></ins>
 								</div>
 							{:else if ad.embedUrl}
-								<iframe class="support-ad-frame" src={ad.embedUrl} title={ad.title} loading="lazy"
-									sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-									referrerpolicy="strict-origin-when-cross-origin"></iframe>
+								<iframe class="support-ad-frame" src={ad.embedUrl} title={ad.title} loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 							{:else if !failedAds[ad.id]}
 								<a class="support-ad-banner" href={ad.url} target="_blank" rel="noopener noreferrer sponsored">
 									<img src={ad.imageUrl} alt={ad.title} loading="lazy" referrerpolicy="strict-origin-when-cross-origin" onerror={() => markAdFailed(ad.id)} />
@@ -134,19 +135,22 @@
 						</article>
 					{/each}
 				</div>
-				<button class="link-button" type="button" onclick={() => setAdsConsent('refused')}>Masquer les publicités</button>
+				<button class="link-button" type="button" onclick={() => setAdsConsent('refused')}> Masquer les publicités </button>
 			{:else if adsConsent === 'refused'}
 				<div class="panel support-consent">
 					<p>Publicités masquées. Tu peux les afficher à tout moment sur cette page.</p>
 					<div class="support-consent-actions">
-						<button class="secondary" type="button" onclick={() => setAdsConsent('accepted')}>Afficher les publicités</button>
+						<button class="secondary" type="button" onclick={() => setAdsConsent('accepted')}> Afficher les publicités </button>
 					</div>
 				</div>
 			{:else}
 				<div class="panel support-consent">
-					<p><strong>Afficher les publicités ?</strong> Uniquement sur cette page, des publicités de partenaires tiers{#if hasAdsense}, dont Google AdSense,{/if} peuvent être chargées pour financer Dofight et mesurer leur diffusion. Ton choix (version et date) est enregistré dans ce navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.</p>
+					<p>
+						<strong>Afficher les publicités ?</strong> Uniquement sur cette page, des publicités de partenaires tiers{#if hasAdsense}, dont Google AdSense,{/if} peuvent être chargées pour financer Dofight et mesurer leur diffusion. Ton choix (version et date) est enregistré dans ce navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton
+						accord.
+					</p>
 					<div class="support-consent-actions">
-						<button class="button" type="button" onclick={() => setAdsConsent('accepted')}>Afficher les publicités</button>
+						<button class="button" type="button" onclick={() => setAdsConsent('accepted')}> Afficher les publicités </button>
 						<button class="secondary" type="button" onclick={() => setAdsConsent('refused')}>Non merci</button>
 					</div>
 					<p class="field-hint"><a class="muted-link" href="/confidentialite">Politique de confidentialité</a></p>

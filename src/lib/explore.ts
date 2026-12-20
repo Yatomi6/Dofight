@@ -3,16 +3,18 @@ import { z } from 'zod';
 export const BEST_FIGHT_CRITERIA = [
 	{ value: 'duree', label: 'Durée la plus courte', description: 'Classement par temps de combat le plus court.' },
 	{ value: 'tours', label: 'Moins de tours', description: 'Classement par nombre de tours le plus faible.' },
-	{ value: 'niveau', label: 'Niveau le plus bas', description: 'Classement par niveau minimum des personnages le plus bas.' },
+	{
+		value: 'niveau',
+		label: 'Niveau le plus bas',
+		description: 'Classement par niveau minimum des personnages le plus bas.'
+	},
 	{ value: 'recent', label: 'Plus récents', description: 'Classement par date de publication la plus récente.' }
 ] as const;
 export type BestFightCriterion = (typeof BEST_FIGHT_CRITERIA)[number]['value'];
 export const bestFightCriterionValues = BEST_FIGHT_CRITERIA.map((entry) => entry.value) as readonly BestFightCriterion[];
 
 export function parseBestFightCriterion(value: string | null | undefined): BestFightCriterion {
-	return typeof value === 'string' && (bestFightCriterionValues as readonly string[]).includes(value)
-		? value as BestFightCriterion
-		: 'duree';
+	return typeof value === 'string' && (bestFightCriterionValues as readonly string[]).includes(value) ? (value as BestFightCriterion) : 'duree';
 }
 
 export const LEADERBOARD_PERIODS = [
@@ -25,9 +27,7 @@ export type LeaderboardPeriod = (typeof LEADERBOARD_PERIODS)[number]['value'];
 export const leaderboardPeriodValues = LEADERBOARD_PERIODS.map((entry) => entry.value) as readonly LeaderboardPeriod[];
 
 export function parseLeaderboardPeriod(value: string | null | undefined): LeaderboardPeriod {
-	return typeof value === 'string' && (leaderboardPeriodValues as readonly string[]).includes(value)
-		? value as LeaderboardPeriod
-		: 'week';
+	return typeof value === 'string' && (leaderboardPeriodValues as readonly string[]).includes(value) ? (value as LeaderboardPeriod) : 'week';
 }
 
 export const PUBLICATION_RANGE_OPTIONS = [
@@ -40,9 +40,7 @@ export const publicationRangeValues = PUBLICATION_RANGE_OPTIONS.map((option) => 
 export const DEFAULT_PUBLICATION_RANGE: PublicationRange = '30d';
 
 export function parsePublicationRange(value: string | null | undefined): PublicationRange {
-	return typeof value === 'string' && (publicationRangeValues as readonly string[]).includes(value)
-		? value as PublicationRange
-		: DEFAULT_PUBLICATION_RANGE;
+	return typeof value === 'string' && (publicationRangeValues as readonly string[]).includes(value) ? (value as PublicationRange) : DEFAULT_PUBLICATION_RANGE;
 }
 
 export function publicationRangeLabel(range: PublicationRange) {
@@ -88,10 +86,30 @@ export const publicAchievementSchema = z.object({
 });
 
 const activityHour = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' });
-const activityDayMonth = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' });
-const activityMonthYear = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit', timeZone: 'Europe/Paris' });
-const activityHourPoint = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' });
-const activityDatePoint = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+const activityDayMonth = new Intl.DateTimeFormat('fr-FR', {
+	day: '2-digit',
+	month: '2-digit',
+	timeZone: 'Europe/Paris'
+});
+const activityMonthYear = new Intl.DateTimeFormat('fr-FR', {
+	month: 'short',
+	year: '2-digit',
+	timeZone: 'Europe/Paris'
+});
+const activityHourPoint = new Intl.DateTimeFormat('fr-FR', {
+	day: 'numeric',
+	month: 'short',
+	hour: '2-digit',
+	minute: '2-digit',
+	hourCycle: 'h23',
+	timeZone: 'Europe/Paris'
+});
+const activityDatePoint = new Intl.DateTimeFormat('fr-FR', {
+	day: 'numeric',
+	month: 'long',
+	year: 'numeric',
+	timeZone: 'Europe/Paris'
+});
 
 function parseActivityDate(value: string) {
 	const date = new Date(value);

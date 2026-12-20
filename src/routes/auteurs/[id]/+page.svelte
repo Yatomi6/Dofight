@@ -10,8 +10,9 @@
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let summary = $derived(data.summary);
-	let plural = (count: number) => count === 1 ? '' : 's';
+	let plural = (count: number) => (count === 1 ? '' : 's');
 </script>
+
 <Seo title={`${data.author.name} — Dofight`} description={'Découvre les combats publiés et les statistiques de ' + data.author.name + ' sur Dofight.'} type="profile" />
 <p class="detail-back"><a class="muted-link" href="/combats">← Tous les combats</a></p>
 {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
@@ -24,9 +25,12 @@
 			<h1>{data.author.name}</h1>
 			<p>
 				{#if summary.publications}
-					{summary.publications} combat{plural(summary.publications)} publié{plural(summary.publications)} sur {summary.dungeons} donjon{plural(summary.dungeons)}{#if data.author.memberSince} · Membre depuis {data.author.memberSince}{/if}
+					{summary.publications} combat{plural(summary.publications)} publié{plural(summary.publications)} sur {summary.dungeons}
+					donjon{plural(summary.dungeons)}{#if data.author.memberSince}
+						· Membre depuis {data.author.memberSince}{/if}
 				{:else}
-					Ce membre n’a pas encore publié de combat.{#if data.author.memberSince} Membre depuis {data.author.memberSince}.{/if}
+					Ce membre n’a pas encore publié de combat.{#if data.author.memberSince}
+						Membre depuis {data.author.memberSince}.{/if}
 				{/if}
 				{data.followerCount > 0 ? ` · ${data.followerCount} abonné${data.followerCount === 1 ? '' : 's'}` : ''}
 			</p>
@@ -56,8 +60,12 @@
 	</div>
 	<div class="author-stats">
 		<div><strong>{summary.publications}</strong><span>Publication{plural(summary.publications)}</span></div>
-		<div><strong>{summary.dungeons}</strong><span>Donjon{plural(summary.dungeons)} couvert{plural(summary.dungeons)}</span></div>
-		<div><strong>{summary.classes}</strong><span>Classe{plural(summary.classes)} jouée{plural(summary.classes)}</span></div>
+		<div>
+			<strong>{summary.dungeons}</strong><span>Donjon{plural(summary.dungeons)} couvert{plural(summary.dungeons)}</span>
+		</div>
+		<div>
+			<strong>{summary.classes}</strong><span>Classe{plural(summary.classes)} jouée{plural(summary.classes)}</span>
+		</div>
 		<div><strong>{summary.achievements}</strong><span>Succès partagé{plural(summary.achievements)}</span></div>
 	</div>
 </section>
@@ -73,7 +81,10 @@
 				</a>
 			{/each}
 		</div>
-		<p class="field-hint">Temps de combat partagé : {formatDuration(summary.totalDurationSeconds)}{#if summary.totalParticipants > 0} · {summary.totalParticipants} personnage{plural(summary.totalParticipants)} engagé{plural(summary.totalParticipants)}{/if}.</p>
+		<p class="field-hint">
+			Temps de combat partagé : {formatDuration(summary.totalDurationSeconds)}{#if summary.totalParticipants > 0}
+				· {summary.totalParticipants} personnage{plural(summary.totalParticipants)} engagé{plural(summary.totalParticipants)}{/if}.
+		</p>
 	{:else}
 		<p class="field-hint">Les classes utilisées dans ses publications apparaîtront ici.</p>
 	{/if}
@@ -83,7 +94,9 @@
 	<div class="panel-heading-row">
 		<div>
 			<h2 id="author-dungeon-badges-title">Badges de donjon</h2>
-			<p class="field-hint">Records actuels des donjons remportés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.</p>
+			<p class="field-hint">
+				Records actuels des donjons remportés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.
+			</p>
 		</div>
 		<span class="sample">{data.dungeonBadgeCount} badge{plural(data.dungeonBadgeCount)}</span>
 	</div>
@@ -96,7 +109,8 @@
 						{#each group.badges as badge, index (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + index)}
 							<li>
 								<a class="fight-badge" href={'/combats/' + badge.fight_id} data-badge-kind={badgeKind(badge.badge_type)} title={badgeDescription(badge)}>
-									<span class="fight-badge-medal" aria-hidden="true">★</span>{badgeLabel(badge)} <FightVersion version={badge.game_version} />
+									<span class="fight-badge-medal" aria-hidden="true">★</span>{badgeLabel(badge)}
+									<FightVersion version={badge.game_version} />
 								</a>
 							</li>
 						{/each}
@@ -111,7 +125,12 @@
 
 <section class="section">
 	<div class="section-heading">
-		<div><h2>Publications</h2><p>Retrouve les combats et les stratégies partagés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.</p></div>
+		<div>
+			<h2>Publications</h2>
+			<p>
+				Retrouve les combats et les stratégies partagés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.
+			</p>
+		</div>
 	</div>
 	{#if data.fights.length}
 		<div class="fight-list">

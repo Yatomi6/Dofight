@@ -1,14 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import {
-	SUPPORT_ENTRY_LIMIT,
-	SUPPORT_ENTRY_SELECT,
-	adsenseEntryFromEnv,
-	parseSupportEntries,
-	supportEntryFormSchema,
-	type SupportEntry,
-	type SupportEntryForm
-} from '../support.js';
+import { SUPPORT_ENTRY_LIMIT, SUPPORT_ENTRY_SELECT, adsenseEntryFromEnv, parseSupportEntries, supportEntryFormSchema, type SupportEntry, type SupportEntryForm } from '../support.js';
 
 export type PublicSupportEntries = {
 	links: SupportEntry[];
@@ -19,12 +11,7 @@ export type SupportMutation = { ok: true; message: string } | { ok: false; statu
 
 export async function listActiveSupportEntries(supabase: App.Locals['supabase']): Promise<PublicSupportEntries> {
 	if (!supabase) return { links: [], ads: [], unavailable: false };
-	const { data, error: failure } = await supabase.from('support_entries')
-		.select(SUPPORT_ENTRY_SELECT)
-		.eq('active', true)
-		.order('sort_order', { ascending: true })
-		.order('created_at', { ascending: true })
-		.limit(SUPPORT_ENTRY_LIMIT);
+	const { data, error: failure } = await supabase.from('support_entries').select(SUPPORT_ENTRY_SELECT).eq('active', true).order('sort_order', { ascending: true }).order('created_at', { ascending: true }).limit(SUPPORT_ENTRY_LIMIT);
 	if (failure) {
 		console.warn('Entrées de soutien indisponibles :', failure.message);
 		return { links: [], ads: [], unavailable: true };
@@ -45,11 +32,7 @@ export function withEnvAdsense(entries: PublicSupportEntries, client: string | n
 
 export async function listAdminSupportEntries(supabase: App.Locals['supabase']): Promise<SupportEntry[]> {
 	if (!supabase) return [];
-	const { data, error: failure } = await supabase.from('support_entries')
-		.select(SUPPORT_ENTRY_SELECT)
-		.order('sort_order', { ascending: true })
-		.order('created_at', { ascending: true })
-		.limit(SUPPORT_ENTRY_LIMIT);
+	const { data, error: failure } = await supabase.from('support_entries').select(SUPPORT_ENTRY_SELECT).order('sort_order', { ascending: true }).order('created_at', { ascending: true }).limit(SUPPORT_ENTRY_LIMIT);
 	if (failure) error(503, 'Les entrées de soutien sont temporairement indisponibles.');
 	return parseSupportEntries(data);
 }
@@ -91,7 +74,11 @@ export async function saveSupportEntry(supabase: App.Locals['supabase'], input: 
 	const { error: failure } = await supabase.from('support_entries').insert(row);
 	if (failure) {
 		if (failure.message?.includes('SUPPORT_LIMIT_REACHED')) {
-			return { ok: false, status: 409, message: `La limite de ${SUPPORT_ENTRY_LIMIT} entrées de soutien est atteinte.` };
+			return {
+				ok: false,
+				status: 409,
+				message: `La limite de ${SUPPORT_ENTRY_LIMIT} entrées de soutien est atteinte.`
+			};
 		}
 		return { ok: false, status: 503, message: 'Enregistrement impossible. Vérifie les valeurs et réessaie.' };
 	}

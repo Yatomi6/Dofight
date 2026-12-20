@@ -6,10 +6,7 @@ export const GAME_VERSION_MAX_LENGTH = 30;
 export const GAME_VERSION_PATTERN = '[0-9]+(\\.[0-9]+){0,3}';
 const gameVersionRegex = new RegExp(`^${GAME_VERSION_PATTERN}$`);
 
-export const gameVersionSchema = z.string().trim()
-	.min(1)
-	.max(GAME_VERSION_MAX_LENGTH)
-	.regex(gameVersionRegex, 'Version du jeu invalide.');
+export const gameVersionSchema = z.string().trim().min(1).max(GAME_VERSION_MAX_LENGTH).regex(gameVersionRegex, 'Version du jeu invalide.');
 
 export function normalizeGameVersionInput(value: string | null | undefined): string {
 	return typeof value === 'string' ? value.trim().slice(0, GAME_VERSION_MAX_LENGTH) : '';

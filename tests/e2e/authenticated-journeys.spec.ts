@@ -24,9 +24,15 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 			env,
 			stdio: ['ignore', 'pipe', 'pipe']
 		});
-		preview.stdout?.on('data', (chunk) => { output += String(chunk); });
-		preview.stderr?.on('data', (chunk) => { output += String(chunk); });
-		preview.on('exit', (code) => { output += `\n[preview exit ${code}]`; });
+		preview.stdout?.on('data', (chunk) => {
+			output += String(chunk);
+		});
+		preview.stderr?.on('data', (chunk) => {
+			output += String(chunk);
+		});
+		preview.on('exit', (code) => {
+			output += `\n[preview exit ${code}]`;
+		});
 		const deadline = Date.now() + 30_000;
 		let detail = '';
 		while (Date.now() < deadline && preview.exitCode === null) {
@@ -139,9 +145,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByText('Tu suis maintenant cet auteur.')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Ne plus suivre' })).toBeVisible();
 		await expect(page.locator('.author-copy')).toContainText('1 abonné');
-		expect(mock.state.follows).toEqual([
-			expect.objectContaining({ follower_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID })
-		]);
+		expect(mock.state.follows).toEqual([expect.objectContaining({ follower_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID })]);
 		await page.goto(`${APP_URL}/compte`);
 		const followedPanel = page.locator('section.panel', { has: page.getByRole('heading', { name: /Auteurs suivis/ }) });
 		await expect(followedPanel).toContainText('Yatomi');
@@ -194,14 +198,26 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(savedFilterSelect.locator('option[title]')).toHaveAttribute('title', /≤ 10 tours/);
 		await expect(savedFilterSelect.locator('option[title]')).toHaveAttribute('title', /Version du jeu : 3\.8\.4\.9/);
 		expect(mock.state.savedFilters).toEqual([
-			expect.objectContaining({ user_id: TEST_USER.id, name: 'Crâ rapide', query: 'member=Cr%C3%A2&version=3.8.4.9&tours_max=10&tri=niveau-min-desc' })
+			expect.objectContaining({
+				user_id: TEST_USER.id,
+				name: 'Crâ rapide',
+				query: 'member=Cr%C3%A2&version=3.8.4.9&tours_max=10&tri=niveau-min-desc'
+			})
 		]);
 		await expectAccessible(page, '/combats connecté');
 		const savedFilterGeometry = await page.locator('.filter-panel').evaluate((panel) => {
 			const saved = panel.querySelector('.saved-filters')!.getBoundingClientRect();
 			const sort = panel.querySelector('.filter-sort-add')!.getBoundingClientRect();
 			const bounds = panel.getBoundingClientRect();
-			return { savedLeft: saved.left, savedRight: saved.right, sortRight: sort.right, savedTop: saved.top, sortBottom: sort.bottom, boundsRight: bounds.right, overflow: panel.scrollWidth - panel.clientWidth };
+			return {
+				savedLeft: saved.left,
+				savedRight: saved.right,
+				sortRight: sort.right,
+				savedTop: saved.top,
+				sortBottom: sort.bottom,
+				boundsRight: bounds.right,
+				overflow: panel.scrollWidth - panel.clientWidth
+			};
 		});
 		expect(savedFilterGeometry.savedLeft).toBeGreaterThanOrEqual(savedFilterGeometry.sortRight - 1);
 		expect(savedFilterGeometry.savedTop).toBeLessThan(savedFilterGeometry.sortBottom);
@@ -213,7 +229,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 			const saved = panel.querySelector('.saved-filters')!.getBoundingClientRect();
 			const bounds = panel.getBoundingClientRect();
 			return {
-				savedLeft: saved.left, savedRight: saved.right, boundsLeft: bounds.left, boundsRight: bounds.right,
+				savedLeft: saved.left,
+				savedRight: saved.right,
+				boundsLeft: bounds.left,
+				boundsRight: bounds.right,
 				panelOverflow: panel.scrollWidth - panel.clientWidth,
 				pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
 			};
@@ -283,9 +302,18 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(contributorPending.locator('.timestamp-cross')).toHaveCount(0);
 		await expect(page.locator('.timestamp-groups')).not.toContainText('Tour 3');
 		await expect(page.locator('.timestamps-section')).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
-		expect(mock.state.timestamps).toEqual(expect.arrayContaining([
-			expect.objectContaining({ fight_id: PUBLIC_FIGHT_GRANGE_ID, author_id: TEST_USER.id, title: 'Tours de jeu', label: 'Tour 3', seconds: 65, status: 'pending' })
-		]));
+		expect(mock.state.timestamps).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					fight_id: PUBLIC_FIGHT_GRANGE_ID,
+					author_id: TEST_USER.id,
+					title: 'Tours de jeu',
+					label: 'Tour 3',
+					seconds: 65,
+					status: 'pending'
+				})
+			])
+		);
 		const contributorOwnPending = mock.state.timestamps.find((entry) => entry.fight_id === PUBLIC_FIGHT_GRANGE_ID && entry.author_id === TEST_USER.id && entry.label === 'Tour 3');
 		expect(contributorOwnPending).toBeDefined();
 		const forbiddenApproval = await page.request.post(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}?/approveTimestamp`, {
@@ -295,9 +323,16 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		expect(forbiddenApproval.status()).toBe(403);
 		expect(mock.state.timestamps.find((entry) => entry.id === contributorOwnPending!.id)?.status).toBe('pending');
 		mock.state.timestamps.push({
-			id: '77777777-7777-4777-8777-777777777779', fight_id: PUBLIC_FIGHT_GRANGE_ID, author_id: PUBLIC_AUTHOR_ID,
-			title: 'Phase du boss', label: 'Phase 2', seconds: 200, status: 'pending',
-			approved_at: null, approved_by: null, created_at: '2026-01-04T10:00:00.000Z'
+			id: '77777777-7777-4777-8777-777777777779',
+			fight_id: PUBLIC_FIGHT_GRANGE_ID,
+			author_id: PUBLIC_AUTHOR_ID,
+			title: 'Phase du boss',
+			label: 'Phase 2',
+			seconds: 200,
+			status: 'pending',
+			approved_at: null,
+			approved_by: null,
+			created_at: '2026-01-04T10:00:00.000Z'
 		});
 		await page.reload();
 		await expect(page.locator('.timestamp-pending')).toContainText('Tour 3');
@@ -397,7 +432,15 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.screenshot-card').nth(0).locator('figcaption')).not.toContainText('Écran de fin de combat');
 		await expect(page.locator('.screenshot-card').nth(1).locator('figcaption')).toContainText('Écran de fin de combat');
 		await expect(page.locator('.screenshot-card').nth(1).locator('figcaption')).toContainText('Composition finale');
-		await expect.poll(() => page.locator('.screenshot-card').nth(0).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+		await expect
+			.poll(() =>
+				page
+					.locator('.screenshot-card')
+					.nth(0)
+					.locator('img')
+					.evaluate((img: HTMLImageElement) => img.naturalWidth)
+			)
+			.toBeGreaterThan(0);
 		expect(mock.state.fight).toMatchObject({
 			id: TEST_FIGHT_ID,
 			encounter_id: 'grange-du-tournesol',
@@ -439,7 +482,9 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByRole('button', { name: 'Ajouter un timecode' }).click();
 		await expect(page.getByText(/Timecode invalide/)).toBeVisible();
 		await expect(timestampForm.getByLabel('Titre')).toHaveValue('Titre à corriger');
-		const playTurnsGroup = page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) });
+		const playTurnsGroup = page.locator('.timestamp-group', {
+			has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' })
+		});
 		await expect(playTurnsGroup.locator('.timestamp-button')).toContainText('1:30');
 		await expect(playTurnsGroup.locator('.timestamp-button')).toContainText('Tour 1');
 		const authorDeleteTour1 = playTurnsGroup.getByRole('button', { name: /Supprimer le timecode/ });
@@ -450,21 +495,44 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.timestamps-section').getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
 		await expect(page.locator('.timestamps-section')).not.toContainText(/temps fort/i);
 		await expect(page.locator('.timestamps-section')).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
-		expect(mock.state.timestamps).toEqual(expect.arrayContaining([
-			expect.objectContaining({ fight_id: TEST_FIGHT_ID, author_id: TEST_USER.id, title: 'Tours de jeu', label: 'Tour 1', seconds: 90, status: 'approved' })
-		]));
+		expect(mock.state.timestamps).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					fight_id: TEST_FIGHT_ID,
+					author_id: TEST_USER.id,
+					title: 'Tours de jeu',
+					label: 'Tour 1',
+					seconds: 90,
+					status: 'approved'
+				})
+			])
+		);
 
 		// Propositions de contributeurs : l'auteur du combat les valide ou les refuse.
 		mock.state.timestamps.push(
 			{
-				id: '77777777-7777-4777-8777-777777777771', fight_id: TEST_FIGHT_ID, author_id: PUBLIC_AUTHOR_ID,
-				title: 'Phase du boss', label: 'Phase 1', seconds: 150, status: 'pending',
-				approved_at: null, approved_by: null, created_at: '2026-01-02T10:00:00.000Z'
+				id: '77777777-7777-4777-8777-777777777771',
+				fight_id: TEST_FIGHT_ID,
+				author_id: PUBLIC_AUTHOR_ID,
+				title: 'Phase du boss',
+				label: 'Phase 1',
+				seconds: 150,
+				status: 'pending',
+				approved_at: null,
+				approved_by: null,
+				created_at: '2026-01-02T10:00:00.000Z'
 			},
 			{
-				id: '77777777-7777-4777-8777-777777777772', fight_id: TEST_FIGHT_ID, author_id: PUBLIC_AUTHOR_ID,
-				title: 'Phase du boss', label: 'Phase 2', seconds: 210, status: 'pending',
-				approved_at: null, approved_by: null, created_at: '2026-01-03T10:00:00.000Z'
+				id: '77777777-7777-4777-8777-777777777772',
+				fight_id: TEST_FIGHT_ID,
+				author_id: PUBLIC_AUTHOR_ID,
+				title: 'Phase du boss',
+				label: 'Phase 2',
+				seconds: 210,
+				status: 'pending',
+				approved_at: null,
+				approved_by: null,
+				created_at: '2026-01-03T10:00:00.000Z'
 			}
 		);
 		await page.reload();
@@ -472,10 +540,12 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		const pendingBox = page.locator('.timestamp-pending');
 		await expect(pendingBox).toContainText('Propositions à valider (2)');
 		await expect(pendingBox).toContainText('Phase du boss · Phase 1');
-		const pendingGeometry = await pendingBox.locator('.timestamp-item').evaluateAll((items) => items.map((item) => {
-			const rect = item.getBoundingClientRect();
-			return { left: rect.left, right: rect.right, top: rect.top };
-		}));
+		const pendingGeometry = await pendingBox.locator('.timestamp-item').evaluateAll((items) =>
+			items.map((item) => {
+				const rect = item.getBoundingClientRect();
+				return { left: rect.left, right: rect.right, top: rect.top };
+			})
+		);
 		expect(pendingGeometry).toHaveLength(2);
 		expect(Math.abs(pendingGeometry[0].top - pendingGeometry[1].top)).toBeLessThanOrEqual(1);
 		expect(pendingGeometry[1].left).toBeGreaterThan(pendingGeometry[0].right - 1);
@@ -488,7 +558,9 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(pendingBox.getByRole('button', { name: 'Refuser', exact: true })).toHaveCount(0);
 		await pendingBox.locator('.timestamp-item', { hasText: 'Phase 1' }).getByRole('button', { name: 'Valider' }).click();
 		await expect(page.getByText('Timecode validé.')).toBeVisible();
-		const bossGroup = page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Phase du boss' }) });
+		const bossGroup = page.locator('.timestamp-group', {
+			has: page.getByRole('heading', { level: 3, name: 'Phase du boss' })
+		});
 		await expect(bossGroup.locator('.timestamp-button')).toContainText('2:30');
 		await expect(bossGroup.locator('.timestamp-button')).toContainText('Phase 1');
 		const contributorMeta = bossGroup.locator('.timestamp-contributor');
@@ -502,7 +574,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		});
 		expect(contributorStyle.fontSize).toBeLessThanOrEqual(12);
 		expect(contributorStyle.fontWeight).toBeLessThan(600);
-		expect(mock.state.timestamps.find((entry) => entry.id === '77777777-7777-4777-8777-777777777771')).toMatchObject({ status: 'approved', approved_by: TEST_USER.id });
+		expect(mock.state.timestamps.find((entry) => entry.id === '77777777-7777-4777-8777-777777777771')).toMatchObject({
+			status: 'approved',
+			approved_by: TEST_USER.id
+		});
 		const refusePhase2 = page.locator('.timestamp-pending .timestamp-item', { hasText: 'Phase 2' }).getByRole('button', { name: /Refuser la proposition/ });
 		await expect(refusePhase2).toHaveText('×');
 		const refuseBox = await refusePhase2.boundingBox();
@@ -544,7 +619,9 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
 		expect(mock.state.favorites).toHaveLength(0);
 
-		const publicationsPanel = page.locator('section.panel', { has: page.getByRole('heading', { level: 2, name: 'Modifier mes publications' }) });
+		const publicationsPanel = page.locator('section.panel', {
+			has: page.getByRole('heading', { level: 2, name: 'Modifier mes publications' })
+		});
 		await expect(publicationsPanel.getByText(/Grange du Tournesol Affamé/)).toBeVisible();
 		await expect(publicationsPanel.locator('.fight-version')).toHaveText('Version 3.8.4.9');
 		await expect(publicationsPanel.locator('.fight-badge').first()).toContainText('Plus rapide solo');
@@ -581,7 +658,9 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await editRows.nth(1).locator('.screenshot-remove').click();
 		await expect(editRows).toHaveCount(1);
 		await page.locator('input[name="screenshots"]').setInputFiles({
-			name: 'autre-vue.png', mimeType: 'image/png', buffer: TINY_PNG
+			name: 'autre-vue.png',
+			mimeType: 'image/png',
+			buffer: TINY_PNG
 		});
 		await expect(editRows).toHaveCount(2);
 		await editRows.nth(1).locator('.screenshot-caption').fill('Autre vue');
@@ -609,8 +688,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.screenshot-card').nth(0).locator('figcaption')).toContainText('Écran de fin de combat');
 		await expect(page.locator('.screenshot-card').nth(1).locator('figcaption')).toContainText('Composition finale');
 		await expect(page.locator('.screenshot-card').nth(1).locator('figcaption')).not.toContainText('Écran de fin de combat');
-		const editedShots = mock.state.screenshots.filter((shot) => shot.fight_id === TEST_FIGHT_ID)
-			.sort((left, right) => left.position - right.position);
+		const editedShots = mock.state.screenshots.filter((shot) => shot.fight_id === TEST_FIGHT_ID).sort((left, right) => left.position - right.position);
 		expect(editedShots).toHaveLength(2);
 		expect(editedShots[0]).toMatchObject({ kind: 'fin_combat', caption: 'Autre vue', position: 0 });
 		expect(editedShots[1]).toMatchObject({ kind: 'autre', caption: 'Composition finale', position: 1 });
@@ -621,9 +699,16 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		});
 
 		mock.state.timestamps.push({
-			id: '77777777-7777-4777-8777-777777777773', fight_id: PUBLIC_FIGHT_GRANGE_ID, author_id: PUBLIC_AUTHOR_ID,
-			title: 'Placement', label: 'Placement clé', seconds: 120, status: 'pending',
-			approved_at: null, approved_by: null, created_at: '2026-01-05T10:00:00.000Z'
+			id: '77777777-7777-4777-8777-777777777773',
+			fight_id: PUBLIC_FIGHT_GRANGE_ID,
+			author_id: PUBLIC_AUTHOR_ID,
+			title: 'Placement',
+			label: 'Placement clé',
+			seconds: 120,
+			status: 'pending',
+			approved_at: null,
+			approved_by: null,
+			created_at: '2026-01-05T10:00:00.000Z'
 		});
 		mock.state.admin = true;
 		await page.goto(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
@@ -662,9 +747,16 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByLabel('URL du lien').fill('https://exemple.test/cagnotte-e2e');
 		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
 		await expect(page.getByRole('tabpanel')).toContainText('Cagnotte E2E');
-		expect(mock.state.supportEntries).toEqual(expect.arrayContaining([
-			expect.objectContaining({ kind: 'link', title: 'Cagnotte E2E', url: 'https://exemple.test/cagnotte-e2e', active: true })
-		]));
+		expect(mock.state.supportEntries).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					kind: 'link',
+					title: 'Cagnotte E2E',
+					url: 'https://exemple.test/cagnotte-e2e',
+					active: true
+				})
+			])
+		);
 		await page.getByLabel('Type').selectOption('ad');
 		await page.getByLabel('Format publicitaire').selectOption('banner');
 		await page.getByLabel('Titre').fill('Bannière E2E');
@@ -673,9 +765,18 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByLabel('Ordre d’affichage').fill('5');
 		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
 		await expect(page.getByRole('tabpanel')).toContainText('Bannière E2E');
-		expect(mock.state.supportEntries).toEqual(expect.arrayContaining([
-			expect.objectContaining({ kind: 'ad', title: 'Bannière E2E', url: 'https://partenaire.test/pub', image_url: 'https://partenaire.test/pub.png', sort_order: 5, active: true })
-		]));
+		expect(mock.state.supportEntries).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					kind: 'ad',
+					title: 'Bannière E2E',
+					url: 'https://partenaire.test/pub',
+					image_url: 'https://partenaire.test/pub.png',
+					sort_order: 5,
+					active: true
+				})
+			])
+		);
 		await page.getByLabel('Type').selectOption('ad');
 		await page.getByLabel('Format publicitaire').selectOption('adsense');
 		await page.getByLabel('Titre').fill('AdSense E2E');
@@ -683,12 +784,20 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByLabel('Identifiant d’emplacement AdSense').fill('1234567890');
 		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
 		await expect(page.getByRole('tabpanel')).toContainText('AdSense E2E');
-		expect(mock.state.supportEntries).toEqual(expect.arrayContaining([
-			expect.objectContaining({
-				kind: 'ad', title: 'AdSense E2E', url: null, image_url: null, embed_url: null,
-				adsense_client: 'ca-pub-1234567890123456', adsense_slot: '1234567890', active: true
-			})
-		]));
+		expect(mock.state.supportEntries).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					kind: 'ad',
+					title: 'AdSense E2E',
+					url: null,
+					image_url: null,
+					embed_url: null,
+					adsense_client: 'ca-pub-1234567890123456',
+					adsense_slot: '1234567890',
+					active: true
+				})
+			])
+		);
 		await page.getByLabel('Entrée de soutien').selectOption({ label: 'Lien — Cagnotte E2E' });
 		await page.getByLabel('Titre').fill('Cagnotte E2E modifiée');
 		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();

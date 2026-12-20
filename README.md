@@ -36,13 +36,17 @@ Le serveur de développement est disponible sur http://localhost:5173.
 
 ```bash
 npm run check
+npm run lint
+npm run format:check
 npm run build
 npm run test:unit
+npm run test:coverage
 npm run test:e2e   # installer Chromium une fois : npx playwright install chromium
+npm run audit:deps
 npm test           # unit puis e2e
 ```
 
-`check` vérifie les types et les composants Svelte, `build` génère l’application de production pour Vercel, `test:unit` lance Vitest et `test:e2e` lance Playwright (parcours critiques, accessibilité axe, SEO, mobile tactile) sans jamais toucher la base de production. Détails et checklist des tests sur de vrais téléphones : [`docs/QUALITE.md`](docs/QUALITE.md).
+`check` vérifie les types et les composants Svelte, `lint` lance ESLint et `format:check` vérifie le formatage Prettier, `build` génère l’application de production pour Vercel, `test:unit` et `test:coverage` lancent Vitest (avec couverture V8), `test:e2e` lance Playwright (parcours critiques, accessibilité axe, SEO, mobile tactile) sans jamais toucher la base de production et `audit:deps` contrôle les dépendances de production. Détails et checklist des tests sur de vrais téléphones : [`docs/QUALITE.md`](docs/QUALITE.md).
 
 ## Supabase et sécurité
 
@@ -81,7 +85,7 @@ src/
   app.css           Point d’entrée des styles
   hooks.server.ts   Session Supabase et en-têtes de sécurité
 tests/            Tests Vitest (unitaires/serveur) et Playwright (E2E)
-static/           robots.txt, image Open Graph og-image.png, ressources publiques
+static/           image Open Graph og-image.png, ressources publiques (robots.txt est une route dynamique)
 supabase/migrations/  Schéma, sécurité, vues/RPC et données versionnés
 docs/             Guides d’exploitation, sécurité, modération, authentification, légal, qualité
 AGENTS.md         Référence d’architecture pour les agents et développeurs

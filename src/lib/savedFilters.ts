@@ -15,9 +15,7 @@ export const savedFilterSchema = z.object({
 });
 export type SavedFilter = z.infer<typeof savedFilterSchema>;
 
-export const savedFilterNameSchema = z.string().trim()
-	.min(1, 'Donne un nom à ton filtre.')
-	.max(SAVED_FILTER_NAME_MAX, `Le nom du filtre est limité à ${SAVED_FILTER_NAME_MAX} caractères.`);
+export const savedFilterNameSchema = z.string().trim().min(1, 'Donne un nom à ton filtre.').max(SAVED_FILTER_NAME_MAX, `Le nom du filtre est limité à ${SAVED_FILTER_NAME_MAX} caractères.`);
 
 export type SavedFilterSummaryFields = {
 	q: string;
@@ -44,12 +42,16 @@ function boundedRange(min: number | null, max: number | null, unit: string, pref
 }
 
 function foldText(value: string) {
-	return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').trim();
+	return value
+		.normalize('NFD')
+		.replace(/\p{Diacritic}/gu, '')
+		.toLocaleLowerCase('fr')
+		.trim();
 }
 
 export function describeSavedFilter(filters: SavedFilterSummaryFields, dungeonTitle = ''): string {
 	const parts: string[] = [];
-	const dungeon = filters.donjon ? (dungeonTitle || filters.donjon) : '';
+	const dungeon = filters.donjon ? dungeonTitle || filters.donjon : '';
 	const qRepeatsDungeon = Boolean(filters.q && dungeon && foldText(filters.q) === foldText(dungeon));
 	if (filters.q && !qRepeatsDungeon) parts.push(`Recherche : « ${filters.q} »`);
 	if (dungeon) parts.push(`Donjon : ${dungeon}`);

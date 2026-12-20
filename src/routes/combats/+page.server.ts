@@ -1,9 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import {
-	LIBRARY_PAGE_SIZE, canonicalLibraryParams, getDungeonDetails, listClasses, listFightsPage,
-	listLibraryGameVersions, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters, type LibraryFilters
-} from '#lib/server/catalogue.js';
+import { LIBRARY_PAGE_SIZE, canonicalLibraryParams, getDungeonDetails, listClasses, listFightsPage, listLibraryGameVersions, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters, type LibraryFilters } from '#lib/server/catalogue.js';
 import { createSavedFilter, deleteSavedFilter, listSavedFilters } from '#lib/server/savedFilters.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -27,12 +24,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	// « Charger plus » est cumulatif : ?page=N affiche les N premières pages (rechargement et historique inclus).
 	const pageCount = Math.min(requestedPage, 50);
-	const [classes, initialResult, saved, gameVersions] = await Promise.all([
-		listClasses(locals.supabase),
-		listFightsPage(locals.supabase, filters, 1, pageCount * LIBRARY_PAGE_SIZE),
-		user && locals.supabase ? listSavedFilters(locals.supabase, user.id) : Promise.resolve({ filters: [], unavailable: false }),
-		listLibraryGameVersions(locals.supabase)
-	]);
+	const [classes, initialResult, saved, gameVersions] = await Promise.all([listClasses(locals.supabase), listFightsPage(locals.supabase, filters, 1, pageCount * LIBRARY_PAGE_SIZE), user && locals.supabase ? listSavedFilters(locals.supabase, user.id) : Promise.resolve({ filters: [], unavailable: false }), listLibraryGameVersions(locals.supabase)]);
 	let result = initialResult;
 	if (filters.version && !gameVersions.includes(filters.version)) {
 		filters.version = '';

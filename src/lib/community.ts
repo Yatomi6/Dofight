@@ -1,5 +1,7 @@
 export const SCREENSHOT_BUCKET = 'fight-screenshots';
 export const MAX_SCREENSHOTS_PER_FIGHT = 6;
+// Miroir des limites du trigger SQL limit_fight_timestamps (20 par combat, 100 par jour).
+export { MAX_TIMESTAMPS_PER_DAY, MAX_TIMESTAMPS_PER_FIGHT } from './limits.js';
 export const MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024;
 export const SCREENSHOT_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 export type ScreenshotMime = (typeof SCREENSHOT_MIME_TYPES)[number];
@@ -66,5 +68,5 @@ export function lastTimestampTitle(timestamps: readonly Pick<FightTimestamp, 'au
 }
 
 export function screenshotMime(value: string): ScreenshotMime | null {
-	return (SCREENSHOT_MIME_TYPES as readonly string[]).includes(value) ? value as ScreenshotMime : null;
+	return (SCREENSHOT_MIME_TYPES as readonly string[]).includes(value) ? (value as ScreenshotMime) : null;
 }

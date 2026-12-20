@@ -13,6 +13,7 @@
 		return query ? '/succes?' + query : '/succes';
 	}
 </script>
+
 <Seo title="Succès — Guides et meilleurs combats — Dofight" description="Tous les succès des donjons DOFUS : meilleurs combats publiés, conseils des joueurs et ressources externes." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
 <div class="page-heading">
@@ -22,7 +23,8 @@
 </div>
 
 <form class="filter-panel guide-search" method="GET" action="/succes">
-	<label class="filter-search">Rechercher un succès ou un donjon
+	<label class="filter-search">
+		Rechercher un succès ou un donjon
 		<input name="q" value={data.q} maxlength="120" placeholder="Ex. : Koulosse, sans faute…" />
 	</label>
 	<button class="button" type="submit">Rechercher</button>
@@ -46,9 +48,9 @@
 	</div>
 	{#if data.totalPages > 1}
 		<nav class="pagination" aria-label="Pagination des succès">
-			{#if data.page > 1}<a class="secondary" href={pageHref(data.page - 1)} rel="prev">← Précédent</a>{:else}<span class="secondary disabled" aria-disabled="true">← Précédent</span>{/if}
+			{#if data.page > 1}<a class="secondary" href={pageHref(data.page - 1)} rel="prev">← Précédent</a>{:else}<span class="secondary disabled" aria-disabled="true"> ← Précédent </span>{/if}
 			<span class="pagination-info">Page {data.page} sur {data.totalPages}</span>
-			{#if data.page < data.totalPages}<a class="secondary" href={pageHref(data.page + 1)} rel="next">Suivant →</a>{:else}<span class="secondary disabled" aria-disabled="true">Suivant →</span>{/if}
+			{#if data.page < data.totalPages}<a class="secondary" href={pageHref(data.page + 1)} rel="next"> Suivant → </a>{:else}<span class="secondary disabled" aria-disabled="true">Suivant →</span>{/if}
 		</nav>
 	{/if}
 {:else}

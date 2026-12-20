@@ -2,18 +2,32 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { LEGAL_CONTACT, LEGAL_EDITOR, LEGAL_LOG_RETENTION } from '#lib/legal.js';
 </script>
+
 <Seo title="Politique de confidentialité — Dofight" description="Politique de confidentialité et données personnelles de Dofight." />
 <article class="panel legal-panel">
 	<h1>Politique de confidentialité</h1>
-	<p>Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>{LEGAL_EDITOR}</strong>. Contact : <strong>{LEGAL_CONTACT}</strong>.</p>
+	<p>
+		Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>{LEGAL_EDITOR}</strong>. Contact : <strong>{LEGAL_CONTACT}</strong>.
+	</p>
 	<h2>Données collectées</h2>
 	<ul>
-		<li><strong>Compte</strong> : identifiant technique du compte et données d’autorisation Discord transmises lors de la connexion via Discord OAuth (identifiant Discord, pseudo et avatar). Supabase Auth reçoit aussi l’adresse e-mail associée au compte Discord pour l’authentification ; Dofight ne l’affiche pas et ne l’utilise pas dans ses fonctionnalités.</li>
-		<li><strong>Profil</strong> : avatar Discord, pseudo, date de création, bio et liens personnalisés (facultatifs). L’avatar Discord, le pseudo, la date de création, la bio et les liens sont publics lorsque tu as au moins un combat publié ; tu peux suivre des auteurs et recevoir des notifications privées (nouveaux combats et modifications cruciales), visibles uniquement par toi. Tes filtres de bibliothèque enregistrés sont privés, visibles uniquement par toi.</li>
-		<li><strong>Publications</strong> : donjon, composition, niveaux, stuff, tours, durée, lien vidéo, description, succès, date de publication et statut de publication.</li>
-		<li><strong>Signalements</strong> : identifiant du combat signalé, motif, message, statut de traitement et identifiant du compte qui a signalé (conservé tant que ce compte existe, puis anonymisé à sa suppression).</li>
+		<li>
+			<strong>Compte</strong> : identifiant technique du compte et données d’autorisation Discord transmises lors de la connexion via Discord OAuth (identifiant Discord, pseudo et avatar). Supabase Auth reçoit aussi l’adresse e-mail associée au compte Discord pour l’authentification ; Dofight ne l’affiche pas et ne l’utilise pas dans ses fonctionnalités.
+		</li>
+		<li>
+			<strong>Profil</strong> : avatar Discord, pseudo, date de création, bio et liens personnalisés (facultatifs). L’avatar Discord, le pseudo, la date de création, la bio et les liens sont publics lorsque tu as au moins un combat publié ; tu peux suivre des auteurs et recevoir des notifications privées (nouveaux combats et modifications cruciales), visibles uniquement par toi. Tes filtres de bibliothèque
+			enregistrés sont privés, visibles uniquement par toi.
+		</li>
+		<li>
+			<strong>Publications</strong> : donjon, composition, niveaux, stuff, tours, durée, lien vidéo, description, succès, date de publication et statut de publication.
+		</li>
+		<li>
+			<strong>Signalements</strong> : identifiant du combat signalé, motif, message, statut de traitement et identifiant du compte qui a signalé (conservé tant que ce compte existe, puis anonymisé à sa suppression).
+		</li>
 		<li><strong>Modération</strong> : motifs de suspension et journal des actions d’administration.</li>
-		<li><strong>Soutien et publicités</strong> : sur la page <a class="muted-link" href="/soutenir">/soutenir</a>, ton choix d’afficher ou de masquer les publicités, sa version et sa date sont enregistrés uniquement dans le stockage local de ton navigateur et ne sont pas envoyés à Dofight.</li>
+		<li>
+			<strong>Soutien et publicités</strong> : sur la page <a class="muted-link" href="/soutenir">/soutenir</a>, ton choix d’afficher ou de masquer les publicités, sa version et sa date sont enregistrés uniquement dans le stockage local de ton navigateur et ne sont pas envoyés à Dofight.
+		</li>
 	</ul>
 	<h2>Finalités et bases légales</h2>
 	<ul>
@@ -22,15 +36,29 @@
 		<li>Conserver les journaux d’administration : intérêt légitime à la sécurité et à la traçabilité des actions.</li>
 	</ul>
 	<h2>Destinataires et sous-traitants</h2>
-	<p>Les données sont traitées par Supabase Inc. (authentification et base de données) et Vercel Inc. (hébergement du site). La connexion et la création de compte passent par Discord OAuth : Discord Inc. transmet à Supabase Auth les données de profil et d’autorisation nécessaires. Les services de vidéo (YouTube, Dailymotion) reçoivent uniquement les informations nécessaires à l’affichage des vidéos. Sur la seule page <a class="muted-link" href="/soutenir">/soutenir</a> et uniquement après ton accord, les partenaires publicitaires configurés par l’éditeur (par exemple Google AdSense le cas échéant) ainsi que les services de cagnotte externes peuvent recevoir des données techniques (adresse IP, agent utilisateur, page de provenance) lors du chargement d’une publicité ou de l’ouverture d’un lien. Les données ne sont pas vendues par Dofight.</p>
+	<p>
+		Les données sont traitées par Supabase Inc. (authentification et base de données) et Vercel Inc. (hébergement du site). La connexion et la création de compte passent par Discord OAuth : Discord Inc. transmet à Supabase Auth les données de profil et d’autorisation nécessaires. Les services de vidéo (YouTube, Dailymotion) reçoivent uniquement les informations nécessaires à l’affichage des
+		vidéos. Sur la seule page <a class="muted-link" href="/soutenir"> /soutenir </a> et uniquement après ton accord, les partenaires publicitaires configurés par l’éditeur (par exemple Google AdSense le cas échéant) ainsi que les services de cagnotte externes peuvent recevoir des données techniques (adresse IP, agent utilisateur, page de provenance) lors du chargement d’une publicité ou de l’ouverture
+		d’un lien. Les données ne sont pas vendues par Dofight.
+	</p>
 	<h2>Durées de conservation</h2>
-	<p>Les données du compte et les publications sont conservées jusqu’à leur suppression par l’utilisateur ou leur suppression pour modération. La suppression du compte efface le profil, les publications et les fichiers de captures de l’utilisateur. Les signalements qu’il a rédigés sont anonymisés (le lien avec le compte est supprimé) et conservés pour la modération ; ils sont supprimés avec le combat concerné ou par un administrateur. Les timecodes qu’il a proposés ou validés sur les combats d’autres auteurs sont aussi anonymisés. Les journaux d’administration sont conservés <strong>{LEGAL_LOG_RETENTION}</strong> et peuvent contenir, pour les actions de modération antérieures, des copies de données te concernant (par exemple l’identifiant du compte auteur d’un signalement) ; la suppression du compte n’y ajoute aucune entrée. Les entrées plus anciennes sont supprimées automatiquement chaque jour.</p>
+	<p>
+		Les données du compte et les publications sont conservées jusqu’à leur suppression par l’utilisateur ou leur suppression pour modération. La suppression du compte efface le profil, les publications et les fichiers de captures de l’utilisateur. Les signalements qu’il a rédigés sont anonymisés (le lien avec le compte est supprimé) et conservés pour la modération ; ils sont supprimés avec le
+		combat concerné ou par un administrateur. Les timecodes qu’il a proposés ou validés sur les combats d’autres auteurs sont aussi anonymisés. Les journaux d’administration sont conservés <strong>{LEGAL_LOG_RETENTION}</strong> et peuvent contenir, pour les actions de modération antérieures, des copies de données te concernant (par exemple l’identifiant du compte auteur d’un signalement) ; la suppression
+		du compte n’y ajoute aucune entrée. Les entrées plus anciennes sont supprimées automatiquement chaque jour.
+	</p>
 	<h2>Cookies</h2>
-	<p>Dofight utilise des cookies techniques strictement nécessaires à la connexion (état OAuth/PKCE et session Supabase) et aucune mesure d’audience. Aucune publicité n’est chargée sur les autres pages du site. Sur la seule page <a class="muted-link" href="/soutenir">/soutenir</a>, si tu cliques sur « Afficher les publicités », des contenus publicitaires tiers (iframe, bannière ou Google AdSense) peuvent être chargés et déposer leurs propres cookies ou traceurs ; ton choix, sa version et sa date sont mémorisés dans le stockage local du navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.</p>
+	<p>
+		Dofight utilise des cookies techniques strictement nécessaires à la connexion (état OAuth/PKCE et session Supabase) et aucune mesure d’audience. Aucune publicité n’est chargée sur les autres pages du site. Sur la seule page <a class="muted-link" href="/soutenir"> /soutenir </a>, si tu cliques sur « Afficher les publicités », des contenus publicitaires tiers (iframe, bannière ou Google AdSense)
+		peuvent être chargés et déposer leurs propres cookies ou traceurs ; ton choix, sa version et sa date sont mémorisés dans le stockage local du navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
+	</p>
 	<h2>Tes droits</h2>
 	<p>Tu peux modifier ton pseudo, ta bio et tes liens depuis « Mon compte », et supprimer définitivement ton compte Dofight depuis « Mon compte » (cette suppression ne supprime pas ton compte Discord). Pour exercer tes droits (accès, rectification, effacement, portabilité, limitation, opposition), écris à l’adresse de contact. Tu peux aussi saisir la CNIL en France (cnil.fr).</p>
 	<h2>Sécurité</h2>
-	<p>Les accès sont protégés par l’authentification Discord via Supabase Auth (OAuth 2.0 avec PKCE) ; aucun mot de passe Dofight n’est créé ni stocké. Les cookies de session sont HttpOnly et SameSite=Lax. Les règles de sécurité de la base limitent chaque utilisateur à ses propres données, et les actions d’administration sont journalisées. Aucun système n’étant infaillible, signale tout incident via l’adresse de contact.</p>
+	<p>
+		Les accès sont protégés par l’authentification Discord via Supabase Auth (OAuth 2.0 avec PKCE) ; aucun mot de passe Dofight n’est créé ni stocké. Les cookies de session sont HttpOnly et SameSite=Lax. Les règles de sécurité de la base limitent chaque utilisateur à ses propres données, et les actions d’administration sont journalisées. Aucun système n’étant infaillible, signale tout incident via
+		l’adresse de contact.
+	</p>
 	<h2>Mineurs</h2>
 	<p>Le site ne cible pas spécifiquement les mineurs. Les personnes mineures doivent utiliser le service avec l’accord de leur représentant légal.</p>
 	<p>Dernière mise à jour : décembre 2026.</p>

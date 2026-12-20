@@ -4,6 +4,7 @@
 	let { data, form }: PageProps = $props();
 	let nextTarget = $derived(form && 'next' in form && typeof form.next === 'string' ? form.next : data.next);
 </script>
+
 <Seo title="Connexion — Dofight" description="Connecte-toi avec Discord pour publier et gérer tes combats DOFUS sur Dofight." noindex />
 <section class="panel publish-form auth-panel">
 	<h1 class="sr-only">Connexion</h1>
@@ -13,7 +14,12 @@
 		<p>Connecte-toi avec Discord pour créer ton compte, publier des combats et gérer ton profil. La bibliothèque et les fiches restent consultables sans compte.</p>
 		<form class="publish-form" method="POST" action="?/discord">
 			<input type="hidden" name="next" value={nextTarget} />
-			<label class="checkbox-row"><input name="acceptTerms" type="checkbox" required /><span>J’accepte les <a class="muted-link" href="/cgu" target="_blank">conditions générales</a> et la <a class="muted-link" href="/confidentialite" target="_blank">politique de confidentialité</a>.</span></label>
+			<label class="checkbox-row">
+				<input name="acceptTerms" type="checkbox" required /><span>
+					J’accepte les <a class="muted-link" href="/cgu" target="_blank">conditions générales</a> et la
+					<a class="muted-link" href="/confidentialite" target="_blank">politique de confidentialité</a>.
+				</span>
+			</label>
 			<button class="button" type="submit">Continuer avec Discord</button>
 		</form>
 		{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}

@@ -1,10 +1,29 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
-	PUBLIC_FIGHT_KINDS, bossDetailSchema, classOptionSchema, encounterSchema, filterSchema, fightSchema,
-	fightSortMeta, fightSuggestionSchema, gameVersionSchema, normalize, parseFightSorts, publicStatisticsSchema, publicStatsSchema,
-	type ClassOption, type CompositionMode, type DungeonDetails, type DungeonOption, type Encounter, type Fight,
-	type FightSort, type PublicStatistics, type PublicStats
+	PUBLIC_FIGHT_KINDS,
+	achievementOptionSchema,
+	bossDetailSchema,
+	classOptionSchema,
+	encounterSchema,
+	filterSchema,
+	fightSchema,
+	fightSortMeta,
+	fightSuggestionSchema,
+	gameVersionSchema,
+	normalize,
+	parseFightSorts,
+	publicStatisticsSchema,
+	publicStatsSchema,
+	type ClassOption,
+	type CompositionMode,
+	type DungeonDetails,
+	type DungeonOption,
+	type Encounter,
+	type Fight,
+	type FightSort,
+	type PublicStatistics,
+	type PublicStats
 } from '../catalogue.js';
 import { attachFightBadges, getAllDungeonBadges } from './badges.js';
 
@@ -46,14 +65,24 @@ function parseBound(searchParams: URLSearchParams, param: string, min: number, m
 
 export function parseLibraryFilters(searchParams: URLSearchParams): LibraryFilters {
 	const shape = filterSchema.shape;
-	const members = [...new Set(searchParams.getAll('member')
-		.map((value) => value.trim())
-		.filter((value) => value.length > 0 && value.length <= 80))]
+	const members = [
+		...new Set(
+			searchParams
+				.getAll('member')
+				.map((value) => value.trim())
+				.filter((value) => value.length > 0 && value.length <= 80)
+		)
+	]
 		.sort((a, b) => a.localeCompare(b, 'fr'))
 		.slice(0, 25);
-	const achievements = [...new Set(searchParams.getAll('achievement')
-		.map((value) => value.trim())
-		.filter((value) => value.length > 0 && value.length <= 160))]
+	const achievements = [
+		...new Set(
+			searchParams
+				.getAll('achievement')
+				.map((value) => value.trim())
+				.filter((value) => value.length > 0 && value.length <= 160)
+		)
+	]
 		.sort((a, b) => a.localeCompare(b, 'fr'))
 		.slice(0, 25);
 	const composition = pickParam(shape.composition, searchParams.get('composition'), 'partielle');
@@ -77,9 +106,7 @@ export function parseLibraryFilters(searchParams: URLSearchParams): LibraryFilte
 
 // Retire les succès qui n'appartiennent pas au donjon choisi et la composition exacte sans classes.
 export function sanitizeLibraryFilters(filters: LibraryFilters, dungeonAchievements: readonly string[]): LibraryFilters {
-	filters.achievements = filters.donjon
-		? filters.achievements.filter((name) => dungeonAchievements.includes(name))
-		: [];
+	filters.achievements = filters.donjon ? filters.achievements.filter((name) => dungeonAchievements.includes(name)) : [];
 	if (!filters.members.length) filters.composition = 'partielle';
 	return filters;
 }
@@ -112,11 +139,26 @@ export function canonicalLibraryParams(filters: LibraryFilters, page = 1): URLSe
 export const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,game_version,bosses,boss_details,achievements,achievement_details,encounter_id,author_id,author_name,author_avatar_url,created_at';
 const libraryFightColumns = fightColumns + ',group_size,min_level,max_level';
 
-function filterLibraryQuery(query: any, filters: LibraryFilters) {
-	let filtered = query;
-	const search = normalize(filters.q.trim()).replace(/[%_\\]/g, ' ').replace(/\s+/g, ' ').trim();
+type FilterableQuery = {
+	ilike(column: string, pattern: string): FilterableQuery;
+	eq(column: string, value: unknown): FilterableQuery;
+	contains(column: string, value: unknown): FilterableQuery;
+	gte(column: string, value: unknown): FilterableQuery;
+	lte(column: string, value: unknown): FilterableQuery;
+	order(column: string, options?: { ascending?: boolean }): FilterableQuery;
+};
+
+function filterLibraryQuery<T extends object>(query: T, filters: LibraryFilters): T {
+	let filtered = query as unknown as FilterableQuery;
+	const search = normalize(filters.q.trim())
+		.replace(/[%_\\]/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
 	if (search) filtered = filtered.ilike('search_text', `%${search}%`);
-	const author = normalize(filters.author.trim()).replace(/[%_\\]/g, ' ').replace(/\s+/g, ' ').trim();
+	const author = normalize(filters.author.trim())
+		.replace(/[%_\\]/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
 	if (author) filtered = filtered.ilike('author_search', `%${author}%`);
 	if (filters.version) filtered = filtered.eq('game_version', filters.version);
 	if (filters.members.length) {
@@ -131,12 +173,12 @@ function filterLibraryQuery(query: any, filters: LibraryFilters) {
 	if (filters.durationMax !== null) filtered = filtered.lte('duration_seconds', filters.durationMax * 60);
 	if (filters.levelMin !== null) filtered = filtered.gte('level', filters.levelMin);
 	if (filters.levelMax !== null) filtered = filtered.lte('level', filters.levelMax);
-	return filtered;
+	return filtered as unknown as T;
 }
 
-function applyLibraryOrder(query: any, sorts: readonly FightSort[]) {
+function applyLibraryOrder<T extends object>(query: T, sorts: readonly FightSort[]): T {
 	const criteria: readonly FightSort[] = sorts.length ? sorts : ['recent'];
-	let ordered = query;
+	let ordered = query as unknown as FilterableQuery;
 	let hasDate = false;
 	for (const sort of criteria) {
 		const { column, ascending, key } = fightSortMeta(sort);
@@ -144,19 +186,12 @@ function applyLibraryOrder(query: any, sorts: readonly FightSort[]) {
 		if (key === 'date') hasDate = true;
 	}
 	if (!hasDate) ordered = ordered.order('created_at', { ascending: false });
-	return ordered.order('id', { ascending: true });
+	return ordered.order('id', { ascending: true }) as unknown as T;
 }
 
 export async function listFightsPage(supabase: App.Locals['supabase'], filters: LibraryFilters, page: number, pageSize = LIBRARY_PAGE_SIZE): Promise<LibraryPage> {
 	if (!supabase) return { fights: [], total: 0, page: 1 };
-	const buildQuery = (targetPage: number) => applyLibraryOrder(
-		filterLibraryQuery(
-			supabase.from('fight_catalogue').select(libraryFightColumns, { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS),
-			filters
-		),
-		filters.tri
-	)
-		.range((targetPage - 1) * pageSize, targetPage * pageSize - 1);
+	const buildQuery = (targetPage: number) => applyLibraryOrder(filterLibraryQuery(supabase.from('fight_catalogue').select(libraryFightColumns, { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS), filters), filters.tri).range((targetPage - 1) * pageSize, targetPage * pageSize - 1);
 	let actualPage = Math.max(1, page);
 	let result = await buildQuery(actualPage);
 	// PostgREST renvoie PGRST103 quand le décalage dépasse le nombre total de lignes.
@@ -174,30 +209,23 @@ export async function listFightsPage(supabase: App.Locals['supabase'], filters: 
 
 export async function listFightSuggestions(supabase: App.Locals['supabase'], filters: LibraryFilters): Promise<FightSuggestions> {
 	if (!supabase) return { suggestions: [], total: 0 };
-	const { data, count, error: failure } = await applyLibraryOrder(
-		filterLibraryQuery(
-			supabase.from('fight_catalogue').select('id,title,level,encounter_id,boss_details,group_size,min_level,max_level', { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS),
-			filters
-		),
-		filters.tri
-	)
-		.range(0, 79);
+	const { data, count, error: failure } = await applyLibraryOrder(filterLibraryQuery(supabase.from('fight_catalogue').select('id,title,level,encounter_id,boss_details,group_size,min_level,max_level', { count: 'exact' }).in('kind', PUBLIC_FIGHT_KINDS), filters), filters.tri).range(0, 79);
 	if (failure) error(503, 'Le catalogue est temporairement indisponible.');
 	const rows = z.array(fightSuggestionSchema).parse(data ?? []);
 	const seen = new Set<string>();
-	const suggestions = rows.filter((fight) => {
-		if (seen.has(fight.encounter_id)) return false;
-		seen.add(fight.encounter_id);
-		return true;
-	}).slice(0, 20);
+	const suggestions = rows
+		.filter((fight) => {
+			if (seen.has(fight.encounter_id)) return false;
+			seen.add(fight.encounter_id);
+			return true;
+		})
+		.slice(0, 20);
 	return { suggestions, total: count ?? 0 };
 }
 
 export async function listLatestFights(supabase: App.Locals['supabase'], limit = 3): Promise<Fight[]> {
 	if (!supabase) return [];
-	const { data, error: failure } = await supabase.from('fight_catalogue')
-		.select(fightColumns).in('kind', PUBLIC_FIGHT_KINDS)
-		.order('created_at', { ascending: false }).order('id', { ascending: true }).limit(limit);
+	const { data, error: failure } = await supabase.from('fight_catalogue').select(fightColumns).in('kind', PUBLIC_FIGHT_KINDS).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(limit);
 	if (failure) error(503, 'Le catalogue est temporairement indisponible.');
 	const badgeRecords = await getAllDungeonBadges(supabase);
 	return attachFightBadges(z.array(fightSchema).parse(data ?? []), badgeRecords);
@@ -205,26 +233,41 @@ export async function listLatestFights(supabase: App.Locals['supabase'], limit =
 
 export async function listAuthorFights(supabase: App.Locals['supabase'], authorId: string): Promise<Fight[]> {
 	if (!supabase) return [];
-	const { data, error: failure } = await supabase.from('fight_catalogue')
-		.select(fightColumns).eq('author_id', authorId).in('kind', PUBLIC_FIGHT_KINDS)
-		.order('created_at', { ascending: false }).order('id', { ascending: true }).limit(200);
-	if (failure) error(503, 'Les publications sont temporairement indisponibles.');
-	return z.array(fightSchema).parse(data ?? []);
+	const fights: Fight[] = [];
+	const pageSize = 500;
+	for (let offset = 0; ; offset += pageSize) {
+		const { data, error: failure } = await supabase
+			.from('fight_catalogue')
+			.select(fightColumns)
+			.eq('author_id', authorId)
+			.in('kind', PUBLIC_FIGHT_KINDS)
+			.order('created_at', { ascending: false })
+			.order('id', { ascending: true })
+			.range(offset, offset + pageSize - 1);
+		if (failure) error(503, 'Les publications sont temporairement indisponibles.');
+		const page = z.array(fightSchema).parse(data ?? []);
+		fights.push(...page);
+		if (page.length < pageSize) break;
+	}
+	return fights;
 }
 
 export async function listFavoriteFights(supabase: App.Locals['supabase'], favoriteIds: readonly string[]): Promise<Fight[]> {
 	if (!supabase || !favoriteIds.length) return [];
-	const { data, error: failure } = await supabase.from('fight_catalogue')
-		.select(libraryFightColumns).in('id', [...favoriteIds]).in('kind', PUBLIC_FIGHT_KINDS);
-	if (failure) error(503, 'Tes favoris sont temporairement indisponibles.');
-	const byId = new Map(z.array(fightSchema).parse(data ?? []).map((fight) => [fight.id, fight]));
+	const byId = new Map<string, Fight>();
+	const chunkSize = 100;
+	for (let offset = 0; offset < favoriteIds.length; offset += chunkSize) {
+		const chunk = favoriteIds.slice(offset, offset + chunkSize);
+		const { data, error: failure } = await supabase.from('fight_catalogue').select(libraryFightColumns).in('id', chunk).in('kind', PUBLIC_FIGHT_KINDS);
+		if (failure) error(503, 'Tes favoris sont temporairement indisponibles.');
+		for (const fight of z.array(fightSchema).parse(data ?? [])) byId.set(fight.id, fight);
+	}
 	return favoriteIds.map((id) => byId.get(id)).filter((fight): fight is Fight => Boolean(fight));
 }
 
 export async function getFight(supabase: App.Locals['supabase'], id: string) {
 	if (!supabase) return undefined;
-	const { data, error: failure } = await supabase.from('fight_catalogue')
-		.select(fightColumns).eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle();
+	const { data, error: failure } = await supabase.from('fight_catalogue').select(fightColumns).eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle();
 	if (failure) error(503, 'Le combat est temporairement indisponible.');
 	if (!data) return undefined;
 	const fight = fightSchema.parse(data);
@@ -259,9 +302,13 @@ export async function listDungeonOptions(supabase: App.Locals['supabase']): Prom
 		bosses: z.array(bossDetailSchema).default([])
 	});
 	for (let offset = 0; ; offset += pageSize) {
-		const { data, error: failure } = await supabase.from('encounters')
-			.select('id,title,level,bosses(name,image)').in('kind', PUBLIC_FIGHT_KINDS)
-			.order('title').order('id').range(offset, offset + pageSize - 1);
+		const { data, error: failure } = await supabase
+			.from('encounters')
+			.select('id,title,level,bosses(name,image)')
+			.in('kind', PUBLIC_FIGHT_KINDS)
+			.order('title')
+			.order('id')
+			.range(offset, offset + pageSize - 1);
 		if (failure) {
 			// Préchargement facultatif : le formulaire garde son repli via /api/dungeons.
 			console.warn('Préchargement des donjons indisponible :', failure.message);
@@ -275,12 +322,23 @@ export async function listDungeonOptions(supabase: App.Locals['supabase']): Prom
 
 export async function searchDungeons(supabase: App.Locals['supabase'], query: string, limit = 20, offset = 0): Promise<{ dungeons: DungeonOption[]; total: number }> {
 	if (!supabase) return { dungeons: [], total: 0 };
-	const { data, error: failure } = await supabase.rpc('search_dungeons', { p_query: query, p_limit: limit, p_offset: offset });
+	const { data, error: failure } = await supabase.rpc('search_dungeons', {
+		p_query: query,
+		p_limit: limit,
+		p_offset: offset
+	});
 	if (failure) error(503, 'La recherche de donjons est temporairement indisponible.');
-	const rows = z.array(z.object({
-		id: z.string(), title: z.string(), level: z.coerce.number().int(),
-		bosses: z.array(bossDetailSchema), total_count: z.coerce.number().int()
-	})).parse(data ?? []);
+	const rows = z
+		.array(
+			z.object({
+				id: z.string(),
+				title: z.string(),
+				level: z.coerce.number().int(),
+				bosses: z.array(bossDetailSchema),
+				total_count: z.coerce.number().int()
+			})
+		)
+		.parse(data ?? []);
 	let total = rows[0]?.total_count;
 	if (total === undefined) {
 		const { data: countData, error: countFailure } = await supabase.rpc('count_dungeons', { p_query: query });
@@ -295,21 +353,14 @@ export async function searchDungeons(supabase: App.Locals['supabase'], query: st
 
 export async function getDungeonDetails(supabase: App.Locals['supabase'], id: string): Promise<DungeonDetails | undefined> {
 	if (!supabase) return undefined;
-	const [encounterResult, achievementResult] = await Promise.all([
-		supabase.from('encounters')
-			.select('id,title,kind,level,bosses(name,image)').eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle(),
-		supabase.from('achievements').select('id,encounter_id,name,image').eq('encounter_id', id).order('name')
-	]);
+	const [encounterResult, achievementResult] = await Promise.all([supabase.from('encounters').select('id,title,kind,level,bosses(name,image)').eq('id', id).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle(), supabase.from('achievements').select('id,encounter_id,name,image').eq('encounter_id', id).order('name')]);
 	if (encounterResult.error) error(503, 'Le donjon est temporairement indisponible.');
 	const raw = encounterResult.data;
 	if (!raw) return undefined;
 	if (achievementResult.error) error(503, 'Les succès du donjon sont temporairement indisponibles.');
 	const encounter = encounterSchema.parse({ id: raw.id, title: raw.title, kind: raw.kind, level: raw.level });
 	const bosses = z.array(bossDetailSchema).parse(raw.bosses ?? []);
-	const achievements = (achievementResult.data ?? []).map((row) => ({
-		id: row.id as string, encounter_id: row.encounter_id as string, name: row.name as string,
-		image: (row.image as string | null) ?? null
-	}));
+	const achievements = z.array(achievementOptionSchema).parse(achievementResult.data ?? []);
 	return { encounter, bosses, achievements };
 }
 
@@ -346,9 +397,12 @@ export async function listSitemapData(supabase: App.Locals['supabase']) {
 	const pageSize = 1000;
 	const rowSchema = z.object({ id: z.string(), author_id: z.string().nullable().optional(), created_at: z.string() });
 	for (let offset = 0; ; offset += pageSize) {
-		const { data, error: failure } = await supabase.from('fight_catalogue')
-			.select('id,author_id,created_at').in('kind', PUBLIC_FIGHT_KINDS)
-			.order('id', { ascending: true }).range(offset, offset + pageSize - 1);
+		const { data, error: failure } = await supabase
+			.from('fight_catalogue')
+			.select('id,author_id,created_at')
+			.in('kind', PUBLIC_FIGHT_KINDS)
+			.order('id', { ascending: true })
+			.range(offset, offset + pageSize - 1);
 		if (failure) error(503, 'Le plan du site est temporairement indisponible.');
 		const rows = z.array(rowSchema).parse(data ?? []);
 		for (const row of rows) {
@@ -370,7 +424,10 @@ export async function findFightByVideoUrl(supabase: App.Locals['supabase'], vide
 	if (!supabase) return null;
 	const value = videoUrl.trim();
 	if (!value) return null;
-	const { data, error: failure } = await supabase.rpc('find_duplicate_video', { p_url: value, p_exclude: excludeId || null });
+	const { data, error: failure } = await supabase.rpc('find_duplicate_video', {
+		p_url: value,
+		p_exclude: excludeId || null
+	});
 	if (failure) error(503, 'La vérification de la vidéo est temporairement indisponible.');
 	const rows = z.array(z.object({ id: z.string(), title: z.string() })).parse(data ?? []);
 	return rows[0] ?? null;
@@ -381,8 +438,12 @@ async function listEncounters(supabase: NonNullable<App.Locals['supabase']>): Pr
 	const encounters: Encounter[] = [];
 	const pageSize = 500;
 	for (let offset = 0; ; offset += pageSize) {
-		const { data, error: failure } = await supabase.from('encounters')
-			.select('id,title,kind,level').in('kind', PUBLIC_FIGHT_KINDS).order('title').order('id')
+		const { data, error: failure } = await supabase
+			.from('encounters')
+			.select('id,title,kind,level')
+			.in('kind', PUBLIC_FIGHT_KINDS)
+			.order('title')
+			.order('id')
 			.range(offset, offset + pageSize - 1);
 		if (failure) error(503, 'Le catalogue des combats est temporairement indisponible.');
 		const rows = z.array(encounterSchema).parse(data);
@@ -394,18 +455,14 @@ async function listEncounters(supabase: NonNullable<App.Locals['supabase']>): Pr
 // Références complètes réservées à l'administration (catalogue, images, listes d'édition).
 export async function listReferences(supabase: App.Locals['supabase']) {
 	if (!supabase) return { classes: [] as ClassOption[], encounters: [] as Encounter[], bosses: [], achievements: [] };
-	const [classes, encounters, bosses, achievements] = await Promise.all([
-		supabase.from('classes').select('id,name,image').order('name'),
-		listEncounters(supabase),
-		supabase.from('bosses').select('id,encounter_id,name,image').order('name'),
-		supabase.from('achievements').select('id,encounter_id,name,image').order('name')
-	]);
+	const [classes, encounters, bosses, achievements] = await Promise.all([supabase.from('classes').select('id,name,image').order('name'), listEncounters(supabase), supabase.from('bosses').select('id,encounter_id,name,image').order('name'), supabase.from('achievements').select('id,encounter_id,name,image').order('name')]);
 	if ([classes, bosses, achievements].some((result) => result.error)) {
 		error(503, 'Les références du catalogue sont temporairement indisponibles.');
 	}
 	const encounterIds = new Set(encounters.map((entry) => entry.id));
 	return {
-		classes: classes.data ?? [], encounters,
+		classes: classes.data ?? [],
+		encounters,
 		bosses: (bosses.data ?? []).filter((boss) => encounterIds.has(boss.encounter_id)),
 		achievements: (achievements.data ?? []).filter((achievement) => encounterIds.has(achievement.encounter_id))
 	};

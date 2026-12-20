@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { resetAllDungeonBadgesCache } from '#lib/server/badges.js';
 import { listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { uploadFightScreenshots } from '#lib/server/community.js';
 import { publicationFormMessage, publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
@@ -7,13 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	let user = null;
 	if (locals.supabase) user = await locals.getUser();
-	const [classes, dungeonOptions, profile] = await Promise.all([
-		listClasses(locals.supabase),
-		listDungeonOptions(locals.supabase),
-		user && locals.supabase
-			? locals.supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
-			: Promise.resolve({ data: null, error: null })
-	]);
+	const [classes, dungeonOptions, profile] = await Promise.all([listClasses(locals.supabase), listDungeonOptions(locals.supabase), user && locals.supabase ? locals.supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null, error: null })]);
 	return {
 		classes,
 		dungeonOptions,
@@ -52,9 +47,11 @@ export const actions: Actions = {
 			const uploadResult = await uploadFightScreenshots(supabase, String(fightId), user.id, screenshotForm.uploads);
 			if (uploadResult.error) {
 				await supabase.from('fights').delete().eq('id', fightId).eq('author_id', user.id);
+				resetAllDungeonBadgesCache();
 				return fail(400, { message: uploadResult.error });
 			}
 		}
+		resetAllDungeonBadgesCache();
 		redirect(303, '/combats/' + fightId);
 	}
 };

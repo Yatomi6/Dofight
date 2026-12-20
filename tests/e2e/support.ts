@@ -2,12 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 export async function expectAccessible(page: Page, label: string) {
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	const summary = results.violations
-		.map((violation) => `${violation.id}: ${violation.help} — ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)
-		.join('\n');
+	const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+	const summary = results.violations.map((violation) => `${violation.id}: ${violation.help} — ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`).join('\n');
 	expect(results.violations, `${label}\n${summary}`).toEqual([]);
 	await expect(page.locator('h1'), `${label} doit avoir un seul titre principal`).toHaveCount(1);
 	await expect(page.locator('img:not([alt])'), `${label} ne doit pas contenir d’image sans alt`).toHaveCount(0);

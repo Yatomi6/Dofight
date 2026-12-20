@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	formatActivityPoint, formatActivityTick, leaderboardRowSchema, parseBestFightCriterion, parseLeaderboardPeriod,
-	parsePublicationRange, publicationActivityPointSchema, publicationRangeLabel
-} from '../../src/lib/explore.js';
+import { formatActivityPoint, formatActivityTick, leaderboardRowSchema, parseBestFightCriterion, parseLeaderboardPeriod, parsePublicationRange, publicationActivityPointSchema, publicationRangeLabel } from '../../src/lib/explore.js';
 import { readGuideEntryForm } from '../../src/lib/guides.js';
 
 function guideForm(values: Record<string, string>) {
@@ -34,22 +31,40 @@ describe('critères, palmarès et chronologie', () => {
 		expect(formatActivityPoint('2026-12-20T13:00:00.000Z', '24h')).toContain('14:00');
 		expect(formatActivityPoint('2026-12-20T13:00:00.000Z', '30d')).toContain('2026');
 		expect(formatActivityTick('invalide', '30d')).toBe('invalide');
-		expect(leaderboardRowSchema.parse({
-			rank_position: '1', author_id: 'a', display_name: 'Yatomi', fight_count: 2,
-			dungeon_count: 1, achievement_count: 3, favorite_count: 1, total_duration_seconds: 600
-		})).toMatchObject({ rank_position: 1, fight_count: 2 });
+		expect(
+			leaderboardRowSchema.parse({
+				rank_position: '1',
+				author_id: 'a',
+				display_name: 'Yatomi',
+				fight_count: 2,
+				dungeon_count: 1,
+				achievement_count: 3,
+				favorite_count: 1,
+				total_duration_seconds: 600
+			})
+		).toMatchObject({ rank_position: 1, fight_count: 2 });
 	});
 });
 
 describe('conseils et ressources communautaires', () => {
 	it('accepte un conseil valide et une ressource http(s) valide', () => {
-		const tip = readGuideEntryForm(guideForm({
-			kind: 'tip', title: 'Astuce boss', body: 'Garde ton soin pour la phase finale.', url: ''
-		}));
+		const tip = readGuideEntryForm(
+			guideForm({
+				kind: 'tip',
+				title: 'Astuce boss',
+				body: 'Garde ton soin pour la phase finale.',
+				url: ''
+			})
+		);
 		expect(tip.success).toBe(true);
-		const resource = readGuideEntryForm(guideForm({
-			kind: 'resource', title: 'Guide vidéo', body: 'Stratégie complète.', url: 'https://exemple.test/guide'
-		}));
+		const resource = readGuideEntryForm(
+			guideForm({
+				kind: 'resource',
+				title: 'Guide vidéo',
+				body: 'Stratégie complète.',
+				url: 'https://exemple.test/guide'
+			})
+		);
 		expect(resource.success).toBe(true);
 	});
 

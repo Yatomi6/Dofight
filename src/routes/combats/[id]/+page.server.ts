@@ -1,11 +1,12 @@
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
+import { MAX_TIMESTAMPS_PER_DAY, MAX_TIMESTAMPS_PER_FIGHT } from '#lib/community.js';
 import { getFight } from '#lib/server/catalogue.js';
 import { getFavoriteState, getFightManagementAccess, listFightScreenshots, listFightTimestamps, removeFightScreenshotRows } from '#lib/server/community.js';
 import { isAdmin } from '#lib/server/admin.js';
 import { parseMarkerTimecode } from '#lib/markdown.js';
-import { REPORT_REASONS, legacyReportReason, reportReasonValues } from '#lib/reports.js';
+import { MAX_REPORTS_PER_DAY, REPORT_REASONS, legacyReportReason, reportReasonValues } from '#lib/reports.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const reportSchema = z.object({
@@ -19,18 +20,17 @@ const timestampSchema = z.object({
 	timecode: z.string().trim().max(16)
 });
 const timestampIdSchema = z.object({ id: z.uuid() });
-const fightIdSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
+const fightIdSchema = z
+	.string()
+	.regex(/^[a-z0-9-]+$/)
+	.max(100);
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const [fight, user] = await Promise.all([getFight(locals.supabase, params.id), locals.getUser()]);
 	if (!fight) error(404, 'Combat introuvable');
 	const admin = user && locals.supabase ? await isAdmin(locals) : false;
 	const canManageTimestamps = Boolean(user && (admin || fight.author_id === user.id));
-	const [screenshots, timestamps, favorite] = await Promise.all([
-		listFightScreenshots(locals.supabase, fight.id),
-		listFightTimestamps(locals.supabase, fight.id, { id: user?.id ?? null, canManage: canManageTimestamps }),
-		getFavoriteState(locals.supabase, fight.id, user?.id ?? null)
-	]);
+	const [screenshots, timestamps, favorite] = await Promise.all([listFightScreenshots(locals.supabase, fight.id), listFightTimestamps(locals.supabase, fight.id, { id: user?.id ?? null, canManage: canManageTimestamps }), getFavoriteState(locals.supabase, fight.id, user?.id ?? null)]);
 	return {
 		fight,
 		loggedIn: Boolean(user),
@@ -64,7 +64,7 @@ export const actions: Actions = {
 		});
 		if (failure) {
 			if (failure.code === '23505') return fail(409, { message: 'Tu as déjà signalé ce combat.' });
-			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: 'Limite de signalements atteinte pour aujourd’hui.' });
+			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: `Limite de ${MAX_REPORTS_PER_DAY} signalements atteinte pour aujourd’hui.` });
 			if (failure.message.includes('BANNED')) return fail(403, { message: 'Ton compte est suspendu.' });
 			return fail(503, { message: 'Impossible d’envoyer le signalement. Réessaie plus tard.' });
 		}
@@ -83,14 +83,12 @@ export const actions: Actions = {
 		const published = await supabase.from('fight_catalogue').select('id').eq('id', fightId).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle();
 		if (published.error) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
 		if (!published.data) return fail(404, { message: 'Combat introuvable.' });
-		const existing = await supabase.from('fight_favorites').select('fight_id')
-			.eq('user_id', user.id).eq('fight_id', fightId).maybeSingle();
+		const existing = await supabase.from('fight_favorites').select('fight_id').eq('user_id', user.id).eq('fight_id', fightId).maybeSingle();
 		if (existing.error) return fail(503, { message: 'Impossible de modifier tes favoris. Réessaie plus tard.' });
 		let favoriteNow: boolean;
 		if (existing.data) {
 			if (wanted === 'true') return { message: 'Ce combat est déjà dans tes favoris.' };
-			const { error: failure } = await supabase.from('fight_favorites').delete()
-				.eq('user_id', user.id).eq('fight_id', fightId);
+			const { error: failure } = await supabase.from('fight_favorites').delete().eq('user_id', user.id).eq('fight_id', fightId);
 			if (failure) return fail(503, { message: 'Impossible de retirer ce favori. Réessaie plus tard.' });
 			favoriteNow = false;
 		} else {
@@ -105,12 +103,22 @@ export const actions: Actions = {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour ajouter un timecode.' });
 		const form = await request.formData();
-		const rawTitle = String(form.get('title') ?? '').trim().slice(0, 60);
+		const rawTitle = String(form.get('title') ?? '')
+			.trim()
+			.slice(0, 60);
 		const parsed = timestampSchema.safeParse(Object.fromEntries(form));
-		if (!parsed.success) return fail(400, { message: 'Indique un titre (60 caractères max.), un libellé (80 caractères max.) et un timecode valide (mm:ss, hh:mm:ss ou secondes).', timestampTitle: rawTitle });
+		if (!parsed.success)
+			return fail(400, {
+				message: 'Indique un titre (60 caractères max.), un libellé (80 caractères max.) et un timecode valide (mm:ss, hh:mm:ss ou secondes).',
+				timestampTitle: rawTitle
+			});
 		const timestampTitle = parsed.data.title;
 		const seconds = parseMarkerTimecode(parsed.data.timecode);
-		if (seconds === null) return fail(400, { message: 'Timecode invalide. Utilise mm:ss, hh:mm:ss ou un nombre de secondes.', timestampTitle });
+		if (seconds === null)
+			return fail(400, {
+				message: 'Timecode invalide. Utilise mm:ss, hh:mm:ss ou un nombre de secondes.',
+				timestampTitle
+			});
 		const fightIdResult = fightIdSchema.safeParse(params.id);
 		if (!fightIdResult.success) return fail(400, { message: 'Combat invalide.', timestampTitle });
 		const access = await getFightManagementAccess(locals.supabase, fightIdResult.data, user.id);
@@ -130,12 +138,19 @@ export const actions: Actions = {
 		});
 		if (failure) {
 			if (failure.message.includes('BANNED')) return fail(403, { message: 'Ton compte est suspendu.', timestampTitle });
-			if (failure.message.includes('RATE_FIGHT')) return fail(429, { message: 'Limite de 20 timecodes atteinte pour ce combat.', timestampTitle });
-			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: 'Limite de timecodes atteinte pour aujourd’hui.', timestampTitle });
+			if (failure.message.includes('RATE_FIGHT'))
+				return fail(429, {
+					message: `Limite de ${MAX_TIMESTAMPS_PER_FIGHT} timecodes atteinte pour ce combat.`,
+					timestampTitle
+				});
+			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: `Limite de ${MAX_TIMESTAMPS_PER_DAY} timecodes atteinte pour aujourd’hui.`, timestampTitle });
 			if (failure.message.includes('AUTH_REQUIRED')) return fail(401, { message: 'Connecte-toi pour ajouter un timecode.', timestampTitle });
 			return fail(503, { message: 'Impossible d’enregistrer le timecode. Réessaie plus tard.', timestampTitle });
 		}
-		return { message: approved ? 'Timecode ajouté.' : 'Proposition envoyée. L’auteur du combat doit la valider.', timestampTitle };
+		return {
+			message: approved ? 'Timecode ajouté.' : 'Proposition envoyée. L’auteur du combat doit la valider.',
+			timestampTitle
+		};
 	},
 	approveTimestamp: async ({ locals, params, request }) => {
 		const user = await locals.getUser();
@@ -146,9 +161,7 @@ export const actions: Actions = {
 		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
 		if (!access.fight) return fail(404, { message: 'Combat introuvable.' });
 		if (!access.canManage) return fail(403, { message: 'Seul l’auteur du combat peut valider les propositions.' });
-		const { data, error: failure } = await locals.supabase.from('fight_timestamps')
-			.update({ status: 'approved', approved_at: new Date().toISOString(), approved_by: user.id })
-			.eq('id', parsed.data.id).eq('fight_id', params.id).eq('status', 'pending').select('id');
+		const { data, error: failure } = await locals.supabase.from('fight_timestamps').update({ status: 'approved', approved_at: new Date().toISOString(), approved_by: user.id }).eq('id', parsed.data.id).eq('fight_id', params.id).eq('status', 'pending').select('id');
 		if (failure) return fail(503, { message: 'Impossible de valider ce timecode. Réessaie plus tard.' });
 		if (!data?.length) return fail(404, { message: 'Proposition introuvable ou déjà traitée.' });
 		return { message: 'Timecode validé.' };
@@ -158,22 +171,20 @@ export const actions: Actions = {
 		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour gérer les timecodes.' });
 		const parsed = timestampIdSchema.safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Timecode invalide.' });
-		const { data: marker, error: markerFailure } = await locals.supabase.from('fight_timestamps')
-			.select('id,author_id,status').eq('id', parsed.data.id).eq('fight_id', params.id).maybeSingle();
+		const { data: marker, error: markerFailure } = await locals.supabase.from('fight_timestamps').select('id,author_id,status').eq('id', parsed.data.id).eq('fight_id', params.id).maybeSingle();
 		if (markerFailure) return fail(503, { message: 'Impossible de vérifier ce timecode. Réessaie plus tard.' });
 		if (!marker) return fail(404, { message: 'Timecode introuvable.' });
 		const access = await getFightManagementAccess(locals.supabase, params.id, user.id);
 		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
 		const ownPending = marker.author_id === user.id && marker.status === 'pending';
 		if (!access.canManage && !ownPending) {
-			return fail(403, { message: marker.status === 'approved' ? 'Seul l’auteur du combat peut supprimer ce timecode.' : 'Tu ne peux pas retirer cette proposition.' });
+			return fail(403, {
+				message: marker.status === 'approved' ? 'Seul l’auteur du combat peut supprimer ce timecode.' : 'Tu ne peux pas retirer cette proposition.'
+			});
 		}
-		const { error: failure } = await locals.supabase.from('fight_timestamps').delete()
-			.eq('id', parsed.data.id).eq('fight_id', params.id);
+		const { error: failure } = await locals.supabase.from('fight_timestamps').delete().eq('id', parsed.data.id).eq('fight_id', params.id);
 		if (failure) return fail(503, { message: 'Impossible de supprimer ce timecode. Réessaie plus tard.' });
-		const message = access.canManage && marker.status === 'pending' && marker.author_id !== user.id
-			? 'Proposition refusée.'
-			: ownPending ? 'Proposition retirée.' : 'Timecode supprimé.';
+		const message = access.canManage && marker.status === 'pending' && marker.author_id !== user.id ? 'Proposition refusée.' : ownPending ? 'Proposition retirée.' : 'Timecode supprimé.';
 		return { message };
 	},
 	removeScreenshot: async ({ locals, params, request }) => {

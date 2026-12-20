@@ -29,33 +29,40 @@ export const dungeonClassBadgesSchema = z.object({
 });
 
 export const dungeonBadgesSchema = z.object({
-	general: z.object({
-		fastest: dungeonBadgeFightSchema.nullable().default(null),
-		fastest_solo: dungeonBadgeFightSchema.nullable().default(null),
-		lowest_level_solo: dungeonBadgeFightSchema.nullable().default(null),
-		fewest_turns_solo: dungeonBadgeFightSchema.nullable().default(null),
-		fewest_turns_group: dungeonBadgeFightSchema.nullable().default(null)
-	}).default({ fastest: null, fastest_solo: null, lowest_level_solo: null, fewest_turns_solo: null, fewest_turns_group: null }),
+	general: z
+		.object({
+			fastest: dungeonBadgeFightSchema.nullable().default(null),
+			fastest_solo: dungeonBadgeFightSchema.nullable().default(null),
+			lowest_level_solo: dungeonBadgeFightSchema.nullable().default(null),
+			fewest_turns_solo: dungeonBadgeFightSchema.nullable().default(null),
+			fewest_turns_group: dungeonBadgeFightSchema.nullable().default(null)
+		})
+		.default({
+			fastest: null,
+			fastest_solo: null,
+			lowest_level_solo: null,
+			fewest_turns_solo: null,
+			fewest_turns_group: null
+		}),
 	classes: z.array(dungeonClassBadgesSchema).default([])
 });
 export type DungeonBadges = z.infer<typeof dungeonBadgesSchema>;
 
 export function emptyDungeonBadges(): DungeonBadges {
 	return {
-		general: { fastest: null, fastest_solo: null, lowest_level_solo: null, fewest_turns_solo: null, fewest_turns_group: null },
+		general: {
+			fastest: null,
+			fastest_solo: null,
+			lowest_level_solo: null,
+			fewest_turns_solo: null,
+			fewest_turns_group: null
+		},
 		classes: []
 	};
 }
 
 export function hasDungeonBadges(badges: DungeonBadges): boolean {
-	return Boolean(
-		badges.general.fastest ||
-		badges.general.fastest_solo ||
-		badges.general.lowest_level_solo ||
-		badges.general.fewest_turns_solo ||
-		badges.general.fewest_turns_group ||
-		badges.classes.length
-	);
+	return Boolean(badges.general.fastest || badges.general.fastest_solo || badges.general.lowest_level_solo || badges.general.fewest_turns_solo || badges.general.fewest_turns_group || badges.classes.length);
 }
 
 export function badgeGroupLabel(fight: Pick<DungeonBadgeFight, 'group_size'>): string {
@@ -103,14 +110,22 @@ export const dungeonBadgeRecordsSchema = z.array(dungeonBadgeRecordSchema);
 export function badgeLabel(badge: Pick<DungeonBadgeRecord, 'badge_type' | 'class_name'>): string {
 	const className = badge.class_name?.trim();
 	switch (badge.badge_type) {
-		case 'fastest': return 'Plus rapide';
-		case 'fastest_solo': return 'Plus rapide solo';
-		case 'lowest_level_solo': return 'Niveau le plus bas solo';
-		case 'fewest_turns_solo': return 'Moins de tours solo';
-		case 'fewest_turns_group': return 'Moins de tours en groupe';
-		case 'class_fastest': return className ? `Plus rapide solo · ${className}` : 'Plus rapide solo par classe';
-		case 'class_lowest_level': return className ? `Niveau le plus bas solo · ${className}` : 'Niveau le plus bas solo par classe';
-		case 'class_fewest_turns': return className ? `Moins de tours solo · ${className}` : 'Moins de tours solo par classe';
+		case 'fastest':
+			return 'Plus rapide';
+		case 'fastest_solo':
+			return 'Plus rapide solo';
+		case 'lowest_level_solo':
+			return 'Niveau le plus bas solo';
+		case 'fewest_turns_solo':
+			return 'Moins de tours solo';
+		case 'fewest_turns_group':
+			return 'Moins de tours en groupe';
+		case 'class_fastest':
+			return className ? `Plus rapide solo · ${className}` : 'Plus rapide solo par classe';
+		case 'class_lowest_level':
+			return className ? `Niveau le plus bas solo · ${className}` : 'Niveau le plus bas solo par classe';
+		case 'class_fewest_turns':
+			return className ? `Moins de tours solo · ${className}` : 'Moins de tours solo par classe';
 	}
 }
 
@@ -118,14 +133,30 @@ export function badgeDescription(badge: Pick<DungeonBadgeRecord, 'badge_type' | 
 	const className = badge.class_name?.trim();
 	let detail: string;
 	switch (badge.badge_type) {
-		case 'fastest': detail = 'Combat le plus rapide du donjon'; break;
-		case 'fastest_solo': detail = 'Combat le plus rapide en solo'; break;
-		case 'lowest_level_solo': detail = 'Solo au niveau le plus bas du donjon'; break;
-		case 'fewest_turns_solo': detail = 'Combat avec le moins de tours en solo'; break;
-		case 'fewest_turns_group': detail = 'Combat avec le moins de tours en groupe'; break;
-		case 'class_fastest': detail = `Combat le plus rapide en solo avec ${className ?? 'cette classe'}`; break;
-		case 'class_lowest_level': detail = `Solo au niveau le plus bas avec ${className ?? 'cette classe'}`; break;
-		case 'class_fewest_turns': detail = `Combat avec le moins de tours en solo avec ${className ?? 'cette classe'}`; break;
+		case 'fastest':
+			detail = 'Combat le plus rapide du donjon';
+			break;
+		case 'fastest_solo':
+			detail = 'Combat le plus rapide en solo';
+			break;
+		case 'lowest_level_solo':
+			detail = 'Solo au niveau le plus bas du donjon';
+			break;
+		case 'fewest_turns_solo':
+			detail = 'Combat avec le moins de tours en solo';
+			break;
+		case 'fewest_turns_group':
+			detail = 'Combat avec le moins de tours en groupe';
+			break;
+		case 'class_fastest':
+			detail = `Combat le plus rapide en solo avec ${className ?? 'cette classe'}`;
+			break;
+		case 'class_lowest_level':
+			detail = `Solo au niveau le plus bas avec ${className ?? 'cette classe'}`;
+			break;
+		case 'class_fewest_turns':
+			detail = `Combat avec le moins de tours en solo avec ${className ?? 'cette classe'}`;
+			break;
 	}
 	return `${detail} — ${badge.encounter_title}${badge.game_version ? ` (version ${badge.game_version})` : ''}`;
 }
@@ -165,12 +196,7 @@ export function groupBadgesByDungeon(records: readonly DungeonBadgeRecord[]): Ba
 		current.badges.push(record);
 		groups.set(record.encounter_id, current);
 	}
-	return [...groups.values()]
-		.map((group) => ({ ...group, badges: sortBadgesGeneralFirst(group.badges) }))
-		.sort((left, right) =>
-			right.badges.length - left.badges.length
-			|| left.encounter_title.localeCompare(right.encounter_title, 'fr')
-		);
+	return [...groups.values()].map((group) => ({ ...group, badges: sortBadgesGeneralFirst(group.badges) })).sort((left, right) => right.badges.length - left.badges.length || left.encounter_title.localeCompare(right.encounter_title, 'fr'));
 }
 
 export type BadgeHolder = {
@@ -197,11 +223,5 @@ export function groupBadgesByHolder(records: readonly DungeonBadgeRecord[]): Bad
 		current.badges.push(record);
 		holders.set(key, current);
 	}
-	return [...holders.values()]
-		.map((holder) => ({ ...holder, badges: sortBadgesGeneralFirst(holder.badges) }))
-		.sort((left, right) =>
-			right.count - left.count
-			|| Number(left.author_id === null) - Number(right.author_id === null)
-			|| left.author_name.localeCompare(right.author_name, 'fr')
-		);
+	return [...holders.values()].map((holder) => ({ ...holder, badges: sortBadgesGeneralFirst(holder.badges) })).sort((left, right) => right.count - left.count || Number(left.author_id === null) - Number(right.author_id === null) || left.author_name.localeCompare(right.author_name, 'fr'));
 }

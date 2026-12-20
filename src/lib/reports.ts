@@ -8,6 +8,9 @@ export const REPORT_REASONS = [
 	{ value: 'autre', label: 'Autre' }
 ] as const;
 
+// Miroir du trigger SQL limit_fight_reports (20 signalements par utilisateur et par 24 h).
+export { MAX_REPORTS_PER_DAY } from './limits.js';
+
 export type ReportReason = (typeof REPORT_REASONS)[number]['value'];
 export const reportReasonValues = REPORT_REASONS.map((reason) => reason.value) as [ReportReason, ...ReportReason[]];
 

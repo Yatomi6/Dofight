@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { searchDungeons } from '#lib/server/catalogue.js';
+import { enforceRateLimit } from '#lib/server/rateLimit.js';
 import type { RequestHandler } from './$types';
 
 const paramsSchema = z.object({
@@ -9,7 +10,10 @@ const paramsSchema = z.object({
 	offset: z.coerce.number().int().min(0).max(100000).default(0)
 });
 
-export const GET: RequestHandler = async ({ locals, url }) => {
+export const GET: RequestHandler = async (event) => {
+	const limited = enforceRateLimit(event, 'catalogue');
+	if (limited) return limited;
+	const { locals, url } = event;
 	const parsed = paramsSchema.safeParse({
 		q: url.searchParams.get('q') ?? undefined,
 		limit: url.searchParams.get('limit') ?? undefined,

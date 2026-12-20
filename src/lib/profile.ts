@@ -7,7 +7,12 @@ export function suggestedDisplayNameFromDiscord(user: { user_metadata?: Record<s
 	const metadata = user?.user_metadata ?? {};
 	for (const value of [metadata.full_name, metadata.global_name, metadata.name, metadata.preferred_username, metadata.user_name, metadata.username]) {
 		if (typeof value !== 'string') continue;
-		const name = value.trim().replace(/#\d{1,4}$/, '').replace(/\s+/g, ' ').slice(0, 40).trim();
+		const name = value
+			.trim()
+			.replace(/#\d{1,4}$/, '')
+			.replace(/\s+/g, ' ')
+			.slice(0, 40)
+			.trim();
 		if (name.length >= 2) return name;
 	}
 	return '';
@@ -64,14 +69,17 @@ const profileLinkSchema = z.object({
 });
 export type ProfileLink = z.infer<typeof profileLinkSchema>;
 
-const profileLinksSchema = z.array(profileLinkSchema).max(MAX_PROFILE_LINKS).superRefine((links, ctx) => {
-	const seen = new Set<string>();
-	for (const [index, link] of links.entries()) {
-		const key = link.url.toLowerCase();
-		if (seen.has(key)) ctx.addIssue({ code: 'custom', path: [index, 'url'], message: 'Ce lien est déjà présent.' });
-		seen.add(key);
-	}
-});
+const profileLinksSchema = z
+	.array(profileLinkSchema)
+	.max(MAX_PROFILE_LINKS)
+	.superRefine((links, ctx) => {
+		const seen = new Set<string>();
+		for (const [index, link] of links.entries()) {
+			const key = link.url.toLowerCase();
+			if (seen.has(key)) ctx.addIssue({ code: 'custom', path: [index, 'url'], message: 'Ce lien est déjà présent.' });
+			seen.add(key);
+		}
+	});
 
 export function parseProfileLinks(raw: unknown): ProfileLink[] {
 	if (!Array.isArray(raw)) return [];
@@ -90,7 +98,13 @@ export function parseProfileLinks(raw: unknown): ProfileLink[] {
 }
 
 export const profileFormSchema = z.object({
-	displayName: z.string().trim().min(2).max(40).regex(/^[^\u0000-\u001f\u007f]+$/, 'Pseudo invalide.'),
+	displayName: z
+		.string()
+		.trim()
+		.min(2)
+		.max(40)
+		// eslint-disable-next-line no-control-regex -- interdit volontairement les caractères de contrôle dans le pseudo.
+		.regex(/^[^\u0000-\u001f\u007f]+$/, 'Pseudo invalide.'),
 	bio: z.string().trim().max(MAX_PROFILE_BIO, 'La bio est limitée à 1000 caractères.').default(''),
 	links: profileLinksSchema
 });

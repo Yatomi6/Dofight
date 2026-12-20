@@ -1,13 +1,7 @@
 <script lang="ts">
-	import {
-		formatActivityPoint, formatActivityTick, publicationRangeLabel,
-		type PublicationActivityPoint, type PublicationRange
-	} from '#lib/explore.js';
+	import { formatActivityPoint, formatActivityTick, publicationRangeLabel, type PublicationActivityPoint, type PublicationRange } from '#lib/explore.js';
 
-	let {
-		points = [],
-		range = '30d'
-	}: { points?: PublicationActivityPoint[]; range?: PublicationRange } = $props();
+	let { points = [], range = '30d' }: { points?: PublicationActivityPoint[]; range?: PublicationRange } = $props();
 
 	const width = 680;
 	const height = 176;
@@ -22,33 +16,14 @@
 	let average = $derived(points.length ? total / points.length : 0);
 	let averageRounded = $derived(Math.round(average * 10) / 10);
 	let lastPoint = $derived(points.length ? points[points.length - 1] : null);
-	let activePoint = $derived(activeIndex !== null ? points[activeIndex] ?? null : null);
-	let peak = $derived(points.reduce<PublicationActivityPoint | null>(
-		(best, point) => (!best || point.count > best.count ? point : best),
-		null
-	));
-	let yTicks = $derived(
-		maxCount <= 2
-			? [...new Set([0, maxCount])]
-			: [...new Set([0, Math.max(1, Math.round(maxCount / 2)), maxCount])].sort((a, b) => a - b)
-	);
-	let xTickIndexes = $derived(
-		points.length <= 1
-			? [0]
-			: [...new Set([0, 1, 2, 3, 4].map((step) => Math.round((step * (points.length - 1)) / 4)))]
-	);
-	let linePath = $derived(
-		points.map((point, index) => `${index === 0 ? 'M' : 'L'}${xFor(index).toFixed(2)} ${yFor(point.count).toFixed(2)}`).join(' ')
-	);
-	let areaPath = $derived(
-		linePath
-			? `${linePath} L${xFor(points.length - 1).toFixed(2)} ${baselineY} L${xFor(0).toFixed(2)} ${baselineY} Z`
-			: ''
-	);
+	let activePoint = $derived(activeIndex !== null ? (points[activeIndex] ?? null) : null);
+	let peak = $derived(points.reduce<PublicationActivityPoint | null>((best, point) => (!best || point.count > best.count ? point : best), null));
+	let yTicks = $derived(maxCount <= 2 ? [...new Set([0, maxCount])] : [...new Set([0, Math.max(1, Math.round(maxCount / 2)), maxCount])].sort((a, b) => a - b));
+	let xTickIndexes = $derived(points.length <= 1 ? [0] : [...new Set([0, 1, 2, 3, 4].map((step) => Math.round((step * (points.length - 1)) / 4)))]);
+	let linePath = $derived(points.map((point, index) => `${index === 0 ? 'M' : 'L'}${xFor(index).toFixed(2)} ${yFor(point.count).toFixed(2)}`).join(' '));
+	let areaPath = $derived(linePath ? `${linePath} L${xFor(points.length - 1).toFixed(2)} ${baselineY} L${xFor(0).toFixed(2)} ${baselineY} Z` : '');
 	let chartSummary = $derived(
-		points.length
-			? `Évolution des publications sur ${publicationRangeLabel(range)} : ${total} publication${total === 1 ? '' : 's'}, moyenne ${averageRounded} par ${range === '24h' ? 'heure' : 'jour'}${peak && peak.count > 0 ? `, maximum ${peak.count} le ${formatActivityPoint(peak.bucket_start, range)}` : ''}`
-			: `Évolution des publications sur ${publicationRangeLabel(range)} : aucune publication`
+		points.length ? `Évolution des publications sur ${publicationRangeLabel(range)} : ${total} publication${total === 1 ? '' : 's'}, moyenne ${averageRounded} par ${range === '24h' ? 'heure' : 'jour'}${peak && peak.count > 0 ? `, maximum ${peak.count} le ${formatActivityPoint(peak.bucket_start, range)}` : ''}` : `Évolution des publications sur ${publicationRangeLabel(range)} : aucune publication`
 	);
 
 	function xFor(index: number) {
@@ -97,19 +72,14 @@
 </script>
 
 <figure class="timeline-figure">
-	<svg
-		class="timeline-chart"
-		viewBox={`0 0 ${width} ${height}`}
-		role="img"
-		aria-label={chartSummary}
-	>
+	<svg class="timeline-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={chartSummary}>
 		<defs>
 			<linearGradient id="timeline-area-gradient" x1="0" y1="0" x2="0" y2="1">
 				<stop class="timeline-area-start" offset="0%" stop-opacity=".34" />
 				<stop class="timeline-area-end" offset="100%" stop-opacity=".02" />
 			</linearGradient>
 		</defs>
-		{#each yTicks as tick}
+		{#each yTicks as tick (tick)}
 			{@const y = yFor(tick)}
 			<line class="timeline-grid" x1={margin.left} x2={width - margin.right} y1={y} y2={y} />
 			<text class="timeline-axis-label" x={margin.left - 7} y={y + 3}>{tick}</text>
@@ -118,7 +88,7 @@
 			{#each xTickIndexes as index (index)}
 				{@const x = xFor(index)}
 				<line class="timeline-grid timeline-grid-vertical" x1={x} x2={x} y1={margin.top} y2={baselineY} />
-				<text class="timeline-axis-label" x={x} y={height - 7} text-anchor={points.length <= 1 ? 'middle' : index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}>
+				<text class="timeline-axis-label" {x} y={height - 7} text-anchor={points.length <= 1 ? 'middle' : index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}>
 					{formatActivityTick(points[index]?.bucket_start ?? '', range)}
 				</text>
 			{/each}
@@ -135,7 +105,7 @@
 				<circle class="timeline-cursor-dot" cx={xFor(activeIndex)} cy={yFor(activePoint.count)} r="4" />
 			{/if}
 		{:else}
-			<text class="timeline-empty" x={margin.left + plotWidth / 2} y={margin.top + plotHeight / 2} text-anchor="middle">Aucune publication</text>
+			<text class="timeline-empty" x={margin.left + plotWidth / 2} y={margin.top + plotHeight / 2} text-anchor="middle"> Aucune publication </text>
 		{/if}
 	</svg>
 	{#if total > 0 && points.length > 0}
@@ -152,8 +122,12 @@
 			onpointerdown={handlePointer}
 			onpointerleave={handlePointerLeave}
 			onkeydown={handleKeydown}
-			onfocus={() => { if (activeIndex === null && points.length) activeIndex = points.length - 1; }}
-			onblur={() => { activeIndex = null; }}
+			onfocus={() => {
+				if (activeIndex === null && points.length) activeIndex = points.length - 1;
+			}}
+			onblur={() => {
+				activeIndex = null;
+			}}
 		></button>
 	{/if}
 	{#if activePoint}

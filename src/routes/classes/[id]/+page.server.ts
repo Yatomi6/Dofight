@@ -6,7 +6,10 @@ import { getClassDetails, listBestFights } from '#lib/server/explore.js';
 import { deleteGuideEntry, listGuideEntries, submitGuideEntry } from '#lib/server/guides.js';
 import type { Actions, PageServerLoad } from './$types';
 
-const idSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
+const idSchema = z
+	.string()
+	.regex(/^[a-z0-9-]+$/)
+	.max(100);
 
 function parsePage(raw: string | null) {
 	const value = Number(raw ?? '1');
@@ -19,16 +22,9 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const id = parsedId.data;
 	const criterion = parseBestFightCriterion(url.searchParams.get('critere'));
 	const page = parsePage(url.searchParams.get('page'));
-	const [classDetails, user] = await Promise.all([
-		getClassDetails(locals.supabase, id),
-		locals.getUser()
-	]);
+	const [classDetails, user] = await Promise.all([getClassDetails(locals.supabase, id), locals.getUser()]);
 	if (!classDetails) error(404, 'Classe introuvable');
-	const [best, entries, admin] = await Promise.all([
-		listBestFights(locals.supabase, { type: 'class', className: classDetails.name }, criterion, page),
-		listGuideEntries(locals.supabase, 'class', id),
-		user ? isAdmin(locals) : Promise.resolve(false)
-	]);
+	const [best, entries, admin] = await Promise.all([listBestFights(locals.supabase, { type: 'class', className: classDetails.name }, criterion, page), listGuideEntries(locals.supabase, 'class', id), user ? isAdmin(locals) : Promise.resolve(false)]);
 	if (best.page !== page) {
 		const params = new URLSearchParams();
 		if (criterion !== 'duree') params.set('critere', criterion);
@@ -57,5 +53,9 @@ export const actions: Actions = {
 		if (!exists) return fail(404, { message: 'Classe introuvable.' });
 		return submitGuideEntry(locals, 'class', parsedId.data, request);
 	},
-	removeGuide: async ({ locals, request }) => deleteGuideEntry(locals, request)
+	removeGuide: async ({ locals, params, request }) => {
+		const parsedId = idSchema.safeParse(params.id);
+		if (!parsedId.success) return fail(404, { message: 'Classe introuvable.' });
+		return deleteGuideEntry(locals, 'class', parsedId.data, request);
+	}
 };

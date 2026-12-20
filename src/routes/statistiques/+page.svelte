@@ -11,10 +11,10 @@
 	let stats = $derived(data.stats);
 	let maxDungeonCount = $derived(Math.max(1, ...stats.top_dungeons.map((entry) => entry.count)));
 	let avgDuration = $derived(stats.avg_duration_seconds > 0 ? formatDuration(stats.avg_duration_seconds) : '—');
-	let plural = (count: number) => count === 1 ? '' : 's';
-	let bossImages = (bosses: { name: string; image: string | null }[]) =>
-		bosses.filter((boss): boss is { name: string; image: string } => Boolean(boss.image));
+	let plural = (count: number) => (count === 1 ? '' : 's');
+	let bossImages = (bosses: { name: string; image: string | null }[]) => bosses.filter((boss): boss is { name: string; image: string } => Boolean(boss.image));
 </script>
+
 <Seo title="Statistiques — Dofight" description="Donjons les plus publiés, durées moyennes par classe, donjon, succès, taille de groupe et niveau." />
 
 <h1 class="sr-only">Statistiques</h1>
@@ -32,7 +32,9 @@
 			<span class="timeline-mean-legend" aria-hidden="true"><span></span>Moyenne</span>
 			<nav class="timeline-tabs" aria-label="Période du graphique">
 				{#each data.rangeOptions as option (option.value)}
-					<a class="timeline-tab" class:current={option.value === data.range} href={'/statistiques?periode=' + option.value} aria-current={option.value === data.range ? 'true' : undefined}>{option.label}</a>
+					<a class="timeline-tab" class:current={option.value === data.range} href={'/statistiques?periode=' + option.value} aria-current={option.value === data.range ? 'true' : undefined}>
+						{option.label}
+					</a>
 				{/each}
 			</nav>
 		</div>
@@ -61,9 +63,13 @@
 								<span>Niveau {entry.level}</span>
 							</div>
 						</div>
-						<div class="stat-bar" aria-hidden="true"><div style:width={entry.count / maxDungeonCount * 100 + '%'}></div></div>
+						<div class="stat-bar" aria-hidden="true">
+							<div style:width={(entry.count / maxDungeonCount) * 100 + '%'}></div>
+						</div>
 						<div class="stat-metric"><strong>{entry.count}</strong><span>publication{plural(entry.count)}</span></div>
-						<div class="stat-metric"><strong>{formatDuration(entry.avg_duration_seconds)}</strong><span>durée moy.</span></div>
+						<div class="stat-metric">
+							<strong>{formatDuration(entry.avg_duration_seconds)}</strong><span>durée moy.</span>
+						</div>
 					</div>
 				{/each}
 			</div>
@@ -92,7 +98,9 @@
 								<span>Niveau {entry.level} · {entry.count} combat{plural(entry.count)}</span>
 							</div>
 						</div>
-						<div class="stat-metric"><strong>{formatDuration(entry.avg_duration_seconds)}</strong><span>durée moyenne</span></div>
+						<div class="stat-metric">
+							<strong>{formatDuration(entry.avg_duration_seconds)}</strong><span>durée moyenne</span>
+						</div>
 					</div>
 				{/each}
 			</div>
@@ -108,11 +116,17 @@
 		{#if stats.durations_by_class.length}
 			<div class="table-scroll">
 				<table class="stats-table">
-					<thead><tr><th scope="col">Classe</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
+					<thead>
+						<tr><th scope="col">Classe</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr>
+					</thead>
 					<tbody>
 						{#each stats.durations_by_class as entry (entry.name)}
 							<tr>
-								<td><span class="bar-label">{#if data.classImages[entry.name]}<img class="class-icon" src={data.classImages[entry.name]} alt="" width="22" height="22" loading="lazy" use:hideOnError />{/if}{entry.name}</span></td>
+								<td>
+									<span class="bar-label">
+										{#if data.classImages[entry.name]}<img class="class-icon" src={data.classImages[entry.name]} alt="" width="22" height="22" loading="lazy" use:hideOnError />{/if}{entry.name}
+									</span>
+								</td>
 								<td>{entry.count}</td>
 								<td>{formatDuration(entry.avg_duration_seconds)}</td>
 							</tr>
@@ -130,10 +144,14 @@
 		{#if stats.durations_by_level.length}
 			<div class="table-scroll">
 				<table class="stats-table">
-					<thead><tr><th scope="col">Niveau</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
+					<thead>
+						<tr><th scope="col">Niveau</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr>
+					</thead>
 					<tbody>
 						{#each stats.durations_by_level as entry (entry.range)}
-							<tr><td>Niveau {entry.range}</td><td>{entry.count}</td><td>{formatDuration(entry.avg_duration_seconds)}</td></tr>
+							<tr>
+								<td>Niveau {entry.range}</td><td>{entry.count}</td><td>{formatDuration(entry.avg_duration_seconds)}</td>
+							</tr>
 						{/each}
 					</tbody>
 				</table>
@@ -150,7 +168,9 @@
 		{#if stats.durations_by_achievement.length}
 			<div class="table-scroll">
 				<table class="stats-table">
-					<thead><tr><th scope="col">Succès</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
+					<thead>
+						<tr><th scope="col">Succès</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr>
+					</thead>
 					<tbody>
 						{#each stats.durations_by_achievement as entry (entry.id)}
 							<tr>
@@ -168,15 +188,23 @@
 	</section>
 
 	<section class="panel">
-		<h2 class="panel-title"><img src={friendsIcon} alt="" width="26" height="26" />Durée moyenne par taille de groupe</h2>
+		<h2 class="panel-title">
+			<img src={friendsIcon} alt="" width="26" height="26" />Durée moyenne par taille de groupe
+		</h2>
 		{#if stats.durations_by_group_size.length}
 			<div class="table-scroll">
 				<table class="stats-table">
-					<thead><tr><th scope="col">Groupe</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr></thead>
+					<thead>
+						<tr><th scope="col">Groupe</th><th scope="col">Combats</th><th scope="col">Durée moyenne</th></tr>
+					</thead>
 					<tbody>
 						{#each stats.durations_by_group_size as entry (entry.size)}
 							<tr>
-								<td><span class="bar-label">{entry.size === 1 ? 'Solo (1 personnage)' : entry.size + ' personnages'}</span></td>
+								<td>
+									<span class="bar-label">
+										{entry.size === 1 ? 'Solo (1 personnage)' : entry.size + ' personnages'}
+									</span>
+								</td>
 								<td>{entry.count}</td>
 								<td>{formatDuration(entry.avg_duration_seconds)}</td>
 							</tr>

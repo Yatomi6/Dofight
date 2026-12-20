@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer } from 'node:http';
+import { GUIDE_LIMIT_DAILY, GUIDE_LIMIT_PER_TARGET } from '../../src/lib/limits.ts';
+import { filterRows, parseInList, readJson, readTableRows, send } from './mock-http.ts';
 
 export const MOCK_PORT = 54321;
 export const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`;
@@ -152,9 +154,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		game_version: '3.8.4.9',
 		published: true,
 		created_at: '2025-01-16T10:00:00.000Z',
-		participants: [
-			{ position: 1, class_id: 'cra', level: 180, stuff: null }
-		],
+		participants: [{ position: 1, class_id: 'cra', level: 180, stuff: null }],
 		achievement_ids: []
 	},
 	{
@@ -168,17 +168,23 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		game_version: '3.8.4.9',
 		published: true,
 		created_at: '2025-01-17T10:00:00.000Z',
-		participants: [
-			{ position: 1, class_id: 'iop', level: 195, stuff: null }
-		],
+		participants: [{ position: 1, class_id: 'iop', level: 195, stuff: null }],
 		achievement_ids: []
 	}
 ];
 
 type MockScreenshot = { id: string; fight_id: string; storage_path: string; kind: 'fin_combat' | 'autre'; caption: string; position: number; created_at: string };
 type MockTimestamp = {
-	id: string; fight_id: string; author_id: string | null; title: string; label: string; seconds: number;
-	status: 'pending' | 'approved'; approved_at: string | null; approved_by: string | null; created_at: string;
+	id: string;
+	fight_id: string;
+	author_id: string | null;
+	title: string;
+	label: string;
+	seconds: number;
+	status: 'pending' | 'approved';
+	approved_at: string | null;
+	approved_by: string | null;
+	created_at: string;
 };
 type MockFavorite = { user_id: string; fight_id: string; created_at: string };
 type MockReport = { id: string; fight_id: string; reporter_id: string; reason: string; reasons: string[]; message: string; status: string; created_at: string; resolved_at: string | null };
@@ -188,15 +194,17 @@ type MockGuideEntry = { id: string; target_type: 'dungeon' | 'class' | 'achievem
 type MockSavedFilter = { id: string; user_id: string; name: string; query: string; summary: string; created_at: string };
 type MockSupportEntry = { id: string; kind: 'link' | 'ad'; title: string; description: string; url: string | null; image_url: string | null; embed_url: string | null; adsense_client: string | null; adsense_slot: string | null; active: boolean; sort_order: number; created_at: string; updated_at: string };
 
-const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
-	id: '33333333-3333-4333-8333-333333333331',
-	fight_id: PUBLIC_FIGHT_GRANGE_ID,
-	storage_path: 'public/grange/fin-combat.png',
-	kind: 'fin_combat',
-	caption: 'Écran de fin de combat',
-	position: 0,
-	created_at: GRANGE_AT
-}];
+const PUBLIC_SCREENSHOTS: MockScreenshot[] = [
+	{
+		id: '33333333-3333-4333-8333-333333333331',
+		fight_id: PUBLIC_FIGHT_GRANGE_ID,
+		storage_path: 'public/grange/fin-combat.png',
+		kind: 'fin_combat',
+		caption: 'Écran de fin de combat',
+		position: 0,
+		created_at: GRANGE_AT
+	}
+];
 const PUBLIC_TIMESTAMPS: MockTimestamp[] = [
 	{
 		id: '33333333-3333-4333-8333-333333333332',
@@ -289,7 +297,10 @@ export type MockSupabase = {
 };
 
 function normalize(value: string) {
-	return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
+	return value
+		.normalize('NFD')
+		.replace(/\p{Diacritic}/gu, '')
+		.toLocaleLowerCase('fr');
 }
 
 function encounterFor(id: string) {
@@ -326,9 +337,7 @@ function fightCatalogueRow(fight: MockFight, allFights: MockFight[] = PUBLIC_FIG
 	}));
 	const achievementDetails = fight.achievement_ids.map((id) => {
 		const achievement = encounter.achievements.find((entry) => entry.id === id);
-		return achievement
-			? { id: achievement.id, name: achievement.name, image: achievement.image }
-			: { id, name: id, image: null };
+		return achievement ? { id: achievement.id, name: achievement.name, image: achievement.image } : { id, name: id, image: null };
 	});
 	return {
 		id: fight.id,
@@ -392,9 +401,7 @@ function publicStats(fights: MockFight[] = PUBLIC_FIGHTS) {
 	}
 	return {
 		total_fights: fights.length,
-		classes: [...classes.entries()]
-			.map(([name, ids]) => ({ name, count: ids.size }))
-			.sort((left, right) => left.name.localeCompare(right.name, 'fr'))
+		classes: [...classes.entries()].map(([name, ids]) => ({ name, count: ids.size })).sort((left, right) => left.name.localeCompare(right.name, 'fr'))
 	};
 }
 
@@ -424,7 +431,10 @@ function publicStatistics(fights: MockFight[] = PUBLIC_FIGHTS) {
 			const achievement = encounter.achievements.find((entry) => entry.id === achievementId);
 			if (!achievement) continue;
 			const entry = achievementDurations.get(achievement.id) ?? {
-				name: achievement.name, image: achievement.image, ids: new Set<string>(), total: 0
+				name: achievement.name,
+				image: achievement.image,
+				ids: new Set<string>(),
+				total: 0
 			};
 			entry.ids.add(fight.id);
 			entry.total += fight.duration_seconds;
@@ -435,13 +445,7 @@ function publicStatistics(fights: MockFight[] = PUBLIC_FIGHTS) {
 		group.count += 1;
 		group.total += fight.duration_seconds;
 		groupDurations.set(groupSize, group);
-		const range = encounter.level <= 50
-			? { label: '1–50', order: 1 }
-			: encounter.level <= 100
-				? { label: '51–100', order: 2 }
-				: encounter.level <= 150
-					? { label: '101–150', order: 3 }
-					: { label: '151–200', order: 4 };
+		const range = encounter.level <= 50 ? { label: '1–50', order: 1 } : encounter.level <= 100 ? { label: '51–100', order: 2 } : encounter.level <= 150 ? { label: '101–150', order: 3 } : { label: '151–200', order: 4 };
 		const level = levelDurations.get(range.label) ?? { order: range.order, count: 0, total: 0 };
 		level.count += 1;
 		level.total += fight.duration_seconds;
@@ -464,33 +468,38 @@ function publicStatistics(fights: MockFight[] = PUBLIC_FIGHTS) {
 		...stats,
 		avg_duration_seconds: fights.length ? Math.round(totalDuration / fights.length) : 0,
 		top_dungeons: [...byDungeon].sort((left, right) => right.count - left.count || left.title.localeCompare(right.title, 'fr')).slice(0, 10),
-		durations_by_dungeon: [...byDungeon].sort((left, right) =>
-			right.avg_duration_seconds - left.avg_duration_seconds || right.count - left.count || left.title.localeCompare(right.title, 'fr')
-		).slice(0, 10),
-		durations_by_class: [...classDurations.entries()].map(([name, entry]) => ({
-			name,
-			count: entry.ids.size,
-			avg_duration_seconds: Math.round(entry.total / entry.ids.size)
-		})).sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'fr')),
-		durations_by_achievement: [...achievementDurations.entries()].map(([id, entry]) => ({
-			id,
-			name: entry.name,
-			image: entry.image,
-			count: entry.ids.size,
-			avg_duration_seconds: Math.round(entry.total / entry.ids.size)
-		})).sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'fr')).slice(0, 20),
-		durations_by_group_size: [...groupDurations.entries()].map(([size, entry]) => ({
-			size,
-			count: entry.count,
-			avg_duration_seconds: Math.round(entry.total / entry.count)
-		})).sort((left, right) => left.size - right.size),
-		durations_by_level: [...levelDurations.entries()].map(([range, entry]) => ({
-			range,
-			count: entry.count,
-			avg_duration_seconds: Math.round(entry.total / entry.count)
-		})).sort((left, right) =>
-			(levelDurations.get(left.range)?.order ?? 0) - (levelDurations.get(right.range)?.order ?? 0)
-		)
+		durations_by_dungeon: [...byDungeon].sort((left, right) => right.avg_duration_seconds - left.avg_duration_seconds || right.count - left.count || left.title.localeCompare(right.title, 'fr')).slice(0, 10),
+		durations_by_class: [...classDurations.entries()]
+			.map(([name, entry]) => ({
+				name,
+				count: entry.ids.size,
+				avg_duration_seconds: Math.round(entry.total / entry.ids.size)
+			}))
+			.sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'fr')),
+		durations_by_achievement: [...achievementDurations.entries()]
+			.map(([id, entry]) => ({
+				id,
+				name: entry.name,
+				image: entry.image,
+				count: entry.ids.size,
+				avg_duration_seconds: Math.round(entry.total / entry.ids.size)
+			}))
+			.sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'fr'))
+			.slice(0, 20),
+		durations_by_group_size: [...groupDurations.entries()]
+			.map(([size, entry]) => ({
+				size,
+				count: entry.count,
+				avg_duration_seconds: Math.round(entry.total / entry.count)
+			}))
+			.sort((left, right) => left.size - right.size),
+		durations_by_level: [...levelDurations.entries()]
+			.map(([range, entry]) => ({
+				range,
+				count: entry.count,
+				avg_duration_seconds: Math.round(entry.total / entry.count)
+			}))
+			.sort((left, right) => (levelDurations.get(left.range)?.order ?? 0) - (levelDurations.get(right.range)?.order ?? 0))
 	};
 }
 
@@ -538,23 +547,10 @@ function dungeonBadges(fights: MockFight[], encounterId: string) {
 			game_version: fight.game_version
 		};
 	};
-	const compareSpeed = (left: MockBadgeFight, right: MockBadgeFight) =>
-		left.duration_seconds - right.duration_seconds
-		|| left.turns - right.turns
-		|| left.created_at.localeCompare(right.created_at)
-		|| left.fight_id.localeCompare(right.fight_id);
-	const compareLevel = (left: MockBadgeFight, right: MockBadgeFight) =>
-		left.min_level - right.min_level
-		|| left.turns - right.turns
-		|| left.created_at.localeCompare(right.created_at)
-		|| left.fight_id.localeCompare(right.fight_id);
-	const compareTurns = (left: MockBadgeFight, right: MockBadgeFight) =>
-		left.turns - right.turns
-		|| left.duration_seconds - right.duration_seconds
-		|| left.created_at.localeCompare(right.created_at)
-		|| left.fight_id.localeCompare(right.fight_id);
-	const entries = fights.filter((fight) => fight.published && fight.encounter_id === encounterId && encounterFor(fight.encounter_id).kind === 'Donjon')
-		.map((fight) => ({ fight, badge: toBadge(fight) }));
+	const compareSpeed = (left: MockBadgeFight, right: MockBadgeFight) => left.duration_seconds - right.duration_seconds || left.turns - right.turns || left.created_at.localeCompare(right.created_at) || left.fight_id.localeCompare(right.fight_id);
+	const compareLevel = (left: MockBadgeFight, right: MockBadgeFight) => left.min_level - right.min_level || left.turns - right.turns || left.created_at.localeCompare(right.created_at) || left.fight_id.localeCompare(right.fight_id);
+	const compareTurns = (left: MockBadgeFight, right: MockBadgeFight) => left.turns - right.turns || left.duration_seconds - right.duration_seconds || left.created_at.localeCompare(right.created_at) || left.fight_id.localeCompare(right.fight_id);
+	const entries = fights.filter((fight) => fight.published && fight.encounter_id === encounterId && encounterFor(fight.encounter_id).kind === 'Donjon').map((fight) => ({ fight, badge: toBadge(fight) }));
 	const allBadges = entries.map((entry) => entry.badge);
 	const fastest = [...allBadges].sort(compareSpeed)[0] ?? null;
 	const solos = allBadges.filter((badge) => badge.group_size === 1);
@@ -581,9 +577,7 @@ function dungeonBadges(fights: MockFight[], encounterId: string) {
 	}
 	return {
 		general: { fastest, fastest_solo: fastestSolo, lowest_level_solo: lowestSolo, fewest_turns_solo: fewestTurnsSolo, fewest_turns_group: fewestTurnsGroup },
-		classes: [...classes.entries()]
-			.map(([class_id, entry]) => ({ class_id, ...entry }))
-			.sort((left, right) => left.class_name.localeCompare(right.class_name, 'fr') || left.class_id.localeCompare(right.class_id))
+		classes: [...classes.entries()].map(([class_id, entry]) => ({ class_id, ...entry })).sort((left, right) => left.class_name.localeCompare(right.class_name, 'fr') || left.class_id.localeCompare(right.class_id))
 	};
 }
 
@@ -618,153 +612,9 @@ function allDungeonBadges(fights: MockFight[]) {
 	return records;
 }
 
-function parseInList(raw: string) {
-	const match = raw.match(/^in\.\((.*)\)$/);
-	if (!match) return [];
-	return match[1].split(',').map((value) => value.trim().replace(/^"|"$/g, ''));
-}
-
-function parseContainsList(raw: string) {
-	if (!raw.startsWith('cs.')) return [];
-	let text = raw.slice(3);
-	if (text.startsWith('{') && text.endsWith('}')) text = text.slice(1, -1);
-	if (!text) return [];
-	return (text.match(/"[^"]*"|[^,]+/g) ?? []).map((value) => value.trim().replace(/^"|"$/g, ''));
-}
-
-function patternToRegex(pattern: string) {
-	const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
-	return new RegExp(`^${escaped}$`, 'i');
-}
-
-function filterRows(rows: Record<string, unknown>[], params: URLSearchParams) {
-	let filtered = rows;
-	for (const [key, raw] of params.entries()) {
-		if (['select', 'order', 'offset', 'limit', 'columns', 'on_conflict'].includes(key)) continue;
-		if (raw.startsWith('eq.')) {
-			const value = raw.slice(3);
-			filtered = filtered.filter((row) => String(row[key] ?? '') === value);
-		} else if (raw.startsWith('ilike.')) {
-			const regex = patternToRegex(raw.slice(6));
-			filtered = filtered.filter((row) => regex.test(String(row[key] ?? '')));
-		} else if (raw.startsWith('in.(')) {
-			const values = parseInList(raw);
-			filtered = filtered.filter((row) => values.includes(String(row[key] ?? '')));
-		} else if (raw.startsWith('cs.')) {
-			const rawValue = raw.slice(3);
-			let jsonValue: unknown = null;
-			if (rawValue.startsWith('[') || rawValue.startsWith('{')) {
-				try { jsonValue = JSON.parse(rawValue); } catch { jsonValue = null; }
-			}
-			if (jsonValue !== null) {
-				const wanted = Array.isArray(jsonValue) ? jsonValue : [jsonValue];
-				filtered = filtered.filter((row) => {
-					const list = Array.isArray(row[key]) ? row[key] as unknown[] : [];
-					return wanted.every((item) => list.some((entry) => {
-						if (item && typeof item === 'object' && entry && typeof entry === 'object') {
-							return Object.entries(item as Record<string, unknown>).every(([field, expected]) => (entry as Record<string, unknown>)[field] === expected);
-						}
-						return entry === item;
-					}));
-				});
-			} else {
-				const values = parseContainsList(raw);
-				filtered = filtered.filter((row) => {
-					const list = Array.isArray(row[key]) ? row[key] as string[] : [];
-					return values.every((value) => list.includes(value));
-				});
-			}
-		} else if (raw.startsWith('gte.')) {
-			const value = Number(raw.slice(4));
-			filtered = filtered.filter((row) => Number(row[key]) >= value);
-		} else if (raw.startsWith('lte.')) {
-			const value = Number(raw.slice(4));
-			filtered = filtered.filter((row) => Number(row[key]) <= value);
-		} else if (raw === 'is.null') {
-			filtered = filtered.filter((row) => row[key] === null || row[key] === undefined);
-		}
-	}
-	return filtered;
-}
-
-function compareValues(left: unknown, right: unknown, column: string) {
-	if (typeof left === 'number' && typeof right === 'number') return left - right;
-	const leftText = String(left ?? '');
-	const rightText = String(right ?? '');
-	if (column === 'name' || column === 'title') return leftText.localeCompare(rightText, 'fr');
-	return leftText < rightText ? -1 : leftText > rightText ? 1 : 0;
-}
-
-function sortRows(rows: Record<string, unknown>[], params: URLSearchParams) {
-	const orders = params.getAll('order').flatMap((value) => value.split(',')).map((part) => {
-		const [column, ...options] = part.split('.');
-		return { column: column ?? '', descending: options.includes('desc') };
-	}).filter((entry) => entry.column);
-	if (!orders.length) return rows;
-	return [...rows].sort((left, right) => {
-		for (const order of orders) {
-			const difference = compareValues(left[order.column], right[order.column], order.column);
-			if (difference) return order.descending ? -difference : difference;
-		}
-		return 0;
-	});
-}
-
-function sliceRows(rows: Record<string, unknown>[], params: URLSearchParams) {
-	const offset = Math.max(0, Number(params.get('offset') ?? 0) || 0);
-	const limitRaw = params.get('limit');
-	const limit = limitRaw === null ? rows.length : Math.max(0, Number(limitRaw) || 0);
-	return { rows: rows.slice(offset, offset + limit), offset, total: rows.length };
-}
-
-async function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
-	const chunks: Buffer[] = [];
-	for await (const chunk of request) chunks.push(Buffer.from(chunk));
-	const raw = Buffer.concat(chunks).toString('utf8');
-	if (!raw) return {};
-	try {
-		const parsed = JSON.parse(raw);
-		return parsed && typeof parsed === 'object' ? parsed : {};
-	} catch {
-		return {};
-	}
-}
-
-function send(response: ServerResponse, status: number, payload?: unknown) {
-	if (status === 204 || payload === undefined) {
-		response.writeHead(status);
-		response.end();
-		return;
-	}
-	const body = JSON.stringify(payload);
-	response.writeHead(status, {
-		'content-type': 'application/json; charset=utf-8',
-		'content-length': Buffer.byteLength(body)
-	});
-	response.end(body);
-}
-
-function sendRows(response: ServerResponse, request: IncomingMessage, rows: Record<string, unknown>[], total: number, offset = 0) {
-	const prefer = new Headers(request.headers).get('prefer') ?? '';
-	if (prefer.includes('count=exact')) {
-		const range = rows.length
-			? `${offset}-${offset + rows.length - 1}/${total}`
-			: `*/${total}`;
-		response.setHeader('content-range', range);
-	}
-	send(response, 200, rows);
-}
-
-async function readTableRows(request: IncomingMessage, response: ServerResponse, rows: Record<string, unknown>[], params: URLSearchParams) {
-	const filtered = filterRows(rows, params);
-	const sorted = sortRows(filtered, params);
-	const { rows: pageRows, offset, total } = sliceRows(sorted, params);
-	sendRows(response, request, pageRows, total, offset);
-}
-
 function participantsFrom(value: unknown): MockParticipant[] {
 	return (Array.isArray(value) ? value : []).map((raw, index) => {
-		const participant = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+		const participant = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
 		return {
 			position: index + 1,
 			class_id: String(participant.class_id ?? ''),
@@ -819,58 +669,136 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		follows: [],
 		guideEntries: [
 			{
-				id: '55555555-5555-4555-8555-555555555551', target_type: 'dungeon', target_id: 'grange-du-tournesol', kind: 'tip',
-				title: 'Astuce boss', body: 'Garde ton soin pour la phase finale du Tournesol.', url: null, author_id: PUBLIC_AUTHOR_ID, created_at: GRANGE_AT
+				id: '55555555-5555-4555-8555-555555555551',
+				target_type: 'dungeon',
+				target_id: 'grange-du-tournesol',
+				kind: 'tip',
+				title: 'Astuce boss',
+				body: 'Garde ton soin pour la phase finale du Tournesol.',
+				url: null,
+				author_id: PUBLIC_AUTHOR_ID,
+				created_at: GRANGE_AT
 			},
 			{
-				id: '55555555-5555-4555-8555-555555555552', target_type: 'dungeon', target_id: 'grange-du-tournesol', kind: 'resource',
-				title: 'Guide vidéo Grange', body: 'Stratégie complète en vidéo.', url: 'https://exemple.test/guide-grange', author_id: PUBLIC_AUTHOR_ID, created_at: GRANGE_AT
+				id: '55555555-5555-4555-8555-555555555552',
+				target_type: 'dungeon',
+				target_id: 'grange-du-tournesol',
+				kind: 'resource',
+				title: 'Guide vidéo Grange',
+				body: 'Stratégie complète en vidéo.',
+				url: 'https://exemple.test/guide-grange',
+				author_id: PUBLIC_AUTHOR_ID,
+				created_at: GRANGE_AT
 			},
 			{
-				id: '55555555-5555-4555-8555-555555555553', target_type: 'class', target_id: 'cra', kind: 'tip',
-				title: 'Positionnement du Crâ', body: 'Reste à distance et cible les ennemis les plus faibles.', url: null, author_id: PUBLIC_AUTHOR_ID, created_at: GRANGE_AT
+				id: '55555555-5555-4555-8555-555555555553',
+				target_type: 'class',
+				target_id: 'cra',
+				kind: 'tip',
+				title: 'Positionnement du Crâ',
+				body: 'Reste à distance et cible les ennemis les plus faibles.',
+				url: null,
+				author_id: PUBLIC_AUTHOR_ID,
+				created_at: GRANGE_AT
 			},
 			{
-				id: '55555555-5555-4555-8555-555555555554', target_type: 'achievement', target_id: 'succes-koulosse', kind: 'resource',
-				title: 'Guide du succès Koulosse', body: 'Astuces pour réussir sans faute.', url: 'https://exemple.test/guide-koulosse', author_id: PUBLIC_AUTHOR_ID, created_at: KOULOSSE_AT
+				id: '55555555-5555-4555-8555-555555555554',
+				target_type: 'achievement',
+				target_id: 'succes-koulosse',
+				kind: 'resource',
+				title: 'Guide du succès Koulosse',
+				body: 'Astuces pour réussir sans faute.',
+				url: 'https://exemple.test/guide-koulosse',
+				author_id: PUBLIC_AUTHOR_ID,
+				created_at: KOULOSSE_AT
 			}
 		],
 		notifications: [
 			{
-				id: '44444444-4444-4444-8444-444444444441', user_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID,
-				fight_id: PUBLIC_FIGHT_GRANGE_ID, type: 'fight_updated', changes: ['turns', 'video'],
-				created_at: GRANGE_AT, read_at: null
+				id: '44444444-4444-4444-8444-444444444441',
+				user_id: TEST_USER.id,
+				author_id: PUBLIC_AUTHOR_ID,
+				fight_id: PUBLIC_FIGHT_GRANGE_ID,
+				type: 'fight_updated',
+				changes: ['turns', 'video'],
+				created_at: GRANGE_AT,
+				read_at: null
 			},
 			{
-				id: '44444444-4444-4444-8444-444444444442', user_id: TEST_USER.id, author_id: PUBLIC_AUTHOR_ID,
-				fight_id: PUBLIC_FIGHT_KOULOSSE_ID, type: 'new_fight', changes: [],
-									created_at: KOULOSSE_AT, read_at: null
-				}
-			],
-			savedFilters: [],
-			supportEntries: [
-				{
-					id: '66666666-6666-4666-8666-666666666660', kind: 'link', title: 'Ko-fi',
-					description: 'Offre-moi un café ou soutiens Dofight sur Ko-fi.', url: 'https://ko-fi.com/dofight',
-					image_url: null, embed_url: null, adsense_client: null, adsense_slot: null, active: true, sort_order: -10, created_at: GRANGE_AT, updated_at: GRANGE_AT
-				},
-				{
-					id: '66666666-6666-4666-8666-666666666661', kind: 'link', title: 'Cagnotte de test',
-					description: 'Aide à financer l’hébergement de Dofight.', url: 'https://exemple.test/cagnotte',
-					image_url: null, embed_url: null, adsense_client: null, adsense_slot: null, active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT
-				},
-				{
-					id: '66666666-6666-4666-8666-666666666662', kind: 'ad', title: 'Publicité partenaire',
-					description: 'Emplacement publicitaire simulé.', url: null,
-					image_url: null, embed_url: 'https://pub.exemple.test/emplacement', adsense_client: null, adsense_slot: null, active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT
-				},
-				{
-					id: '66666666-6666-4666-8666-666666666663', kind: 'ad', title: 'Annonce AdSense de test',
-					description: '', url: null, image_url: null, embed_url: null,
-					adsense_client: 'ca-pub-1234567890123456', adsense_slot: '1234567890', active: true, sort_order: 1, created_at: GRANGE_AT, updated_at: GRANGE_AT
-				}
-			]
-		};
+				id: '44444444-4444-4444-8444-444444444442',
+				user_id: TEST_USER.id,
+				author_id: PUBLIC_AUTHOR_ID,
+				fight_id: PUBLIC_FIGHT_KOULOSSE_ID,
+				type: 'new_fight',
+				changes: [],
+				created_at: KOULOSSE_AT,
+				read_at: null
+			}
+		],
+		savedFilters: [],
+		supportEntries: [
+			{
+				id: '66666666-6666-4666-8666-666666666660',
+				kind: 'link',
+				title: 'Ko-fi',
+				description: 'Offre-moi un café ou soutiens Dofight sur Ko-fi.',
+				url: 'https://ko-fi.com/dofight',
+				image_url: null,
+				embed_url: null,
+				adsense_client: null,
+				adsense_slot: null,
+				active: true,
+				sort_order: -10,
+				created_at: GRANGE_AT,
+				updated_at: GRANGE_AT
+			},
+			{
+				id: '66666666-6666-4666-8666-666666666661',
+				kind: 'link',
+				title: 'Cagnotte de test',
+				description: 'Aide à financer l’hébergement de Dofight.',
+				url: 'https://exemple.test/cagnotte',
+				image_url: null,
+				embed_url: null,
+				adsense_client: null,
+				adsense_slot: null,
+				active: true,
+				sort_order: 0,
+				created_at: GRANGE_AT,
+				updated_at: GRANGE_AT
+			},
+			{
+				id: '66666666-6666-4666-8666-666666666662',
+				kind: 'ad',
+				title: 'Publicité partenaire',
+				description: 'Emplacement publicitaire simulé.',
+				url: null,
+				image_url: null,
+				embed_url: 'https://pub.exemple.test/emplacement',
+				adsense_client: null,
+				adsense_slot: null,
+				active: true,
+				sort_order: 0,
+				created_at: GRANGE_AT,
+				updated_at: GRANGE_AT
+			},
+			{
+				id: '66666666-6666-4666-8666-666666666663',
+				kind: 'ad',
+				title: 'Annonce AdSense de test',
+				description: '',
+				url: null,
+				image_url: null,
+				embed_url: null,
+				adsense_client: 'ca-pub-1234567890123456',
+				adsense_slot: '1234567890',
+				active: true,
+				sort_order: 1,
+				created_at: GRANGE_AT,
+				updated_at: GRANGE_AT
+			}
+		]
+	};
 
 	const server = createServer(async (request, response) => {
 		const method = request.method ?? 'GET';
@@ -940,7 +868,9 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			return;
 		}
 		if (path.startsWith('/storage/v1/object/fight-screenshots/') && (method === 'POST' || method === 'PUT')) {
-			for await (const _chunk of request) { /* corps ignoré */ }
+			for await (const _chunk of request) {
+				/* corps ignoré */
+			}
 			const key = decodeURIComponent(path.slice('/storage/v1/object/fight-screenshots/'.length));
 			send(response, 200, { Key: 'fight-screenshots/' + key, Id: randomUUID() });
 			return;
@@ -956,22 +886,22 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			const body = await readJson(request);
 			if (fn === 'search_dungeons') {
 				const needle = normalize(String(body.p_query ?? '').trim());
-				const matches = ENCOUNTERS.filter((encounter) => encounter.kind === 'Donjon' && (!needle
-					|| normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle))
-				).sort((left, right) => left.title.localeCompare(right.title, 'fr') || left.id.localeCompare(right.id));
+				const matches = ENCOUNTERS.filter((encounter) => encounter.kind === 'Donjon' && (!needle || normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle))).sort((left, right) => left.title.localeCompare(right.title, 'fr') || left.id.localeCompare(right.id));
 				const limit = Math.max(1, Math.min(Number(body.p_limit ?? 20) || 20, 50));
 				const offset = Math.max(0, Number(body.p_offset ?? 0) || 0);
-				send(response, 200, matches.slice(offset, offset + limit).map((encounter) => ({
-					...publicEncounterRow(encounter),
-					total_count: matches.length
-				})));
+				send(
+					response,
+					200,
+					matches.slice(offset, offset + limit).map((encounter) => ({
+						...publicEncounterRow(encounter),
+						total_count: matches.length
+					}))
+				);
 				return;
 			}
 			if (fn === 'count_dungeons') {
 				const needle = normalize(String(body.p_query ?? '').trim());
-				const count = ENCOUNTERS.filter((encounter) => encounter.kind === 'Donjon' && (!needle
-					|| normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle))
-				).length;
+				const count = ENCOUNTERS.filter((encounter) => encounter.kind === 'Donjon' && (!needle || normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle))).length;
 				send(response, 200, count);
 				return;
 			}
@@ -1016,9 +946,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				const size = range === '24h' ? 24 : range === '30d' ? 30 : 365;
 				const stepMs = range === '24h' ? 3_600_000 : 86_400_000;
 				const now = new Date();
-				const end = range === '24h'
-					? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours())
-					: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+				const end = range === '24h' ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours()) : Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 				const points = Array.from({ length: size }, (_, index) => ({
 					bucket_start: new Date(end - (size - 1 - index) * stepMs).toISOString(),
 					count: 0
@@ -1046,24 +974,37 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					current.total_duration_seconds += entry.duration_seconds;
 					grouped.set(entry.author_id, current);
 				}
-				const rows = [...grouped.entries()].map(([authorId, entry]) => ({
-					author_id: authorId,
-					display_name: profileName(authorId) ?? TEST_USER.displayName,
-					author_avatar_url: profileAvatar(authorId),
-					fight_count: entry.fight_count,
-					dungeon_count: entry.dungeonIds.size,
-					achievement_count: entry.achievementIds.size,
-					favorite_count: entry.favorite_count,
-					total_duration_seconds: entry.total_duration_seconds
-				})).sort((left, right) => right.fight_count - left.fight_count || right.favorite_count - left.favorite_count || right.achievement_count - left.achievement_count || right.total_duration_seconds - left.total_duration_seconds || left.display_name.localeCompare(right.display_name, 'fr'));
-				send(response, 200, rows.map((row, index) => ({ rank_position: index + 1, ...row })));
+				const rows = [...grouped.entries()]
+					.map(([authorId, entry]) => ({
+						author_id: authorId,
+						display_name: profileName(authorId) ?? TEST_USER.displayName,
+						author_avatar_url: profileAvatar(authorId),
+						fight_count: entry.fight_count,
+						dungeon_count: entry.dungeonIds.size,
+						achievement_count: entry.achievementIds.size,
+						favorite_count: entry.favorite_count,
+						total_duration_seconds: entry.total_duration_seconds
+					}))
+					.sort((left, right) => right.fight_count - left.fight_count || right.favorite_count - left.favorite_count || right.achievement_count - left.achievement_count || right.total_duration_seconds - left.total_duration_seconds || left.display_name.localeCompare(right.display_name, 'fr'));
+				send(
+					response,
+					200,
+					rows.map((row, index) => ({ rank_position: index + 1, ...row }))
+				);
 				return;
 			}
 			if (fn === 'list_public_achievements' || fn === 'count_public_achievements') {
 				const needle = normalize(String(body.p_query ?? '').trim());
-				const all = ENCOUNTERS.flatMap((encounter) => encounter.achievements.map((achievement) => ({
-					id: achievement.id, encounter_id: achievement.encounter_id, name: achievement.name, image: achievement.image, encounter_title: encounter.title
-				}))).filter((achievement) => !needle || normalize(`${achievement.name} ${achievement.encounter_title}`).includes(needle))
+				const all = ENCOUNTERS.flatMap((encounter) =>
+					encounter.achievements.map((achievement) => ({
+						id: achievement.id,
+						encounter_id: achievement.encounter_id,
+						name: achievement.name,
+						image: achievement.image,
+						encounter_title: encounter.title
+					}))
+				)
+					.filter((achievement) => !needle || normalize(`${achievement.name} ${achievement.encounter_title}`).includes(needle))
 					.sort((left, right) => left.encounter_title.localeCompare(right.encounter_title, 'fr') || left.name.localeCompare(right.name, 'fr') || left.id.localeCompare(right.id));
 				if (fn === 'count_public_achievements') {
 					send(response, 200, all.length);
@@ -1071,7 +1012,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				}
 				const limit = Math.max(1, Math.min(Number(body.p_limit ?? 60) || 60, 100));
 				const offset = Math.max(0, Number(body.p_offset ?? 0) || 0);
-				send(response, 200, all.slice(offset, offset + limit).map((achievement) => ({ ...achievement, total_count: all.length })));
+				send(
+					response,
+					200,
+					all.slice(offset, offset + limit).map((achievement) => ({ ...achievement, total_count: all.length }))
+				);
 				return;
 			}
 			if (fn === 'find_duplicate_video') {
@@ -1121,8 +1066,14 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					const now = new Date().toISOString();
 					for (const follow of state.follows.filter((entry) => entry.author_id === state.fight?.author_id)) {
 						state.notifications.unshift({
-							id: crypto.randomUUID(), user_id: follow.follower_id, author_id: state.fight.author_id,
-							fight_id: fightId, type: 'fight_updated', changes: ['screenshots'], created_at: now, read_at: null
+							id: crypto.randomUUID(),
+							user_id: follow.follower_id,
+							author_id: state.fight.author_id,
+							fight_id: fightId,
+							type: 'fight_updated',
+							changes: ['screenshots'],
+							created_at: now,
+							read_at: null
 						});
 					}
 				}
@@ -1131,8 +1082,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (fn === 'get_fight_favorite_count') {
 				const fightId = String(body.p_fight_id ?? '');
-				const published = publicFights.some((entry) => entry.id === fightId && entry.published)
-					|| Boolean(state.fight && state.fight.id === fightId && state.fight.published);
+				const published = publicFights.some((entry) => entry.id === fightId && entry.published) || Boolean(state.fight && state.fight.id === fightId && state.fight.published);
 				send(response, 200, published ? state.favorites.filter((favorite) => favorite.fight_id === fightId).length : 0);
 				return;
 			}
@@ -1142,19 +1092,42 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (fn === 'admin_list_users') {
-				send(response, 200, state.admin ? [{
-					id: TEST_USER.id,
-					display_name: TEST_USER.displayName,
-					avatar_url: profileAvatar(TEST_USER.id),
-					created_at: CREATED_AT,
-					publications: state.fight ? 1 : 0,
-					banned: false,
-					ban_reason: null,
-					admin: true
-				}] : []);
+				send(
+					response,
+					200,
+					state.admin
+						? [
+								{
+									id: TEST_USER.id,
+									display_name: TEST_USER.displayName,
+									avatar_url: profileAvatar(TEST_USER.id),
+									created_at: CREATED_AT,
+									publications: state.fight ? 1 : 0,
+									banned: false,
+									ban_reason: null,
+									admin: true
+								}
+							]
+						: []
+				);
 				return;
 			}
 			send(response, 404, { message: `RPC inconnue dans le mock : ${fn}` });
+			return;
+		}
+
+		if (path.startsWith('/rest/v1/') && method === 'HEAD') {
+			const table = path.slice('/rest/v1/'.length);
+			const params = url.searchParams;
+			const fight = state.fight;
+			let rows: Record<string, unknown>[] = [];
+			if (table === 'user_notifications') rows = state.notifications as unknown as Record<string, unknown>[];
+			else if (table === 'fight_reports') rows = state.reports as unknown as Record<string, unknown>[];
+			else if (table === 'fights') rows = [...publicFights, ...(fight ? [fight] : [])].map(ownFightRow);
+			else if (table === 'profiles') rows = profiles as unknown as Record<string, unknown>[];
+			const total = filterRows(rows, params).length;
+			response.writeHead(200, { 'content-range': `*/${total}` });
+			response.end();
 			return;
 		}
 
@@ -1195,13 +1168,21 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (table === 'achievements') {
-				await readTableRows(request, response, ENCOUNTERS.flatMap((encounter) => encounter.achievements), params);
+				await readTableRows(
+					request,
+					response,
+					ENCOUNTERS.flatMap((encounter) => encounter.achievements),
+					params
+				);
 				return;
 			}
 			if (table === 'bosses') {
-				await readTableRows(request, response, ENCOUNTERS.flatMap((encounter) =>
-					encounter.bosses.map((boss) => ({ id: boss.id, encounter_id: encounter.id, name: boss.name, image: boss.image }))
-				), params);
+				await readTableRows(
+					request,
+					response,
+					ENCOUNTERS.flatMap((encounter) => encounter.bosses.map((boss) => ({ id: boss.id, encounter_id: encounter.id, name: boss.name, image: boss.image }))),
+					params
+				);
 				return;
 			}
 			if (table === 'admin_users') {
@@ -1244,9 +1225,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (table === 'fight_achievements') {
-				const rows = fight
-					? fight.achievement_ids.map((achievementId) => ({ fight_id: fight.id, achievement_id: achievementId }))
-					: [];
+				const rows = fight ? fight.achievement_ids.map((achievementId) => ({ fight_id: fight.id, achievement_id: achievementId })) : [];
 				await readTableRows(request, response, rows, params);
 				return;
 			}
@@ -1278,8 +1257,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					const matching = profiles.filter((profile) => matches(profile as unknown as Record<string, unknown>));
 					if (body.display_name !== undefined) {
 						const displayName = String(body.display_name);
-						const duplicate = profiles.some((profile) => !matching.includes(profile)
-							&& profile.display_name.trim().toLowerCase() === displayName.trim().toLowerCase());
+						const duplicate = profiles.some((profile) => !matching.includes(profile) && profile.display_name.trim().toLowerCase() === displayName.trim().toLowerCase());
 						if (duplicate) {
 							send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint "profiles_display_name_unique"' });
 							return;
@@ -1291,9 +1269,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 							...profile,
 							display_name: body.display_name !== undefined ? String(body.display_name) : profile.display_name,
 							bio: body.bio !== undefined ? String(body.bio) : profile.bio,
-							links: Array.isArray(body.links)
-								? body.links.map((link) => ({ label: String((link as { label?: unknown }).label ?? ''), url: String((link as { url?: unknown }).url ?? '') }))
-								: profile.links
+							links: Array.isArray(body.links) ? body.links.map((link) => ({ label: String((link as { label?: unknown }).label ?? ''), url: String((link as { url?: unknown }).url ?? '') })) : profile.links
 						};
 						profiles[profiles.indexOf(profile)] = next;
 						updated.push(next);
@@ -1339,16 +1315,14 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					return;
 				}
 				if (table === 'user_notifications') {
-					state.notifications = state.notifications.map((notification) => matches(notification as unknown as Record<string, unknown>)
-						? { ...notification, read_at: body.read_at ? String(body.read_at) : notification.read_at }
-						: notification);
+					state.notifications = state.notifications.map((notification) => (matches(notification as unknown as Record<string, unknown>) ? { ...notification, read_at: body.read_at ? String(body.read_at) : notification.read_at } : notification));
 				}
 				send(response, 204);
 				return;
 			}
 			if (method === 'POST') {
 				const body = await readJson(request);
-				const input = Array.isArray(body) ? body as Record<string, unknown>[] : [body];
+				const input = Array.isArray(body) ? (body as Record<string, unknown>[]) : [body];
 				const now = new Date().toISOString();
 				if (table === 'profiles') {
 					const item = input[0] ?? {};
@@ -1360,8 +1334,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 						return;
 					}
 					const displayName = String(item.display_name ?? '');
-					const duplicate = profiles.some((profile) => profile.id !== id
-						&& profile.display_name.trim().toLowerCase() === displayName.trim().toLowerCase());
+					const duplicate = profiles.some((profile) => profile.id !== id && profile.display_name.trim().toLowerCase() === displayName.trim().toLowerCase());
 					if (existing || duplicate) {
 						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint "profiles_display_name_unique"' });
 						return;
@@ -1403,7 +1376,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					const item = input[0] ?? {};
 					const row: MockGuideEntry = {
 						id: randomUUID(),
-						target_type: (item.target_type === 'class' || item.target_type === 'achievement' ? item.target_type : 'dungeon'),
+						target_type: item.target_type === 'class' || item.target_type === 'achievement' ? item.target_type : 'dungeon',
 						target_id: String(item.target_id ?? ''),
 						kind: item.kind === 'resource' ? 'resource' : 'tip',
 						title: String(item.title ?? ''),
@@ -1412,6 +1385,16 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 						author_id: String(item.author_id ?? TEST_USER.id),
 						created_at: now
 					};
+					// Limites du trigger SQL prepare_guide_entry partagées via src/lib/limits.ts.
+					const sameTarget = state.guideEntries.filter((entry) => entry.author_id === row.author_id && entry.target_type === row.target_type && entry.target_id === row.target_id).length;
+					if (sameTarget >= GUIDE_LIMIT_PER_TARGET) {
+						send(response, 400, { code: 'P0001', message: 'RATE_TARGET' });
+						return;
+					}
+					if (state.guideEntries.filter((entry) => entry.author_id === row.author_id).length >= GUIDE_LIMIT_DAILY) {
+						send(response, 400, { code: 'P0001', message: 'RATE_DAILY' });
+						return;
+					}
 					state.guideEntries.unshift(row);
 					send(response, 201, [row]);
 					return;
@@ -1428,13 +1411,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					const adsenseSlot = item.adsense_slot ? String(item.adsense_slot).trim() : null;
 					const httpsUrl = /^https:\/\/[^\s]+$/i;
 					const validUrl = (value: string | null, max: number) => value === null || (httpsUrl.test(value) && value.length <= max);
-					const adsenseOk = (adsenseClient === null && adsenseSlot === null)
-						|| (Boolean(adsenseClient && /^ca-pub-[0-9]{16}$/.test(adsenseClient)) && Boolean(adsenseSlot && /^[0-9]{6,20}$/.test(adsenseSlot)));
-					const shapeOk = kind === 'link'
-						? Boolean(url) && imageUrl === null && embedUrl === null && adsenseClient === null && adsenseSlot === null
-						: (Boolean(embedUrl) && url === null && imageUrl === null && adsenseClient === null && adsenseSlot === null)
-							|| (embedUrl === null && Boolean(url) && Boolean(imageUrl) && adsenseClient === null && adsenseSlot === null)
-							|| (embedUrl === null && url === null && imageUrl === null && Boolean(adsenseClient) && Boolean(adsenseSlot));
+					const adsenseOk = (adsenseClient === null && adsenseSlot === null) || (Boolean(adsenseClient && /^ca-pub-[0-9]{16}$/.test(adsenseClient)) && Boolean(adsenseSlot && /^[0-9]{6,20}$/.test(adsenseSlot)));
+					const shapeOk =
+						kind === 'link'
+							? Boolean(url) && imageUrl === null && embedUrl === null && adsenseClient === null && adsenseSlot === null
+							: (Boolean(embedUrl) && url === null && imageUrl === null && adsenseClient === null && adsenseSlot === null) || (embedUrl === null && Boolean(url) && Boolean(imageUrl) && adsenseClient === null && adsenseSlot === null) || (embedUrl === null && url === null && imageUrl === null && Boolean(adsenseClient) && Boolean(adsenseSlot));
 					if (!title || title.length > 120 || description.length > 500 || !shapeOk || !adsenseOk || !validUrl(url, 500) || !validUrl(imageUrl, 500) || !validUrl(embedUrl, 1000)) {
 						send(response, 400, { code: '23514', message: 'support_entries_invalid' });
 						return;
@@ -1449,9 +1430,19 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 						return;
 					}
 					const row: MockSupportEntry = {
-						id: randomUUID(), kind, title, description, url, image_url: imageUrl, embed_url: embedUrl,
-						adsense_client: adsenseClient, adsense_slot: adsenseSlot,
-						active: Boolean(item.active), sort_order: sortOrder, created_at: now, updated_at: now
+						id: randomUUID(),
+						kind,
+						title,
+						description,
+						url,
+						image_url: imageUrl,
+						embed_url: embedUrl,
+						adsense_client: adsenseClient,
+						adsense_slot: adsenseSlot,
+						active: Boolean(item.active),
+						sort_order: sortOrder,
+						created_at: now,
+						updated_at: now
 					};
 					state.supportEntries.push(row);
 					send(response, 201, [row]);
@@ -1504,8 +1495,12 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				if (table === 'fight_timestamps') {
 					const item = input[0] ?? {};
 					const row: MockTimestamp = {
-						id: randomUUID(), fight_id: String(item.fight_id ?? ''), author_id: item.author_id ? String(item.author_id) : null,
-						title: String(item.title ?? 'Repères'), label: String(item.label ?? ''), seconds: Number(item.seconds ?? 0),
+						id: randomUUID(),
+						fight_id: String(item.fight_id ?? ''),
+						author_id: item.author_id ? String(item.author_id) : null,
+						title: String(item.title ?? 'Repères'),
+						label: String(item.label ?? ''),
+						seconds: Number(item.seconds ?? 0),
 						status: item.status === 'approved' ? 'approved' : 'pending',
 						approved_at: item.approved_at ? String(item.approved_at) : null,
 						approved_by: item.approved_by ? String(item.approved_by) : null,
@@ -1518,9 +1513,13 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				if (table === 'fight_screenshots') {
 					const item = input[0] ?? {};
 					const row: MockScreenshot = {
-						id: randomUUID(), fight_id: String(item.fight_id ?? ''), storage_path: String(item.storage_path ?? ''),
-						kind: item.kind === 'autre' ? 'autre' : 'fin_combat', caption: String(item.caption ?? ''),
-						position: Number(item.position ?? 0), created_at: now
+						id: randomUUID(),
+						fight_id: String(item.fight_id ?? ''),
+						storage_path: String(item.storage_path ?? ''),
+						kind: item.kind === 'autre' ? 'autre' : 'fin_combat',
+						caption: String(item.caption ?? ''),
+						position: Number(item.position ?? 0),
+						created_at: now
 					};
 					state.screenshots.push(row);
 					send(response, 201, [row]);
@@ -1529,10 +1528,15 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				if (table === 'fight_reports') {
 					const item = input[0] ?? {};
 					const row: MockReport = {
-						id: randomUUID(), fight_id: String(item.fight_id ?? ''), reporter_id: String(item.reporter_id ?? ''),
+						id: randomUUID(),
+						fight_id: String(item.fight_id ?? ''),
+						reporter_id: String(item.reporter_id ?? ''),
 						reason: String(item.reason ?? 'autre'),
 						reasons: Array.isArray(item.reasons) ? item.reasons.map(String) : [String(item.reason ?? 'autre')],
-						message: String(item.message ?? ''), status: 'open', created_at: now, resolved_at: null
+						message: String(item.message ?? ''),
+						status: 'open',
+						created_at: now,
+						resolved_at: null
 					};
 					state.reports.push(row);
 					send(response, 201, [row]);
@@ -1547,8 +1551,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (table === 'guide_entries') {
+				const removed = state.guideEntries.filter((entry) => matches(entry as unknown as Record<string, unknown>));
 				state.guideEntries = state.guideEntries.filter((entry) => !matches(entry as unknown as Record<string, unknown>));
-				send(response, 204);
+				const prefer = new Headers(request.headers).get('prefer') ?? '';
+				if (prefer.includes('return=representation') || params.has('select')) send(response, 200, removed);
+				else send(response, 204);
 				return;
 			}
 			if (table === 'saved_filters') {
@@ -1590,8 +1597,9 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 
 	return {
 		state,
-		close: () => new Promise<void>((resolve, reject) => {
-			server.close((error) => error ? reject(error) : resolve());
-		})
+		close: () =>
+			new Promise<void>((resolve, reject) => {
+				server.close((error) => (error ? reject(error) : resolve()));
+			})
 	};
 }

@@ -1,10 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { offlineEnvKeys, PUBLIC_MOCK_URL } from './tests/e2e/env';
 
-const testEnv = Object.fromEntries([
-	...Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
-	...offlineEnvKeys.map((key) => [key, ''] as [string, string])
-]);
+const testEnv = Object.fromEntries([...Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined), ...offlineEnvKeys.map((key) => [key, ''] as [string, string])]);
 const previewEnv: Record<string, string> = {
 	...testEnv,
 	SUPABASE_URL: PUBLIC_MOCK_URL,

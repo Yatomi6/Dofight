@@ -5,6 +5,7 @@
 
 	let { data }: PageProps = $props();
 </script>
+
 <Seo title="Classes — Guides et meilleurs combats — Dofight" description="Toutes les classes DOFUS : meilleurs combats publiés, conseils des joueurs et ressources externes." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
 <div class="page-heading">

@@ -41,17 +41,7 @@ describe('rendu Markdown complet et sûr', () => {
 	});
 
 	it('rend listes imbriquées, tâches, citations, tableaux, code, liens, autoliens et images', () => {
-		const source = [
-			'- un', '  - imbriqué', '- deux', '',
-			'1. premier', '2. second', '',
-			'- [x] fait', '- [ ] à faire', '',
-			'> citation', '',
-			'| Col A | Col B |', '| --- | --- |', '| 1 | 2 |', '',
-			'~~barré~~ et `code`', '',
-			'```js', '<script>alert(1)</script>', '```', '',
-			'[Dofus](https://www.dofus.com) et https://exemple.test', '',
-			'![Logo](https://exemple.test/logo.png)'
-		].join('\n');
+		const source = ['- un', '  - imbriqué', '- deux', '', '1. premier', '2. second', '', '- [x] fait', '- [ ] à faire', '', '> citation', '', '| Col A | Col B |', '| --- | --- |', '| 1 | 2 |', '', '~~barré~~ et `code`', '', '```js', '<script>alert(1)</script>', '```', '', '[Dofus](https://www.dofus.com) et https://exemple.test', '', '![Logo](https://exemple.test/logo.png)'].join('\n');
 		const html = renderMarkdown(source);
 		expect(html).toMatch(/<ul>\s*<li>un\s*<ul>\s*<li>imbriqué<\/li>\s*<\/ul>\s*<\/li>\s*<li>deux<\/li>\s*<\/ul>/);
 		expect(html).toContain('<ol>');
@@ -68,7 +58,7 @@ describe('rendu Markdown complet et sûr', () => {
 		expect(html).toContain('<pre><code class="language-js">&lt;script&gt;alert(1)&lt;/script&gt;');
 		expect(html).toContain('<a href="https://www.dofus.com" target="_blank" rel="noopener noreferrer">Dofus</a>');
 		expect(html).toContain('<a href="https://exemple.test" target="_blank" rel="noopener noreferrer">https://exemple.test</a>');
-					expect(html).toContain('<a class="markdown-image-link" href="https://exemple.test/logo.png" target="_blank" rel="noopener noreferrer">Logo ↗</a>');
+		expect(html).toContain('<a class="markdown-image-link" href="https://exemple.test/logo.png" target="_blank" rel="noopener noreferrer">Logo ↗</a>');
 	});
 
 	it('affiche les images des hôtes autorisés et rend les autres comme des liens', () => {

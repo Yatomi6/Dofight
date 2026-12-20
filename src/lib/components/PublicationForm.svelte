@@ -2,36 +2,16 @@
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
+	import ScreenshotManager from '#lib/components/ScreenshotManager.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { GAME_VERSION_MAX_LENGTH, GAME_VERSION_PATTERN, initialGameVersion, isValidParticipantLevel, LATEST_GAME_VERSION, normalize, normalizeParticipantLevelInput, PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
-	import { MAX_SCREENSHOTS_PER_FIGHT, type FightScreenshot, type ScreenshotKind } from '#lib/community.js';
-	import { compressScreenshot, formatImageSize, screenshotTargetBytes } from '#lib/imageCompression.js';
+	import type { FightScreenshot } from '#lib/community.js';
+	import { debounce } from '#lib/debounce.js';
 	import { renderMarkdown } from '#lib/markdown.js';
+	import { parseStoredDraft, serializeDraft } from '#lib/publicationDraft.js';
 	import { createSearchCache } from '#lib/searchCache.js';
 
 	type Slot = { key: number; classId: string; level: string; stuff: string };
-	type ScreenshotItem = {
-		key: string;
-		existingId?: string;
-		file?: File;
-		previewUrl: string;
-		caption: string;
-		kind: ScreenshotKind;
-		originalName: string;
-		originalSize: number;
-		size: number;
-		optimized: boolean;
-	};
-
-	function buildScreenshotManifest(items: readonly ScreenshotItem[]) {
-		let fileIndex = 0;
-		return JSON.stringify(items.map((item) => {
-			if (item.existingId) {
-				return { type: 'existing', id: item.existingId, kind: item.kind, caption: item.caption.trim() };
-			}
-			return { type: 'new', fileIndex: fileIndex++, kind: item.kind, caption: item.caption.trim() };
-		}));
-	}
 
 	type InitialPublication = {
 		id?: string;
@@ -66,11 +46,11 @@
 		const durationSeconds = source?.durationSeconds ?? 300;
 		const slots: Slot[] = source
 			? source.participants.map((participant) => ({
-				key: nextKey++,
-				classId: participant.class_id,
-				level: isValidParticipantLevel(participant.level) ? String(participant.level) : String(PARTICIPANT_LEVEL_MAX),
-				stuff: participant.stuff ?? ''
-			}))
+					key: nextKey++,
+					classId: participant.class_id,
+					level: isValidParticipantLevel(participant.level) ? String(participant.level) : String(PARTICIPANT_LEVEL_MAX),
+					stuff: participant.stuff ?? ''
+				}))
 			: [];
 		return {
 			encounterId: source?.encounterId ?? '',
@@ -96,24 +76,7 @@
 	let slots = $state<Slot[]>(setup.slots);
 	let levelsValid = $derived(slots.every((slot) => isValidParticipantLevel(Number(slot.level))));
 	let achievements = $state<string[]>(setup.achievements);
-	let screenshotItems = $state<ScreenshotItem[]>(untrack(() => [...(initialScreenshots ?? [])]
-		.sort((a, b) => a.position - b.position)
-		.map((shot) => ({
-			key: crypto.randomUUID(),
-			existingId: shot.id,
-			previewUrl: shot.url,
-			caption: shot.caption,
-			kind: shot.kind,
-			originalName: shot.caption || 'Capture existante',
-			originalSize: 0,
-			size: 0,
-			optimized: false
-		}))));
-	let screenshotInput = $state<HTMLInputElement | undefined>();
-	let screenshotMessage = $state('');
 	let screenshotProcessing = $state(false);
-	const ownedPreviewUrls = new Set<string>();
-	let screenshotManifest = $derived(buildScreenshotManifest(screenshotItems));
 	let descriptionPreview = $derived(renderMarkdown(description));
 	let search = $state(setup.search);
 	let message = $state('');
@@ -126,8 +89,12 @@
 	let loadingDungeon = $state(false);
 	let open = $state(false);
 	let activeIndex = $state(-1);
-	let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
-	let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
+	const suggestionsDebounced = debounce((run: () => Promise<void>) => {
+		void run();
+	}, 40);
+	const prefetchDebounced = debounce((id: string) => {
+		void fetchDungeon(id);
+	}, 140);
 	let suggestionController: AbortController | undefined;
 	let suggestionSeq = 0;
 	let detailsSeq = 0;
@@ -136,11 +103,13 @@
 	const detailsRequests = new Map<string, Promise<DungeonDetails | undefined>>();
 	const initialDetails = untrack(() => initialDungeon);
 	if (initialDetails) detailsCache.set(initialDetails.encounter.id, initialDetails);
-	const indexedDungeons = $derived((initialDungeons ?? []).map((dungeon) => ({
-		dungeon,
-		title: normalize(dungeon.title),
-		bosses: dungeon.bosses.map((boss) => normalize(boss.name))
-	})));
+	const indexedDungeons = $derived(
+		(initialDungeons ?? []).map((dungeon) => ({
+			dungeon,
+			title: normalize(dungeon.title),
+			bosses: dungeon.bosses.map((boss) => normalize(boss.name))
+		}))
+	);
 	let duplicateVideo = $state<{ id: string; title: string } | null>(null);
 	let checkingVideo = $state(false);
 	let videoCheckSeq = 0;
@@ -151,114 +120,10 @@
 	let comboOptions = $derived(suggestions);
 
 	onDestroy(() => {
-		clearTimeout(suggestionTimer);
-		clearTimeout(prefetchTimer);
+		suggestionsDebounced.cancel();
+		prefetchDebounced.cancel();
 		suggestionController?.abort();
-		for (const url of ownedPreviewUrls) URL.revokeObjectURL(url);
-		ownedPreviewUrls.clear();
 	});
-
-	function syncScreenshotInputFiles() {
-		const input = screenshotInput;
-		if (!input || typeof DataTransfer === 'undefined') return;
-		const transfer = new DataTransfer();
-		for (const item of screenshotItems) {
-			if (item.file) transfer.items.add(item.file);
-		}
-		input.files = transfer.files;
-	}
-
-	$effect(() => {
-		void screenshotInput;
-		void screenshotItems;
-		syncScreenshotInputFiles();
-	});
-
-	async function handleScreenshotUpload(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const selected = Array.from(input.files ?? []);
-		if (!selected.length) {
-			syncScreenshotInputFiles();
-			return;
-		}
-		input.value = '';
-		screenshotMessage = '';
-		const room = MAX_SCREENSHOTS_PER_FIGHT - screenshotItems.length;
-		if (room <= 0) {
-			screenshotMessage = `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures atteinte.`;
-			syncScreenshotInputFiles();
-			return;
-		}
-		const accepted = selected.slice(0, room);
-		if (selected.length > room) {
-			screenshotMessage = `Seules les ${room} premières captures ont été ajoutées (limite de ${MAX_SCREENSHOTS_PER_FIGHT}).`;
-		}
-		const queuedBytes = screenshotItems.reduce((total, item) => total + (item.file?.size ?? 0), 0);
-		const targetBytes = screenshotTargetBytes(accepted.length, queuedBytes);
-		screenshotProcessing = true;
-		try {
-			for (const file of accepted) {
-				try {
-					const result = await compressScreenshot(file, { targetBytes });
-					const previewUrl = URL.createObjectURL(result.file);
-					ownedPreviewUrls.add(previewUrl);
-					screenshotItems = [...screenshotItems, {
-						key: crypto.randomUUID(),
-						file: result.file,
-						previewUrl,
-						caption: '',
-						kind: 'autre',
-						originalName: file.name,
-						originalSize: result.originalSize,
-						size: result.size,
-						optimized: result.optimized
-					}];
-				} catch (error) {
-					screenshotMessage = error instanceof Error ? error.message : 'Impossible de préparer cette capture.';
-				}
-			}
-		} finally {
-			screenshotProcessing = false;
-			syncScreenshotInputFiles();
-		}
-	}
-
-	function updateScreenshotCaption(key: string, caption: string) {
-		screenshotItems = screenshotItems.map((item) => item.key === key ? { ...item, caption } : item);
-	}
-
-	function toggleScreenshotEnd(key: string) {
-		screenshotItems = screenshotItems.map((item) => {
-			if (item.key === key) return { ...item, kind: item.kind === 'fin_combat' ? 'autre' : 'fin_combat' };
-			return item.kind === 'fin_combat' ? { ...item, kind: 'autre' } : item;
-		});
-	}
-
-	function moveScreenshot(key: string, direction: -1 | 1) {
-		const index = screenshotItems.findIndex((item) => item.key === key);
-		const target = index + direction;
-		if (index < 0 || target < 0 || target >= screenshotItems.length) return;
-		const next = [...screenshotItems];
-		const [item] = next.splice(index, 1);
-		if (item) next.splice(target, 0, item);
-		screenshotItems = next;
-	}
-
-	function removeScreenshotItem(key: string) {
-		const item = screenshotItems.find((entry) => entry.key === key);
-		if (item && !item.existingId && ownedPreviewUrls.has(item.previewUrl)) {
-			URL.revokeObjectURL(item.previewUrl);
-			ownedPreviewUrls.delete(item.previewUrl);
-		}
-		screenshotItems = screenshotItems.filter((entry) => entry.key !== key);
-	}
-
-	function screenshotSizeLabel(item: ScreenshotItem) {
-		if (item.optimized && item.size < item.originalSize) {
-			return `${formatImageSize(item.size)} en WebP après optimisation (${formatImageSize(item.originalSize)} avant)`;
-		}
-		return `${formatImageSize(item.size)} · fichier d’origine conservé`;
-	}
 
 	$effect(() => {
 		const value = videoUrl.trim();
@@ -277,7 +142,10 @@
 				if (exclude) params.set('exclude', exclude);
 				const response = await fetch('/api/combats/check-video?' + params.toString());
 				if (!response.ok) throw new Error();
-				const payload = await response.json() as { duplicate?: boolean; fight?: { id: string; title: string } | null };
+				const payload = (await response.json()) as {
+					duplicate?: boolean;
+					fight?: { id: string; title: string } | null;
+				};
 				if (seq !== videoCheckSeq) return;
 				duplicateVideo = payload.duplicate && payload.fight ? payload.fight : null;
 			} catch {
@@ -291,17 +159,14 @@
 
 	function localDungeonMatches(query: string) {
 		const needle = normalize(query.trim());
-		const matches = needle
-			? indexedDungeons.filter((entry) => entry.title.includes(needle) || entry.bosses.some((name) => name.includes(needle)))
-			: indexedDungeons;
+		const matches = needle ? indexedDungeons.filter((entry) => entry.title.includes(needle) || entry.bosses.some((name) => name.includes(needle))) : indexedDungeons;
 		return { dungeons: matches.slice(0, 20).map((entry) => entry.dungeon), total: matches.length };
 	}
 
 	function scheduleDetailsPrefetch(id: string | undefined) {
-		clearTimeout(prefetchTimer);
-		prefetchTimer = undefined;
+		prefetchDebounced.cancel();
 		if (!id || detailsCache.get(id)) return;
-		prefetchTimer = setTimeout(() => { void fetchDungeon(id); }, 140);
+		prefetchDebounced(id);
 	}
 
 	function applySuggestions(result: { dungeons: DungeonOption[]; total: number }) {
@@ -311,8 +176,7 @@
 	}
 
 	function loadSuggestions(query: string, options: { immediate?: boolean } = {}) {
-		clearTimeout(suggestionTimer);
-		suggestionTimer = undefined;
+		suggestionsDebounced.cancel();
 		const seq = ++suggestionSeq;
 		suggestionsError = '';
 		const safeQuery = query.trim().slice(0, 120);
@@ -338,9 +202,11 @@
 		loadingSuggestions = true;
 		const run = async () => {
 			try {
-				const response = await fetch('/api/dungeons?q=' + encodeURIComponent(safeQuery) + '&limit=20', { signal: controller.signal });
+				const response = await fetch('/api/dungeons?q=' + encodeURIComponent(safeQuery) + '&limit=20', {
+					signal: controller.signal
+				});
 				if (!response.ok) throw new Error();
-				const payload = await response.json() as { dungeons?: DungeonOption[]; total?: number };
+				const payload = (await response.json()) as { dungeons?: DungeonOption[]; total?: number };
 				if (seq !== suggestionSeq) return;
 				const dungeons = Array.isArray(payload.dungeons) ? payload.dungeons : [];
 				const result = { dungeons, total: Number(payload.total ?? dungeons.length) };
@@ -356,7 +222,7 @@
 			}
 		};
 		if (options.immediate) void run();
-		else suggestionTimer = setTimeout(() => void run(), 40);
+		else suggestionsDebounced(run);
 	}
 
 	async function fetchDungeon(id: string): Promise<DungeonDetails | undefined> {
@@ -368,7 +234,7 @@
 			try {
 				const response = await fetch('/api/dungeons/' + encodeURIComponent(id));
 				if (!response.ok) return undefined;
-				const details = await response.json() as DungeonDetails;
+				const details = (await response.json()) as DungeonDetails;
 				detailsCache.set(id, details);
 				return details;
 			} catch {
@@ -498,54 +364,25 @@
 
 	async function restoreDraft() {
 		try {
-			const stored = localStorage.getItem('dofight-draft');
-			if (!stored) return;
-			const draft = JSON.parse(stored);
-			if (typeof draft.description === 'string') description = draft.description.slice(0, 10000);
-			if (Number.isInteger(draft.turns) && draft.turns >= 1 && draft.turns <= 1000) turns = draft.turns;
-			if (Number.isInteger(draft.hours) && draft.hours >= 0 && draft.hours <= 23) hours = draft.hours;
-			if (Number.isInteger(draft.minutes) && draft.minutes >= 0 && draft.minutes <= 59) minutes = draft.minutes;
-			if (Number.isInteger(draft.seconds) && draft.seconds >= 0 && draft.seconds <= 59) seconds = draft.seconds;
-			if (Number.isInteger(draft.durationMinutes) && draft.durationMinutes >= 1 && draft.durationMinutes <= 600) {
-				hours = Math.floor(draft.durationMinutes / 60);
-				minutes = draft.durationMinutes % 60;
-				seconds = 0;
-			}
-			if (typeof draft.videoUrl === 'string') videoUrl = draft.videoUrl.slice(0, 500);
-			if (typeof draft.gameVersion === 'string') {
-				gameVersion = initialGameVersion(draft.gameVersion);
-			}
-			const known = new Set(classes.map((item) => item.id));
-			const restored: Slot[] = [];
-			const addRestored = (classId: unknown, level: unknown, stuff: unknown) => {
-				if (typeof classId !== 'string' || !known.has(classId) || restored.length >= 8) return;
-				const parsedLevel = Number(level);
-				restored.push({
-					key: nextKey++,
-					classId,
-					level: isValidParticipantLevel(parsedLevel) ? String(parsedLevel) : String(PARTICIPANT_LEVEL_MAX),
-					stuff: typeof stuff === 'string' ? stuff.slice(0, 2000) : ''
-				});
-			};
-			if (Array.isArray(draft.slots)) {
-				for (const slot of draft.slots) addRestored(slot?.classId, slot?.level, slot?.stuff);
-			} else if (Array.isArray(draft.team)) {
-				for (const id of draft.team) addRestored(id, draft.levels?.[id], draft.stuffs?.[id]);
-			}
-			slots = restored;
-			const draftEntryId = typeof draft.encounterId === 'string' ? draft.encounterId : '';
-			const draftTitle = typeof draft.title === 'string' ? draft.title : '';
-			const wanted: string[] = Array.isArray(draft.achievements)
-				? draft.achievements.filter((id: unknown): id is string => typeof id === 'string')
-				: [];
+			const draft = parseStoredDraft(localStorage.getItem('dofight-draft'), classes);
+			if (!draft) return;
+			description = draft.description;
+			turns = draft.turns;
+			hours = draft.hours;
+			minutes = draft.minutes;
+			seconds = draft.seconds;
+			videoUrl = draft.videoUrl;
+			gameVersion = draft.gameVersion;
+			slots = draft.slots.map((slot) => ({ key: nextKey++, ...slot }));
+			const wanted = draft.achievements;
 			let details: DungeonDetails | undefined;
-			if (draftEntryId) details = await fetchDungeon(draftEntryId);
-			if (!details && draftTitle) {
+			if (draft.encounterId) details = await fetchDungeon(draft.encounterId);
+			if (!details && draft.title) {
 				try {
-					const response = await fetch('/api/dungeons?q=' + encodeURIComponent(draftTitle) + '&limit=20');
+					const response = await fetch('/api/dungeons?q=' + encodeURIComponent(draft.title) + '&limit=20');
 					if (response.ok) {
-						const payload = await response.json() as { dungeons?: DungeonOption[] };
-						const match = payload.dungeons?.find((item) => item.title === draftTitle);
+						const payload = (await response.json()) as { dungeons?: DungeonOption[] };
+						const match = payload.dungeons?.find((item) => item.title === draft.title);
 						if (match) details = await fetchDungeon(match.id);
 					}
 				} catch {
@@ -558,7 +395,7 @@
 				search = details.encounter.title;
 				const valid = new Set(details.achievements.map((item) => item.id));
 				achievements = wanted.filter((id) => valid.has(id));
-			} else if (draftEntryId || draftTitle) {
+			} else if (draft.encounterId || draft.title) {
 				message = 'Ton ancien brouillon a été restauré. Choisis un combat du catalogue.';
 			}
 		} catch {
@@ -574,73 +411,152 @@
 
 	$effect(() => {
 		if (!mounted || initial) return;
-		const draft = { encounterId, description, turns, hours, minutes, seconds, videoUrl, gameVersion, slots, achievements };
 		try {
-			localStorage.setItem('dofight-draft', JSON.stringify(draft));
+			localStorage.setItem(
+				'dofight-draft',
+				serializeDraft({
+					encounterId,
+					description,
+					turns,
+					hours,
+					minutes,
+					seconds,
+					videoUrl,
+					gameVersion,
+					slots,
+					achievements
+				})
+			);
 		} catch {
 			// Stockage local indisponible : le brouillon reste en mémoire.
 		}
 	});
 </script>
 
-<form class="publish-form" method="POST" enctype="multipart/form-data" use:enhance={() => {
-	saving = true;
-	message = '';
-	return async ({ result, update }) => {
-		saving = false;
-		if (result.type === 'error') {
-			message = 'L’enregistrement a échoué. Réessaie plus tard.';
-			return;
-		}
-		await update({ reset: false });
-	};
-}}>
+<form
+	class="publish-form"
+	method="POST"
+	enctype="multipart/form-data"
+	use:enhance={() => {
+		saving = true;
+		message = '';
+		return async ({ result, update }) => {
+			saving = false;
+			if (result.type === 'error') {
+				message = 'L’enregistrement a échoué. Réessaie plus tard.';
+				return;
+			}
+			await update({ reset: false });
+		};
+	}}
+>
 	<section class="panel publish-form">
 		<h2>Choisir le donjon</h2>
 		<div class="encounter-filters">
-			<SearchCombobox inputId="encounter-search" listId="encounter-suggestions" optionPrefix="encounter-option"
-				label="Rechercher un donjon" showRequired ariaLabel="Donjons proposés" placeholder="Nom du donjon" maxlength={120}
-				value={search} options={comboOptions} total={suggestionTotal} loading={loadingSuggestions}
-				{open} {activeIndex} hint={loadingDungeon ? 'Chargement du donjon…' : suggestionsError}
+			<SearchCombobox
+				inputId="encounter-search"
+				listId="encounter-suggestions"
+				optionPrefix="encounter-option"
+				label="Rechercher un donjon"
+				showRequired
+				ariaLabel="Donjons proposés"
+				placeholder="Nom du donjon"
+				maxlength={120}
+				value={search}
+				options={comboOptions}
+				total={suggestionTotal}
+				loading={loadingSuggestions}
+				{open}
+				{activeIndex}
+				hint={loadingDungeon ? 'Chargement du donjon…' : suggestionsError}
 				emptyText="Aucun donjon ne correspond à ta recherche."
-				onsearch={handleSearch} onselect={(entry) => void selectEncounter(entry)}
-				onoptionhover={(index) => { const option = comboOptions[index]; if (option) void fetchDungeon(option.id); }}
-				onfocus={openSuggestions} onblur={() => { open = false; activeIndex = -1; }} onkeydown={handleKeydown} />
+				onsearch={handleSearch}
+				onselect={(entry) => void selectEncounter(entry)}
+				onoptionhover={(index) => {
+					const option = comboOptions[index];
+					if (option) void fetchDungeon(option.id);
+				}}
+				onfocus={openSuggestions}
+				onblur={() => {
+					open = false;
+					activeIndex = -1;
+				}}
+				onkeydown={handleKeydown}
+			/>
 		</div>
 		<input type="hidden" name="encounterId" value={encounterId} />
 
 		{#if selected}
 			<div class="selected-encounter">
-				<div><strong>{selected.title}</strong><p>Niveau {selected.level}</p>{#each selectedBosses as boss}<span class="suggestion-boss selected-boss">{#if boss.image}<img src={boss.image} alt="" width="24" height="24" use:hideOnError />{/if}<span>{boss.name}</span></span>{/each}</div>
-				<button type="button" class="secondary" onclick={() => { clearSelection(); document.getElementById('encounter-search')?.focus(); }}>Changer</button>
+				<div>
+					<strong>{selected.title}</strong>
+					<p>Niveau {selected.level}</p>
+					{#each selectedBosses as boss (boss.name)}<span class="suggestion-boss selected-boss">
+							{#if boss.image}<img src={boss.image} alt="" width="24" height="24" use:hideOnError />{/if}<span>
+								{boss.name}
+							</span>
+						</span>{/each}
+				</div>
+				<button
+					type="button"
+					class="secondary"
+					onclick={() => {
+						clearSelection();
+						document.getElementById('encounter-search')?.focus();
+					}}
+				>
+					Changer
+				</button>
 			</div>
 		{/if}
 	</section>
 	<section class="panel publish-form">
 		<h2>Détails du combat</h2>
 		{#if !data.loggedIn}
-			<p class="notice">Connecte-toi pour publier ton combat. <a class="muted-link" href="/connexion">Se connecter</a></p>
+			<p class="notice">
+				Connecte-toi pour publier ton combat. <a class="muted-link" href="/connexion">Se connecter</a>
+			</p>
 		{:else if data.hasPseudo === false}
-			<p class="notice">Choisis un pseudo dans <a class="muted-link" href="/compte">Mon compte</a> avant de publier un combat.</p>
+			<p class="notice">
+				Choisis un pseudo dans <a class="muted-link" href="/compte">Mon compte</a> avant de publier un combat.
+			</p>
 		{/if}
 		<div class="details-grid">
-			<label><span class="label-text">Tours <span class="required" aria-hidden="true">*</span></span><input name="turns" type="number" min="1" max="1000" bind:value={turns} required /></label>
+			<label>
+				<span class="label-text">Tours <span class="required" aria-hidden="true">*</span></span><input name="turns" type="number" min="1" max="1000" bind:value={turns} required />
+			</label>
 			<div class="time-field">
 				<span class="label-text">Temps <span class="required" aria-hidden="true">*</span></span>
 				<div class="time-inputs">
-					<label><input name="durationHours" type="number" min="0" max="23" bind:value={hours} aria-label="Heures" required /><span>h</span></label>
-					<label><input name="durationMinutes" type="number" min="0" max="59" bind:value={minutes} aria-label="Minutes" required /><span>min</span></label>
-					<label><input name="durationSeconds" type="number" min="0" max="59" bind:value={seconds} aria-label="Secondes" required /><span>s</span></label>
+					<label>
+						<input name="durationHours" type="number" min="0" max="23" bind:value={hours} aria-label="Heures" required /><span>h</span>
+					</label>
+					<label>
+						<input name="durationMinutes" type="number" min="0" max="59" bind:value={minutes} aria-label="Minutes" required /><span>min</span>
+					</label>
+					<label>
+						<input name="durationSeconds" type="number" min="0" max="59" bind:value={seconds} aria-label="Secondes" required /><span>s</span>
+					</label>
 				</div>
 			</div>
-			<label><span class="label-text">Version du jeu <span class="required" aria-hidden="true">*</span></span><input name="gameVersion" type="text" bind:value={gameVersion} placeholder={LATEST_GAME_VERSION} pattern={GAME_VERSION_PATTERN} title={`Chiffres et points uniquement, par exemple ${LATEST_GAME_VERSION}`} maxlength={GAME_VERSION_MAX_LENGTH} autocomplete="off" spellcheck="false" required /></label>
-			<label><span class="label-text">Lien de la vidéo <span class="required" aria-hidden="true">*</span></span><input name="videoUrl" type="url" bind:value={videoUrl} placeholder="https://www.youtube.com/watch?v=..." maxlength="500" required /></label>
+			<label>
+				<span class="label-text">Version du jeu <span class="required" aria-hidden="true">*</span></span><input name="gameVersion" type="text" bind:value={gameVersion} placeholder={LATEST_GAME_VERSION} pattern={GAME_VERSION_PATTERN} title={`Chiffres et points uniquement, par exemple ${LATEST_GAME_VERSION}`} maxlength={GAME_VERSION_MAX_LENGTH} autocomplete="off" spellcheck="false" required />
+			</label>
+			<label>
+				<span class="label-text">Lien de la vidéo <span class="required" aria-hidden="true">*</span></span><input name="videoUrl" type="url" bind:value={videoUrl} placeholder="https://www.youtube.com/watch?v=..." maxlength="500" required />
+			</label>
 		</div>
 		{#if checkingVideo}<p class="field-hint video-check" role="status">Vérification du lien vidéo…</p>{/if}
 		{#if duplicateVideo}
-			<p class="notice video-warning" role="status">Ce lien vidéo est déjà utilisé par <a class="muted-link" href={'/combats/' + duplicateVideo.id} target="_blank" rel="noreferrer">« {duplicateVideo.title} »</a>. Vérifie que ce n’est pas un doublon.</p>
+			<p class="notice video-warning" role="status">
+				Ce lien vidéo est déjà utilisé par <a class="muted-link" href={'/combats/' + duplicateVideo.id} target="_blank" rel="noreferrer">
+					« {duplicateVideo.title} »
+				</a>. Vérifie que ce n’est pas un doublon.
+			</p>
 		{/if}
-		<label><span class="label-text">Description <span class="required" aria-hidden="true">*</span></span><textarea name="description" rows="6" bind:value={description} placeholder="Décris ta composition et les étapes du combat." required maxlength="10000"></textarea></label>
+		<label>
+			<span class="label-text">Description <span class="required" aria-hidden="true">*</span></span><textarea name="description" rows="6" bind:value={description} placeholder="Décris ta composition et les étapes du combat." required maxlength="10000"></textarea>
+		</label>
 		{#if description.trim()}
 			<div class="description-preview">
 				<p class="field-label">Aperçu de la description</p>
@@ -648,50 +564,17 @@
 			</div>
 		{/if}
 	</section>
-	<section class="panel publish-form">
-		<h2>Captures d’écran</h2>
-		<p class="field-hint screenshot-help" id="screenshot-help">PNG, JPEG ou WebP, {MAX_SCREENSHOTS_PER_FIGHT} captures maximum. Les images sont compressées automatiquement en WebP pour réduire leur taille en Mo, avec le moins de perte possible. <strong>Une capture de la fenêtre de fin de combat est très recommandée</strong> : elle montre les classes, les niveaux, le temps et le nombre de tours.</p>
-		<label><span class="label-text">Ajouter des captures <span class="field-hint">un seul champ, plusieurs fichiers possibles</span></span>
-			<input bind:this={screenshotInput} class="screenshot-upload" type="file" name="screenshots" accept="image/png,image/jpeg,image/webp" multiple onchange={handleScreenshotUpload} disabled={screenshotProcessing} aria-describedby="screenshot-help" />
-		</label>
-		{#if screenshotProcessing}<p class="field-hint screenshot-processing" role="status">Optimisation des captures en cours…</p>{/if}
-		{#if screenshotMessage}<p class="notice screenshot-message" role="status">{screenshotMessage}</p>{/if}
-		<input type="hidden" name="screenshotManifest" value={screenshotManifest} />
-		{#if screenshotItems.length}
-			<div>
-				<p class="field-label">Captures ({screenshotItems.length}/{MAX_SCREENSHOTS_PER_FIGHT}) <span class="field-hint">dans l’ordre d’affichage — utilise les flèches pour organiser</span></p>
-				<ul class="screenshot-edit-list">
-					{#each screenshotItems as item, index (item.key)}
-						<li class="screenshot-edit-item">
-							{#if item.previewUrl}<img src={item.previewUrl} alt="" width="96" height="54" loading="lazy" use:hideOnError />{/if}
-							<div class="screenshot-edit-fields">
-								<label><span class="label-text">Légende de la capture {index + 1} <span class="field-hint">facultatif</span></span><input class="screenshot-caption" type="text" maxlength="200" value={item.caption} oninput={(event) => updateScreenshotCaption(item.key, event.currentTarget.value)} placeholder={item.existingId ? 'Ex. : composition finale' : item.originalName} /></label>
-								<div class="screenshot-item-meta">
-									<label class="checkbox-row"><input class="screenshot-end" type="checkbox" checked={item.kind === 'fin_combat'} onchange={() => toggleScreenshotEnd(item.key)} /> Écran de fin de combat</label>
-									{#if !item.existingId}<span class="screenshot-size field-hint">{screenshotSizeLabel(item)}</span>{/if}
-								</div>
-							</div>
-							<div class="screenshot-item-actions">
-								<button type="button" class="secondary screenshot-move-up" aria-label={`Monter la capture ${index + 1}`} title="Monter" disabled={index === 0} onclick={() => moveScreenshot(item.key, -1)}>↑</button>
-								<button type="button" class="secondary screenshot-move-down" aria-label={`Descendre la capture ${index + 1}`} title="Descendre" disabled={index === screenshotItems.length - 1} onclick={() => moveScreenshot(item.key, 1)}>↓</button>
-								<button type="button" class="secondary screenshot-remove" aria-label={`Retirer la capture ${index + 1}`} title={item.existingId ? 'Supprimer cette capture' : 'Retirer'} onclick={() => removeScreenshotItem(item.key)}>×</button>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/if}
-	</section>
+	<ScreenshotManager {initialScreenshots} bind:processing={screenshotProcessing} />
 	<section class="panel publish-form">
 		<h2>Composition et stuff</h2>
 		<div>
-			<p class="field-label">Composition <span class="required" aria-hidden="true">*</span> <span class="field-hint">{slots.length}/8 personnages</span></p>
+			<p class="field-label">
+				Composition <span class="required" aria-hidden="true">*</span>
+				<span class="field-hint">{slots.length}/8 personnages</span>
+			</p>
 			<div class="choice-grid">
-				{#each classes as option}
-					<button type="button" class="choice-chip"
-						disabled={slots.length >= 8}
-						aria-label={'Ajouter ' + option.name}
-						onclick={() => addSlot(option.id)}>
+				{#each classes as option (option.id)}
+					<button type="button" class="choice-chip" disabled={slots.length >= 8} aria-label={'Ajouter ' + option.name} onclick={() => addSlot(option.id)}>
 						{#if option.image}<img class="class-icon" src={option.image} alt="" width="22" height="22" loading="lazy" use:hideOnError />{/if}
 						{option.name}
 					</button>
@@ -706,11 +589,31 @@
 						<strong>{classLabel(slot.classId)}</strong>
 					</span>
 					<div class="level-field">
-						<label><span class="label-text">Niveau <span class="required" aria-hidden="true">*</span></span><input name="level" type="number" min={PARTICIPANT_LEVEL_MIN} max={PARTICIPANT_LEVEL_MAX} step="1" inputmode="numeric" placeholder={`${PARTICIPANT_LEVEL_MIN} à ${PARTICIPANT_LEVEL_MAX}`} value={slot.level} aria-invalid={levelValid ? undefined : 'true'} aria-describedby={levelValid ? undefined : `level-error-${slot.key}`} onkeydown={handleLevelKeydown} oninput={(event) => updateLevel(slot.key, event.currentTarget.value, event.currentTarget)} required /></label>
-						{#if !levelValid}<span class="field-hint level-error" id={`level-error-${slot.key}`} role="alert">Entre {PARTICIPANT_LEVEL_MIN} et {PARTICIPANT_LEVEL_MAX}</span>{/if}
+						<label>
+							<span class="label-text">Niveau <span class="required" aria-hidden="true">*</span></span><input
+								name="level"
+								type="number"
+								min={PARTICIPANT_LEVEL_MIN}
+								max={PARTICIPANT_LEVEL_MAX}
+								step="1"
+								inputmode="numeric"
+								placeholder={`${PARTICIPANT_LEVEL_MIN} à ${PARTICIPANT_LEVEL_MAX}`}
+								value={slot.level}
+								aria-invalid={levelValid ? undefined : 'true'}
+								aria-describedby={levelValid ? undefined : `level-error-${slot.key}`}
+								onkeydown={handleLevelKeydown}
+								oninput={(event) => updateLevel(slot.key, event.currentTarget.value, event.currentTarget)}
+								required
+							/>
+						</label>
+						{#if !levelValid}<span class="field-hint level-error" id={`level-error-${slot.key}`} role="alert">
+								Entre {PARTICIPANT_LEVEL_MIN} et {PARTICIPANT_LEVEL_MAX}
+							</span>{/if}
 					</div>
-					<label><span class="label-text">Stuff recommandé</span><input name="stuff" type="text" value={slot.stuff} oninput={(event) => updateStuff(slot.key, event.currentTarget.value)} maxlength="2000" placeholder="Équipements, stats ou seuils importants" /></label>
-					<button type="button" class="secondary remove-slot" aria-label={'Retirer ' + classLabel(slot.classId)} title="Retirer ce personnage" onclick={() => removeSlot(slot.key)}>×</button>
+					<label>
+						<span class="label-text">Stuff recommandé</span><input name="stuff" type="text" value={slot.stuff} oninput={(event) => updateStuff(slot.key, event.currentTarget.value)} maxlength="2000" placeholder="Équipements, stats ou seuils importants" />
+					</label>
+					<button type="button" class="secondary remove-slot" aria-label={'Retirer ' + classLabel(slot.classId)} title="Retirer ce personnage" onclick={() => removeSlot(slot.key)}> × </button>
 				</div>
 			{/each}
 		</div>
@@ -718,14 +621,18 @@
 			<div>
 				<p class="field-label">Succès obtenus <span class="field-hint">facultatif</span></p>
 				<div class="achievement-list">
-					{#each encounterAchievements as achievement}
-						<label><input type="checkbox" value={achievement.id} bind:group={achievements} />{#if achievement.image}<img class="achievement-icon" src={achievement.image} alt="" width="24" height="24" loading="lazy" use:hideOnError />{/if}{achievement.name}</label>
+					{#each encounterAchievements as achievement (achievement.id)}
+						<label>
+							<input type="checkbox" value={achievement.id} bind:group={achievements} />{#if achievement.image}<img class="achievement-icon" src={achievement.image} alt="" width="24" height="24" loading="lazy" use:hideOnError />{/if}{achievement.name}
+						</label>
 					{/each}
 				</div>
-				{#each achievements as achievementId}<input type="hidden" name="achievements" value={achievementId} />{/each}
+				{#each achievements as achievementId (achievementId)}<input type="hidden" name="achievements" value={achievementId} />{/each}
 			</div>
 		{/if}
-		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || screenshotProcessing || !description.trim() || !gameVersion.trim() || !videoUrl.trim() || !slots.length || !levelsValid || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
+		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || screenshotProcessing || !description.trim() || !gameVersion.trim() || !videoUrl.trim() || !slots.length || !levelsValid || !data.loggedIn || data.hasPseudo === false || saving}>
+			{saving ? savingLabel : submitLabel}
+		</button>
 		{#if message || formMessage}<p role="status">{message || formMessage}</p>{/if}
 	</section>
 </form>

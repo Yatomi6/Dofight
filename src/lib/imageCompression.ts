@@ -120,15 +120,32 @@ export async function compressScreenshot(file: File, options: { targetBytes?: nu
 
 	if (!webpSupported || !best || best.type !== 'image/webp') {
 		if (file.size > MAX_SCREENSHOT_BYTES) throw new Error('Chaque capture doit faire moins de 5 Mo.');
-		return { file, originalSize: file.size, size: file.size, optimized: false, width: originalWidth, height: originalHeight };
+		return {
+			file,
+			originalSize: file.size,
+			size: file.size,
+			optimized: false,
+			width: originalWidth,
+			height: originalHeight
+		};
 	}
 	if (best.size > MAX_SCREENSHOT_BYTES) {
 		throw new Error('Cette capture reste trop lourde après optimisation (5 Mo maximum).');
 	}
 	if (best.size >= file.size) {
-		return { file, originalSize: file.size, size: file.size, optimized: false, width: originalWidth, height: originalHeight };
+		return {
+			file,
+			originalSize: file.size,
+			size: file.size,
+			optimized: false,
+			width: originalWidth,
+			height: originalHeight
+		};
 	}
-	const optimizedFile = new File([best], replaceImageExtension(file.name), { type: 'image/webp', lastModified: Date.now() });
+	const optimizedFile = new File([best], replaceImageExtension(file.name), {
+		type: 'image/webp',
+		lastModified: Date.now()
+	});
 	return {
 		file: optimizedFile,
 		originalSize: file.size,

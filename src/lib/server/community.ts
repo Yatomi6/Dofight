@@ -1,10 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isPublicFightKind } from '../catalogue.js';
-import {
-	SCREENSHOT_BUCKET, MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, screenshotExtensions, screenshotKinds, timestampStatuses,
-	type FightScreenshot, type FightTimestamp, type ScreenshotKind
-} from '../community.js';
+import { SCREENSHOT_BUCKET, MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, screenshotExtensions, screenshotKinds, timestampStatuses, type FightScreenshot, type FightTimestamp, type ScreenshotKind } from '../community.js';
 
 type Supabase = NonNullable<App.Locals['supabase']>;
 
@@ -30,12 +27,13 @@ const timestampSchema = z.object({
 });
 
 export async function getFightManagementAccess(supabase: Supabase, fightId: string, userId: string) {
-	const [fightResult, adminResult] = await Promise.all([
-		supabase.from('fights').select('author_id,published,encounter_id').eq('id', fightId).maybeSingle(),
-		supabase.from('admin_users').select('id').eq('id', userId).maybeSingle()
-	]);
+	const [fightResult, adminResult] = await Promise.all([supabase.from('fights').select('author_id,published,encounter_id').eq('id', fightId).maybeSingle(), supabase.from('admin_users').select('id').eq('id', userId).maybeSingle()]);
 	if (fightResult.error || adminResult.error) return null;
-	const fight = fightResult.data as { author_id?: string | null; published?: boolean; encounter_id?: string | null } | null;
+	const fight = fightResult.data as {
+		author_id?: string | null;
+		published?: boolean;
+		encounter_id?: string | null;
+	} | null;
 	if (!fight) return { fight: null, canManage: false };
 	if (!fight.encounter_id) return { fight: null, canManage: false };
 	const encounterResult = await supabase.from('encounters').select('kind').eq('id', fight.encounter_id).maybeSingle();
@@ -47,33 +45,29 @@ export async function getFightManagementAccess(supabase: Supabase, fightId: stri
 
 export async function listFightScreenshots(supabase: App.Locals['supabase'], fightId: string): Promise<FightScreenshot[]> {
 	if (!supabase) return [];
-	const { data, error: failure } = await supabase.from('fight_screenshots')
-		.select('id,fight_id,storage_path,kind,caption,position,created_at')
-		.eq('fight_id', fightId).order('position', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true });
+	const { data, error: failure } = await supabase.from('fight_screenshots').select('id,fight_id,storage_path,kind,caption,position,created_at').eq('fight_id', fightId).order('position', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true });
 	if (failure) error(503, 'Les captures d’écran sont temporairement indisponibles.');
-	return z.array(screenshotSchema).parse(data ?? []).map((row) => ({
-		id: row.id,
-		kind: row.kind,
-		caption: row.caption,
-		url: supabase.storage.from(SCREENSHOT_BUCKET).getPublicUrl(row.storage_path).data.publicUrl,
-		position: row.position,
-		created_at: row.created_at
-	}));
+	return z
+		.array(screenshotSchema)
+		.parse(data ?? [])
+		.map((row) => ({
+			id: row.id,
+			kind: row.kind,
+			caption: row.caption,
+			url: supabase.storage.from(SCREENSHOT_BUCKET).getPublicUrl(row.storage_path).data.publicUrl,
+			position: row.position,
+			created_at: row.created_at
+		}));
 }
 
-export async function listFightTimestamps(
-	supabase: App.Locals['supabase'],
-	fightId: string,
-	viewer: { id: string | null; canManage: boolean }
-): Promise<FightTimestamp[]> {
+export async function listFightTimestamps(supabase: App.Locals['supabase'], fightId: string, viewer: { id: string | null; canManage: boolean }): Promise<FightTimestamp[]> {
 	if (!supabase) return [];
-	const { data, error: failure } = await supabase.from('fight_timestamps')
-		.select('id,fight_id,author_id,title,label,seconds,status,created_at')
-		.eq('fight_id', fightId).order('seconds', { ascending: true }).order('created_at', { ascending: true });
+	const { data, error: failure } = await supabase.from('fight_timestamps').select('id,fight_id,author_id,title,label,seconds,status,created_at').eq('fight_id', fightId).order('seconds', { ascending: true }).order('created_at', { ascending: true });
 	if (failure) error(503, 'Les timecodes sont temporairement indisponibles.');
-	const rows = z.array(timestampSchema).parse(data ?? []).filter((row) =>
-		row.status === 'approved' || viewer.canManage || (viewer.id !== null && row.author_id === viewer.id)
-	);
+	const rows = z
+		.array(timestampSchema)
+		.parse(data ?? [])
+		.filter((row) => row.status === 'approved' || viewer.canManage || (viewer.id !== null && row.author_id === viewer.id));
 	const authorIds = [...new Set(rows.map((row) => row.author_id).filter((id): id is string => Boolean(id)))];
 	const names = new Map<string, string>();
 	const avatars = new Map<string, string | null>();
@@ -86,19 +80,14 @@ export async function listFightTimestamps(
 	}
 	return rows.map((row) => ({
 		...row,
-		author_name: row.author_id ? names.get(row.author_id) ?? null : null,
-		author_avatar_url: row.author_id ? avatars.get(row.author_id) ?? null : null
+		author_name: row.author_id ? (names.get(row.author_id) ?? null) : null,
+		author_avatar_url: row.author_id ? (avatars.get(row.author_id) ?? null) : null
 	}));
 }
 
 export async function getFavoriteState(supabase: App.Locals['supabase'], fightId: string, userId: string | null): Promise<{ count: number; favorited: boolean }> {
 	if (!supabase) return { count: 0, favorited: false };
-	const [countResult, ownResult] = await Promise.all([
-		supabase.rpc('get_fight_favorite_count', { p_fight_id: fightId }),
-		userId
-			? supabase.from('fight_favorites').select('fight_id').eq('user_id', userId).eq('fight_id', fightId).maybeSingle()
-			: Promise.resolve({ data: null, error: null })
-	]);
+	const [countResult, ownResult] = await Promise.all([supabase.rpc('get_fight_favorite_count', { p_fight_id: fightId }), userId ? supabase.from('fight_favorites').select('fight_id').eq('user_id', userId).eq('fight_id', fightId).maybeSingle() : Promise.resolve({ data: null, error: null })]);
 	if (countResult.error) error(503, 'Les favoris sont temporairement indisponibles.');
 	if (ownResult.error) error(503, 'Les favoris sont temporairement indisponibles.');
 	const count = z.coerce.number().int().nonnegative().catch(0).parse(countResult.data);
@@ -106,11 +95,22 @@ export async function getFavoriteState(supabase: App.Locals['supabase'], fightId
 }
 
 export async function listUserFavoriteRows(supabase: Supabase, userId: string) {
-	const { data, error: failure } = await supabase.from('fight_favorites')
-		.select('fight_id,created_at').eq('user_id', userId)
-		.order('created_at', { ascending: false }).limit(200);
-	if (failure) error(503, 'Tes favoris sont temporairement indisponibles.');
-	return z.array(z.object({ fight_id: z.string(), created_at: z.string() })).parse(data ?? []);
+	const rows: { fight_id: string; created_at: string }[] = [];
+	const pageSize = 500;
+	for (let offset = 0; ; offset += pageSize) {
+		const { data, error: failure } = await supabase
+			.from('fight_favorites')
+			.select('fight_id,created_at')
+			.eq('user_id', userId)
+			.order('created_at', { ascending: false })
+			.order('fight_id', { ascending: true })
+			.range(offset, offset + pageSize - 1);
+		if (failure) error(503, 'Tes favoris sont temporairement indisponibles.');
+		const page = z.array(z.object({ fight_id: z.string(), created_at: z.string() })).parse(data ?? []);
+		rows.push(...page);
+		if (page.length < pageSize) break;
+	}
+	return rows;
 }
 
 export type ScreenshotUpload = { file: File; kind: ScreenshotKind; caption: string; position: number };
@@ -131,15 +131,17 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 	if (uploads.length > MAX_SCREENSHOTS_PER_FIGHT) {
 		return { uploaded: [] as string[], error: `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` };
 	}
-	const { data: existing, error: existingError } = await supabase.from('fight_screenshots')
-		.select('kind').eq('fight_id', fightId);
+	const { data: existing, error: existingError } = await supabase.from('fight_screenshots').select('kind').eq('fight_id', fightId);
 	if (existingError) return { uploaded: [] as string[], error: 'Impossible de vérifier les captures existantes. Réessaie plus tard.' };
 	const existingKinds = (existing ?? []).map((row) => String(row.kind ?? ''));
 	if (existingKinds.length + uploads.length > MAX_SCREENSHOTS_PER_FIGHT) {
 		return { uploaded: [] as string[], error: `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` };
 	}
 	if (uploads.some((upload) => upload.kind === 'fin_combat') && existingKinds.includes('fin_combat')) {
-		return { uploaded: [] as string[], error: 'Un écran de fin de combat existe déjà : supprime-le avant d’en ajouter un autre.' };
+		return {
+			uploaded: [] as string[],
+			error: 'Un écran de fin de combat existe déjà : supprime-le avant d’en ajouter un autre.'
+		};
 	}
 	const savedPaths: string[] = [];
 	const rollback = async (extraPath?: string) => {
@@ -151,7 +153,11 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 			}
 		}
 		const paths = extraPath ? [...savedPaths, extraPath] : [...savedPaths];
-		if (paths.length) await supabase.storage.from(SCREENSHOT_BUCKET).remove(paths).catch(() => undefined);
+		if (paths.length)
+			await supabase.storage
+				.from(SCREENSHOT_BUCKET)
+				.remove(paths)
+				.catch(() => undefined);
 	};
 	for (const upload of uploads) {
 		const file = upload.file;
@@ -175,8 +181,7 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 			return { uploaded: [], error: 'Le fichier envoyé n’est pas une image valide.' };
 		}
 		const path = `${userId}/${fightId}/${crypto.randomUUID()}.${extension}`;
-		const { error: uploadError } = await supabase.storage.from(SCREENSHOT_BUCKET)
-			.upload(path, bytes, { contentType: file.type, upsert: false });
+		const { error: uploadError } = await supabase.storage.from(SCREENSHOT_BUCKET).upload(path, bytes, { contentType: file.type, upsert: false });
 		if (uploadError) {
 			await rollback();
 			return { uploaded: [], error: 'Impossible d’envoyer une capture. Réessaie plus tard.' };
@@ -195,9 +200,7 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 			const pathError = insertError.message.includes('INVALID_SCREENSHOT_PATH');
 			return {
 				uploaded: [],
-				error: limitError ? `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.`
-					: endError ? 'Un seul écran de fin de combat est autorisé par combat.'
-						: pathError ? 'Capture invalide.' : 'Impossible d’enregistrer une capture. Réessaie plus tard.'
+				error: limitError ? `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` : endError ? 'Un seul écran de fin de combat est autorisé par combat.' : pathError ? 'Capture invalide.' : 'Impossible d’enregistrer une capture. Réessaie plus tard.'
 			};
 		}
 		savedPaths.push(path);
@@ -207,25 +210,42 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 
 export async function removeFightScreenshotRows(supabase: Supabase, fightId: string, ids: readonly string[]) {
 	if (!ids.length) return { error: '' };
-	const { data, error: fetchError } = await supabase.from('fight_screenshots')
-		.select('id,storage_path').eq('fight_id', fightId).in('id', [...ids]);
+	const { data, error: fetchError } = await supabase
+		.from('fight_screenshots')
+		.select('id,storage_path')
+		.eq('fight_id', fightId)
+		.in('id', [...ids]);
 	if (fetchError) return { error: 'Impossible de supprimer les captures sélectionnées.' };
 	const paths = (data ?? []).map((row) => String(row.storage_path));
-	const { error: deleteError } = await supabase.from('fight_screenshots').delete().eq('fight_id', fightId).in('id', [...ids]);
+	const { error: deleteError } = await supabase
+		.from('fight_screenshots')
+		.delete()
+		.eq('fight_id', fightId)
+		.in('id', [...ids]);
 	if (deleteError) return { error: 'Impossible de supprimer les captures sélectionnées.' };
-	if (paths.length) await supabase.storage.from(SCREENSHOT_BUCKET).remove(paths).catch(() => undefined);
+	if (paths.length)
+		await supabase.storage
+			.from(SCREENSHOT_BUCKET)
+			.remove(paths)
+			.catch(() => undefined);
 	return { error: '' };
 }
 
 export async function listFightScreenshotPaths(supabase: Supabase, fightIds: readonly string[]): Promise<string[]> {
 	if (!fightIds.length) return [];
-	const { data } = await supabase.from('fight_screenshots').select('storage_path').in('fight_id', [...fightIds]);
+	const { data } = await supabase
+		.from('fight_screenshots')
+		.select('storage_path')
+		.in('fight_id', [...fightIds]);
 	return (data ?? []).map((row) => String(row.storage_path)).filter(Boolean);
 }
 
 export async function removeStoragePaths(supabase: Supabase, paths: readonly string[]) {
 	if (!paths.length) return;
-	await supabase.storage.from(SCREENSHOT_BUCKET).remove([...paths]).catch(() => undefined);
+	await supabase.storage
+		.from(SCREENSHOT_BUCKET)
+		.remove([...paths])
+		.catch(() => undefined);
 }
 
 export async function removeFightStorageFiles(supabase: Supabase, fightIds: readonly string[]) {

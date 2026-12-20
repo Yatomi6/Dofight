@@ -34,7 +34,9 @@ test.describe('affichage mobile tactile', () => {
 	test('les filtres répondent au toucher', async ({ page }) => {
 		await page.goto('/combats');
 		const classes = await page.locator('.library-filter-panel .filter-chips').evaluate((element) => ({
-			wrap: getComputedStyle(element).flexWrap, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth
+			wrap: getComputedStyle(element).flexWrap,
+			scrollWidth: element.scrollWidth,
+			clientWidth: element.clientWidth
 		}));
 		expect(classes.wrap).toBe('wrap');
 		expect(classes.scrollWidth).toBeLessThanOrEqual(classes.clientWidth + 1);
@@ -48,20 +50,23 @@ test.describe('affichage mobile tactile', () => {
 
 	test('les boutons principaux ont une taille tactile suffisante', async ({ page }) => {
 		await page.goto('/combats');
-		const boxes = await page.evaluate(() => [...document.querySelectorAll('.filter-panel .filter-chip, .header-action, .filter-achievement-list .achievement-check')]
-			.map((element) => {
+		const boxes = await page.evaluate(() =>
+			[...document.querySelectorAll('.filter-panel .filter-chip, .header-action, .filter-achievement-list .achievement-check')].map((element) => {
 				const rect = element.getBoundingClientRect();
 				return { width: rect.width, height: rect.height };
-			}));
+			})
+		);
 		for (const box of boxes) {
 			expect(box.height).toBeGreaterThanOrEqual(36);
 			expect(box.width).toBeGreaterThanOrEqual(36);
 		}
 		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
-		const timestampBoxes = await page.locator('.timestamp-button').evaluateAll((elements) => elements.map((element) => {
-			const rect = element.getBoundingClientRect();
-			return { width: rect.width, height: rect.height };
-		}));
+		const timestampBoxes = await page.locator('.timestamp-button').evaluateAll((elements) =>
+			elements.map((element) => {
+				const rect = element.getBoundingClientRect();
+				return { width: rect.width, height: rect.height };
+			})
+		);
 		expect(timestampBoxes.length).toBeGreaterThan(0);
 		for (const box of timestampBoxes) expect(box.height).toBeGreaterThanOrEqual(36);
 	});
