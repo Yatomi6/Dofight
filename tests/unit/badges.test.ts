@@ -21,12 +21,15 @@ describe('badges de donjon', () => {
 			classes: [{
 				class_id: 'cra', class_name: 'Crâ', class_image: null,
 				fastest: { ...fight, author_id: null, author_name: null },
-				lowest_level: null
+				lowest_level: null,
+				fewest_turns: { ...fight, turns: 7 }
 			}]
 		});
 		expect(badges.general.fastest).toMatchObject({ fight_id: 'combat-1', duration_seconds: 240, turns: 8 });
 		expect(badges.general.fastest_solo).toBeNull();
-		expect(badges.classes[0]).toMatchObject({ class_id: 'cra', class_name: 'Crâ', lowest_level: null });
+		expect(badges.classes[0]).toMatchObject({ class_id: 'cra', class_name: 'Crâ', lowest_level: null, fewest_turns: { turns: 7 } });
+		const defaultClass = dungeonBadgesSchema.parse({ classes: [{ class_id: 'cra', class_name: 'Crâ' }] });
+		expect(defaultClass.classes[0].fewest_turns).toBeNull();
 		const minimal = dungeonBadgesSchema.parse({});
 		expect(minimal.general.fastest).toBeNull();
 		expect(minimal.classes).toEqual([]);
@@ -39,7 +42,7 @@ describe('badges de donjon', () => {
 		expect(hasDungeonBadges(empty)).toBe(false);
 		expect(hasDungeonBadges({ ...empty, general: { ...empty.general, fastest_solo: dungeonBadgesSchema.parse({ general: { fastest_solo: fight } }).general.fastest_solo } })).toBe(true);
 		expect(hasDungeonBadges({ ...empty, general: { ...empty.general, fewest_turns_group: dungeonBadgesSchema.parse({ general: { fewest_turns_group: fight } }).general.fewest_turns_group } })).toBe(true);
-		expect(hasDungeonBadges({ ...empty, classes: [{ class_id: 'cra', class_name: 'Crâ', class_image: null, fastest: null, lowest_level: null }] })).toBe(true);
+		expect(hasDungeonBadges({ ...empty, classes: [{ class_id: 'cra', class_name: 'Crâ', class_image: null, fastest: null, lowest_level: null, fewest_turns: null }] })).toBe(true);
 	});
 
 	it('formate la taille du groupe', () => {
@@ -64,6 +67,14 @@ describe('badges de donjon', () => {
 		expect(badgeLabel({ badge_type: 'fewest_turns_group', class_name: null })).toBe('Moins de tours en groupe');
 		expect(badgeDescription({ badge_type: 'fewest_turns_group', class_name: null, encounter_title: 'Donjon' })).toContain('moins de tours en groupe');
 		expect(badgeLabel({ badge_type: 'class_lowest_level', class_name: 'Iop' })).toBe('Niveau le plus bas solo · Iop');
+		expect(badgeLabel({ badge_type: 'class_fewest_turns', class_name: 'Crâ' })).toBe('Moins de tours solo · Crâ');
+		expect(badgeLabel({ badge_type: 'class_fewest_turns', class_name: null })).toBe('Moins de tours solo par classe');
+		expect(badgeDescription({ badge_type: 'class_fewest_turns', class_name: 'Crâ', encounter_title: 'Donjon' })).toContain('moins de tours en solo avec Crâ');
+		const turnsRecord = dungeonBadgeRecordsSchema.parse([{
+			...fight, encounter_id: 'grange-du-tournesol', encounter_title: 'Grange du Tournesol Affamé',
+			badge_type: 'class_fewest_turns', class_id: 'cra', class_name: 'Crâ', class_image: null
+		}])[0];
+		expect(turnsRecord.badge_type).toBe('class_fewest_turns');
 	});
 
 	it('indexe les badges par combat et classe les détenteurs', () => {

@@ -470,6 +470,7 @@ type MockClassBadge = {
 	class_image: string | null;
 	fastest: MockBadgeFight | null;
 	lowest_level: MockBadgeFight | null;
+	fewest_turns: MockBadgeFight | null;
 };
 
 function dungeonBadges(fights: MockFight[], encounterId: string) {
@@ -525,9 +526,10 @@ function dungeonBadges(fights: MockFight[], encounterId: string) {
 			seen.add(participant.class_id);
 			const cls = CLASSES.find((entry) => entry.id === participant.class_id);
 			if (!cls) continue;
-			const current = classes.get(cls.id) ?? { class_name: cls.name, class_image: cls.image, fastest: null, lowest_level: null };
+			const current = classes.get(cls.id) ?? { class_name: cls.name, class_image: cls.image, fastest: null, lowest_level: null, fewest_turns: null };
 			if (!current.fastest || compareSpeed(badge, current.fastest) < 0) current.fastest = badge;
 			if (!current.lowest_level || compareLevel(badge, current.lowest_level) < 0) current.lowest_level = badge;
+			if (!current.fewest_turns || compareTurns(badge, current.fewest_turns) < 0) current.fewest_turns = badge;
 			classes.set(cls.id, current);
 		}
 	}
@@ -564,6 +566,7 @@ function allDungeonBadges(fights: MockFight[]) {
 			const cls = { id: entry.class_id, name: entry.class_name, image: entry.class_image };
 			add('class_fastest', entry.fastest, cls);
 			add('class_lowest_level', entry.lowest_level, cls);
+			add('class_fewest_turns', entry.fewest_turns, cls);
 		}
 	}
 	return records;

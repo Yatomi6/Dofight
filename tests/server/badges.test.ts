@@ -11,7 +11,7 @@ describe('badges côté serveur', () => {
 		const rpc = vi.fn(async () => ({
 			data: {
 				general: { fastest: badge, fastest_solo: null, lowest_level_solo: null },
-				classes: [{ class_id: 'cra', class_name: 'Crâ', class_image: null, fastest: badge, lowest_level: null }]
+				classes: [{ class_id: 'cra', class_name: 'Crâ', class_image: null, fastest: badge, lowest_level: null, fewest_turns: badge }]
 			},
 			error: null
 		}));
@@ -20,6 +20,7 @@ describe('badges côté serveur', () => {
 		expect(result.general.fastest?.fight_id).toBe('combat-1');
 		expect(result.classes).toHaveLength(1);
 		expect(result.classes[0].class_name).toBe('Crâ');
+		expect(result.classes[0].fewest_turns?.fight_id).toBe('combat-1');
 	});
 
 	it('renvoie une structure vide sans Supabase, en erreur ou avec une réponse invalide', async () => {

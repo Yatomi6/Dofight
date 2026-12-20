@@ -21,7 +21,8 @@ export const dungeonClassBadgesSchema = z.object({
 	class_name: z.string(),
 	class_image: z.string().nullable().default(null),
 	fastest: dungeonBadgeFightSchema.nullable().default(null),
-	lowest_level: dungeonBadgeFightSchema.nullable().default(null)
+	lowest_level: dungeonBadgeFightSchema.nullable().default(null),
+	fewest_turns: dungeonBadgeFightSchema.nullable().default(null)
 });
 
 export const dungeonBadgesSchema = z.object({
@@ -58,7 +59,7 @@ export function badgeGroupLabel(fight: Pick<DungeonBadgeFight, 'group_size'>): s
 	return fight.group_size === 1 ? 'Solo' : `${fight.group_size} personnages`;
 }
 
-export const badgeTypeValues = ['fastest', 'fastest_solo', 'lowest_level_solo', 'fewest_turns_solo', 'fewest_turns_group', 'class_fastest', 'class_lowest_level'] as const;
+export const badgeTypeValues = ['fastest', 'fastest_solo', 'lowest_level_solo', 'fewest_turns_solo', 'fewest_turns_group', 'class_fastest', 'class_lowest_level', 'class_fewest_turns'] as const;
 
 export const fightBadgeSchema = z.object({
 	badge_type: z.enum(badgeTypeValues),
@@ -90,6 +91,7 @@ export function badgeLabel(badge: Pick<DungeonBadgeRecord, 'badge_type' | 'class
 		case 'fewest_turns_group': return 'Moins de tours en groupe';
 		case 'class_fastest': return className ? `Plus rapide solo · ${className}` : 'Plus rapide solo par classe';
 		case 'class_lowest_level': return className ? `Niveau le plus bas solo · ${className}` : 'Niveau le plus bas solo par classe';
+		case 'class_fewest_turns': return className ? `Moins de tours solo · ${className}` : 'Moins de tours solo par classe';
 	}
 }
 
@@ -104,6 +106,7 @@ export function badgeDescription(badge: Pick<DungeonBadgeRecord, 'badge_type' | 
 		case 'fewest_turns_group': detail = 'Combat avec le moins de tours en groupe'; break;
 		case 'class_fastest': detail = `Combat le plus rapide en solo avec ${className ?? 'cette classe'}`; break;
 		case 'class_lowest_level': detail = `Solo au niveau le plus bas avec ${className ?? 'cette classe'}`; break;
+		case 'class_fewest_turns': detail = `Combat avec le moins de tours en solo avec ${className ?? 'cette classe'}`; break;
 	}
 	return `${detail} — ${badge.encounter_title}`;
 }

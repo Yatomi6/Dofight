@@ -485,11 +485,17 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(cra.getByRole('link', { name: 'Voir le combat : record de vitesse solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
 		await expect(cra).toContainText('Niveau 180');
 		await expect(cra.getByRole('link', { name: 'Voir le combat : niveau le plus bas en solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
+		await expect(cra).toContainText('Moins de tours en solo');
+		await expect(cra).toContainText('14 tours');
+		await expect(cra.getByRole('link', { name: 'Voir le combat : moins de tours en solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
 
 		const iop = classCard('iop');
 		await expect(iop.getByRole('link', { name: 'Voir le combat : record de vitesse solo Iop' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
 		await expect(iop).toContainText('Niveau 195');
 		await expect(iop.getByRole('link', { name: 'Voir le combat : niveau le plus bas en solo Iop' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
+		await expect(iop).toContainText('Moins de tours en solo');
+		await expect(iop).toContainText('9 tours');
+		await expect(iop.getByRole('link', { name: 'Voir le combat : moins de tours en solo Iop' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
 		await expect(page.locator('.dungeon-class-card')).toHaveCount(2);
 		await expect(classCard('pandawa')).toHaveCount(0);
 
@@ -528,6 +534,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(badgeTable).toContainText('Yatomi');
 		await expect(badgeTable).toContainText('Soliste E2E');
 		await expect(badgeTable).toContainText('Plus rapide solo · Crâ');
+		await expect(badgeTable).toContainText('Moins de tours solo · Crâ');
+		await expect(badgeTable).toContainText('Moins de tours solo · Iop');
 		await expect(badgeTable).toContainText('Moins de tours en groupe');
 		await expect(badgeTable).toContainText('Caverne du Koulosse');
 
@@ -545,7 +553,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		expect(apiPayload.fights[0].badges).toEqual(expect.arrayContaining([
 			expect.objectContaining({ badge_type: 'fastest_solo', encounter_id: 'grange-du-tournesol' }),
 			expect.objectContaining({ badge_type: 'fewest_turns_solo' }),
-			expect.objectContaining({ badge_type: 'class_fastest', class_name: 'Iop' })
+			expect.objectContaining({ badge_type: 'class_fastest', class_name: 'Iop' }),
+			expect.objectContaining({ badge_type: 'class_fewest_turns', class_name: 'Iop' })
 		]));
 	});
 });

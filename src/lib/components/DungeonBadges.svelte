@@ -101,7 +101,7 @@
 
 	<div class="dungeon-badges-group">
 		<h3>Badges par classe</h3>
-		<p class="field-hint">Pour chaque classe ayant au moins un combat publié en solo : le combat solo le plus rapide avec cette classe et le solo avec le personnage de plus bas niveau de cette classe. Les combats en groupe ne donnent pas de badge par classe.</p>
+		<p class="field-hint">Pour chaque classe ayant au moins un combat publié en solo : le combat solo le plus rapide avec cette classe, le solo avec le personnage de plus bas niveau de cette classe et le combat solo avec le moins de tours de cette classe. Les combats en groupe ne donnent pas de badge par classe.</p>
 		{#if badges.classes.length}
 			<div class="dungeon-class-grid">
 				{#each badges.classes as entry (entry.class_id)}
@@ -137,6 +137,19 @@
 									<span>{formatDuration(lowest.duration_seconds)} · {lowest.turns} tours</span>
 									<span>Par {#if lowest.author_id}<a class="muted-link" href={'/auteurs/' + lowest.author_id}>{lowest.author_name ?? 'Auteur inconnu'}</a>{:else}{lowest.author_name ?? 'Auteur inconnu'}{/if}</span>
 									<a class="muted-link" href={'/combats/' + lowest.fight_id}>Voir le combat<span class="sr-only"> : niveau le plus bas en solo {entry.class_name}</span></a>
+								</div>
+							{/if}
+							{#if entry.fewest_turns}
+								{@const turns = entry.fewest_turns}
+								<div class="dungeon-class-record">
+									<span class="record-label">
+										<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" /><path d="M18 3v4h-4M6 21v-4h4" /></svg>
+										Moins de tours en solo
+									</span>
+									<strong>{turns.turns} tours</strong>
+									<span>{formatDuration(turns.duration_seconds)} · {badgeGroupLabel(turns)}</span>
+									<span>Par {#if turns.author_id}<a class="muted-link" href={'/auteurs/' + turns.author_id}>{turns.author_name ?? 'Auteur inconnu'}</a>{:else}{turns.author_name ?? 'Auteur inconnu'}{/if}</span>
+									<a class="muted-link" href={'/combats/' + turns.fight_id}>Voir le combat<span class="sr-only"> : moins de tours en solo {entry.class_name}</span></a>
 								</div>
 							{/if}
 						</div>
