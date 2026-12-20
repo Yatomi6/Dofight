@@ -9,7 +9,7 @@ Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (ga
 ## Onglets de `/administration`
 
 - **Publications** : liste toutes les publications (y compris masquées), auteur, date, nombre de signalements ouverts. Boutons : Voir, Masquer / Publier (modère la visibilité), Supprimer (définitif ; les captures du combat dans le bucket `fight-screenshots` sont supprimées aussi).
-- **Signalements** : liste des signalements avec tous les motifs choisis (erreur de données, contenu inapproprié, hors sujet, harcèlement), message, auteur, état du combat. Boutons : Voir, Marquer traité, Rejeter.
+- **Signalements** : liste des signalements avec tous les motifs choisis (erreur de données, contenu inapproprié, hors sujet, harcèlement), message, auteur, état du combat. Les signalements d'un compte supprimé restent visibles avec la mention « Compte supprimé » (anonymisés). Boutons : Voir, Marquer traité, Rejeter.
 - **Utilisateurs** : profils, nombre de publications, statut admin/suspendu, identifiant. Boutons : Suspendre (avec motif), Réactiver.
 - **Catalogue** : gestion des combats (donjons), boss, classes, succès (création, modification, suppression), comme auparavant.
 - **Soutenir** : gestion des contenus de la page publique `/soutenir` : liens de cagnottes/soutien et publicités (iframe, bannière cliquable ou Google AdSense), actif/masqué et ordre d’affichage, 100 entrées maximum. Toutes les URL doivent être en https. Les modifications sont inscrites au Journal (trigger `audit_support_entries`). Les publicités ne s’affichent qu’après accord du visiteur et uniquement sur `/soutenir`.

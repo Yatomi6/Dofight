@@ -50,7 +50,7 @@ Mise à jour : décembre 2026.
 - [x] Comptes via Discord OAuth uniquement, suppression de compte avec confirmation `SUPPRIMER`.
 - [x] En-têtes de sécurité (CSP, nosniff, Referrer-Policy, Permissions-Policy, X-Frame-Options, COOP).
 - [x] Pages légales (`/mentions-legales`, `/confidentialite`, `/cgu`), acceptation des CGU avant la connexion Discord, liens en pied de page.
-- [x] Fonction `delete_own_account()` et fonction de santé `/api/health`.
+- [x] Fonction `delete_own_account()` (anonymise les signalements de l'utilisateur, supprime ses publications, son profil et son compte Auth) et fonction de santé `/api/health`.
 - [x] CI GitHub Actions (`check` + `build`), documentation (`docs/`), ce `TODO.md`.
 
 ## À faire par le propriétaire du projet (bloquants avant ouverture publique)
