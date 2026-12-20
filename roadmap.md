@@ -46,11 +46,11 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 
 **Responsables — développement et exploitation.** Suivre [Exploitation](docs/EXPLOITATION.md) et [Authentification](docs/AUTHENTIFICATION.md).
 
-- [ ] Inventorier les destinations de `.env.local`, de Vercel Development, Preview et Production sans imprimer les secrets. La documentation indique que le développement peut encore pointer vers la production. Retirer cette liaison avant tout essai manuel.
+- [x] Inventorier les destinations de `.env.local`, de Vercel Development, Preview et Production sans imprimer les secrets. La documentation indique que le développement peut encore pointer vers la production. Retirer cette liaison avant tout essai manuel. _(20 décembre 2026 : Production seule porte les variables de production ; Development et `.env.local` pointent vers `wcdldapphstxvqbctgni` ; Preview vide hors branche `staging`.)_
 - [ ] Créer un projet Supabase de préproduction distinct, une URL stable à accès restreint et une application Discord de test. Laisser les autres préversions sans base. Désactiver indexation, publicités et notifications externes réelles sur cet environnement.
-- [ ] Appliquer les migrations dans l’ordre sur une base vierge. Vérifier les extensions, les fonctions, les politiques RLS, les droits de colonnes et le bucket `fight-screenshots`. Ajouter uniquement des données fictives identifiables, avec deux auteurs et un administrateur.
+- [x] Appliquer les migrations dans l’ordre sur une base vierge. Vérifier les extensions, les fonctions, les politiques RLS, les droits de colonnes et le bucket `fight-screenshots`. Ajouter uniquement des données fictives identifiables, avec deux auteurs et un administrateur. _(20 décembre 2026 : projet de préproduction `wcdldapphstxvqbctgni`, 57 migrations, audit `supabase/audits/security.sql` sans anomalie, 20 tables RLS, bucket présent, seed `supabase/seeds/staging.sql` avec deux auteurs et un administrateur fictifs.)_
 - [ ] Configurer le retour Discord vers `/auth/v1/callback` du projet Supabase de test, puis le retour Supabase vers `/auth/callback` sur l’URL exacte du site de test. Conserver PKCE et la validation de `next`.
-- [ ] Vérifier séparément le mode sans configuration Supabase. Les listes sont vides et les comptes désactivés.
+- [x] Vérifier séparément le mode sans configuration Supabase. Les listes sont vides et les comptes désactivés.
 
 **Validation.** Comparer les références de projets avant toute écriture. Vérifier que le site isolé affiche ses seuls contenus fictifs et que son API de santé indique une base opérationnelle. Une réponse HTTP 200 seule ne prouve pas l’isolation.
 
