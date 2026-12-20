@@ -606,7 +606,7 @@
 	</section>
 	<ScreenshotManager {initialScreenshots} bind:processing={screenshotProcessing} />
 	<section class="panel publish-form">
-		<h2><GameIcon name="shield" size={28} />Composition et stuff</h2>
+		<h2>Composition et stuff</h2>
 		<div>
 			<p class="field-label">
 				Composition <span class="required" aria-hidden="true">*</span>

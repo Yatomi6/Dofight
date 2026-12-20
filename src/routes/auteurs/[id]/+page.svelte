@@ -1,5 +1,5 @@
 <script lang="ts">
-	import GameIcon, { badgeIcon } from '#lib/components/GameIcon.svelte';
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { page } from '$app/state';
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
@@ -115,7 +115,7 @@
 						{#each group.badges as badge, index (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + index)}
 							<li>
 								<a class="fight-badge" href={'/combats/' + badge.fight_id} data-badge-kind={badgeKind(badge.badge_type)} title={badgeDescription(badge)}>
-									<GameIcon name={badgeIcon(badge.badge_type)} size={18} />{badgeLabel(badge)}
+									{badgeLabel(badge)}
 									<FightVersion version={badge.game_version} />
 								</a>
 							</li>

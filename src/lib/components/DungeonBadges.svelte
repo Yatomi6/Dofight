@@ -10,7 +10,6 @@
 
 	type GeneralBadge = {
 		id: 'fastest' | 'fastest_solo' | 'lowest_level_solo' | 'fewest_turns_solo' | 'fewest_turns_group';
-		icon: 'time' | 'tofu' | 'emeraude' | 'compass';
 		title: string;
 		subtitle: string;
 		fight: DungeonBadgeFight | null;
@@ -21,7 +20,6 @@
 	const generalBadges = $derived<GeneralBadge[]>([
 		{
 			id: 'fastest',
-			icon: 'time',
 			title: 'Combat le plus rapide',
 			subtitle: 'Toutes compositions',
 			fight: badges.general.fastest,
@@ -30,7 +28,6 @@
 		},
 		{
 			id: 'fastest_solo',
-			icon: 'tofu',
 			title: 'Combat le plus rapide en solo',
 			subtitle: 'Un seul personnage',
 			fight: badges.general.fastest_solo,
@@ -39,7 +36,6 @@
 		},
 		{
 			id: 'lowest_level_solo',
-			icon: 'emeraude',
 			title: 'Solo au niveau le plus bas',
 			subtitle: 'Toutes classes',
 			fight: badges.general.lowest_level_solo,
@@ -48,7 +44,6 @@
 		},
 		{
 			id: 'fewest_turns_solo',
-			icon: 'compass',
 			title: 'Moins de tours en solo',
 			subtitle: 'Un seul personnage',
 			fight: badges.general.fewest_turns_solo,
@@ -57,7 +52,6 @@
 		},
 		{
 			id: 'fewest_turns_group',
-			icon: 'compass',
 			title: 'Moins de tours en groupe',
 			subtitle: 'Deux personnages ou plus',
 			fight: badges.general.fewest_turns_group,
@@ -82,14 +76,9 @@
 			{#each generalBadges as badge (badge.id)}
 				<article class="dungeon-badge-card" class:empty={!badge.fight} data-badge={badge.id} data-badge-kind="general">
 					<header class="dungeon-badge-head">
-						<span class="dungeon-badge-medal" aria-hidden="true">
-							<GameIcon name={badge.icon} size={34} />
-						</span>
-						<div>
-							<span class="dungeon-badge-kicker">Badge général</span>
-							<h4>{badge.title}</h4>
-							<p>{badge.subtitle}</p>
-						</div>
+						<span class="dungeon-badge-kicker">Badge général</span>
+						<h4>{badge.title}</h4>
+						<p>{badge.subtitle}</p>
 					</header>
 					{#if badge.fight}
 						{@const fight = badge.fight}

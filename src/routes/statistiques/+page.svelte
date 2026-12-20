@@ -20,13 +20,13 @@
 
 <section class="stats-cards" aria-label="Résumé">
 	<div class="stat-card"><span><GameIcon name="sword" size={24} />Combats publiés</span><strong>{stats.total_fights}</strong></div>
-	<div class="stat-card"><span><GameIcon name="time" size={24} />Durée moyenne</span><strong>{avgDuration}</strong></div>
-	<div class="stat-card"><span><GameIcon name="shield" size={24} />Classes représentées</span><strong>{stats.durations_by_class.length}</strong></div>
+	<div class="stat-card"><span>Durée moyenne</span><strong>{avgDuration}</strong></div>
+	<div class="stat-card"><span>Classes représentées</span><strong>{stats.durations_by_class.length}</strong></div>
 </section>
 
 <section class="panel timeline-panel" aria-labelledby="timeline-title">
 	<div class="timeline-head">
-		<h2 id="timeline-title"><GameIcon name="feather" size={28} />Évolution des publications</h2>
+		<h2 id="timeline-title">Évolution des publications</h2>
 		<div class="timeline-controls">
 			<span class="timeline-mean-legend" aria-hidden="true"><span></span>Moyenne</span>
 			<nav class="timeline-tabs" aria-label="Période du graphique">
@@ -43,7 +43,7 @@
 
 <div class="stats-grid">
 	<section class="panel">
-		<h2 class="panel-title"><GameIcon name="key" size={26} />Donjons les plus publiés</h2>
+		<h2>Donjons les plus publiés</h2>
 		{#if stats.top_dungeons.length}
 			<div class="stat-list">
 				{#each stats.top_dungeons as entry (entry.id)}
@@ -80,7 +80,7 @@
 	</section>
 
 	<section class="panel">
-		<h2><GameIcon name="time" size={28} />Durées moyennes par donjon</h2>
+		<h2>Durées moyennes par donjon</h2>
 		{#if stats.durations_by_dungeon.length}
 			<div class="stat-list">
 				{#each stats.durations_by_dungeon as entry (entry.id)}
@@ -113,7 +113,7 @@
 
 <div class="stats-grid">
 	<section class="panel">
-		<h2><GameIcon name="sword" size={28} />Durée moyenne par classe</h2>
+		<h2>Durée moyenne par classe</h2>
 		{#if stats.durations_by_class.length}
 			<div class="table-scroll">
 				<table class="stats-table">
@@ -141,7 +141,7 @@
 	</section>
 
 	<section class="panel">
-		<h2><GameIcon name="emeraude" size={28} />Durée moyenne par niveau de donjon</h2>
+		<h2>Durée moyenne par niveau de donjon</h2>
 		{#if stats.durations_by_level.length}
 			<div class="table-scroll">
 				<table class="stats-table">
@@ -165,7 +165,7 @@
 
 <div class="stats-grid">
 	<section class="panel">
-		<h2 class="panel-title"><GameIcon name="ocre" size={26} />Durée moyenne par succès</h2>
+		<h2>Durée moyenne par succès</h2>
 		{#if stats.durations_by_achievement.length}
 			<div class="table-scroll">
 				<table class="stats-table">
@@ -193,9 +193,7 @@
 	</section>
 
 	<section class="panel">
-		<h2 class="panel-title">
-			<GameIcon name="bouftou" size={26} />Durée moyenne par taille de groupe
-		</h2>
+		<h2>Durée moyenne par taille de groupe</h2>
 		{#if stats.durations_by_group_size.length}
 			<div class="table-scroll">
 				<table class="stats-table">

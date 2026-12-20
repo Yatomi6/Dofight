@@ -12,7 +12,7 @@
 		{ href: '/guides', label: 'Guides', icon: 'book' },
 		{ href: '/publier', label: 'Publier', icon: 'feather' },
 		{ href: '/palmares', label: 'Palmarès', icon: 'crown' },
-		{ href: '/statistiques', label: 'Statistiques', icon: 'compass' },
+		{ href: '/statistiques', label: 'Statistiques', icon: 'statistics' },
 		{ href: '/soutenir', label: 'Soutenir', icon: 'kamas' }
 	] as const;
 
@@ -64,7 +64,7 @@
 				</svg>
 			</button>
 			<a class="header-action" href={data.user ? '/compte' : loginHref(page.url.pathname, page.url.search)}>
-				<GameIcon name={data.user ? 'royalTofu' : 'tofu'} size={24} />{data.user ? 'Mon compte' : 'Connexion'}{#if data.user && data.unreadNotifications > 0}<span class="notification-badge" aria-label={`${data.unreadNotifications} notification${data.unreadNotifications === 1 ? '' : 's'} non lue${data.unreadNotifications === 1 ? '' : 's'}`}>
+				{#if data.user}Mon compte{:else}<GameIcon name="tofu" size={24} />Connexion{/if}{#if data.user && data.unreadNotifications > 0}<span class="notification-badge" aria-label={`${data.unreadNotifications} notification${data.unreadNotifications === 1 ? '' : 's'} non lue${data.unreadNotifications === 1 ? '' : 's'}`}>
 						{data.unreadNotifications}
 					</span>{/if}
 			</a>

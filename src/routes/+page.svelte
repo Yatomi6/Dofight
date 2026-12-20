@@ -49,7 +49,7 @@
 				<div><strong>{data.stats.total_fights}</strong><span>Combats au catalogue</span></div>
 				<div><strong>{data.stats.classes.length}</strong><span>Classes représentées</span></div>
 			</div>
-			<a class="muted-link" href="/statistiques">Voir les statistiques <GameIcon name="compass" size={19} /></a>
+			<a class="muted-link" href="/statistiques">Voir les statistiques <GameIcon name="statistics" size={19} /></a>
 		</div>
 	</div>
 </section>
@@ -76,7 +76,7 @@
 			</div>
 		</a>
 		<a class="feature" href="/statistiques">
-			<span class="feature-icon blue"><GameIcon name="turquoise" size={38} /></span>
+			<span class="feature-icon blue"><GameIcon name="statistics" size={38} /></span>
 			<div>
 				<h3>Statistiques</h3>
 				<p>Observe les classes représentées dans les combats.</p>

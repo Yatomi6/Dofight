@@ -466,9 +466,10 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('body')).not.toContainText(/démo/i);
 		await expect(page.getByText('Démos exclues')).toHaveCount(0);
 		await expect(page.getByRole('heading', { level: 2, name: 'Donjons les plus publiés' })).toBeVisible();
-		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par succès' }).locator('img')).toHaveCount(1);
+		await expect(page.locator('main h2 img')).toHaveCount(0);
+		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par succès' })).toBeVisible();
 		await expect(page.locator('table .bar-label > img').first()).toBeVisible();
-		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par taille de groupe' }).locator('img')).toHaveCount(1);
+		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par taille de groupe' })).toBeVisible();
 		await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('[style]')].filter((element) => element.id !== 'svelte-announcer' && element.getAttribute('style')?.trim()).length)).toBe(0);
 		await page.goto('/publier');
 		await expect(page.locator('main .page-heading')).toHaveCount(0);

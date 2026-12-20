@@ -1,5 +1,4 @@
 <script lang="ts">
-	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { MAX_SCREENSHOTS_PER_FIGHT, type FightScreenshot, type ScreenshotKind } from '#lib/community.js';
@@ -169,7 +168,7 @@
 </script>
 
 <section class="panel publish-form">
-	<h2><GameIcon name="compass" size={28} />Captures d’écran</h2>
+	<h2>Captures d’écran</h2>
 	<p class="field-hint screenshot-help" id="screenshot-help">
 		PNG, JPEG ou WebP, {MAX_SCREENSHOTS_PER_FIGHT} captures maximum. Les images sont compressées automatiquement en WebP pour réduire leur taille en Mo, avec le moins de perte possible.
 		<strong>Une capture de la fenêtre de fin de combat est très recommandée</strong> : elle montre les classes, les niveaux, le temps et le nombre de tours.

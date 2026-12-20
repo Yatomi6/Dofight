@@ -137,14 +137,14 @@
 			</div>
 		{/if}
 		{#if achievementDetails.length}
-			<h2><GameIcon name="ocre" size={28} />Succès</h2>
+			<h2>Succès</h2>
 			<div class="achievement-list detail-achievements">
 				{#each achievementDetails as achievement, index (achievement.id ?? index)}<a class="achievement-chip" href={achievementHref(achievement)} title={'Voir la page du succès ' + achievement.name}>
 						{#if achievement.image}<img src={achievement.image} alt="" width="26" height="26" loading="lazy" use:hideOnError />{/if}{achievement.name}
 					</a>{/each}
 			</div>
 		{/if}
-		<h2><GameIcon name="shield" size={28} />Composition</h2>
+		<h2>Composition</h2>
 		<div class="participant-list">
 			{#each data.fight.participants as participant, index (`${participant.class_id}-${index}`)}
 				<div class="participant-card">
@@ -299,7 +299,7 @@
 </div>
 {#if data.screenshots.length}
 	<section class="panel screenshots-panel">
-		<h2><GameIcon name="compass" size={28} />Captures d’écran</h2>
+		<h2>Captures d’écran</h2>
 		<div class="screenshot-grid">
 			{#each data.screenshots as screenshot (screenshot.id)}
 				<figure class="screenshot-card" class:end-screen={screenshot.kind === 'fin_combat'}>
