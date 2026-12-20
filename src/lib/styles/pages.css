@@ -454,8 +454,9 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .saved-filters-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
 .saved-filter-picker { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 126px; }
 .saved-filter-picker select { min-height: 36px; padding: 6px 8px; font-size: 12px; }
-.saved-filter-picker form { display: flex; }
-.saved-filters .saved-filter-delete { flex: 0 0 36px; width: 36px; min-height: 36px; padding: 0; font-size: 16px; line-height: 1; }
+.saved-filter-delete-form { display: flex; margin: 0; }
+.saved-filters .saved-filter-delete { min-height: 36px; padding: 6px 10px; border-color: var(--danger-line); color: var(--danger); font-size: 12px; line-height: 1; white-space: nowrap; cursor: pointer; }
+.saved-filters .saved-filter-delete:hover, .saved-filters .saved-filter-delete:focus-visible { border-color: var(--danger); background: var(--surface-hover-strong); }
 .saved-filter-form { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; }
 .saved-filter-form input { width: 116px; min-width: 0; min-height: 36px; padding: 6px 8px; font-size: 12px; flex: 1 1 98px; }
 .saved-filter-form .button { min-height: 36px; padding: 6px 10px; font-size: 12px; white-space: nowrap; }

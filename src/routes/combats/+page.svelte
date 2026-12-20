@@ -880,14 +880,14 @@
 									<option value={saved.id} title={saved.summary || saved.name}>{saved.name}</option>
 								{/each}
 							</select>
-							{#if activeSavedFilter}
-								<form method="POST" action={currentLibraryAction}>
-									<input type="hidden" name="intent" value="delete" />
-									<input type="hidden" name="id" value={activeSavedFilter.id} />
-									<button class="secondary saved-filter-delete" type="submit" aria-label={`Retirer le filtre ${activeSavedFilter.name}`} title="Retirer ce filtre">×</button>
-								</form>
-							{/if}
 						</div>
+						{#if activeSavedFilter}
+							<form class="saved-filter-delete-form" method="POST" action={currentLibraryAction}>
+								<input type="hidden" name="intent" value="delete" />
+								<input type="hidden" name="id" value={activeSavedFilter.id} />
+								<button class="secondary saved-filter-delete" type="submit" aria-label={`Supprimer le filtre enregistré ${activeSavedFilter.name}`} title="Supprimer ce filtre enregistré">Supprimer</button>
+							</form>
+						{/if}
 						{#if currentQuery}
 							<form class="saved-filter-form" method="POST" action={currentLibraryAction}>
 								<input type="hidden" name="intent" value="save" />

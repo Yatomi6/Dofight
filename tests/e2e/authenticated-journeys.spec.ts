@@ -187,7 +187,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByLabel('Nom du filtre').fill('Crâ rapide');
 		await page.getByRole('button', { name: 'Enregistrer ce filtre' }).click();
 		await expect(page.getByText('Filtre enregistré.')).toBeVisible();
-		const savedFilterSelect = page.getByLabel('Filtre enregistré');
+		const savedFilterSelect = page.getByRole('combobox', { name: 'Filtre enregistré', exact: true });
 		await expect(savedFilterSelect).toBeVisible();
 		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide');
 		await expect(savedFilterSelect.locator('option[title]')).toHaveAttribute('title', /Classes : Crâ/);
@@ -207,6 +207,22 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		expect(savedFilterGeometry.savedTop).toBeLessThan(savedFilterGeometry.sortBottom);
 		expect(savedFilterGeometry.savedRight).toBeLessThanOrEqual(savedFilterGeometry.boundsRight + 1);
 		expect(savedFilterGeometry.overflow).toBeLessThanOrEqual(1);
+		const desktopViewport = page.viewportSize();
+		await page.setViewportSize({ width: 390, height: 844 });
+		const mobileSavedFilterLayout = await page.locator('.filter-panel').evaluate((panel) => {
+			const saved = panel.querySelector('.saved-filters')!.getBoundingClientRect();
+			const bounds = panel.getBoundingClientRect();
+			return {
+				savedLeft: saved.left, savedRight: saved.right, boundsLeft: bounds.left, boundsRight: bounds.right,
+				panelOverflow: panel.scrollWidth - panel.clientWidth,
+				pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+			};
+		});
+		expect(mobileSavedFilterLayout.savedLeft).toBeGreaterThanOrEqual(mobileSavedFilterLayout.boundsLeft - 1);
+		expect(mobileSavedFilterLayout.savedRight).toBeLessThanOrEqual(mobileSavedFilterLayout.boundsRight + 1);
+		expect(mobileSavedFilterLayout.panelOverflow).toBeLessThanOrEqual(1);
+		expect(mobileSavedFilterLayout.pageOverflow).toBeLessThanOrEqual(1);
+		await page.setViewportSize(desktopViewport ?? { width: 1280, height: 720 });
 
 		// Deux filtres aux mêmes critères restent sélectionnables et supprimables séparément.
 		await page.getByLabel('Nom du filtre').fill('Crâ rapide bis');
@@ -215,24 +231,28 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(savedFilterSelect.locator('option')).toHaveCount(3);
 		await savedFilterSelect.selectOption({ label: 'Crâ rapide' });
 		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide');
-		await expect(page.getByRole('button', { name: 'Retirer le filtre Crâ rapide' })).toBeVisible();
+		const deleteSavedFilter = page.getByRole('button', { name: 'Supprimer le filtre enregistré Crâ rapide' });
+		await expect(deleteSavedFilter).toBeVisible();
+		await expect(deleteSavedFilter).toHaveText('Supprimer');
+		await expect(page.locator('.saved-filters').getByRole('button', { name: 'Retirer le filtre Crâ rapide' })).toHaveCount(0);
 		await savedFilterSelect.selectOption({ label: 'Crâ rapide bis' });
 		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide bis');
-		await expect(page.getByRole('button', { name: 'Retirer le filtre Crâ rapide bis' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Supprimer le filtre enregistré Crâ rapide bis' })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/combats`);
 		await expect(savedFilterSelect).toHaveValue('');
+		await expect(page.locator('.saved-filter-delete')).toHaveCount(0);
 		await savedFilterSelect.selectOption({ label: 'Crâ rapide' });
 		await expect(page).toHaveURL(/member=Cr%C3%A2&version=3\.8\.4\.9&tours_max=10&tri=niveau-min-desc/);
 		await expect(page.locator('.result-count')).toContainText('1 combat');
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
 		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide');
-		await page.getByRole('button', { name: 'Retirer le filtre Crâ rapide' }).click();
+		await page.getByRole('button', { name: 'Supprimer le filtre enregistré Crâ rapide' }).click();
 		await expect(page.getByText('Filtre supprimé.')).toBeVisible();
 		await expect(savedFilterSelect.locator('option')).toHaveCount(2);
 		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide bis');
-		await page.getByRole('button', { name: 'Retirer le filtre Crâ rapide bis' }).click();
+		await page.getByRole('button', { name: 'Supprimer le filtre enregistré Crâ rapide bis' }).click();
 		await expect(page.locator('.saved-filters')).toContainText('Aucun filtre enregistré');
 		await expect(page.locator('.saved-filters')).not.toContainText(/Crâ rapide/);
 		expect(mock.state.savedFilters).toHaveLength(0);
