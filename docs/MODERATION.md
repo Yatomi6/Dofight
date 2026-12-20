@@ -2,7 +2,7 @@
 
 ## Accès administrateur
 
-L'identifiant `87e04ad3-ec47-493b-821b-91c7387930b4` (ancien compte Yatomi, créé par e-mail) est ajouté à `public.admin_users` par la migration `20261219001400_production_hardening.sql`. Avec l’authentification Discord uniquement, cet ancien compte ne peut plus se connecter : se connecter via Discord, récupérer le nouvel identifiant dans l’onglet « Utilisateurs » de `/administration`, l’ajouter à `public.admin_users` (onglet « Administrateurs »), puis retirer l’ancien si nécessaire. Un administrateur accède à `/administration` depuis le lien « Gérer le catalogue et la modération » de « Mon compte ».
+Le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail a été supprimé avec ses deux combats. Pour ajouter un autre administrateur : se connecter via Discord, récupérer l’identifiant du compte dans l’onglet « Utilisateurs » de `/administration`, puis l’ajouter dans l’onglet « Administrateurs ». Un administrateur accède à `/administration` depuis le lien « Gérer le catalogue et la modération » de « Mon compte ».
 
 Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (garde-fou dans l'interface).
 
@@ -40,7 +40,7 @@ Les conseils et ressources des pages guides sont modérés directement depuis la
 | Signalements par 24 h | 20 | trigger `limit_fight_reports` |
 | Signalements par combat et par utilisateur | 1 (contrainte unique) | table `fight_reports` |
 | Pseudo obligatoire pour publier | oui | application + `create_fight` |
-| Pseudo unique (casse/espaces ignorés) | oui | index unique `profiles_display_name_unique` |
+| Pseudo unique (casse/espaces ignorés) | oui, changement refusé avec un message explicite | index unique `profiles_display_name_unique` + action profil |
 | Contributions guides par utilisateur et cible | 10 | trigger `prepare_guide_entry` (base) |
 | Contributions guides par 24 h | 20 | trigger `prepare_guide_entry` (base) |
 | Longueur titre / texte / URL d’une contribution | 120 / 2000 / 500 caractères, URL http(s) obligatoire pour une ressource | contraintes `guide_entries` + validation formulaire |

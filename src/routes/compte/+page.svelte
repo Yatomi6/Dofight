@@ -8,6 +8,7 @@
 	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
+	let formIsError = $derived(Boolean(form && 'error' in form && form.error));
 	let bio = $state(untrack(() => data.bio));
 	let profileLinks = $state(untrack(() => data.links.map((link) => ({ ...link }))));
 
@@ -23,7 +24,7 @@
 {#if data.banned !== null}
 	<p class="notice" role="alert">Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu ne peux pas publier ni signaler de combat.</p>
 {/if}
-{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
+{#if form?.message}<p class="notice" class:notice-error={formIsError} role={formIsError ? 'alert' : 'status'}>{form.message}</p>{/if}
 <div class="account-grid">
 	<div class="account-column">
 		<section class="panel publish-form">

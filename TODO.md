@@ -4,6 +4,7 @@ Mise à jour : décembre 2026.
 
 ## Fait récemment
 
+- [x] Transfert de l’administration et nettoyage : le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est seul administrateur ; l’ancien compte e-mail a été supprimé avec son profil, ses identités, ses sessions et ses deux combats (journal d’audit conservé sans lien avec le compte supprimé). Le formulaire de pseudo refuse un pseudo déjà pris (casse et espaces de bord ignorés) avec un message d’erreur explicite et sans modifier le profil.
 - [x] Expéditions retirées du site (migration `20261220000500_hide_expeditions.sql`, appliquée en production) : les 60 entrées « Expédition » (génériques, Audace et Bravoure) passent du type `Donjon` au type en stock `Expédition`, ajouté à la contrainte `encounters_kind_check` et au schéma `fightKinds`. Elles restent en base avec leurs boss, succès et éventuels combats, mais sont masquées du site comme les quêtes par `PUBLIC_FIGHT_KINDS = ['Donjon']` et les filtres `e.kind = 'Donjon'` des RPC.
 - [x] Timecodes structurés par titre et validation par l’auteur (migration `20261220000000_timestamp_titles_validation.sql`, appliquée en production) : chaque timecode est rattaché à un titre (ex. « Tours de jeu », « Phase du boss ») et à un libellé, les propositions de la communauté restent en attente jusqu’à validation ou refus par l’auteur du combat (ou un admin), le nom du contributeur est discret et sans date, l’auteur ajoute ses propres timecodes directement.
 - [x] Authentification Discord uniquement (migration `20261219003900_admin_users_without_email.sql`, appliquée en production) : suppression de l’inscription/connexion e-mail, des mots de passe Dofight, des routes mot de passe oublié/nouveau et de l’affichage de l’adresse e-mail ; `/connexion` propose un seul bouton « Continuer avec Discord » (OAuth Supabase PKCE, acceptation des CGU, retour `next` sûr), `/auth/callback` échange uniquement le code OAuth, `/compte` préremplit le pseudo depuis Discord et supprime le compte avec la confirmation `SUPPRIMER`, l’administration n’expose plus d’e-mail. Les visiteurs consultent tout le contenu public mais ne peuvent toujours rien créer, modifier, signaler, favoriser, suivre ou enregistrer sans compte. Configuration Discord/Supabase à faire par le propriétaire (voir `docs/AUTHENTIFICATION.md`).
@@ -31,14 +32,14 @@ Mise à jour : décembre 2026.
 - [x] Accueil limité aux 3 derniers combats ; page auteur filtrée en base ; statistiques agrégées en SQL.
 - [x] Composant `SearchCombobox` partagé (bibliothèque + publication), `FightRow` unique, styles découpés dans `src/lib/styles/`, repli visuel `hideOnError` pour les images externes.
 - [x] Types publics centralisés (`PUBLIC_FIGHT_KINDS`), documentation d'architecture dans `AGENTS.md`.
-- [x] Administrateur `87e04ad3-ec47-493b-821b-91c7387930b4` ajouté à `admin_users`.
+- [x] Administrateur historique `87e04ad3-ec47-493b-821b-91c7387930b4` remplacé par le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` dans `admin_users` (ancien compte supprimé).
 - [x] Administration complète : publications (masquer/publier/supprimer), signalements, utilisateurs (suspendre/réactiver), catalogue, administrateurs, journal d'audit.
 - [x] Journal d'audit des modifications d'administration (table + triggers + onglet Journal).
 - [x] Outils de modération : signalement depuis une fiche combat (1 par combat/utilisateur, 20/24 h), traitement des signalements, suspension de compte.
 - [x] Limites anti-spam en base : 60 s entre publications, 5/24 h, 100 au total.
 - [x] Publications créées et modifiées via RPC sécurisées (`create_fight`, `update_fight`), écritures directes interdites.
 - [x] Suppression de ses publications depuis « Mon compte ».
-- [x] Pseudo unique (insensible à la casse/espaces) et obligatoire pour publier.
+- [x] Pseudo unique (insensible à la casse/espaces) et obligatoire pour publier ; un pseudo déjà pris est refusé avec un message explicite.
 - [x] Comptes via Discord OAuth uniquement, suppression de compte avec confirmation `SUPPRIMER`.
 - [x] En-têtes de sécurité (CSP, nosniff, Referrer-Policy, Permissions-Policy, X-Frame-Options, COOP).
 - [x] Pages légales (`/mentions-legales`, `/confidentialite`, `/cgu`), acceptation des CGU avant la connexion Discord, liens en pied de page.
@@ -48,7 +49,7 @@ Mise à jour : décembre 2026.
 ## À faire par le propriétaire du projet (bloquants avant ouverture publique)
 
 - [x] **Configurer Discord OAuth dans Supabase** : provider Discord activé avec le Client ID et le Client Secret de l’application, scopes `email` et `identify`, provider e-mail désactivé (vérifié le 20 décembre 2026).
-- [ ] **Lier l’administrateur historique à Discord** : l’ancien compte e-mail ne peut plus se connecter ; ajouter l’identifiant du nouveau compte Discord dans `public.admin_users` puis retirer l’ancien si nécessaire.
+- [x] **Lier l’administrateur historique à Discord** : le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est le seul membre de `public.admin_users` ; l’ancien compte e-mail et ses deux combats ont été supprimés (journal d’audit conservé, sans lien avec le compte supprimé).
 - [ ] **Compléter les mentions légales et la confidentialité** : identité de l'éditeur (Yatomi), région Supabase (Paris, Union européenne) et durée de conservation des journaux (12 mois, purge automatique) renseignées ; il reste l'adresse e-mail de contact dédiée à créer et à ajouter (voir `docs/LEGAL.md`).
 - [x] **Vérifier les URL de redirection Supabase** : Site URL `https://dofight.vercel.app` et URL autorisées `https://dofight.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` configurées et vérifiées dans `auth.flow_state` (URL exactes, le retour `next` passe par un cookie court ; voir `docs/AUTHENTIFICATION.md`).
 - [ ] **Confirmer le redirect Discord au premier test réel** : l’URL `https://kxjwnauxlysevrqeozfv.supabase.co/auth/v1/callback` doit être déclarée dans l’application Discord ; Discord ne la valide qu’après connexion, donc elle sera confirmée par le premier parcours réel.

@@ -79,6 +79,13 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		expect(removedExport.status()).toBe(404);
 		await expectAccessible(page, '/compte connecté');
 
+		// Pseudo déjà pris : refus explicite, sans modifier le profil.
+		await page.getByLabel('Pseudo public').fill('yatomi');
+		await page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+		await expect(page.getByRole('alert')).toHaveText('Ce pseudo est déjà pris. Choisis-en un autre.');
+		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
+		await expect(page.getByText('Profil enregistré.')).toHaveCount(0);
+
 		// Notifications de suivi : deux non lues au départ, tout marquer comme lu.
 		await expect(page.locator('.notification-item')).toHaveCount(2);
 		await expect(page.locator('.notification-item.unread')).toHaveCount(2);

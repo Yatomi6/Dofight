@@ -29,9 +29,9 @@ Le provider Discord de Supabase demande par défaut les scopes `identify` et `em
 4. Aucun SMTP personnalisé n’est nécessaire : Dofight n’envoie pas d’e-mails liés aux comptes.
 5. Vérifier le parcours réel avec un compte Discord de test : connexion → pseudo → publication → suppression de compte.
 
-## Administrateur historique
+## Administrateur
 
-L’ancien compte créé par e-mail ne peut plus se connecter par e-mail. Se connecter une fois avec Discord, récupérer l’identifiant du compte dans l’onglet « Utilisateurs » de `/administration`, puis ajouter cet identifiant à `public.admin_users` (onglet « Administrateurs » ou SQL), et retirer l’ancien identifiant si nécessaire.
+Le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail et ses deux combats ont été supprimés. Pour ajouter ou retirer un administrateur, utiliser l’onglet « Administrateurs » de `/administration` (ou `public.admin_users` en SQL).
 
 ## Vérification locale
 

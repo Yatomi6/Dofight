@@ -1274,9 +1274,16 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				if (table === 'profiles') {
 					const item = input[0] ?? {};
 					const id = String(item.id ?? '');
+					const displayName = String(item.display_name ?? '');
+					const duplicate = profiles.some((profile) => profile.id !== id
+						&& profile.display_name.trim().toLowerCase() === displayName.trim().toLowerCase());
+					if (duplicate) {
+						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint "profiles_display_name_unique"' });
+						return;
+					}
 					const row: MockProfile = {
 						id,
-						display_name: String(item.display_name ?? ''),
+						display_name: displayName,
 						created_at: String(item.created_at ?? now),
 						bio: String(item.bio ?? ''),
 						links: Array.isArray(item.links) ? item.links.map((link) => ({ label: String((link as { label?: unknown }).label ?? ''), url: String((link as { url?: unknown }).url ?? '') })) : []

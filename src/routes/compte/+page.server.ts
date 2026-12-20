@@ -77,7 +77,10 @@ export const actions: Actions = {
 		if (!user || !locals.supabase) redirect(303, '/connexion');
 		const result = readProfileForm(await request.formData());
 		if (!result.success) {
-			return fail(400, { message: 'Vérifie le pseudo (2 à 40 caractères), la bio (1000 caractères max.) et jusqu’à 5 liens uniques avec un libellé et une URL http(s) valide.' });
+			return fail(400, {
+				message: 'Vérifie le pseudo (2 à 40 caractères), la bio (1000 caractères max.) et jusqu’à 5 liens uniques avec un libellé et une URL http(s) valide.',
+				error: true
+			});
 		}
 		const { error } = await locals.supabase.from('profiles').upsert({
 			id: user.id,
@@ -86,8 +89,10 @@ export const actions: Actions = {
 			links: result.data.links
 		});
 		if (error) {
-			if (error.code === '23505') return fail(409, { message: 'Ce pseudo est déjà utilisé. Choisis-en un autre.' });
-			return fail(503, { message: 'Impossible d’enregistrer le profil. Réessaie plus tard.' });
+			if (error.code === '23505') {
+				return fail(409, { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true });
+			}
+			return fail(503, { message: 'Impossible d’enregistrer le profil. Réessaie plus tard.', error: true });
 		}
 		return { message: 'Profil enregistré.' };
 	},
