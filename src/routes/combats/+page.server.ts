@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { LIBRARY_PAGE_SIZE, canonicalLibraryParams, getDungeonDetails, listClasses, listFightsPage, listLibraryGameVersions, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters, type LibraryFilters } from '#lib/server/catalogue.js';
+import { LIBRARY_PAGE_SIZE, achievementImagesByName, canonicalLibraryParams, getDungeonDetails, listClasses, listFightsPage, listLibraryGameVersions, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters, type LibraryFilters } from '#lib/server/catalogue.js';
 import { createSavedFilter, deleteSavedFilter, listSavedFilters } from '#lib/server/savedFilters.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -11,11 +11,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	let selectedDungeon: { id: string; title: string } | null = null;
 	let dungeonAchievements: string[] = [];
+	let dungeonAchievementImages: Record<string, string> = {};
 	if (filters.donjon) {
 		const details = await getDungeonDetails(locals.supabase, filters.donjon);
 		if (details) {
 			selectedDungeon = { id: details.encounter.id, title: details.encounter.title };
 			dungeonAchievements = details.achievements.map((achievement) => achievement.name);
+			dungeonAchievementImages = achievementImagesByName(details.achievements);
 		} else {
 			filters.donjon = '';
 		}
@@ -50,6 +52,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		gameVersions,
 		selectedDungeon,
 		dungeonAchievements,
+		dungeonAchievementImages,
 		loggedIn: Boolean(user),
 		savedFilters: saved.filters,
 		savedFiltersUnavailable: saved.unavailable

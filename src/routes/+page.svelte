@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FightRow from '#lib/components/FightRow.svelte';
 	import Seo from '#lib/components/Seo.svelte';
+	import { hideOnError } from '#lib/actions.js';
 	import statsIcon from '#lib/assets/stats-icon.svg';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
@@ -26,13 +27,29 @@
 			</a>
 		</div>
 	</div>
-	<div class="hero-data">
-		<div class="data-heading"><span>Bibliothèque</span></div>
-		<div class="metric-row">
-			<div><strong>{data.stats.total_fights}</strong><span>Combats au catalogue</span></div>
-			<div><strong>{data.stats.classes.length}</strong><span>Classes représentées</span></div>
+	<div class="hero-side">
+		{#if data.hero.boss?.image || data.hero.characters.length}
+			<div class="hero-art" aria-hidden="true">
+				{#if data.hero.characters.length}
+					<div class="hero-art-party">
+						{#each data.hero.characters as character (character.name)}
+							<img class="hero-art-character" src={character.image} alt="" width="96" height="158" loading="eager" decoding="async" use:hideOnError />
+						{/each}
+					</div>
+				{/if}
+				{#if data.hero.boss?.image}
+					<img class="hero-art-boss" src={data.hero.boss.image} alt="" width="108" height="108" loading="eager" decoding="async" use:hideOnError />
+				{/if}
+			</div>
+		{/if}
+		<div class="hero-data">
+			<div class="data-heading"><span>Bibliothèque</span></div>
+			<div class="metric-row">
+				<div><strong>{data.stats.total_fights}</strong><span>Combats au catalogue</span></div>
+				<div><strong>{data.stats.classes.length}</strong><span>Classes représentées</span></div>
+			</div>
+			<a class="muted-link" href="/statistiques">Voir les statistiques ↗</a>
 		</div>
-		<a class="muted-link" href="/statistiques">Voir les statistiques ↗</a>
 	</div>
 </section>
 <section class="section">

@@ -223,6 +223,14 @@ export async function listFightSuggestions(supabase: App.Locals['supabase'], fil
 	return { suggestions, total: count ?? 0 };
 }
 
+export function achievementImagesByName(achievements: readonly { name: string; image: string | null }[]): Record<string, string> {
+	const images: Record<string, string> = {};
+	for (const achievement of achievements) {
+		if (achievement.image) images[achievement.name] = achievement.image;
+	}
+	return images;
+}
+
 export async function listLatestFights(supabase: App.Locals['supabase'], limit = 3): Promise<Fight[]> {
 	if (!supabase) return [];
 	const { data, error: failure } = await supabase.from('fight_catalogue').select(fightColumns).in('kind', PUBLIC_FIGHT_KINDS).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(limit);

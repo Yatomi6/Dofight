@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { listPublicDungeons } from '#lib/server/catalogue.js';
+import { getDungeonMapUrl } from '#lib/server/gameArt.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -20,5 +21,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		const query = params.toString();
 		redirect(307, '/donjons' + (query ? '?' + query : ''));
 	}
-	return { q: parsedQuery, ...result };
+	return { q: parsedQuery, ...result, dungeons: result.dungeons.map((dungeon) => ({ ...dungeon, mapUrl: getDungeonMapUrl(dungeon.id) })) };
 };

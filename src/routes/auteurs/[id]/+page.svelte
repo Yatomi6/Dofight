@@ -107,7 +107,9 @@
 		<ul class="author-badge-list">
 			{#each data.dungeonBadgeGroups as group (group.encounter_id)}
 				<li class="author-badge-item">
-					<strong>{group.encounter_title}</strong>
+					<strong class="author-badge-dungeon">
+						{#if data.dungeonImages[group.encounter_id]}<img class="badge-boss-icon" src={data.dungeonImages[group.encounter_id]} alt="" width="26" height="26" loading="lazy" use:hideOnError />{/if}{group.encounter_title}
+					</strong>
 					<ul class="fight-badges" aria-label={'Badges remportés sur ' + group.encounter_title}>
 						{#each group.badges as badge, index (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + index)}
 							<li>

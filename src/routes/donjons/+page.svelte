@@ -28,13 +28,20 @@
 
 <p class="result-count">{data.total} donjon{data.total === 1 ? '' : 's'}{data.q ? ` pour « ${data.q} »` : ''}</p>
 {#if data.dungeons.length}
-	<div class="guide-card-grid">
+	<div class="guide-card-grid dungeon-card-grid">
 		{#each data.dungeons as dungeon (dungeon.id)}
-			<a class="guide-card" href={'/donjons/' + dungeon.id}>
-				<span class="guide-card-bosses" aria-hidden="true">
-					{#each dungeon.bosses.slice(0, 3) as boss (boss.name)}
-						{#if boss.image}<img src={boss.image} alt="" width="34" height="34" loading="lazy" use:hideOnError />{/if}
-					{/each}
+			{@const bossImages = dungeon.bosses.filter((boss): boss is { name: string; image: string } => Boolean(boss.image)).slice(0, 3)}
+			<a class="guide-card dungeon-card" href={'/donjons/' + dungeon.id}>
+				<span class="dungeon-card-art" aria-hidden="true">
+					{#if dungeon.mapUrl}<img class="dungeon-card-map" src={dungeon.mapUrl} alt="" width="640" height="450" loading="lazy" decoding="async" use:hideOnError />{/if}
+					{#if bossImages.length}
+						<span class="dungeon-card-bosses">
+							{#each bossImages as boss (boss.name)}
+								<img src={boss.image} alt="" width="54" height="54" loading="lazy" use:hideOnError />
+							{/each}
+						</span>
+					{/if}
+					{#if !dungeon.mapUrl && !bossImages.length}<span class="guide-card-icon">◈</span>{/if}
 				</span>
 				<span class="guide-card-copy">
 					<strong>{dungeon.title}</strong>

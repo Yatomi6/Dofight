@@ -174,7 +174,11 @@
 					<tbody>
 						{#each stats.durations_by_achievement as entry (entry.id)}
 							<tr>
-								<td><span class="bar-label">{entry.name}</span></td>
+								<td>
+									<span class="bar-label">
+										{#if entry.image}<img src={entry.image} alt="" width="24" height="24" loading="lazy" use:hideOnError />{/if}{entry.name}
+									</span>
+								</td>
 								<td>{entry.count}</td>
 								<td>{formatDuration(entry.avg_duration_seconds)}</td>
 							</tr>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { hideOnError } from '#lib/actions.js';
 	import Seo from '#lib/components/Seo.svelte';
 	let status = $derived(page.status);
 	let isNotFound = $derived(status === 404);
@@ -9,6 +10,7 @@
 
 <Seo {title} description={message} noindex />
 <section class="panel error-panel">
+	<img class="error-art" src="https://api.dofindex.com/images/monsters/2x/74.png" alt="" width="92" height="92" loading="lazy" use:hideOnError />
 	<p class="eyebrow">Erreur {status}</p>
 	<h1>{isNotFound ? 'Page introuvable' : 'Erreur inattendue'}</h1>
 	<p>{message}</p>

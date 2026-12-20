@@ -18,8 +18,8 @@
 <section class="panel guide-hero">
 	<div class="guide-hero-main">
 		{#if data.achievement.image}
-			<div class="guide-hero-bosses">
-				<img src={data.achievement.image} alt={`Icône du succès ${name}`} width="64" height="64" loading="lazy" use:hideOnError />
+			<div class="achievement-hero-icon">
+				<img src={data.achievement.image} alt={`Icône du succès ${name}`} width="70" height="70" loading="lazy" use:hideOnError />
 			</div>
 		{/if}
 		<span class="eyebrow"><span class="dot"></span> Page succès</span>
@@ -38,7 +38,7 @@
 			<div class="boss-list">
 				{#each data.dungeon.bosses as boss (boss.name)}
 					<a class="boss-card" href={'/combats?q=' + encodeURIComponent(boss.name)} title={'Voir les combats avec ' + boss.name}>
-						{#if boss.image}<img src={boss.image} alt="" width="32" height="32" loading="lazy" use:hideOnError />{/if}{boss.name}
+						{#if boss.image}<img src={boss.image} alt="" width="40" height="40" loading="lazy" use:hideOnError />{/if}{boss.name}
 					</a>
 				{/each}
 			</div>

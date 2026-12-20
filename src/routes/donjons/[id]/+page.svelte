@@ -16,12 +16,17 @@
 <p class="detail-back"><a class="muted-link" href="/donjons">← Tous les donjons</a></p>
 {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
 
-<section class="panel guide-hero">
+<section class="panel guide-hero dungeon-hero" class:dungeon-hero-single={!data.art.mapUrl && !data.art.key && !data.dungeon.achievements.length}>
 	<div class="guide-hero-main">
-		{#if data.dungeon.bosses.some((boss) => boss.image)}
-			<div class="guide-hero-bosses">
+		{#if data.dungeon.bosses.length}
+			<div class="boss-showcase" aria-label="Boss du donjon">
 				{#each data.dungeon.bosses as boss (boss.name)}
-					{#if boss.image}<img src={boss.image} alt={`Boss ${boss.name}`} width="54" height="54" loading="lazy" use:hideOnError />{/if}
+					<div class="boss-showcase-item">
+						{#if boss.image}
+							<span class="boss-showcase-art"><img src={boss.image} alt="" width="58" height="58" loading="lazy" use:hideOnError /></span>
+						{/if}
+						<span class="boss-showcase-name">{boss.name}</span>
+					</div>
 				{/each}
 			</div>
 		{/if}
@@ -35,19 +40,52 @@
 			<a class="muted-link" href="/donjons">Explorer les autres donjons →</a>
 		</div>
 	</div>
-	{#if data.dungeon.achievements.length}
+	{#if data.art.mapUrl || data.art.key || data.dungeon.achievements.length}
 		<div class="guide-hero-side">
-			<h2>Succès du donjon</h2>
-			<div class="achievement-list detail-achievements">
-				{#each data.dungeon.achievements as achievement (achievement.id)}
-					<a class="achievement-chip" href={'/succes/' + achievement.id} title={'Voir la page du succès ' + achievement.name}>
-						{#if achievement.image}<img src={achievement.image} alt="" width="26" height="26" loading="lazy" use:hideOnError />{/if}{achievement.name}
-					</a>
-				{/each}
-			</div>
+			{#if data.art.mapUrl}
+				<figure class="dungeon-map-card">
+					<img src={data.art.mapUrl} alt={`Aperçu de la carte du donjon ${title}`} width="640" height="450" decoding="async" use:hideOnError />
+				</figure>
+			{/if}
+			{#if data.art.key}
+				<div class="dungeon-key">
+					<img src={data.art.key.image} alt="" width="34" height="34" loading="lazy" use:hideOnError />
+					<span><span class="dungeon-key-label">Clé du donjon</span>{data.art.key.name}</span>
+				</div>
+			{/if}
+			{#if data.dungeon.achievements.length}
+				<h2>Succès du donjon</h2>
+				<div class="achievement-list detail-achievements">
+					{#each data.dungeon.achievements as achievement (achievement.id)}
+						<a class="achievement-chip" href={'/succes/' + achievement.id} title={'Voir la page du succès ' + achievement.name}>
+							{#if achievement.image}<img src={achievement.image} alt="" width="26" height="26" loading="lazy" use:hideOnError />{/if}{achievement.name}
+						</a>
+					{/each}
+				</div>
+			{/if}
 		</div>
 	{/if}
 </section>
+
+{#if data.art.monsters.length}
+	<section class="panel dungeon-bestiary" aria-labelledby="dungeon-bestiary-title">
+		<div class="panel-heading-row">
+			<div>
+				<h2 id="dungeon-bestiary-title">Monstres du donjon</h2>
+				<p class="field-hint">Les créatures qui gardent ce donjon.</p>
+			</div>
+			<span class="sample">{data.art.monsters.length} monstre{data.art.monsters.length === 1 ? '' : 's'}</span>
+		</div>
+		<ul class="monster-grid">
+			{#each data.art.monsters as monster (monster.name)}
+				<li class="monster-card">
+					<img src={monster.image} alt="" width="46" height="46" loading="lazy" use:hideOnError />
+					<span>{monster.name}</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 {#if hasDungeonBadges(data.badges)}
 	<DungeonBadges badges={data.badges} />

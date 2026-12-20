@@ -23,7 +23,7 @@
 		<span>Niveau {fight.level}</span>
 	</div>
 	<div class="team">
-		{#each fight.team as name (name)}<span>
+		{#each fight.team as name, index (name + '-' + index)}<span>
 				{#if classImages[name]}<img src={classImages[name]} alt="" width="18" height="18" loading="lazy" use:hideOnError />{/if}{name}
 			</span>{/each}
 	</div>

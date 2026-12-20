@@ -4,6 +4,7 @@ import { parseBestFightCriterion } from '#lib/explore.js';
 import { isAdmin } from '#lib/server/admin.js';
 import { getDungeonBadges } from '#lib/server/badges.js';
 import { getDungeonDetails } from '#lib/server/catalogue.js';
+import { getDungeonArt } from '#lib/server/gameArt.js';
 import { listBestFights } from '#lib/server/explore.js';
 import { deleteGuideEntry, listGuideEntries, submitGuideEntry } from '#lib/server/guides.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -36,6 +37,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	}
 	return {
 		dungeon,
+		art: getDungeonArt(id),
 		criterion,
 		best,
 		entries,

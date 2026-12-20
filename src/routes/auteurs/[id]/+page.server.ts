@@ -3,7 +3,8 @@ import { groupBadgesByDungeon } from '#lib/badges.js';
 import { formatMonthYear } from '#lib/catalogue.js';
 import { parseProfileLinks } from '#lib/profile.js';
 import { attachFightBadges, getAllDungeonBadges } from '#lib/server/badges.js';
-import { listAuthorFights } from '#lib/server/catalogue.js';
+import { listAuthorFights, listDungeonOptions } from '#lib/server/catalogue.js';
+import { firstBossImagesByDungeon } from '#lib/server/gameArt.js';
 import { getFollowState } from '#lib/server/follows.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -12,7 +13,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!uuid.test(params.id)) error(404, 'Auteur introuvable');
 	const profileResult = locals.supabase ? locals.supabase.from('profiles').select('display_name,created_at,bio,links,avatar_url').eq('id', params.id).maybeSingle() : Promise.resolve({ data: null, error: null });
-	const [profile, fights, user, allBadges] = await Promise.all([profileResult, listAuthorFights(locals.supabase, params.id), locals.getUser(), getAllDungeonBadges(locals.supabase)]);
+	const [profile, fights, user, allBadges, dungeons] = await Promise.all([profileResult, listAuthorFights(locals.supabase, params.id), locals.getUser(), getAllDungeonBadges(locals.supabase), listDungeonOptions(locals.supabase)]);
 	if (profile.error) error(503, 'Le profil est temporairement indisponible.');
 	if (!profile.data && !fights.length) error(404, 'Auteur introuvable');
 	const followState = await getFollowState(locals.supabase, params.id, user?.id ?? null);
@@ -62,6 +63,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		},
 		dungeonBadgeCount: authorBadges.length,
 		dungeonBadgeGroups: groupBadgesByDungeon(authorBadges),
+		dungeonImages: firstBossImagesByDungeon(dungeons.filter((dungeon) => authorBadges.some((badge) => badge.encounter_id === dungeon.id))),
 		fights: attachFightBadges(fights, allBadges)
 	};
 };

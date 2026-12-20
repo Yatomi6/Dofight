@@ -45,6 +45,7 @@ export type LibrarySearchResponse = {
 	suggestionTotal: number;
 	selectedDungeon: { id: string; title: string } | null;
 	dungeonAchievements: string[];
+	dungeonAchievementImages: Record<string, string>;
 	filters: LibraryFiltersState;
 };
 

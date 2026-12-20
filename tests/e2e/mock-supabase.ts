@@ -46,6 +46,8 @@ type MockEncounter = {
 	achievements: { id: string; encounter_id: string; name: string; image: string | null }[];
 };
 
+const mockStorageImage = (name: string) => `${MOCK_URL}/storage/v1/object/public/fight-screenshots/${name}.png`;
+
 const CLASSES = [
 	{ id: 'bellaphone', name: 'Bellaphone', image: null },
 	{ id: 'cra', name: 'Crâ', image: null },
@@ -67,7 +69,7 @@ const CLASSES = [
 	{ id: 'steamer', name: 'Steamer', image: null },
 	{ id: 'xelor', name: 'Xélor', image: null },
 	{ id: 'zobal', name: 'Zobal', image: null }
-];
+].map((entry) => ({ ...entry, image: mockStorageImage('class-' + entry.id) }));
 
 const ENCOUNTERS: MockEncounter[] = [
 	{
@@ -75,18 +77,18 @@ const ENCOUNTERS: MockEncounter[] = [
 		title: 'Grange du Tournesol Affamé',
 		kind: 'Donjon',
 		level: 20,
-		bosses: [{ id: 'boss-tournesol', name: 'Tournesol Affamé', image: null }],
-		achievements: [{ id: 'succes-tournesol', encounter_id: 'grange-du-tournesol', name: 'Jardinier aguerri', image: null }]
+		bosses: [{ id: 'boss-tournesol', name: 'Tournesol Affamé', image: mockStorageImage('boss-tournesol') }],
+		achievements: [{ id: 'succes-tournesol', encounter_id: 'grange-du-tournesol', name: 'Jardinier aguerri', image: mockStorageImage('succes-tournesol') }]
 	},
 	{
 		id: 'caverne-du-koulosse',
 		title: 'Caverne du Koulosse',
 		kind: 'Donjon',
 		level: 80,
-		bosses: [{ id: 'boss-koulosse', name: 'Koulosse', image: null }],
+		bosses: [{ id: 'boss-koulosse', name: 'Koulosse', image: mockStorageImage('boss-koulosse') }],
 		achievements: [
-			{ id: 'succes-koulosse', encounter_id: 'caverne-du-koulosse', name: 'Vaincre le Koulosse', image: null },
-			{ id: 'succes-koulosse-sans-faute', encounter_id: 'caverne-du-koulosse', name: 'Koulosse sans faute', image: null }
+			{ id: 'succes-koulosse', encounter_id: 'caverne-du-koulosse', name: 'Vaincre le Koulosse', image: mockStorageImage('succes-koulosse') },
+			{ id: 'succes-koulosse-sans-faute', encounter_id: 'caverne-du-koulosse', name: 'Koulosse sans faute', image: mockStorageImage('succes-koulosse-sans-faute') }
 		]
 	},
 	{
@@ -335,7 +337,7 @@ function fightCatalogueRow(fight: MockFight, allFights: MockFight[] = PUBLIC_FIG
 		name: className(participant.class_id),
 		level: participant.level,
 		stuff: participant.stuff,
-		image: null
+		image: mockStorageImage('class-' + participant.class_id)
 	}));
 	const achievementDetails = fight.achievement_ids.map((id) => {
 		const achievement = encounter.achievements.find((entry) => entry.id === id);

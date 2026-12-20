@@ -29,6 +29,7 @@
 	let viewTotalPages = $state<number>(untrack(() => data.totalPages));
 	let selectedDungeon = $state<{ id: string; title: string } | null>(untrack(() => data.selectedDungeon));
 	let dungeonAchievements = $state<string[]>(untrack(() => data.dungeonAchievements));
+	let dungeonAchievementImages = $state<Record<string, string>>(untrack(() => data.dungeonAchievementImages));
 	let currentAchievements = $state<string[]>(untrack(() => data.filters.achievements));
 	let authorInput = $state(untrack(() => data.filters.author));
 	let versionFilter = $state(untrack(() => data.filters.version));
@@ -138,6 +139,7 @@
 		viewTotalPages = data.totalPages;
 		selectedDungeon = data.selectedDungeon;
 		dungeonAchievements = data.dungeonAchievements;
+		dungeonAchievementImages = data.dungeonAchievementImages;
 		currentAchievements = data.filters.achievements;
 		authorInput = data.filters.author;
 		versionFilter = data.filters.version;
@@ -258,6 +260,7 @@
 			suggestionTotal: fights.length,
 			selectedDungeon: null,
 			dungeonAchievements: [],
+			dungeonAchievementImages: {},
 			filters: {
 				q,
 				members: [],
@@ -320,6 +323,7 @@
 		viewTotalPages = payload.totalPages;
 		selectedDungeon = payload.selectedDungeon;
 		dungeonAchievements = payload.dungeonAchievements;
+		dungeonAchievementImages = payload.dungeonAchievementImages ?? {};
 		currentAchievements = payload.filters.achievements;
 		authorInput = payload.filters.author;
 		versionFilter = payload.filters.version;
@@ -427,6 +431,7 @@
 			viewTotalPages = payload.totalPages;
 			selectedDungeon = payload.selectedDungeon;
 			dungeonAchievements = payload.dungeonAchievements;
+			dungeonAchievementImages = payload.dungeonAchievementImages ?? {};
 			currentAchievements = payload.filters.achievements;
 			suggestions = payload.suggestions;
 			suggestionTotal = payload.suggestionTotal;
@@ -515,6 +520,7 @@
 		if (!stillSelected) {
 			selectedDungeon = null;
 			dungeonAchievements = [];
+			dungeonAchievementImages = {};
 			currentAchievements = [];
 		}
 		const changes: FilterChanges = {
@@ -534,6 +540,7 @@
 		activeIndex = -1;
 		selectedDungeon = { id: encounterId, title };
 		dungeonAchievements = [];
+		dungeonAchievementImages = {};
 		currentAchievements = [];
 		const changes: FilterChanges = {
 			...baseChanges(),
@@ -552,6 +559,7 @@
 		activeIndex = -1;
 		selectedDungeon = null;
 		dungeonAchievements = [];
+		dungeonAchievementImages = {};
 		currentAchievements = [];
 		const changes: FilterChanges = { ...baseChanges(), q: '', donjon: '', achievements: [], page: undefined };
 		replaceLibraryUrl(changes);
@@ -708,6 +716,7 @@
 		activeIndex = -1;
 		selectedDungeon = null;
 		dungeonAchievements = [];
+		dungeonAchievementImages = {};
 		currentAchievements = [];
 		authorInput = '';
 		versionFilter = '';
@@ -801,7 +810,7 @@
 					{#each dungeonAchievements as name (name)}
 						{@const checked = currentAchievements.includes(name)}
 						<label class="achievement-check">
-							<input type="checkbox" {checked} onchange={() => toggleAchievement(name)} />{name}
+							<input type="checkbox" {checked} onchange={() => toggleAchievement(name)} />{#if dungeonAchievementImages[name]}<img src={dungeonAchievementImages[name]} alt="" width="16" height="16" loading="lazy" use:hideOnError />{/if}<span class="achievement-check-label" title={name}>{name}</span>
 						</label>
 					{/each}
 				</div>

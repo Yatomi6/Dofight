@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { enforceRateLimit } from '#lib/server/rateLimit.js';
-import { LIBRARY_PAGE_SIZE, getDungeonDetails, listFightSuggestions, listFightsPage, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters } from '#lib/server/catalogue.js';
+import { LIBRARY_PAGE_SIZE, achievementImagesByName, getDungeonDetails, listFightSuggestions, listFightsPage, parseLibraryFilters, parsePageParam, sanitizeLibraryFilters } from '#lib/server/catalogue.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async (event) => {
@@ -11,12 +11,14 @@ export const GET: RequestHandler = async (event) => {
 	const requestedPage = parsePageParam(url.searchParams);
 	let selectedDungeon: { id: string; title: string } | null = null;
 	let dungeonAchievements: string[] = [];
+	let dungeonAchievementImages: Record<string, string> = {};
 
 	if (filters.donjon) {
 		const details = await getDungeonDetails(locals.supabase, filters.donjon);
 		if (details) {
 			selectedDungeon = { id: details.encounter.id, title: details.encounter.title };
 			dungeonAchievements = details.achievements.map((achievement) => achievement.name);
+			dungeonAchievementImages = achievementImagesByName(details.achievements);
 		} else {
 			filters.donjon = '';
 		}
@@ -37,6 +39,7 @@ export const GET: RequestHandler = async (event) => {
 			suggestionTotal: suggestionsResult.total,
 			selectedDungeon,
 			dungeonAchievements,
+			dungeonAchievementImages,
 			filters
 		},
 		{ headers: { 'cache-control': 'public, max-age=10, s-maxage=30, stale-while-revalidate=120' } }

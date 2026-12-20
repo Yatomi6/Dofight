@@ -3,6 +3,7 @@
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightVersion from '#lib/components/FightVersion.svelte';
 	import Seo from '#lib/components/Seo.svelte';
+	import { hideOnError } from '#lib/actions.js';
 	import { badgeDescription, badgeKind, badgeLabel } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
 	import type { PageProps } from './$types';
@@ -123,7 +124,7 @@
 												{badgeLabel(badge)}
 											</a>
 											<span class="badge-holder-dungeon">
-												— <a class="muted-link" href={'/donjons/' + badge.encounter_id}>{badge.encounter_title}</a> · <FightVersion version={badge.game_version} />
+												— {#if data.dungeonImages[badge.encounter_id]}<img class="badge-boss-icon" src={data.dungeonImages[badge.encounter_id]} alt="" width="22" height="22" loading="lazy" use:hideOnError />{/if}<a class="muted-link" href={'/donjons/' + badge.encounter_id}>{badge.encounter_title}</a> · <FightVersion version={badge.game_version} />
 											</span>
 										</span>{#if badgeIndex < holder.badges.length - 1}<span aria-hidden="true"> · </span>{/if}
 									{/each}

@@ -30,9 +30,9 @@
 {#if data.achievements.length}
 	<div class="guide-card-grid">
 		{#each data.achievements as achievement (achievement.id)}
-			<a class="guide-card" href={'/succes/' + achievement.id}>
+			<a class="guide-card achievement-card" href={'/succes/' + achievement.id}>
 				<span class="guide-card-icon" aria-hidden="true">
-					{#if achievement.image}<img src={achievement.image} alt="" width="40" height="40" loading="lazy" use:hideOnError />{:else}★{/if}
+					{#if achievement.image}<img src={achievement.image} alt="" width="48" height="48" loading="lazy" use:hideOnError />{:else}★{/if}
 				</span>
 				<span class="guide-card-copy">
 					<strong>{achievement.name}</strong>

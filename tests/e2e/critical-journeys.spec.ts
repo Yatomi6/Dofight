@@ -109,6 +109,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		}));
 		expect(selectedLayout.scrollWidth).toBeLessThanOrEqual(selectedLayout.clientWidth + 1);
 
+		await expect(page.locator('.achievement-check img').first()).toBeVisible();
 		const koulosseAch = page.getByRole('checkbox', { name: 'Vaincre le Koulosse' });
 		const sansFauteAch = page.getByRole('checkbox', { name: 'Koulosse sans faute' });
 		await koulosseAch.check();
@@ -405,6 +406,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 	test('l’accueil mène aux combats et les pages publiques principales répondent', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.locator('body')).not.toContainText(/démo/i);
+		await expect(page.locator('.hero-art-character')).toHaveCount(3);
+		await expect(page.locator('.hero-art-character').first()).toBeVisible();
+		await expect(page.locator('.hero-art-boss')).toBeVisible();
 		await page
 			.getByRole('link', { name: /Tous les combats/ })
 			.first()
@@ -416,6 +420,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByText('Démos exclues')).toHaveCount(0);
 		await expect(page.getByRole('heading', { level: 2, name: 'Donjons les plus publiés' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par succès' }).locator('img')).toHaveCount(1);
+		await expect(page.locator('table .bar-label > img').first()).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par taille de groupe' }).locator('img')).toHaveCount(1);
 		await page.goto('/publier');
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
@@ -429,6 +434,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('h1.sr-only')).toHaveText('Guides');
 		await expect(page.locator('body')).not.toContainText('Retrouve les meilleurs combats par donjon');
 		await expect(page.locator('main .guide-card')).toHaveCount(4);
+		await expect(page.locator('.guide-hub-bosses img').first()).toBeVisible();
+		await expect(page.locator('.guide-hub-character')).toHaveCount(6);
+		await expect(page.locator('.guide-hub-achievement')).toHaveCount(3);
 		await expect(page.getByRole('link', { name: /Donjons/ })).toHaveAttribute('href', '/donjons');
 		await expect(page.getByRole('link', { name: /Classes/ })).toHaveAttribute('href', '/classes');
 		await expect(page.getByRole('link', { name: /Succès/ })).toHaveAttribute('href', '/succes');
@@ -444,6 +452,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.getByRole('button', { name: 'Rechercher' }).click();
 		await expect(page).toHaveURL(/\/donjons\?q=Koulosse/);
 		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
+		await expect(page.locator('.dungeon-card-bosses img').first()).toBeVisible();
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toHaveCount(0);
 		await page.goto('/donjons?q=introuvable');
 		await expect(page.getByText('Aucun donjon trouvé pour cette recherche.')).toBeVisible();
@@ -460,6 +469,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.getByRole('link', { name: /Grange du Tournesol Affamé/ }).click();
 		await expect(page).toHaveURL(/\/donjons\/grange-du-tournesol$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
+		await expect(page.locator('.boss-showcase-art img')).toBeVisible();
+		await expect(page.locator('.detail-achievements .achievement-chip img')).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Meilleurs combats' })).toBeVisible();
 		await expect(page.locator('.best-fight-list')).toContainText('Grange du Tournesol Affamé');
 		await expect(page.getByRole('link', { name: 'Tous les combats du donjon' })).toHaveAttribute('href', '/combats?donjon=grange-du-tournesol');
@@ -474,15 +485,18 @@ test.describe('parcours critiques de la bibliothèque', () => {
 
 		await page.goto('/classes');
 		await expect(page.getByRole('heading', { level: 1, name: 'Classes' })).toBeVisible();
+		await expect(page.locator('.class-card-head').first()).toBeVisible();
 		await page.getByRole('link', { name: /Crâ/ }).click();
 		await expect(page).toHaveURL(/\/classes\/cra$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Crâ' })).toBeVisible();
+		await expect(page.locator('.class-hero-head img')).toBeVisible();
 		await expect(page.getByRole('link', { name: /Tous les combats avec Crâ/ })).toHaveAttribute('href', '/combats?member=Cr%C3%A2');
 		await expect(page.locator('.guide-section')).toContainText('Positionnement du Crâ');
 		await expect(page.locator('.best-fight-list')).toContainText('Caverne du Koulosse');
 
 		await page.goto('/succes');
 		await expect(page.getByRole('heading', { level: 1, name: 'Succès' })).toBeVisible();
+		await expect(page.locator('.achievement-card img').first()).toBeVisible();
 		const successSearch = page.locator('form.guide-search');
 		const successInput = successSearch.locator('input[name="q"]');
 		const successButton = successSearch.getByRole('button', { name: 'Rechercher' });
@@ -498,6 +512,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.getByRole('link', { name: /Vaincre le Koulosse/ }).click();
 		await expect(page).toHaveURL(/\/succes\/succes-koulosse$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Vaincre le Koulosse' })).toBeVisible();
+		await expect(page.locator('.achievement-hero-icon img')).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Caverne du Koulosse' }).first()).toHaveAttribute('href', '/donjons/caverne-du-koulosse');
 
 		await page.goto('/succes?page=999');
@@ -520,6 +535,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.leaderboard-table .author-avatar img').first()).toBeVisible();
 		await expect(page.locator('.podium-card .author-avatar img').first()).toBeVisible();
 		await expect(page.locator('.badge-holder-table .author-avatar img').first()).toBeVisible();
+		await expect(page.locator('.badge-holder-table .badge-boss-icon').first()).toBeVisible();
 
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/statistiques');
@@ -674,6 +690,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(authorBadges).toContainText('Version 3.8.3.6');
 		await expect(authorBadges).toContainText('Grange du Tournesol Affamé');
 		await expect(authorBadges).toContainText('Caverne du Koulosse');
+		await expect(authorBadges.locator('.badge-boss-icon').first()).toBeVisible();
 		await expect(authorBadges.getByRole('link', { name: /Plus rapide/ }).first()).toHaveAttribute('href', /^\/combats\//);
 		const authorBadgeColors = await authorBadges.locator('.fight-badge').evaluateAll((badges) => badges.map((badge) => ({ kind: badge.getAttribute('data-badge-kind'), color: getComputedStyle(badge).color })));
 		expect(authorBadgeColors.length).toBeGreaterThan(0);
