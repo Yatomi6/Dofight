@@ -235,6 +235,9 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await proposalForm.getByLabel('Timecode').fill('1:05');
 		await page.getByRole('button', { name: 'Proposer un timecode' }).click();
 		await expect(page.getByText('Proposition envoyée. L’auteur du combat doit la valider.')).toBeVisible();
+		await expect(proposalForm.getByLabel('Titre')).toHaveValue('Tours de jeu');
+		await expect(page.locator('.timestamps-section')).not.toContainText('Regroupe les timecodes');
+		await expect(page.locator('.timestamps-section')).not.toContainText('devient cliquable');
 		const contributorPending = page.locator('.timestamp-pending');
 		await expect(contributorPending).toContainText('Tes propositions en attente');
 		await expect(contributorPending).toContainText('Tours de jeu · Tour 3');
@@ -390,6 +393,16 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await timestampForm.getByLabel('Timecode').fill('1:30');
 		await page.getByRole('button', { name: 'Ajouter un timecode' }).click();
 		await expect(page.getByText('Timecode ajouté.')).toBeVisible();
+		await expect(timestampForm.getByLabel('Titre')).toHaveValue('Tours de jeu');
+		await expect(page.locator('.timestamps-section')).not.toContainText('Les timecodes que tu ajoutes');
+		await expect(page.locator('.timestamps-section')).not.toContainText('Regroupe les timecodes');
+		await expect(page.locator('.timestamps-section')).not.toContainText('devient cliquable');
+		await timestampForm.getByLabel('Titre').fill('Titre à corriger');
+		await timestampForm.getByLabel('Libellé').fill('Test');
+		await timestampForm.getByLabel('Timecode').fill('pas-un-timecode');
+		await page.getByRole('button', { name: 'Ajouter un timecode' }).click();
+		await expect(page.getByText(/Timecode invalide/)).toBeVisible();
+		await expect(timestampForm.getByLabel('Titre')).toHaveValue('Titre à corriger');
 		const playTurnsGroup = page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) });
 		await expect(playTurnsGroup.locator('.timestamp-button')).toContainText('1:30');
 		await expect(playTurnsGroup.locator('.timestamp-button')).toContainText('Tour 1');
@@ -413,9 +426,17 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 			}
 		);
 		await page.reload();
+		await expect(timestampForm.getByLabel('Titre')).toHaveValue('Tours de jeu');
 		const pendingBox = page.locator('.timestamp-pending');
 		await expect(pendingBox).toContainText('Propositions à valider (2)');
 		await expect(pendingBox).toContainText('Phase du boss · Phase 1');
+		const pendingGeometry = await pendingBox.locator('.timestamp-item').evaluateAll((items) => items.map((item) => {
+			const rect = item.getBoundingClientRect();
+			return { left: rect.left, right: rect.right, top: rect.top };
+		}));
+		expect(pendingGeometry).toHaveLength(2);
+		expect(Math.abs(pendingGeometry[0].top - pendingGeometry[1].top)).toBeLessThanOrEqual(1);
+		expect(pendingGeometry[1].left).toBeGreaterThan(pendingGeometry[0].right - 1);
 		await expect(pendingBox.locator('.timestamp-contributor').first()).toContainText('Yatomi');
 		await expect(pendingBox.locator('.timestamp-contributor .author-avatar img').first()).toBeVisible();
 		await expect(pendingBox.locator('.timestamp-contributor .author-avatar img').first()).toHaveAttribute('src', /\/avatar-yatomi\.png$/);

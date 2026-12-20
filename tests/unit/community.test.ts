@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupApprovedTimestamps, type FightTimestamp } from '../../src/lib/community.js';
+import { groupApprovedTimestamps, lastTimestampTitle, type FightTimestamp } from '../../src/lib/community.js';
 import { readScreenshotForm } from '../../src/lib/server/publication.js';
 import { SCREENSHOT_MAX_TOTAL_BYTES, SCREENSHOT_MIN_TARGET_BYTES, SCREENSHOT_TARGET_BYTES, screenshotTargetBytes } from '../../src/lib/imageCompression.js';
 
@@ -29,6 +29,17 @@ describe('timecodes structurés par titre', () => {
 		expect(groups.map((group) => group.title)).toEqual(['Tours de jeu', 'Phase du boss']);
 		expect(groups[0].items.map((item) => item.label)).toEqual(['Tour 1', 'Tour 2']);
 		expect(groups[1].items.map((item) => item.label)).toEqual(['Phase 1', 'Phase 2']);
+	});
+
+	it('préremplit le titre du dernier timecode de l’utilisateur, sinon du dernier visible', () => {
+		const timestamps = [
+			marker({ id: '1', author_id: 'other', title: 'Phase du boss', label: 'Phase 1', seconds: 10, created_at: '2026-01-02T10:00:00.000Z' }),
+			marker({ id: '2', author_id: 'me', title: 'Tours de jeu', label: 'Tour 1', seconds: 20, created_at: '2026-01-03T10:00:00.000Z' }),
+			marker({ id: '3', author_id: 'other', title: 'Placement', label: 'Place', seconds: 30, created_at: '2026-01-04T10:00:00.000Z' })
+		];
+		expect(lastTimestampTitle(timestamps, 'me')).toBe('Tours de jeu');
+		expect(lastTimestampTitle(timestamps, 'new')).toBe('Placement');
+		expect(lastTimestampTitle([], 'me')).toBe('');
 	});
 });
 

@@ -55,6 +55,16 @@ export function groupApprovedTimestamps(timestamps: readonly FightTimestamp[]): 
 	return [...groups.entries()].map(([title, items]) => ({ title, items }));
 }
 
+export function lastTimestampTitle(timestamps: readonly Pick<FightTimestamp, 'author_id' | 'title' | 'created_at'>[], userId: string | null): string {
+	const own = userId ? timestamps.filter((marker) => marker.author_id === userId) : [];
+	const pool = own.length ? own : timestamps;
+	let latest: (typeof timestamps)[number] | undefined;
+	for (const marker of pool) {
+		if (!latest || marker.created_at >= latest.created_at) latest = marker;
+	}
+	return latest?.title ?? '';
+}
+
 export function screenshotMime(value: string): ScreenshotMime | null {
 	return (SCREENSHOT_MIME_TYPES as readonly string[]).includes(value) ? value as ScreenshotMime : null;
 }

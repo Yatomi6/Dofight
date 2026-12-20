@@ -216,6 +216,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.detail-heading .fight-version')).toHaveText('Version 3.8.4.9');
 		const detailVersionSize = await page.locator('.detail-heading .fight-version').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
 		expect(detailVersionSize).toBeLessThanOrEqual(13);
+		await expect(page.getByRole('heading', { name: 'Vidéo' })).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: 'Description' })).toHaveCount(0);
 		await expect(page.locator('.markdown-body')).toContainText('Combat rapide contre le Tournesol Affamé.');
 		await expect(page.locator('.markdown-body strong')).toHaveText('rapide');
 		await expect(page.locator('.markdown-body .md-h1')).toHaveText('Phase 1');
@@ -236,6 +238,12 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(timestamps).not.toContainText(/temps fort/i);
 		const playTurns = timestamps.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) });
 		await expect(playTurns.locator('.timestamp-button')).toHaveCount(2);
+		const turnGeometry = await playTurns.locator('.timestamp-button').evaluateAll((buttons) => buttons.map((button) => {
+			const rect = button.getBoundingClientRect();
+			return { left: rect.left, right: rect.right, top: rect.top };
+		}));
+		expect(Math.abs(turnGeometry[0].top - turnGeometry[1].top)).toBeLessThanOrEqual(1);
+		expect(turnGeometry[1].left).toBeGreaterThan(turnGeometry[0].right - 1);
 		await expect(playTurns.locator('.timestamp-button').nth(0)).toContainText('0:45');
 		await expect(playTurns.locator('.timestamp-button').nth(0)).toContainText('Tour 1');
 		await expect(playTurns.locator('.timestamp-button').nth(1)).toContainText('1:35');

@@ -104,15 +104,18 @@ export const actions: Actions = {
 	timestamp: async ({ locals, params, request }) => {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour ajouter un timecode.' });
-		const parsed = timestampSchema.safeParse(Object.fromEntries(await request.formData()));
-		if (!parsed.success) return fail(400, { message: 'Indique un titre (60 caractères max.), un libellé (80 caractères max.) et un timecode valide (mm:ss, hh:mm:ss ou secondes).' });
+		const form = await request.formData();
+		const rawTitle = String(form.get('title') ?? '').trim().slice(0, 60);
+		const parsed = timestampSchema.safeParse(Object.fromEntries(form));
+		if (!parsed.success) return fail(400, { message: 'Indique un titre (60 caractères max.), un libellé (80 caractères max.) et un timecode valide (mm:ss, hh:mm:ss ou secondes).', timestampTitle: rawTitle });
+		const timestampTitle = parsed.data.title;
 		const seconds = parseMarkerTimecode(parsed.data.timecode);
-		if (seconds === null) return fail(400, { message: 'Timecode invalide. Utilise mm:ss, hh:mm:ss ou un nombre de secondes.' });
+		if (seconds === null) return fail(400, { message: 'Timecode invalide. Utilise mm:ss, hh:mm:ss ou un nombre de secondes.', timestampTitle });
 		const fightIdResult = fightIdSchema.safeParse(params.id);
-		if (!fightIdResult.success) return fail(400, { message: 'Combat invalide.' });
+		if (!fightIdResult.success) return fail(400, { message: 'Combat invalide.', timestampTitle });
 		const access = await getFightManagementAccess(locals.supabase, fightIdResult.data, user.id);
-		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
-		if (!access.fight || !access.fight.published) return fail(404, { message: 'Combat introuvable.' });
+		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.', timestampTitle });
+		if (!access.fight || !access.fight.published) return fail(404, { message: 'Combat introuvable.', timestampTitle });
 		const approved = access.canManage;
 		const now = new Date().toISOString();
 		const { error: failure } = await locals.supabase.from('fight_timestamps').insert({
@@ -126,13 +129,13 @@ export const actions: Actions = {
 			approved_by: approved ? user.id : null
 		});
 		if (failure) {
-			if (failure.message.includes('BANNED')) return fail(403, { message: 'Ton compte est suspendu.' });
-			if (failure.message.includes('RATE_FIGHT')) return fail(429, { message: 'Limite de 20 timecodes atteinte pour ce combat.' });
-			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: 'Limite de timecodes atteinte pour aujourd’hui.' });
-			if (failure.message.includes('AUTH_REQUIRED')) return fail(401, { message: 'Connecte-toi pour ajouter un timecode.' });
-			return fail(503, { message: 'Impossible d’enregistrer le timecode. Réessaie plus tard.' });
+			if (failure.message.includes('BANNED')) return fail(403, { message: 'Ton compte est suspendu.', timestampTitle });
+			if (failure.message.includes('RATE_FIGHT')) return fail(429, { message: 'Limite de 20 timecodes atteinte pour ce combat.', timestampTitle });
+			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: 'Limite de timecodes atteinte pour aujourd’hui.', timestampTitle });
+			if (failure.message.includes('AUTH_REQUIRED')) return fail(401, { message: 'Connecte-toi pour ajouter un timecode.', timestampTitle });
+			return fail(503, { message: 'Impossible d’enregistrer le timecode. Réessaie plus tard.', timestampTitle });
 		}
-		return { message: approved ? 'Timecode ajouté.' : 'Proposition envoyée. L’auteur du combat doit la valider.' };
+		return { message: approved ? 'Timecode ajouté.' : 'Proposition envoyée. L’auteur du combat doit la valider.', timestampTitle };
 	},
 	approveTimestamp: async ({ locals, params, request }) => {
 		const user = await locals.getUser();

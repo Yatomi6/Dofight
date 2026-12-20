@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightBadges from '#lib/components/FightBadges.svelte';
 	import FightVersion from '#lib/components/FightVersion.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
-	import { groupApprovedTimestamps, TIMESTAMP_LABEL_PRESETS, TIMESTAMP_TITLE_PRESETS } from '#lib/community.js';
+	import { groupApprovedTimestamps, lastTimestampTitle, TIMESTAMP_LABEL_PRESETS, TIMESTAMP_TITLE_PRESETS } from '#lib/community.js';
 	import { formatTimecode, renderMarkdown } from '#lib/markdown.js';
 	import { REPORT_REASONS } from '#lib/reports.js';
 	import { truncateDescription } from '#lib/seo.js';
@@ -22,6 +23,12 @@
 	let approvedTimestampGroups = $derived(groupApprovedTimestamps(data.timestamps));
 	let pendingTimestamps = $derived(data.timestamps.filter((marker) => marker.status === 'pending'));
 	let timestampTitles = $derived([...new Set([...TIMESTAMP_TITLE_PRESETS, ...data.timestamps.map((marker) => marker.title)])]);
+	let latestTimestampTitle = $derived(lastTimestampTitle(data.timestamps, data.userId));
+	let defaultTimestampTitle = $derived(form && 'timestampTitle' in form ? form.timestampTitle : latestTimestampTitle);
+	let timestampTitle = $state(untrack(() => defaultTimestampTitle));
+	$effect(() => {
+		timestampTitle = defaultTimestampTitle;
+	});
 	let videoElement: HTMLVideoElement | undefined = $state();
 	let descriptionElement: HTMLDivElement | undefined = $state();
 
@@ -129,7 +136,6 @@
 	</aside>
 	<article class="panel">
 		<div id="video-section">
-			<h2>Vidéo</h2>
 			{#if baseEmbedUrl}
 				{#key seekNonce}
 					<div class="video-frame"><iframe src={embedUrl} title="Vidéo du combat" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
@@ -141,7 +147,6 @@
 				<p><a class="muted-link" href={data.fight.video_url} target="_blank" rel="noreferrer">Ouvrir la vidéo ↗</a></p>
 			{/if}
 		</div>
-		<h2>Description</h2>
 		{#if descriptionHtml}
 			<div class="markdown-body" bind:this={descriptionElement}>{@html descriptionHtml}</div>
 		{:else}
@@ -216,7 +221,7 @@
 			{/if}
 			{#if data.loggedIn}
 				<form class="timestamp-form" method="POST" action="?/timestamp">
-					<label>Titre<input name="title" list="timestamp-title-presets" maxlength="60" required placeholder="Ex. : Tours de jeu" /></label>
+					<label>Titre<input name="title" list="timestamp-title-presets" maxlength="60" required placeholder="Ex. : Tours de jeu" bind:value={timestampTitle} /></label>
 					<datalist id="timestamp-title-presets">
 						{#each timestampTitles as title}<option value={title}></option>{/each}
 					</datalist>
@@ -227,10 +232,9 @@
 					<label>Timecode<input name="timecode" required placeholder="mm:ss ou hh:mm:ss" maxlength="16" /></label>
 					<button class="secondary" type="submit">{data.canManageTimestamps ? 'Ajouter un timecode' : 'Proposer un timecode'}</button>
 				</form>
-				<p class="field-hint">
-					{#if data.canManageTimestamps}Les timecodes que tu ajoutes sont publiés immédiatement.{:else}Ta proposition sera publiée après validation par l’auteur du combat.{/if}
-					Regroupe les timecodes par titre (ex. : Tours de jeu, Phase du boss). Dans la description, un timecode seul (1:30) ou un lien <code>[libellé](1:30)</code> devient cliquable.
-				</p>
+				{#if !data.canManageTimestamps}
+					<p class="field-hint">Ta proposition sera publiée après validation par l’auteur du combat.</p>
+				{/if}
 			{:else}
 				<p class="field-hint"><a class="muted-link" href="/connexion">Connecte-toi</a> pour proposer un timecode à cette vidéo.</p>
 			{/if}
