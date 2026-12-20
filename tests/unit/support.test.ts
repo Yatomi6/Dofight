@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSupportEntries, supportEntryFormat, supportEntryFormSchema, supportHost } from '../../src/lib/support.js';
+import { adsenseEntryFromEnv, parseSupportEntries, supportEntryFormat, supportEntryFormSchema, supportHost } from '../../src/lib/support.js';
 
 describe('contenus de la page Soutenir', () => {
 	it('valide un lien de soutien, impose https et refuse les URL invalides', () => {
@@ -39,6 +39,19 @@ describe('contenus de la page Soutenir', () => {
 		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Google AdSense', adsenseClient: 'ca-pub-1234567890123456', adsenseSlot: 'abc' }).success).toBe(false);
 		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Google AdSense', adsenseClient: 'ca-pub-1234567890123456', adsenseSlot: '1234567890', url: 'https://exemple.fr' }).success).toBe(false);
 		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Google AdSense', adsenseClient: 'ca-pub-1234567890123456' }).success).toBe(false);
+	});
+
+	it('construit un emplacement AdSense depuis les variables d’environnement', () => {
+		const entry = adsenseEntryFromEnv(' ca-pub-1234567890123456 ', ' 1234567890 ');
+		expect(entry).toMatchObject({
+			id: 'env-adsense', kind: 'ad', title: 'Google AdSense', description: '', active: true,
+			url: null, imageUrl: null, embedUrl: null, adsenseClient: 'ca-pub-1234567890123456', adsenseSlot: '1234567890'
+		});
+		expect(adsenseEntryFromEnv('', '')).toBeNull();
+		expect(adsenseEntryFromEnv(undefined, undefined)).toBeNull();
+		expect(adsenseEntryFromEnv('ca-pub-123', '1234567890')).toBeNull();
+		expect(adsenseEntryFromEnv('ca-pub-1234567890123456', 'abc')).toBeNull();
+		expect(adsenseEntryFromEnv('ca-pub-1234567890123456', '')).toBeNull();
 	});
 
 	it('convertit les lignes et extrait le domaine affiché', () => {

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
 	SUPPORT_ENTRY_LIMIT,
 	SUPPORT_ENTRY_SELECT,
+	adsenseEntryFromEnv,
 	parseSupportEntries,
 	supportEntryFormSchema,
 	type SupportEntry,
@@ -34,6 +35,12 @@ export async function listActiveSupportEntries(supabase: App.Locals['supabase'])
 		ads: entries.filter((entry) => entry.kind === 'ad'),
 		unavailable: false
 	};
+}
+
+export function withEnvAdsense(entries: PublicSupportEntries, client: string | null | undefined, slot: string | null | undefined): PublicSupportEntries {
+	const envAdsense = adsenseEntryFromEnv(client, slot);
+	if (!envAdsense || entries.ads.some((ad) => ad.adsenseClient && ad.adsenseSlot)) return entries;
+	return { ...entries, ads: [...entries.ads, envAdsense] };
 }
 
 export async function listAdminSupportEntries(supabase: App.Locals['supabase']): Promise<SupportEntry[]> {

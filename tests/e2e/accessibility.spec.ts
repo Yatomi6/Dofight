@@ -93,13 +93,35 @@ test.describe('audit d’accessibilité automatisé', () => {
 		await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
 		const nav = page.getByRole('navigation', { name: 'Navigation principale' });
 		const hrefs = await nav.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-		expect(hrefs).toEqual(['/combats', '/guides', '/publier', '/palmares', '/statistiques']);
+		expect(hrefs).toEqual(['/combats', '/guides', '/publier', '/palmares', '/statistiques', '/soutenir']);
 		const palmaresBox = await nav.getByRole('link', { name: 'Palmarès', exact: true }).boundingBox();
 		const statsBox = await nav.getByRole('link', { name: 'Statistiques', exact: true }).boundingBox();
+		const supportBox = await nav.getByRole('link', { name: 'Soutenir', exact: true }).boundingBox();
 		expect(palmaresBox).not.toBeNull();
 		expect(statsBox).not.toBeNull();
+		expect(supportBox).not.toBeNull();
 		expect(palmaresBox!.x + palmaresBox!.width).toBeLessThan(statsBox!.x);
+		expect(statsBox!.x + statsBox!.width).toBeLessThan(supportBox!.x);
 		await expect(page.getByRole('link', { name: 'Combats', exact: true })).toHaveAttribute('aria-current', 'page');
 		await expect(page.getByRole('link', { name: 'Statistiques', exact: true })).not.toHaveAttribute('aria-current', 'page');
+	});
+
+	test('l’en-tête avec six onglets ne déborde pas à 1024 px', async ({ page }) => {
+		await page.setViewportSize({ width: 1024, height: 800 });
+		await page.goto('/combats');
+		const widths = await page.evaluate(() => ({
+			scroll: document.documentElement.scrollWidth,
+			client: document.documentElement.clientWidth
+		}));
+		expect(widths.scroll).toBeLessThanOrEqual(widths.client + 1);
+		const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+		for (const label of ['Combats', 'Guides', 'Publier', 'Palmarès', 'Statistiques', 'Soutenir']) {
+			const link = nav.getByRole('link', { name: label, exact: true });
+			await expect(link).toBeVisible();
+			const box = await link.boundingBox();
+			expect(box).not.toBeNull();
+			expect(box!.x).toBeGreaterThanOrEqual(0);
+			expect(box!.x + box!.width).toBeLessThanOrEqual(1024);
+		}
 	});
 });

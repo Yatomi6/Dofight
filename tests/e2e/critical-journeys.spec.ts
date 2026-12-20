@@ -318,6 +318,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 			status: 200, contentType: 'application/javascript', body: 'window.adsbygoogle = window.adsbygoogle || [];'
 		}));
 		await page.goto('/');
+		const navSupport = page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Soutenir', exact: true });
+		await expect(navSupport).toHaveAttribute('href', '/soutenir');
 		const footerLink = page.locator('.site-footer').getByRole('link', { name: 'Soutenir Dofight' });
 		await expect(footerLink).toHaveAttribute('href', '/soutenir');
 		await footerLink.click();
@@ -328,8 +330,14 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		expect(frameSrc.split(' ')).toContain('https:');
 		expect(scriptSrc).toContain('https://pagead2.googlesyndication.com');
 		await expect(page.getByRole('heading', { level: 1, name: 'Soutenir Dofight' })).toBeVisible();
+		await expect(navSupport).toHaveAttribute('aria-current', 'page');
 		await expect(page.locator('.support-ads')).toContainText('Aucune publicité n’est chargée avant ton accord');
 		await expect(page.locator('.support-ads')).toContainText('Google AdSense');
+		await expect(page.getByRole('heading', { level: 3, name: 'Ko-fi' })).toBeVisible();
+		const kofi = page.getByRole('link', { name: /Ouvrir le lien pour Ko-fi/ });
+		await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/dofight');
+		await expect(kofi).toHaveAttribute('target', '_blank');
+		await expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');
 		await expect(page.getByRole('heading', { level: 3, name: 'Cagnotte de test' })).toBeVisible();
 		const donation = page.getByRole('link', { name: /Ouvrir le lien pour Cagnotte de test/ });
 		await expect(donation).toHaveAttribute('href', 'https://exemple.test/cagnotte');

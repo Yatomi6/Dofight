@@ -11,7 +11,8 @@
 		{ href: '/guides', label: 'Guides', icon: '✦' },
 		{ href: '/publier', label: 'Publier', icon: '+' },
 		{ href: '/palmares', label: 'Palmarès', icon: '★' },
-		{ href: '/statistiques', label: 'Statistiques', icon: '▥', image: statsIcon }
+		{ href: '/statistiques', label: 'Statistiques', icon: '▥', image: statsIcon },
+		{ href: '/soutenir', label: 'Soutenir', icon: '♥' }
 	];
 
 	function toggleTheme() {

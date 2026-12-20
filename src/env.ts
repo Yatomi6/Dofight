@@ -8,5 +8,7 @@ export const variables = defineEnvVars({
 	SUPABASE_ANON_KEY: optional,
 	NEXT_PUBLIC_SUPABASE_URL: optional,
 	NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optional,
-	NEXT_PUBLIC_SUPABASE_ANON_KEY: optional
+	NEXT_PUBLIC_SUPABASE_ANON_KEY: optional,
+	ADSENSE_CLIENT: optional,
+	ADSENSE_SLOT: optional
 });

@@ -60,6 +60,27 @@ export function supportEntryFormat(entry: Pick<SupportEntry, 'kind' | 'embedUrl'
 	return 'banner';
 }
 
+export function adsenseEntryFromEnv(client: string | null | undefined, slot: string | null | undefined): SupportEntry | null {
+	const adsenseClient = (client ?? '').trim();
+	const adsenseSlot = (slot ?? '').trim();
+	if (!adsenseClientPattern.test(adsenseClient) || !adsenseSlotPattern.test(adsenseSlot)) return null;
+	return {
+		id: 'env-adsense',
+		kind: 'ad',
+		title: 'Google AdSense',
+		description: '',
+		url: null,
+		imageUrl: null,
+		embedUrl: null,
+		adsenseClient,
+		adsenseSlot,
+		active: true,
+		sortOrder: 1000,
+		createdAt: '1970-01-01T00:00:00.000Z',
+		updatedAt: '1970-01-01T00:00:00.000Z'
+	};
+}
+
 export const supportEntryFormSchema = z.object({
 	id: z.union([z.uuid(), z.literal('')]).optional(),
 	kind: z.enum(SUPPORT_ENTRY_KINDS),

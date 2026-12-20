@@ -850,6 +850,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			savedFilters: [],
 			supportEntries: [
 				{
+					id: '66666666-6666-4666-8666-666666666660', kind: 'link', title: 'Ko-fi',
+					description: 'Offre-moi un café ou soutiens Dofight sur Ko-fi.', url: 'https://ko-fi.com/dofight',
+					image_url: null, embed_url: null, adsense_client: null, adsense_slot: null, active: true, sort_order: -10, created_at: GRANGE_AT, updated_at: GRANGE_AT
+				},
+				{
 					id: '66666666-6666-4666-8666-666666666661', kind: 'link', title: 'Cagnotte de test',
 					description: 'Aide à financer l’hébergement de Dofight.', url: 'https://exemple.test/cagnotte',
 					image_url: null, embed_url: null, adsense_client: null, adsense_slot: null, active: true, sort_order: 0, created_at: GRANGE_AT, updated_at: GRANGE_AT

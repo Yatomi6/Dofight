@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
-import { deleteSupportEntry, listActiveSupportEntries, listAdminSupportEntries, saveSupportEntry } from '../../src/lib/server/support.js';
+import { deleteSupportEntry, listActiveSupportEntries, listAdminSupportEntries, saveSupportEntry, withEnvAdsense } from '../../src/lib/server/support.js';
+import type { SupportEntry } from '../../src/lib/support.js';
 
 const row = {
 	id: '77777777-7777-4777-8777-777777777771', kind: 'link', title: 'Cagnotte', description: 'Aide Dofight',
@@ -21,6 +22,25 @@ describe('soutien côté serveur', () => {
 		expect(query.limit).toBeDefined();
 		const brokenQuery = { select: () => brokenQuery, eq: () => brokenQuery, order: () => brokenQuery, limit: async () => ({ data: null, error: { message: 'boom' } }) };
 		expect(await listActiveSupportEntries({ from: vi.fn(() => brokenQuery) } as never)).toEqual({ links: [], ads: [], unavailable: true });
+	});
+
+	it('ajoute l’emplacement AdSense des variables d’environnement sans doublon', () => {
+		const base = { links: [], ads: [], unavailable: false };
+		const client = 'ca-pub-1234567890123456';
+		const slot = '1234567890';
+		const added = withEnvAdsense(base, client, slot);
+		expect(added.ads).toHaveLength(1);
+		expect(added.ads[0]).toMatchObject({ id: 'env-adsense', kind: 'ad', title: 'Google AdSense', adsenseClient: client, adsenseSlot: slot, active: true });
+		expect(base.ads).toHaveLength(0);
+		const existingAd: SupportEntry = {
+			id: 'id-ad', kind: 'ad', title: 'AdSense admin', description: '', url: null, imageUrl: null, embedUrl: null,
+			adsenseClient: 'ca-pub-9999999999999999', adsenseSlot: '9876543210', active: true, sortOrder: 0,
+			createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z'
+		};
+		const withDb = withEnvAdsense({ links: [], ads: [existingAd], unavailable: false }, client, slot);
+		expect(withDb.ads).toEqual([existingAd]);
+		expect(withEnvAdsense(base, '', slot)).toEqual(base);
+		expect(withEnvAdsense(base, 'invalide', slot).ads).toEqual([]);
 	});
 
 	it('liste toutes les entrées pour l’administration et signale une erreur en 503', async () => {

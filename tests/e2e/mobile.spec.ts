@@ -16,6 +16,21 @@ test.describe('affichage mobile tactile', () => {
 		});
 	}
 
+	test('les six onglets de la barre du haut restent visibles sans défilement', async ({ page }) => {
+		await page.goto('/soutenir');
+		const width = await page.evaluate(() => document.documentElement.clientWidth);
+		const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+		for (const label of ['Combats', 'Guides', 'Publier', 'Palmarès', 'Statistiques', 'Soutenir']) {
+			const link = nav.getByRole('link', { name: label, exact: true });
+			await expect(link).toBeVisible();
+			const box = await link.boundingBox();
+			expect(box).not.toBeNull();
+			expect(box!.x).toBeGreaterThanOrEqual(0);
+			expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+			expect(box!.height).toBeGreaterThanOrEqual(36);
+		}
+	});
+
 	test('les filtres répondent au toucher', async ({ page }) => {
 		await page.goto('/combats');
 		const classes = await page.locator('.library-filter-panel .filter-chips').evaluate((element) => ({

@@ -1,6 +1,8 @@
-import { listActiveSupportEntries } from '#lib/server/support.js';
+import { ADSENSE_CLIENT, ADSENSE_SLOT } from '$app/env/private';
+import { listActiveSupportEntries, withEnvAdsense } from '#lib/server/support.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	return listActiveSupportEntries(locals.supabase);
+	const entries = await listActiveSupportEntries(locals.supabase);
+	return withEnvAdsense(entries, ADSENSE_CLIENT, ADSENSE_SLOT);
 };
