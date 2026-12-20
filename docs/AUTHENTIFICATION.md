@@ -8,10 +8,10 @@ Dofight utilise uniquement Discord (OAuth 2.0 via Supabase Auth) pour créer les
 - Supabase redirige vers Discord puis revient sur `/auth/callback` (URL exacte, sans paramètre dans `redirect_to`).
 - `/auth/callback` lit et supprime le cookie de retour, échange uniquement le code OAuth (`exchangeCodeForSession`) et redirige vers `next` (chemin interne validé par `safeNextPath`, défaut `/compte`) ou vers `/connexion?erreur=discord`.
 - `/compte` : le pseudo est prérempli avec le nom Discord s’il n’y a pas encore de profil ; l’utilisateur enregistre son pseudo unique. Aucune adresse e-mail n’est affichée ni utilisée. La suppression du compte demande seulement la confirmation `SUPPRIMER` et ne supprime pas le compte Discord.
-- `/compte/export` et `admin_list_users()` n’exposent pas l’adresse e-mail.
+- `/compte` et `admin_list_users()` n’exposent pas l’adresse e-mail.
 - Les routes `/mot-de-passe-oublie` et `/nouveau-mot-de-passe` ont été supprimées.
 
-Le provider Discord de Supabase demande par défaut les scopes `identify` et `email` : Supabase Auth peut donc recevoir l’adresse e-mail associée au compte Discord pour l’authentification. Dofight ne l’affiche pas, ne l’exporte pas et ne l’utilise pas dans ses fonctionnalités.
+Le provider Discord de Supabase demande par défaut les scopes `identify` et `email` : Supabase Auth peut donc recevoir l’adresse e-mail associée au compte Discord pour l’authentification. Dofight ne l’affiche pas et ne l’utilise pas dans ses fonctionnalités.
 
 ## Configuration Discord (une fois)
 

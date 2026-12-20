@@ -173,6 +173,12 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page).toHaveURL(new RegExp('/auteurs/' + PUBLIC_AUTHOR_ID + '$'));
 		await expect(page.getByRole('heading', { level: 1, name: 'Yatomi' })).toBeVisible();
 		await expect(page.getByText('2 combats publiés sur 2 donjons')).toBeVisible();
+		await expect(page.locator('.author-stats > div')).toHaveCount(4);
+		await expect(page.locator('.author-stats')).not.toContainText('Durée moyenne');
+		await expect(page.getByRole('heading', { level: 2, name: 'Trophées' })).toHaveCount(0);
+		for (const label of ['Première publication', 'Publier 5 combats', 'Vétéran', 'Explorateur', 'Polyvalent', 'Stratège']) {
+			await expect(page.getByText(label)).toHaveCount(0);
+		}
 		await expect(page.getByRole('heading', { level: 2, name: 'Publications' })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
@@ -259,9 +265,17 @@ test.describe('parcours critiques de la bibliothèque', () => {
 
 	test('pages guides, palmarès et graphique d’évolution des publications', async ({ page }) => {
 		await page.goto('/guides');
-		await expect(page.getByRole('heading', { level: 1, name: 'Guides et palmarès' })).toBeVisible();
+		await expect(page).toHaveTitle('Guides — Dofight');
+		await expect(page.locator('main .page-heading')).toHaveCount(0);
+		await expect(page.locator('h1.sr-only')).toHaveText('Guides');
+		await expect(page.locator('body')).not.toContainText('Retrouve les meilleurs combats par donjon');
+		await expect(page.locator('main .guide-card')).toHaveCount(3);
 		await expect(page.getByRole('link', { name: /Donjons/ })).toHaveAttribute('href', '/donjons');
-		await expect(page.getByRole('link', { name: /Palmarès des contributeurs/ })).toHaveAttribute('href', '/palmares');
+		await expect(page.getByRole('link', { name: /Classes/ })).toHaveAttribute('href', '/classes');
+		await expect(page.getByRole('link', { name: /Succès/ })).toHaveAttribute('href', '/succes');
+		for (const href of ['/palmares', '/statistiques', '/combats']) {
+			await expect(page.locator('main').locator(`a[href^="${href}"]`)).toHaveCount(0);
+		}
 
 		await page.goto('/donjons');
 		await expect(page.getByRole('heading', { level: 1, name: 'Donjons' })).toBeVisible();
@@ -308,7 +322,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.best-fight-list')).toContainText('Caverne du Koulosse');
 
 		await page.goto('/palmares?periode=all');
-		await expect(page.getByRole('heading', { level: 1, name: 'Palmarès des contributeurs' })).toBeVisible();
+		await expect(page.locator('main .page-heading')).toHaveCount(0);
+		await expect(page.locator('h1.sr-only')).toHaveText('Palmarès des contributeurs');
+		await expect(page.locator('body')).not.toContainText('Classement par nombre de combats publiés sur la période');
 		await expect(page.getByRole('heading', { level: 2, name: 'Classement complet — Tout temps' })).toBeVisible();
 		await expect(page.locator('.leaderboard-table')).toContainText('Yatomi');
 		await expect(page.locator('.leaderboard-table')).toContainText('2');

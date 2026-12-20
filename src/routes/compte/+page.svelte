@@ -52,7 +52,6 @@
 			<div class="account-links">
 				{#if data.hasProfile}<a class="muted-link" href={'/auteurs/' + data.userId}>Voir mon profil public</a>{/if}
 				<a class="muted-link" href="/publier">Publier un combat</a>
-				<a class="muted-link" href="/compte/export">Exporter mes données (JSON)</a>
 				<form method="POST" action="?/logout"><button class="secondary" type="submit">Se déconnecter</button></form>
 			</div>
 		</section>

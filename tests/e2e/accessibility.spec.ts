@@ -45,7 +45,7 @@ test.describe('audit d’accessibilité automatisé', () => {
 	});
 
 	test('les onglets principaux n’affichent pas de bloc titre en haut de page', async ({ page }) => {
-		for (const path of ['/combats', '/publier', '/statistiques', '/connexion']) {
+		for (const path of ['/combats', '/publier', '/statistiques', '/connexion', '/guides', '/palmares']) {
 			await page.goto(path);
 			await expect(page.locator('.page-heading')).toHaveCount(0);
 		}
@@ -54,6 +54,14 @@ test.describe('audit d’accessibilité automatisé', () => {
 	test('la navigation principale est nommée et marque la page courante', async ({ page }) => {
 		await page.goto('/combats');
 		await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
+		const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+		const hrefs = await nav.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+		expect(hrefs).toEqual(['/combats', '/guides', '/publier', '/palmares', '/statistiques']);
+		const palmaresBox = await nav.getByRole('link', { name: 'Palmarès', exact: true }).boundingBox();
+		const statsBox = await nav.getByRole('link', { name: 'Statistiques', exact: true }).boundingBox();
+		expect(palmaresBox).not.toBeNull();
+		expect(statsBox).not.toBeNull();
+		expect(palmaresBox!.x + palmaresBox!.width).toBeLessThan(statsBox!.x);
 		await expect(page.getByRole('link', { name: 'Combats', exact: true })).toHaveAttribute('aria-current', 'page');
 		await expect(page.getByRole('link', { name: 'Statistiques', exact: true })).not.toHaveAttribute('aria-current', 'page');
 	});

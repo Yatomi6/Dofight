@@ -15,11 +15,7 @@
 </script>
 <Seo title="Palmarès des contributeurs — Dofight" description="Palmarès des contributeurs Dofight : classement de la semaine, du mois, de l’année (12 mois glissants) et tout temps par combats publiés." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
-<div class="page-heading">
-	<span class="eyebrow"><span class="dot"></span> Communauté</span>
-	<h1>Palmarès des contributeurs</h1>
-	<p>Classement par nombre de combats publiés sur la période ({currentPeriod.description}). En cas d’égalité : favoris reçus, succès partagés puis durée totale publiée.</p>
-</div>
+<h1 class="sr-only">Palmarès des contributeurs</h1>
 
 <nav class="guide-tabs" aria-label="Périodes du palmarès">
 	{#each data.periods as option (option.value)}

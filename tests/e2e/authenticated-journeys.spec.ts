@@ -74,6 +74,9 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByRole('link', { name: 'Voir mon profil public' })).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: /Mes favoris/ })).toBeVisible();
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
+		await expect(page.getByRole('link', { name: /Exporter mes données/ })).toHaveCount(0);
+		const removedExport = await page.request.get(`${APP_URL}/compte/export`);
+		expect(removedExport.status()).toBe(404);
 		await expectAccessible(page, '/compte connecté');
 
 		// Notifications de suivi : deux non lues au départ, tout marquer comme lu.
@@ -156,14 +159,6 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.saved-filters')).toContainText('≤ 10 tours');
 		expect(mock.state.savedFilters).toEqual([
 			expect.objectContaining({ user_id: TEST_USER.id, name: 'Crâ rapide', query: 'member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc' })
-		]);
-		const exportResponse = await page.request.get(`${APP_URL}/compte/export`);
-		expect(exportResponse.ok()).toBe(true);
-		const exported = await exportResponse.json();
-		expect(exported.account).toEqual({ id: TEST_USER.id });
-		expect(exported.account).not.toHaveProperty('email');
-		expect(exported.saved_filters).toEqual([
-			expect.objectContaining({ name: 'Crâ rapide', query: 'member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc' })
 		]);
 		await expectAccessible(page, '/combats connecté');
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();

@@ -3,7 +3,7 @@ import { fightBadgeSchema } from './badges.js';
 
 export const fightKinds = ['Donjon', 'Quête', 'Défi'] as const;
 
-// Types réellement proposés sur le site public (les quêtes restent importées en base).
+// Types réellement proposés sur le site public (les quêtes restent en base mais sont masquées côté public).
 export const PUBLIC_FIGHT_KINDS = ['Donjon'] as const;
 export const isPublicFightKind = (kind: string) => (PUBLIC_FIGHT_KINDS as readonly string[]).includes(kind);
 

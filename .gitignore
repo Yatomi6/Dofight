@@ -20,8 +20,5 @@ coverage/
 .DS_Store
 Thumbs.db
 
-# Cache des imports de données
-.cache/
-
 # Fichiers temporaires de la CLI Supabase
 supabase/.temp/

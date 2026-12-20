@@ -42,21 +42,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fr'))
 		.slice(0, 6);
 	const totalDurationSeconds = fights.reduce((sum, fight) => sum + fight.duration_seconds, 0);
-	const avgDurationSeconds = fights.length ? Math.round(totalDurationSeconds / fights.length) : 0;
 	const totalParticipants = fights.reduce((sum, fight) => sum + fight.participants.length, 0);
-
-	const badgeDefinitions = [
-		{ id: 'first', label: 'Première publication', description: 'Publier 1 combat', progress: fights.length, target: 1 },
-		{ id: 'contributor', label: 'Contributeur', description: 'Publier 5 combats', progress: fights.length, target: 5 },
-		{ id: 'veteran', label: 'Vétéran', description: 'Publier 10 combats', progress: fights.length, target: 10 },
-		{ id: 'explorer', label: 'Explorateur', description: 'Couvrir 3 donjons différents', progress: dungeonIds.size, target: 3 },
-		{ id: 'versatile', label: 'Polyvalent', description: 'Jouer 5 classes différentes', progress: classes.size, target: 5 },
-		{ id: 'strategist', label: 'Stratège', description: 'Partager 5 succès différents', progress: achievementNames.size, target: 5 }
-	];
-	const badges = badgeDefinitions.map((badge) => {
-		const progress = Math.min(badge.progress, badge.target);
-		return { ...badge, progress, achieved: badge.progress >= badge.target };
-	});
 
 	const authorBadges = allBadges.filter((badge) => badge.author_id === params.id);
 
@@ -77,11 +63,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			dungeons: dungeonIds.size,
 			classes: classes.size,
 			achievements: achievementNames.size,
-			avgDurationSeconds,
 			totalDurationSeconds,
 			totalParticipants,
-			favoriteClasses,
-			badges
+			favoriteClasses
 		},
 		dungeonBadgeCount: authorBadges.length,
 		dungeonBadgeGroups: groupBadgesByDungeon(authorBadges),

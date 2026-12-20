@@ -9,8 +9,8 @@
 	const links = [
 		{ href: '/combats', label: 'Combats', icon: '▤', image: combatIcon },
 		{ href: '/guides', label: 'Guides', icon: '✦' },
-		{ href: '/palmares', label: 'Palmarès', icon: '★' },
 		{ href: '/publier', label: 'Publier', icon: '+' },
+		{ href: '/palmares', label: 'Palmarès', icon: '★' },
 		{ href: '/statistiques', label: 'Statistiques', icon: '▥', image: statsIcon }
 	];
 	function isActive(href: string) {

@@ -3,11 +3,11 @@
 ## Pages en place
 
 - `/mentions-legales` : éditeur, contact, hébergement (Vercel, Supabase), propriété intellectuelle (Ankama, Dofindex), signalement, liens externes.
-- `/confidentialite` : données collectées, finalités et bases légales, sous-traitants, durées, cookies techniques, droits RGPD (accès, export, rectification, suppression, CNIL), sécurité, mineurs.
+- `/confidentialite` : données collectées, finalités et bases légales, sous-traitants, durées, cookies techniques, droits RGPD (accès, rectification, portabilité, suppression, CNIL), sécurité, mineurs.
 - `/cgu` : compte, contenus interdits, limites de publication, modération, propriété, responsabilité, modification des conditions.
 - Le pied de page renvoie vers ces trois pages.
 - La création de compte et la connexion se font uniquement avec Discord (OAuth via Supabase Auth) ; l’acceptation des CGU et de la politique de confidentialité est obligatoire avant de lancer Discord. Aucun mot de passe Dofight n’est créé.
-- Depuis « Mon compte » : export JSON des données (`/compte/export`, avec l’identifiant technique du compte et sans adresse e-mail) et suppression définitive du compte Dofight (confirmation `SUPPRIMER` uniquement ; le compte Discord n’est pas supprimé).
+- Depuis « Mon compte » : suppression définitive du compte Dofight (confirmation `SUPPRIMER` uniquement ; le compte Discord n’est pas supprimé).
 - Chaque fiche combat permet de signaler un contenu (compte connecté requis).
 - Cookies : cookies techniques de session Supabase uniquement sur les pages du site, sans mesure d’audience. Sur `/soutenir` uniquement, les contenus publicitaires tiers (iframe, bannière ou Google AdSense) et les services de cagnotte externes ne sont chargés qu’après accord explicite du visiteur (consentement versionné avec date en `localStorage`, retirable avec « Masquer les publicités ») ; la politique de confidentialité mentionne ces partenaires et ce consentement.
 
@@ -37,7 +37,7 @@ Reste à compléter avant d'ouvrir au public :
 
 - **Atteinte à la vie privée / contenus illicites** : le signalement et la modération sont en place ; vérifier que les publications supprimées par un utilisateur ne réapparaissent pas (elles sont effacées).
 - **Droit à l'effacement** : suppression du compte via `/compte` (publications, signalements, profil, bio/liens, suivis d'auteurs, notifications, contributions guides et filtres enregistrés supprimés par cascade, compte Auth supprimé ; les signalements traités peuvent avoir `reporter_id` mis à null). La suppression d'un auteur suivi ou d'un combat notifié supprime aussi les suivis/notifications liés (cascade).
-- **Droit à la portabilité** : export JSON via `/compte/export` (profil avec bio/liens, publications, favoris, temps forts, captures, signalements, auteurs suivis, notifications, contributions guides et filtres de bibliothèque enregistrés).
+- **Droit à la portabilité** : les demandes s’exercent par écrit auprès de l’adresse de contact indiquée dans les mentions légales.
 - **Page de soutien, liens et publicités** : `/soutenir` affiche des liens vers des services de cagnotte/soutien externes et, après accord du visiteur, des publicités de partenaires (iframe, bannière ou Google AdSense). Les contenus sont gérés par l’administrateur ; Dofight n’est pas responsable des pratiques des services tiers et renvoie vers leurs propres politiques. Aucun cookie publicitaire n’est posé par Dofight. Le consentement (version et date) est conservé localement dans le navigateur et peut être retiré à tout moment.
 - **Bio et liens publics** : facultatifs, affichés sur le profil public uniquement si l'auteur a au moins un combat publié ; liens limités à http(s), sans identifiants. Les conseils et ressources publiés sur les pages donjon/classe/succès sont publics et associés au pseudo de leur auteur ; leur suppression est possible par l'auteur ou un administrateur. Les auteurs suivis et notifications (nouveaux combats, modifications cruciales dont captures) sont privés (visibles par leur propriétaire uniquement) et ne sont pas publics.
 - **Mineurs** : mention dans la politique ; pas de collecte d'âge.
