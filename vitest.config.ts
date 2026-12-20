@@ -7,8 +7,14 @@ export default defineConfig({
 		coverage: {
 			provider: 'v8',
 			reporter: ['text', 'lcov'],
-			include: ['src/lib/**/*.ts'],
-			exclude: ['src/lib/index.ts', 'src/lib/**/*.svelte.ts']
+			include: ['src/lib/**/*.ts', 'src/routes/api/**/+server.ts'],
+			exclude: ['src/lib/index.ts', 'src/lib/**/*.svelte.ts'],
+			thresholds: {
+				statements: 73,
+				branches: 65,
+				functions: 74,
+				lines: 75
+			}
 		}
 	}
 });

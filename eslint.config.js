@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
 	{
-		ignores: ['.svelte-kit/**', 'build/**', 'coverage/**', 'node_modules/**', 'playwright-report/**', 'test-results/**', '.vercel/**', 'static/**']
+		ignores: ['.svelte-kit/**', 'build/**', 'coverage/**', 'node_modules/**', 'playwright-report/**', 'test-results/**', 'tests/e2e/visual.spec.ts-snapshots/**', '.vercel/**', 'static/**']
 	},
 	js.configs.recommended,
 	...tseslint.configs.recommended,

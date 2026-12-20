@@ -5,6 +5,10 @@ import { filterRows, parseInList, readJson, readTableRows, send } from './mock-h
 
 export const MOCK_PORT = 54321;
 export const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`;
+let mockOrigin = MOCK_URL;
+// Date fixe de l'activité des publications : les captures visuelles restent stables
+// quel que soit le jour ou le fuseau d'exécution.
+const ACTIVITY_END = Date.UTC(2025, 1, 15, 0, 0, 0);
 export const TEST_USER = {
 	id: '11111111-1111-4111-8111-111111111111',
 	displayName: 'Testeur E2E'
@@ -46,7 +50,8 @@ type MockEncounter = {
 	achievements: { id: string; encounter_id: string; name: string; image: string | null }[];
 };
 
-const mockStorageImage = (name: string) => `${MOCK_URL}/storage/v1/object/public/fight-screenshots/${name}.png`;
+// Reconstruit au démarrage avec le port du mock courant par applyFixtureOrigin().
+const mockStorageImage = (name: string) => `${mockOrigin}/storage/v1/object/public/fight-screenshots/${name}.png`;
 
 const CLASSES = [
 	{ id: 'bellaphone', name: 'Bellaphone', image: null },
@@ -253,8 +258,6 @@ const MOCK_AVATAR_FILES: Record<string, string> = {
 	[PUBLIC_SOLO_AUTHOR_ID]: 'avatar-soliste.png',
 	[TEST_USER.id]: 'avatar-test.png'
 };
-let mockOrigin = MOCK_URL;
-
 function profileAvatar(profileId: string | null | undefined) {
 	const file = profileId ? MOCK_AVATAR_FILES[profileId] : null;
 	return file ? `${mockOrigin}/storage/v1/object/public/fight-screenshots/${file}` : null;
@@ -274,7 +277,7 @@ const USER = {
 		user_name: 'testeur_e2e',
 		username: 'testeur_e2e',
 		global_name: TEST_USER.displayName,
-		avatar_url: `${MOCK_URL}/storage/v1/object/public/fight-screenshots/avatar-test.png`
+		avatar_url: mockStorageImage('avatar-test')
 	},
 	identities: [],
 	created_at: CREATED_AT,
@@ -643,8 +646,18 @@ function sessionPayload() {
 	};
 }
 
+function applyFixtureOrigin() {
+	for (const entry of CLASSES) entry.image = mockStorageImage('class-' + entry.id);
+	for (const encounter of ENCOUNTERS) {
+		for (const boss of encounter.bosses) boss.image = boss.image ? mockStorageImage(boss.id) : null;
+		for (const achievement of encounter.achievements) achievement.image = achievement.image ? mockStorageImage(achievement.id) : null;
+	}
+	USER.user_metadata.avatar_url = mockStorageImage('avatar-test');
+}
+
 export async function startMockSupabase(port = MOCK_PORT, options: { extraPublicFights?: number } = {}): Promise<MockSupabase> {
 	mockOrigin = `http://127.0.0.1:${port}`;
+	applyFixtureOrigin();
 	const publicFights: MockFight[] = [...PUBLIC_FIGHTS];
 	for (let index = 1; index <= (options.extraPublicFights ?? 0); index += 1) {
 		publicFights.push({
@@ -975,10 +988,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				const range = ['24h', '30d', '365d'].includes(rawRange) ? rawRange : '30d';
 				const size = range === '24h' ? 24 : range === '30d' ? 30 : 365;
 				const stepMs = range === '24h' ? 3_600_000 : 86_400_000;
-				const now = new Date();
-				const end = range === '24h' ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours()) : Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 				const points = Array.from({ length: size }, (_, index) => ({
-					bucket_start: new Date(end - (size - 1 - index) * stepMs).toISOString(),
+					bucket_start: new Date(ACTIVITY_END - (size - 1 - index) * stepMs).toISOString(),
 					count: 0
 				}));
 				const totalPublished = publicFights.filter((entry) => entry.published).length + (state.fight?.published ? 1 : 0);

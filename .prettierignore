@@ -4,6 +4,8 @@ coverage
 node_modules
 playwright-report
 test-results
+playwright-report
+tests/e2e/visual.spec.ts-snapshots
 .vercel
 package-lock.json
 src/lib/styles

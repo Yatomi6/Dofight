@@ -21,15 +21,16 @@ npm run lint      # ESLint (TypeScript, Svelte, règles a11y)
 npm run format:check # Prettier : vérifie le formatage
 npm run test:unit # Vitest : filtres, tris, schémas, repli vide, actions serveur (Supabase simulé)
 npm run test:coverage # Vitest + couverture V8 (texte et lcov)
-npm run test:e2e  # Playwright : parcours critiques, accessibilité axe, SEO, mobile tactile
-npm run audit:deps # npm audit des dépendances de production (seuil high)
+npm run test:db   # Vitest : contrat PostgreSQL réel (base jetable, PostgreSQL requis)
+npm run test:e2e  # Playwright : parcours critiques, accessibilité axe, SEO, mobile tactile, visuel, performance
+npm run audit:deps # npm audit de toutes les dépendances (seuil high)
 npm test          # unit puis e2e
 ```
 
 - Variables d'application : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`), lues dans `src/env.ts` et `src/hooks.server.ts`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` ni `SUPABASE_JWT_SECRET` dans l'application. Variable facultative de supervision : `ERROR_WEBHOOK_URL` (webhook Discord https, serveur uniquement). Variable facultative `SITE_URL` (URL publique sans slash final, ex. `https://dofight.vercel.app`) : si absente ou invalide, repli sur `DEFAULT_SITE_URL` (`https://dofight.vercel.app`) pour les balises canonical/Open Graph, le sitemap et `/robots.txt`. Les variables Supabase/Postgres de Vercel ne sont affectées qu'à Production et Development, jamais à Preview (préversions sans base).
 - Migrations : appliquer avec `psql "$POSTGRES_URL_NON_POOLING" -v ON_ERROR_STOP=1 -f supabase/migrations/<fichier>.sql` après avoir chargé l'environnement de production avec `vercel env pull`, puis `psql "$POSTGRES_URL_NON_POOLING" -c "notify pgrst, 'reload schema';"`. Ne jamais modifier une migration déjà appliquée. Voir `docs/EXPLOITATION.md`.
 - Déploiement : `npx --no-install vercel deploy --prod --yes`, puis vérifier `https://dofight.vercel.app/api/health`.
-- Tests : la CI (`ci.yml`) exécute `lint`, `format:check`, `check`, `build`, `test:coverage`, `audit:deps` puis `test:e2e`. Playwright construit l'application, lance un serveur Supabase simulé public (`tests/e2e/public-mock-server.ts`, port 54322, fixtures non-démo) et `npm run preview` sur `127.0.0.1:4173` branché sur ce mock ; `tests/e2e/authenticated-journeys.spec.ts` lance sa propre instance du mock (`tests/e2e/mock-supabase.ts`, port 54321) et une prévisualisation sur `127.0.0.1:4174`. Ne jamais faire pointer les tests vers la base de production. Détails et checklist mobile réelle : `docs/QUALITE.md`.
+- Tests : la CI (`ci.yml`) exécute dans le job `check` `lint`, `format:check`, `check`, `build`, `test:coverage` (seuils bloquants), `audit:deps` puis `test:e2e` ; le job `database` démarre PostgreSQL 17 et lance `npm run test:db` (migrations, RLS, triggers et RPC sur une base réelle). Dependabot suit npm et GitHub Actions. Playwright construit l'application, lance un serveur Supabase simulé public (`tests/e2e/public-mock-server.ts`, port 54322, fixtures non-démo) et `npm run preview` sur `127.0.0.1:4173` branché sur ce mock ; `tests/e2e/authenticated-journeys.spec.ts` lance sa propre instance du mock (`tests/e2e/mock-supabase.ts`, port 54321) et une prévisualisation sur `127.0.0.1:4174`. Ne jamais faire pointer les tests vers la base de production. Détails et checklist mobile réelle : `docs/QUALITE.md`.
 
 ## 3. Structure des fichiers
 

@@ -41,12 +41,13 @@ npm run format:check
 npm run build
 npm run test:unit
 npm run test:coverage
+npm run test:db    # contrat PostgreSQL réel (PostgreSQL requis, base jetable)
 npm run test:e2e   # installer Chromium une fois : npx playwright install chromium
 npm run audit:deps
 npm test           # unit puis e2e
 ```
 
-`check` vérifie les types et les composants Svelte, `lint` lance ESLint et `format:check` vérifie le formatage Prettier, `build` génère l’application de production pour Vercel, `test:unit` et `test:coverage` lancent Vitest (avec couverture V8), `test:e2e` lance Playwright (parcours critiques, accessibilité axe, SEO, mobile tactile) sans jamais toucher la base de production et `audit:deps` contrôle les dépendances de production. Détails et checklist des tests sur de vrais téléphones : [`docs/QUALITE.md`](docs/QUALITE.md).
+`check` vérifie les types et les composants Svelte, `lint` lance ESLint et `format:check` vérifie le formatage Prettier, `build` génère l’application de production pour Vercel, `test:unit` et `test:coverage` lancent Vitest (avec couverture V8 et seuils bloquants), `test:db` applique les migrations et vérifie RLS, triggers et RPC sur PostgreSQL réel, `test:e2e` lance Playwright (parcours critiques, accessibilité axe, SEO, mobile tactile, tests visuels, performance/CLS) sans jamais toucher la base de production et `audit:deps` contrôle toutes les dépendances (production et développement). Détails et checklist des tests sur de vrais téléphones : [`docs/QUALITE.md`](docs/QUALITE.md).
 
 ## Supabase et sécurité
 
@@ -101,7 +102,7 @@ Le projet Vercel s’appelle `dofight` et est relié au dépôt GitHub `Yatomi6/
 npx vercel deploy --prod
 ```
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) vérifie `check`, `build`, `test:unit` et `test:e2e` sur chaque pull request et sur `main`. Les fichiers d’environnement locaux et le dossier `.vercel/` sont exclus de Git.
+La CI GitHub Actions (`.github/workflows/ci.yml`) vérifie `lint`, `format:check`, `check`, `build`, `test:coverage`, `audit:deps` et `test:e2e` ainsi que `test:db` sur PostgreSQL 17, sur chaque pull request et sur `main` ; Dependabot suit npm et GitHub Actions. Les fichiers d’environnement locaux et le dossier `.vercel/` sont exclus de Git.
 
 Données du catalogue issues de Dofindex. Les données du jeu et les graphismes appartiennent à Ankama.
 
