@@ -105,8 +105,8 @@
 	>
 		<defs>
 			<linearGradient id="timeline-area-gradient" x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0%" stop-color="#4f8a6d" stop-opacity=".34" />
-				<stop offset="100%" stop-color="#4f8a6d" stop-opacity=".02" />
+				<stop class="timeline-area-start" offset="0%" stop-opacity=".34" />
+				<stop class="timeline-area-end" offset="100%" stop-opacity=".02" />
 			</linearGradient>
 		</defs>
 		{#each yTicks as tick}

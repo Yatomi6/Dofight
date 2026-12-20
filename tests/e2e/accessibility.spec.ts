@@ -52,6 +52,42 @@ test.describe('audit d’accessibilité automatisé', () => {
 		}
 	});
 
+	test('le mode sombre se bascule, persiste et reste accessible', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+		const toggle = page.getByRole('button', { name: 'Changer de thème' });
+		await expect(toggle).toBeVisible();
+		await expect(page.locator('.theme-icon-moon')).toBeVisible();
+		await expect(page.locator('.theme-icon-sun')).toBeHidden();
+		await toggle.click();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+		await expect(page.locator('.theme-icon-sun')).toBeVisible();
+		await expect(page.locator('.theme-icon-moon')).toBeHidden();
+		expect(await page.evaluate(() => localStorage.getItem('dofight-theme'))).toBe('dark');
+		expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(12, 18, 16)');
+		expect(await page.locator('#theme-color-meta').getAttribute('content')).toBe('#0c1210');
+		await expectAccessible(page, '/ mode sombre');
+		for (const path of ['/combats', '/statistiques', '/publier', '/connexion', '/guides', '/palmares?periode=all', '/soutenir']) {
+			await page.goto(path);
+			await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+			await expectAccessible(page, `${path} mode sombre`);
+		}
+		await toggle.click();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+		await expect(page.locator('.theme-icon-moon')).toBeVisible();
+		expect(await page.evaluate(() => localStorage.getItem('dofight-theme'))).toBe('light');
+	});
+
+	test('le thème suit la préférence système sombre et ses changements par défaut', async ({ page }) => {
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.goto('/');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+		await expect(page.locator('.theme-icon-sun')).toBeVisible();
+		await page.emulateMedia({ colorScheme: 'light' });
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+		await expect(page.locator('.theme-icon-moon')).toBeVisible();
+	});
+
 	test('la navigation principale est nommée et marque la page courante', async ({ page }) => {
 		await page.goto('/combats');
 		await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
