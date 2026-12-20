@@ -89,13 +89,13 @@ La stack est composée de SvelteKit, TypeScript et Vite, avec l’adaptateur Ver
 
 ## Déploiement
 
-Le projet Vercel s’appelle `dofight`. Depuis le répertoire du projet, après avoir ouvert une session Vercel :
+Le projet Vercel s’appelle `dofight` et est relié au dépôt GitHub `Yatomi6/Dofight` : chaque push sur `main` déploie automatiquement en production, et chaque pull request crée une préversion. Un déploiement manuel reste possible depuis le répertoire du projet, après avoir ouvert une session Vercel :
 
 ```bash
 npx vercel deploy --prod
 ```
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) vérifie `check`, `build`, `test:unit` et `test:e2e` sur chaque pull request et sur `main`. Le branchement du dépôt GitHub à Vercel pour les déploiements automatiques est suivi dans `TODO.md`. Les fichiers d’environnement locaux et le dossier `.vercel/` sont exclus de Git.
+La CI GitHub Actions (`.github/workflows/ci.yml`) vérifie `check`, `build`, `test:unit` et `test:e2e` sur chaque pull request et sur `main`. Les fichiers d’environnement locaux et le dossier `.vercel/` sont exclus de Git.
 
 Données du catalogue issues de Dofindex. Les données du jeu et les graphismes appartiennent à Ankama.
 

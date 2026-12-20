@@ -57,7 +57,8 @@ Mise à jour : décembre 2026.
 ## Exploitation et fiabilité
 
 - [ ] Créer un projet Supabase de **staging** séparé et y appliquer toutes les migrations ; ne plus développer sur la base de production.
-- [ ] Brancher le dépôt GitHub sur Vercel pour les déploiements automatiques (preview + production sur `main`) et protéger `main`.
+- [x] Brancher le dépôt GitHub sur Vercel pour les déploiements automatiques (préversions sur pull request, production sur `main`) : liaison `Yatomi6/Dofight` rétablie, branche de production `main`.
+- [ ] Protéger la branche `main` sur GitHub (règles de fusion et interdiction de push direct si souhaité).
 - [ ] Activer et vérifier les **sauvegardes** Supabase ; tester une restauration sur staging ; documenter la fréquence.
 - [ ] Mettre en place une supervision de `/api/health` (UptimeRobot/Better Stack gratuit) avec alerte e-mail.
 - [ ] Ajouter un suivi d'erreurs (Sentry ou équivalent gratuit).
