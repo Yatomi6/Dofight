@@ -240,6 +240,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		// Proposition de timecode par un contributeur non-auteur : en attente puis retirée.
 		await page.goto(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
 		await expect(page.getByRole('heading', { level: 2, name: 'Timecodes' })).toBeVisible();
+		await expect(page.locator('.timestamps-section .timestamp-cross')).toHaveCount(0);
+		await expect(page.locator('.timestamps-section').getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
 		await expect(page.locator('.timestamps-section')).not.toContainText(/temps fort/i);
 		const proposalForm = page.locator('.timestamp-form');
 		await expect(page.getByRole('button', { name: 'Ajouter un timecode' })).toHaveCount(0);
@@ -258,6 +260,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(contributorPending.locator('.timestamp-contributor .author-avatar img')).toBeVisible();
 		await expect(contributorPending.locator('.timestamp-contributor .author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expect(contributorPending.getByRole('button', { name: 'Valider' })).toHaveCount(0);
+		await expect(contributorPending.locator('.timestamp-cross')).toHaveCount(0);
 		await expect(page.locator('.timestamp-groups')).not.toContainText('Tour 3');
 		await expect(page.locator('.timestamps-section')).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
 		expect(mock.state.timestamps).toEqual(expect.arrayContaining([
@@ -419,6 +422,12 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		const playTurnsGroup = page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) });
 		await expect(playTurnsGroup.locator('.timestamp-button')).toContainText('1:30');
 		await expect(playTurnsGroup.locator('.timestamp-button')).toContainText('Tour 1');
+		const authorDeleteTour1 = playTurnsGroup.getByRole('button', { name: /Supprimer le timecode/ });
+		await expect(authorDeleteTour1).toHaveText('×');
+		const deleteTour1Box = await authorDeleteTour1.boundingBox();
+		expect(deleteTour1Box!.width).toBeLessThanOrEqual(36);
+		expect(deleteTour1Box!.height).toBeLessThanOrEqual(36);
+		await expect(page.locator('.timestamps-section').getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
 		await expect(page.locator('.timestamps-section')).not.toContainText(/temps fort/i);
 		await expect(page.locator('.timestamps-section')).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
 		expect(mock.state.timestamps).toEqual(expect.arrayContaining([
@@ -455,6 +464,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(pendingBox.locator('.timestamp-contributor .author-avatar img').first()).toHaveAttribute('src', /\/avatar-yatomi\.png$/);
 		await expect(pendingBox).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
 		await expect(page.locator('.timestamp-groups')).not.toContainText('Phase du boss');
+		await expect(pendingBox.locator('.timestamp-cross')).toHaveCount(2);
+		await expect(pendingBox.getByRole('button', { name: 'Refuser', exact: true })).toHaveCount(0);
 		await pendingBox.locator('.timestamp-item', { hasText: 'Phase 1' }).getByRole('button', { name: 'Valider' }).click();
 		await expect(page.getByText('Timecode validé.')).toBeVisible();
 		const bossGroup = page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Phase du boss' }) });
@@ -472,10 +483,21 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		expect(contributorStyle.fontSize).toBeLessThanOrEqual(12);
 		expect(contributorStyle.fontWeight).toBeLessThan(600);
 		expect(mock.state.timestamps.find((entry) => entry.id === '77777777-7777-4777-8777-777777777771')).toMatchObject({ status: 'approved', approved_by: TEST_USER.id });
-		await page.locator('.timestamp-pending .timestamp-item', { hasText: 'Phase 2' }).getByRole('button', { name: 'Refuser' }).click();
+		const refusePhase2 = page.locator('.timestamp-pending .timestamp-item', { hasText: 'Phase 2' }).getByRole('button', { name: /Refuser la proposition/ });
+		await expect(refusePhase2).toHaveText('×');
+		const refuseBox = await refusePhase2.boundingBox();
+		expect(refuseBox!.width).toBeLessThanOrEqual(36);
+		expect(refuseBox!.height).toBeLessThanOrEqual(36);
+		await refusePhase2.click();
 		await expect(page.getByText('Proposition refusée.')).toBeVisible();
 		await expect(page.locator('.timestamp-pending')).toHaveCount(0);
 		expect(mock.state.timestamps.some((entry) => entry.id === '77777777-7777-4777-8777-777777777772')).toBe(false);
+		const deleteApprovedTour1 = page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) }).getByRole('button', { name: /Supprimer le timecode/ });
+		await expect(deleteApprovedTour1).toHaveText('×');
+		await deleteApprovedTour1.click();
+		await expect(page.getByText('Timecode supprimé.')).toBeVisible();
+		await expect(page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) })).toHaveCount(0);
+		expect(mock.state.timestamps.some((entry) => entry.fight_id === TEST_FIGHT_ID && entry.label === 'Tour 1')).toBe(false);
 
 		// Signalement avec plusieurs motifs.
 		await page.locator('.report-panel summary').click();
@@ -578,7 +600,19 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 			game_version: '3.8.3.6'
 		});
 
+		mock.state.timestamps.push({
+			id: '77777777-7777-4777-8777-777777777773', fight_id: PUBLIC_FIGHT_GRANGE_ID, author_id: PUBLIC_AUTHOR_ID,
+			title: 'Placement', label: 'Placement clé', seconds: 120, status: 'pending',
+			approved_at: null, approved_by: null, created_at: '2026-01-05T10:00:00.000Z'
+		});
 		mock.state.admin = true;
+		await page.goto(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
+		await expect(page.locator('.timestamp-groups .timestamp-cross')).toHaveCount(0);
+		const adminPending = page.locator('.timestamp-pending');
+		await expect(adminPending).toContainText('Propositions à valider (1)');
+		await expect(adminPending.getByRole('button', { name: 'Valider' })).toBeVisible();
+		await expect(adminPending.locator('.timestamp-cross')).toHaveCount(0);
+		mock.state.timestamps = mock.state.timestamps.filter((entry) => entry.id !== '77777777-7777-4777-8777-777777777773');
 		await page.goto(`${APP_URL}/administration`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Administration' })).toBeVisible();
 		await expect(page.getByRole('tabpanel').locator('.fight-row').first().locator('.fight-version')).toHaveText('Version 3.8.3.6');

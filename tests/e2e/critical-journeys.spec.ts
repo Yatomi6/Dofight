@@ -252,6 +252,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(bossPhase.locator('.timestamp-button')).toContainText('2:30');
 		await expect(bossPhase.locator('.timestamp-button')).toContainText('Boss');
 		await expect(timestamps).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
+		await expect(timestamps.locator('.timestamp-cross')).toHaveCount(0);
 		await expect(page.locator('.screenshot-card figcaption')).toContainText('Écran de fin de combat');
 		await expect.poll(() => page.locator('.screenshot-card img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 	});

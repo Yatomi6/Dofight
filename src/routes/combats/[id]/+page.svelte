@@ -22,6 +22,7 @@
 	let descriptionHtml = $derived(renderMarkdown(data.fight.description));
 	let approvedTimestampGroups = $derived(groupApprovedTimestamps(data.timestamps));
 	let pendingTimestamps = $derived(data.timestamps.filter((marker) => marker.status === 'pending'));
+	let isFightAuthor = $derived(Boolean(data.userId && data.fight.author_id === data.userId));
 	let timestampTitles = $derived([...new Set([...TIMESTAMP_TITLE_PRESETS, ...data.timestamps.map((marker) => marker.title)])]);
 	let latestTimestampTitle = $derived(lastTimestampTitle(data.timestamps, data.userId));
 	let defaultTimestampTitle = $derived(form && 'timestampTitle' in form ? form.timestampTitle : latestTimestampTitle);
@@ -169,10 +170,10 @@
 										{#if marker.author_id && marker.author_id !== data.fight.author_id}
 											<span class="timestamp-contributor">par <AuthorLink name={marker.author_name ?? 'un contributeur'} avatarUrl={marker.author_avatar_url} href={'/auteurs/' + marker.author_id} size="xs" /></span>
 										{/if}
-										{#if data.canManageTimestamps}
+										{#if isFightAuthor}
 											<form method="POST" action="?/deleteTimestamp" class="timestamp-delete">
 												<input type="hidden" name="id" value={marker.id} />
-												<button type="submit" class="secondary">Supprimer</button>
+												<button type="submit" class="timestamp-cross" aria-label={`Supprimer le timecode ${formatTimecode(marker.seconds)} : ${marker.label}`} title="Supprimer ce timecode"><span aria-hidden="true">×</span></button>
 											</form>
 										{/if}
 									</li>
@@ -202,11 +203,13 @@
 												<input type="hidden" name="id" value={marker.id} />
 												<button type="submit" class="button timestamp-approve">Valider</button>
 											</form>
-											<form method="POST" action="?/deleteTimestamp">
+										{/if}
+										{#if isFightAuthor}
+											<form method="POST" action="?/deleteTimestamp" class="timestamp-delete">
 												<input type="hidden" name="id" value={marker.id} />
-												<button type="submit" class="secondary">Refuser</button>
+												<button type="submit" class="timestamp-cross" aria-label={`Refuser la proposition ${marker.title} : ${marker.label}`} title="Refuser cette proposition"><span aria-hidden="true">×</span></button>
 											</form>
-										{:else}
+										{:else if marker.author_id === data.userId && !data.canManageTimestamps}
 											<form method="POST" action="?/deleteTimestamp">
 												<input type="hidden" name="id" value={marker.id} />
 												<button type="submit" class="secondary">Retirer</button>

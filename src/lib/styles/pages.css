@@ -67,11 +67,12 @@
 .timestamp-button:hover { border-color: var(--line-hover); background: var(--surface-hover-strong); }
 .timestamp-code { color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
 .timestamp-contributor { color: var(--text-soft); font-size: 11px; font-weight: 400; display: inline-flex; align-items: center; gap: 5px; }
-.timestamp-delete { margin-left: 0; }
-.timestamp-delete button { min-height: 36px; padding: 8px 10px; font-size: 12px; cursor: pointer; }
+.timestamp-delete { display: inline-flex; margin-left: 0; }
 .timestamp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: 0; }
-.timestamp-actions form { margin: 0; }
+.timestamp-actions form { display: inline-flex; margin: 0; }
 .timestamp-actions button { min-height: 36px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+.timestamp-cross, .timestamp-delete .timestamp-cross, .timestamp-actions .timestamp-cross { display: inline-grid; place-items: center; flex: 0 0 auto; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: 18px; font-weight: 600; line-height: 1; cursor: pointer; }
+.timestamp-cross:hover, .timestamp-cross:focus-visible { border-color: var(--danger-line); background: var(--surface-hover-strong); color: var(--danger); }
 .timestamp-form { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.75fr) auto; gap: 10px; align-items: end; margin: 12px 0 8px; }
 .timestamp-form input { min-height: 44px; }
 .timestamp-form button { min-height: 44px; cursor: pointer; }
