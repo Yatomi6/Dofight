@@ -88,7 +88,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		turns: 8,
 		duration_seconds: 240,
 		video_url: 'https://exemple.test/combat-grange.mp4',
-		description: 'Combat **rapide** contre le Tournesol Affamé.\n\n- Boss à [1:30](1:30)\n- Astuce : 0:45',
+		description: 'Combat **rapide** contre le Tournesol Affamé.\n\n# Phase 1\n\n## Détails\n\n- Boss à [1:30](1:30)\n- Astuce : 0:45',
 		published: true,
 		created_at: GRANGE_AT,
 		participants: [

@@ -1,4 +1,6 @@
-// Rendu Markdown sûr (sans HTML brut) et repérage des timecodes pour la vidéo.
+// Rendu Markdown complet et sûr (markdown-it, HTML brut désactivé) et timecodes cliquables.
+import MarkdownIt, { type StateCore, type StateInline, type Token } from 'markdown-it';
+import taskLists from 'markdown-it-task-lists';
 
 export function parseTimecode(value: string): number | null {
 	const match = value.trim().match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$/);
@@ -30,182 +32,179 @@ export function formatTimecode(totalSeconds: number): string {
 	return hours ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
 }
 
-export function escapeHtml(value: string) {
-	return value
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;');
+const BARE_TIMECODE_GLOBAL = /(?<![\p{L}\p{N}_])((?:(?:\d{1,2}):)?\d{1,2}:\d{2})(?!\d)/gu;
+const ALLOWED_IMAGE_SOURCE = /^(?:\/(?!\/)|https:\/\/api\.dofindex\.com\/|https:\/\/[a-z0-9-]+\.supabase\.co\/|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/)/i;
+
+function validateMarkdownLink(url: string) {
+	const value = url.trim();
+	if (!value || /[\u0000-\u001f\u007f]/.test(value)) return false;
+	if (/^(https?:|mailto:)/i.test(value)) return true;
+	return /^\/(?!\/)/.test(value) || value.startsWith('#');
 }
 
-function timestampButton(label: string, seconds: number) {
-	return `<button type="button" class="timestamp-link" data-timestamp="${seconds}">${escapeHtml(label)}</button>`;
+function timestampToken(TokenConstructor: typeof Token, label: string, seconds: number, children?: Token[]) {
+	const token = new TokenConstructor('timestamp', 'button', 0);
+	token.content = label;
+	token.meta = { seconds };
+	if (children?.length) token.children = children;
+	return token;
 }
 
-function renderInline(raw: string): string {
-	let output = '';
-	let index = 0;
-	while (index < raw.length) {
-		const rest = raw.slice(index);
-		if (raw[index] === '`') {
-			const end = raw.indexOf('`', index + 1);
-			if (end > index + 1) {
-				output += `<code>${escapeHtml(raw.slice(index + 1, end))}</code>`;
-				index = end + 1;
-				continue;
-			}
-		}
-		if (raw[index] === '[') {
-			const close = raw.indexOf(']', index + 1);
-			if (close > index + 1 && raw[close + 1] === '(') {
-				const end = raw.indexOf(')', close + 2);
-				if (end > close + 2) {
-					const label = raw.slice(index + 1, close);
-					const target = raw.slice(close + 2, end).trim();
-					const seconds = parseTimecode(target);
-					if (seconds !== null) {
-						output += timestampButton(label || target, seconds);
-						index = end + 1;
-						continue;
-					}
-					if (/^https?:\/\//i.test(target)) {
-						output += `<a href="${escapeHtml(target)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label || target)}</a>`;
-						index = end + 1;
-						continue;
-					}
-				}
-			}
-		}
-		if (rest.startsWith('**') || rest.startsWith('__')) {
-			const marker = rest.slice(0, 2);
-			const end = raw.indexOf(marker, index + 2);
-			if (end > index + 2) {
-				output += `<strong>${renderInline(raw.slice(index + 2, end))}</strong>`;
-				index = end + 2;
-				continue;
-			}
-		}
-		if ((raw[index] === '*' || raw[index] === '_') && raw[index + 1] && !/\s/.test(raw[index + 1])) {
-			const end = raw.indexOf(raw[index], index + 1);
-			if (end > index + 1) {
-				output += `<em>${renderInline(raw.slice(index + 1, end))}</em>`;
-				index = end + 1;
-				continue;
-			}
-		}
-		const timeMatch = rest.match(/^(?:\d{1,2}:)?\d{1,2}:\d{2}(?!\d)/);
-		if (timeMatch && (index === 0 || !/[\p{L}\p{N}_]/u.test(raw[index - 1]))) {
-			const seconds = parseTimecode(timeMatch[0]);
-			if (seconds !== null) {
-				output += timestampButton(timeMatch[0], seconds);
-				index += timeMatch[0].length;
-				continue;
-			}
-		}
-		output += escapeHtml(raw[index]);
-		index += 1;
+function labelTokens(state: StateInline, label: string) {
+	const children: Token[] = [];
+	state.md.inline.parse(label, state.md, state.env, children);
+	if (children.some((child) => child.type === 'link_open' || child.type === 'image')) return null;
+	return children;
+}
+
+function timestampLinkRule(state: StateInline, silent: boolean) {
+	if (state.src.charCodeAt(state.pos) !== 0x5b || state.linkLevel > 0) return false;
+	const labelEnd = state.md.helpers.parseLinkLabel(state, state.pos, true);
+	if (labelEnd <= state.pos + 1) return false;
+	let pos = labelEnd + 1;
+	if (state.src.charCodeAt(pos) !== 0x28) return false; // (
+	pos += 1;
+	while (pos < state.posMax && /\s/.test(state.src[pos] ?? '')) pos += 1;
+	const end = state.src.indexOf(')', pos);
+	if (end < 0 || end > state.posMax) return false;
+	const target = state.src.slice(pos, end).trim();
+	const seconds = parseTimecode(target);
+	if (seconds === null) return false;
+	if (!silent) {
+		const label = state.src.slice(state.pos + 1, labelEnd).trim() || target;
+		const children = labelTokens(state, label) ?? undefined;
+		const token = state.push('timestamp', 'button', 0);
+		token.content = label;
+		token.meta = { seconds };
+		if (children?.length) token.children = children;
 	}
-	return output;
+	state.pos = end + 1;
+	return true;
 }
 
-function renderParagraph(lines: string[], inList: boolean) {
-	if (!lines.length) return '';
-	const content = lines.map((line) => renderInline(line)).join('<br>');
-	return inList ? content : `<p>${content || '<br>'}</p>`;
+function splitBareTimecodes(TokenConstructor: typeof Token, text: string): Token[] | null {
+	const tokens: Token[] = [];
+	let last = 0;
+	for (const match of text.matchAll(BARE_TIMECODE_GLOBAL)) {
+		const value = match[1] ?? '';
+		const index = match.index ?? 0;
+		const seconds = parseTimecode(value);
+		if (seconds === null) continue;
+		if (index > last) {
+			const before = new TokenConstructor('text', '', 0);
+			before.content = text.slice(last, index);
+			tokens.push(before);
+		}
+		tokens.push(timestampToken(TokenConstructor, value, seconds));
+		last = index + value.length;
+	}
+	if (!tokens.length) return null;
+	if (last < text.length) {
+		const rest = new TokenConstructor('text', '', 0);
+		rest.content = text.slice(last);
+		tokens.push(rest);
+	}
+	return tokens;
 }
+
+function timecodeCoreRule(state: StateCore) {
+	for (const blockToken of state.tokens) {
+		if (blockToken.type !== 'inline' || !blockToken.children) continue;
+		const next: Token[] = [];
+		let linkDepth = 0;
+		for (const child of blockToken.children) {
+			if (child.type === 'link_open') linkDepth += 1;
+			if (child.type === 'link_close') linkDepth = Math.max(0, linkDepth - 1);
+			if (child.type !== 'text' || linkDepth > 0) {
+				next.push(child);
+				continue;
+			}
+			const split = splitBareTimecodes(state.Token, child.content);
+			if (split) next.push(...split);
+			else next.push(child);
+		}
+		blockToken.children = next;
+	}
+}
+
+const markdown = new MarkdownIt({
+	html: false,
+	linkify: true,
+	breaks: true,
+	typographer: false
+});
+
+markdown.validateLink = validateMarkdownLink;
+markdown.use(taskLists, { enabled: false, label: true });
+markdown.inline.ruler.before('link', 'timestamp_link', timestampLinkRule);
+markdown.core.ruler.after('inline', 'timecodes', timecodeCoreRule);
+
+const headingTargets: Record<string, { tag: string; className: string }> = {
+	h1: { tag: 'h3', className: 'md-heading md-h1' },
+	h2: { tag: 'h4', className: 'md-heading md-h2' },
+	h3: { tag: 'h5', className: 'md-heading md-h3' },
+	h4: { tag: 'h6', className: 'md-heading md-h4' },
+	h5: { tag: 'h6', className: 'md-heading md-h5' },
+	h6: { tag: 'h6', className: 'md-heading md-h6' }
+};
+
+function headingLevelsRule(state: StateCore) {
+	for (const token of state.tokens) {
+		if (token.type !== 'heading_open' && token.type !== 'heading_close') continue;
+		const target = headingTargets[token.tag];
+		if (!target) continue;
+		token.tag = target.tag;
+		if (token.type === 'heading_open') token.attrJoin('class', target.className);
+	}
+}
+
+markdown.core.ruler.after('inline', 'heading_levels', headingLevelsRule);
+markdown.renderer.rules.table_open = () => '<div class="markdown-table-wrap"><table>\n';
+markdown.renderer.rules.table_close = () => '</table></div>\n';
+markdown.renderer.rules.timestamp = (tokens, idx, options, env, self) => {
+	const token = tokens[idx];
+	const seconds = Number(token?.meta?.seconds ?? 0);
+	const label = token?.children?.length
+		? self.renderInline(token.children, options, env)
+		: markdown.utils.escapeHtml(token?.content ?? '');
+	return `<button type="button" class="timestamp-link" data-timestamp="${seconds}">${label}</button>`;
+};
+
+const defaultLinkOpen = markdown.renderer.rules.link_open;
+markdown.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+	const token = tokens[idx];
+	const href = token ? String(token.attrGet('href') ?? '') : '';
+	if (token && /^(https?:|mailto:)/i.test(href)) {
+		token.attrSet('target', '_blank');
+		token.attrSet('rel', 'noopener noreferrer');
+	}
+	return defaultLinkOpen
+		? defaultLinkOpen(tokens, idx, options, env, self)
+		: self.renderToken(tokens, idx, options);
+};
+
+const defaultImage = markdown.renderer.rules.image;
+markdown.renderer.rules.image = (tokens, idx, options, env, self) => {
+	const token = tokens[idx];
+	const src = token ? String(token.attrGet('src') ?? '') : '';
+	if (!token || !ALLOWED_IMAGE_SOURCE.test(src)) {
+		const label = token?.children?.length
+			? self.renderInlineAsText(token.children, options, env)
+			: token?.content ?? '';
+		if (/^https?:\/\//i.test(src)) {
+			return `<a class="markdown-image-link" href="${markdown.utils.escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${markdown.utils.escapeHtml(label || src)} ↗</a>`;
+		}
+		return label ? markdown.utils.escapeHtml(label) : '';
+	}
+	token.attrSet('loading', 'lazy');
+	token.attrSet('decoding', 'async');
+	token.attrSet('referrerpolicy', 'no-referrer');
+	return defaultImage
+		? defaultImage(tokens, idx, options, env, self)
+		: self.renderToken(tokens, idx, options);
+};
 
 export function renderMarkdown(source: string): string {
 	const normalized = String(source ?? '').replace(/\r\n?/g, '\n');
-	const lines = normalized.split('\n');
-	const blocks: string[] = [];
-	let paragraph: string[] = [];
-	let listType: 'ul' | 'ol' | null = null;
-	let listItems: string[] = [];
-	let codeLines: string[] | null = null;
-
-	const flushParagraph = () => {
-		if (!paragraph.length) return;
-		blocks.push(renderParagraph(paragraph, false));
-		paragraph = [];
-	};
-	const flushList = () => {
-		if (!listType || !listItems.length) {
-			listType = null;
-			listItems = [];
-			return;
-		}
-		blocks.push(`<${listType}>${listItems.map((item) => `<li>${renderInline(item)}</li>`).join('')}</${listType}>`);
-		listType = null;
-		listItems = [];
-	};
-	const flushAll = () => {
-		flushParagraph();
-		flushList();
-	};
-
-	for (const line of lines) {
-		if (codeLines) {
-			if (/^```/.test(line.trim())) {
-				blocks.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
-				codeLines = null;
-			} else {
-				codeLines.push(line);
-			}
-			continue;
-		}
-		if (/^```/.test(line.trim())) {
-			flushAll();
-			codeLines = [];
-			continue;
-		}
-		const trimmed = line.trim();
-		if (!trimmed) {
-			flushAll();
-			continue;
-		}
-		const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
-		if (heading) {
-			flushAll();
-			const level = Math.min(5, heading[1].length + 2);
-			blocks.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
-			continue;
-		}
-		if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-			flushAll();
-			blocks.push('<hr>');
-			continue;
-		}
-		const quote = trimmed.match(/^>\s?(.*)$/);
-		if (quote) {
-			flushAll();
-			blocks.push(`<blockquote><p>${renderInline(quote[1])}</p></blockquote>`);
-			continue;
-		}
-		const unordered = trimmed.match(/^[-*]\s+(.+)$/);
-		if (unordered) {
-			flushParagraph();
-			if (listType !== 'ul') {
-				flushList();
-				listType = 'ul';
-			}
-			listItems.push(unordered[1]);
-			continue;
-		}
-		const ordered = trimmed.match(/^\d+[.)]\s+(.+)$/);
-		if (ordered) {
-			flushParagraph();
-			if (listType !== 'ol') {
-				flushList();
-				listType = 'ol';
-			}
-			listItems.push(ordered[1]);
-			continue;
-		}
-		if (listType) flushList();
-		paragraph.push(line);
-	}
-	if (codeLines) blocks.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
-	flushAll();
-	return blocks.join('\n');
+	return normalized.trim() ? markdown.render(normalized) : '';
 }

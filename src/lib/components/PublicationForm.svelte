@@ -625,8 +625,7 @@
 		{#if duplicateVideo}
 			<p class="notice video-warning" role="status">Ce lien vidéo est déjà utilisé par <a class="muted-link" href={'/combats/' + duplicateVideo.id} target="_blank" rel="noreferrer">« {duplicateVideo.title} »</a>. Vérifie que ce n’est pas un doublon.</p>
 		{/if}
-		<label><span class="label-text">Description <span class="required" aria-hidden="true">*</span></span><textarea name="description" rows="6" bind:value={description} placeholder="Décris ta composition et les étapes du combat." required maxlength="10000" aria-describedby="description-help"></textarea></label>
-		<p class="field-hint" id="description-help">Markdown accepté : **gras**, *italique*, listes, titres avec #, liens https et timecodes cliquables (1:30, [Boss](1:30)). Le HTML brut n’est pas interprété. 10 000 caractères max.</p>
+		<label><span class="label-text">Description <span class="required" aria-hidden="true">*</span></span><textarea name="description" rows="6" bind:value={description} placeholder="Décris ta composition et les étapes du combat." required maxlength="10000"></textarea></label>
 		{#if description.trim()}
 			<div class="description-preview">
 				<p class="field-label">Aperçu de la description</p>

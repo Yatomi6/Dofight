@@ -226,10 +226,14 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByRole('button', { name: 'Ajouter Iop' }).click();
 		await page.getByRole('checkbox', { name: 'Jardinier aguerri' }).check();
 		const videoUrl = 'https://exemple.test/e2e-combat.mp4';
-		const initialDescription = 'Combat **E2E** publié depuis le navigateur. Rendez-vous à [1:30](1:30).';
+		const initialDescription = 'Combat **E2E** publié depuis le navigateur. Rendez-vous à [1:30](1:30).\n\n## Étape 2\n\n| Classe | Niveau |\n| --- | --- |\n| Iop | 200 |';
+		await expect(page.locator('main')).not.toContainText('Markdown accepté');
+		await expect(page.locator('#description-help')).toHaveCount(0);
 		await page.getByLabel(/Lien de la vidéo/).fill(videoUrl);
 		await page.getByLabel(/Description/).fill(initialDescription);
 		await expect(page.locator('.description-preview strong')).toHaveText('E2E');
+		await expect(page.locator('.description-preview .md-h2')).toHaveText('Étape 2');
+		await expect(page.locator('.description-preview .markdown-table-wrap')).toContainText('Iop');
 		await expect(page.locator('.screenshot-help')).toContainText(/Une capture de la fenêtre de fin de combat est très recommandée/);
 		await page.locator('input[name="screenshots"]').setInputFiles([
 			{ name: 'fin-combat.png', mimeType: 'image/png', buffer: LARGE_SCREENSHOT_PNG },
@@ -258,6 +262,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
 		await expect(page.locator('.markdown-body strong')).toHaveText('E2E');
 		await expect(page.locator('.markdown-body')).toContainText('Combat E2E publié depuis le navigateur.');
+		await expect(page.locator('.markdown-body .md-h2')).toHaveText('Étape 2');
+		await expect(page.locator('.markdown-body .markdown-table-wrap')).toContainText('Iop');
 		await expect(page.locator('.markdown-body .timestamp-link')).toHaveText('1:30');
 		await expect(page.locator('.screenshot-card')).toHaveCount(2);
 		await expect(page.locator('.screenshot-card').nth(0).locator('figcaption')).toContainText('Stuff');

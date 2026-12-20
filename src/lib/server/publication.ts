@@ -8,7 +8,7 @@ const idSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
 
 export const publicationSchema = z.object({
 	encounterId: idSchema,
-	description: z.string().trim().min(1).max(10000),
+	description: z.string().trim().min(1).max(10000).transform((value) => value.replace(/\r\n?/g, '\n')),
 	turns: z.coerce.number().int().min(1).max(1000),
 	durationHours: z.coerce.number().int().min(0).max(23),
 	durationMinutes: z.coerce.number().int().min(0).max(59),

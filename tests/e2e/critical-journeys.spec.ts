@@ -183,6 +183,18 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 		await expect(page.locator('.markdown-body')).toContainText('Combat rapide contre le Tournesol Affamé.');
 		await expect(page.locator('.markdown-body strong')).toHaveText('rapide');
+		await expect(page.locator('.markdown-body .md-h1')).toHaveText('Phase 1');
+		await expect(page.locator('.markdown-body .md-h2')).toHaveText('Détails');
+		const headingSizes = await page.evaluate(() => {
+			const first = document.querySelector('.markdown-body .md-h1');
+			const second = document.querySelector('.markdown-body .md-h2');
+			return {
+				first: first ? Number.parseFloat(getComputedStyle(first).fontSize) : 0,
+				second: second ? Number.parseFloat(getComputedStyle(second).fontSize) : 0
+			};
+		});
+		expect(headingSizes.first).toBeGreaterThan(headingSizes.second);
+		expect(headingSizes.second).toBeGreaterThan(14);
 		await expect(page.locator('.markdown-body .timestamp-link')).toHaveCount(2);
 		const timestamps = page.locator('.timestamps-section');
 		await expect(timestamps.getByRole('heading', { level: 2, name: 'Timecodes' })).toBeVisible();
