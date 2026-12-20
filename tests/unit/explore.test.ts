@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-	formatMonthLong, formatMonthShort, leaderboardRowSchema, parseBestFightCriterion, parseLeaderboardPeriod,
-	parseTimelineMonths, timelinePointSchema
+	formatActivityPoint, formatActivityTick, leaderboardRowSchema, parseBestFightCriterion, parseLeaderboardPeriod,
+	parsePublicationRange, publicationActivityPointSchema, publicationRangeLabel
 } from '../../src/lib/explore.js';
 import { readGuideEntryForm } from '../../src/lib/guides.js';
 
@@ -18,17 +18,22 @@ describe('critères, palmarès et chronologie', () => {
 		expect(parseBestFightCriterion(null)).toBe('duree');
 		expect(parseLeaderboardPeriod('all')).toBe('all');
 		expect(parseLeaderboardPeriod('inconnu')).toBe('week');
-		expect(parseTimelineMonths('24')).toBe(24);
-		expect(parseTimelineMonths('7')).toBe(12);
-		expect(parseTimelineMonths(null)).toBe(12);
+		expect(parsePublicationRange('24h')).toBe('24h');
+		expect(parsePublicationRange('365d')).toBe('365d');
+		expect(parsePublicationRange('7')).toBe('30d');
+		expect(parsePublicationRange(null)).toBe('30d');
+		expect(publicationRangeLabel('24h')).toBe('24 heures');
 	});
 
-	it('formate les mois et vérifie les lignes de palmarès et de graphique', () => {
-		expect(formatMonthShort('2026-12')).toContain('26');
-		expect(formatMonthLong('2026-01')).toContain('2026');
-		expect(formatMonthShort('invalide')).toBe('invalide');
-		expect(timelinePointSchema.parse({ month: '2026-12', count: '3' }).count).toBe(3);
-		expect(timelinePointSchema.safeParse({ month: '2026-13-01', count: 3 }).success).toBe(false);
+	it('formate le graphique d’activité et vérifie les lignes de palmarès', () => {
+		expect(publicationActivityPointSchema.parse({ bucket_start: '2026-12-20T13:00:00.000Z', count: '3' }).count).toBe(3);
+		expect(publicationActivityPointSchema.safeParse({ bucket_start: '', count: 3 }).success).toBe(false);
+		expect(formatActivityTick('2026-12-20T13:00:00.000Z', '24h')).toBe('14h');
+		expect(formatActivityTick('2026-12-20T13:00:00.000Z', '30d')).toBe('20/12');
+		expect(formatActivityTick('2026-12-20T13:00:00.000Z', '365d')).toContain('26');
+		expect(formatActivityPoint('2026-12-20T13:00:00.000Z', '24h')).toContain('14:00');
+		expect(formatActivityPoint('2026-12-20T13:00:00.000Z', '30d')).toContain('2026');
+		expect(formatActivityTick('invalide', '30d')).toBe('invalide');
 		expect(leaderboardRowSchema.parse({
 			rank_position: '1', author_id: 'a', display_name: 'Yatomi', fight_count: 2,
 			dungeon_count: 1, achievement_count: 3, favorite_count: 1, total_duration_seconds: 600

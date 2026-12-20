@@ -407,16 +407,37 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.leaderboard-table')).toContainText('Yatomi');
 		await expect(page.locator('.leaderboard-table')).toContainText('2');
 
-		await page.goto('/statistiques?graphique=6');
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/statistiques');
 		await expect(page.getByRole('heading', { level: 2, name: 'Évolution des publications' })).toBeVisible();
-		await expect(page.locator('.timeline-chart .timeline-bar')).toHaveCount(6);
-		const positiveBars = await page.locator('.timeline-chart .timeline-bar').evaluateAll((bars) => bars.filter((bar) => Number(bar.getAttribute('height')) > 0).length);
-		expect(positiveBars).toBeGreaterThan(0);
-		await page.getByRole('link', { name: '12 mois' }).click();
-		await expect(page).toHaveURL(/graphique=12/);
-		await expect(page.locator('.timeline-chart .timeline-bar')).toHaveCount(12);
-		await page.locator('.timeline-data summary').click();
-		await expect(page.locator('.timeline-data tbody tr')).toHaveCount(12);
+		await expect(page.locator('.timeline-chart .timeline-line')).toHaveCount(1);
+		await expect(page.locator('.timeline-chart .timeline-line')).toHaveAttribute('d', /^M/);
+		await expect(page.locator('.timeline-chart .timeline-bar')).toHaveCount(0);
+		await expect(page.locator('.timeline-surface')).toHaveCount(1);
+		await expect(page.locator('.timeline-panel')).not.toContainText('Voir les données du graphique');
+		await expect(page.locator('.timeline-panel')).not.toContainText('Nombre de combats publiés');
+		await expect(page.locator('.timeline-panel')).toContainText('Moyenne');
+		await expect(page.locator('.timeline-chart')).toHaveAttribute('aria-label', /30 jours.*maximum/);
+		const layout = await page.evaluate(() => {
+			const panel = document.querySelector('.timeline-panel')!.getBoundingClientRect();
+			const chart = document.querySelector('.timeline-chart')!.getBoundingClientRect();
+			return { panelWidth: panel.width, chartHeight: chart.height };
+		});
+		expect(layout.panelWidth).toBeLessThanOrEqual(780);
+		expect(layout.chartHeight).toBeLessThanOrEqual(200);
+		await page.locator('.timeline-surface').focus();
+		await expect(page.locator('.timeline-readout')).toBeVisible();
+		await page.keyboard.press('Home');
+		await expect(page.locator('.timeline-readout')).toContainText('0 publication');
+		await page.locator('.timeline-surface').hover({ position: { x: 20, y: 40 } });
+		await expect(page.locator('.timeline-readout')).toBeVisible();
+		await page.getByRole('link', { name: '24 heures' }).click();
+		await expect(page).toHaveURL(/periode=24h/);
+		await expect(page.locator('.timeline-chart')).toHaveAttribute('aria-label', /24 heures/);
+		await page.getByRole('link', { name: '365 jours' }).click();
+		await expect(page).toHaveURL(/periode=365d/);
+		await expect(page.locator('.timeline-chart')).toHaveAttribute('aria-label', /365 jours/);
+		await expect(page.locator('.timeline-surface')).toHaveCount(1);
 	});
 
 	test('les badges d’un donjon affichent les records généraux et par classe', async ({ page }) => {

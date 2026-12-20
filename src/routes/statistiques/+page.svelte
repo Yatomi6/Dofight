@@ -26,19 +26,18 @@
 </section>
 
 <section class="panel timeline-panel" aria-labelledby="timeline-title">
-	<div class="panel-heading-row">
-		<div>
-			<h2 id="timeline-title">Évolution des publications</h2>
-			<p class="field-hint">Nombre de combats publiés par mois sur les {data.timelineMonths} derniers mois.</p>
+	<div class="timeline-head">
+		<h2 id="timeline-title">Évolution des publications</h2>
+		<div class="timeline-controls">
+			<span class="timeline-mean-legend" aria-hidden="true"><span></span>Moyenne</span>
+			<nav class="timeline-tabs" aria-label="Période du graphique">
+				{#each data.rangeOptions as option (option.value)}
+					<a class="timeline-tab" class:current={option.value === data.range} href={'/statistiques?periode=' + option.value} aria-current={option.value === data.range ? 'true' : undefined}>{option.label}</a>
+				{/each}
+			</nav>
 		</div>
-		<nav class="guide-tabs" aria-label="Période du graphique">
-			{#each data.timelineOptions as months (months)}
-				<a class="filter-chip" class:current={months === data.timelineMonths} href={'/statistiques?graphique=' + months} aria-current={months === data.timelineMonths ? 'true' : undefined}>{months} mois</a>
-			{/each}
-		</nav>
 	</div>
-	<TimelineChart points={data.timeline} />
-	<p class="field-hint">Retrouve aussi le <a class="muted-link" href="/palmares">palmarès des contributeurs</a> et les <a class="muted-link" href="/guides">pages guides par donjon, classe et succès</a>.</p>
+	<TimelineChart points={data.activity} range={data.range} />
 </section>
 
 <div class="stats-grid">

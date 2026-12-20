@@ -30,12 +30,23 @@ export function parseLeaderboardPeriod(value: string | null | undefined): Leader
 		: 'week';
 }
 
-export const TIMELINE_MONTH_OPTIONS = [6, 12, 24] as const;
-export const DEFAULT_TIMELINE_MONTHS = 12;
+export const PUBLICATION_RANGE_OPTIONS = [
+	{ value: '24h', label: '24 heures' },
+	{ value: '30d', label: '30 jours' },
+	{ value: '365d', label: '365 jours' }
+] as const;
+export type PublicationRange = (typeof PUBLICATION_RANGE_OPTIONS)[number]['value'];
+export const publicationRangeValues = PUBLICATION_RANGE_OPTIONS.map((option) => option.value) as readonly PublicationRange[];
+export const DEFAULT_PUBLICATION_RANGE: PublicationRange = '30d';
 
-export function parseTimelineMonths(value: string | null | undefined): number {
-	const raw = Number(value);
-	return (TIMELINE_MONTH_OPTIONS as readonly number[]).includes(raw) ? raw : DEFAULT_TIMELINE_MONTHS;
+export function parsePublicationRange(value: string | null | undefined): PublicationRange {
+	return typeof value === 'string' && (publicationRangeValues as readonly string[]).includes(value)
+		? value as PublicationRange
+		: DEFAULT_PUBLICATION_RANGE;
+}
+
+export function publicationRangeLabel(range: PublicationRange) {
+	return PUBLICATION_RANGE_OPTIONS.find((option) => option.value === range)?.label ?? range;
 }
 
 const countNumber = z.coerce.number().int().nonnegative();
@@ -52,11 +63,11 @@ export const leaderboardRowSchema = z.object({
 });
 export type LeaderboardRow = z.infer<typeof leaderboardRowSchema>;
 
-export const timelinePointSchema = z.object({
-	month: z.string().regex(/^\d{4}-\d{2}$/),
+export const publicationActivityPointSchema = z.object({
+	bucket_start: z.string().min(1),
 	count: countNumber
 });
-export type TimelinePoint = z.infer<typeof timelinePointSchema>;
+export type PublicationActivityPoint = z.infer<typeof publicationActivityPointSchema>;
 
 export type PublicAchievement = {
 	id: string;
@@ -75,22 +86,27 @@ export const publicAchievementSchema = z.object({
 	total_count: countNumber
 });
 
-const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit', timeZone: 'UTC' });
-const monthLong = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const activityHour = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' });
+const activityDayMonth = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' });
+const activityMonthYear = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit', timeZone: 'Europe/Paris' });
+const activityHourPoint = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' });
+const activityDatePoint = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
 
-function parseMonthValue(value: string) {
-	const match = value.match(/^(\d{4})-(\d{2})$/);
-	if (!match) return null;
-	const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+function parseActivityDate(value: string) {
+	const date = new Date(value);
 	return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function formatMonthShort(value: string) {
-	const date = parseMonthValue(value);
-	return date ? monthShort.format(date).replace('.', '') : value;
+export function formatActivityTick(value: string, range: PublicationRange) {
+	const date = parseActivityDate(value);
+	if (!date) return value;
+	if (range === '24h') return activityHour.format(date).replace(/\s+/g, '');
+	if (range === '365d') return activityMonthYear.format(date).replace('.', '');
+	return activityDayMonth.format(date);
 }
 
-export function formatMonthLong(value: string) {
-	const date = parseMonthValue(value);
-	return date ? monthLong.format(date) : value;
+export function formatActivityPoint(value: string, range: PublicationRange) {
+	const date = parseActivityDate(value);
+	if (!date) return value;
+	return range === '24h' ? activityHourPoint.format(date) : activityDatePoint.format(date);
 }

@@ -5,8 +5,8 @@ import {
 	type ClassOption, type DungeonDetails
 } from '../catalogue.js';
 import {
-	leaderboardRowSchema, publicAchievementSchema, timelinePointSchema,
-	type BestFightCriterion, type LeaderboardPeriod, type LeaderboardRow, type PublicAchievement, type TimelinePoint
+	leaderboardRowSchema, publicAchievementSchema, publicationActivityPointSchema,
+	type BestFightCriterion, type LeaderboardPeriod, type LeaderboardRow, type PublicAchievement, type PublicationActivityPoint, type PublicationRange
 } from '../explore.js';
 import { attachFightBadges, getAllDungeonBadges } from './badges.js';
 import { fightColumns, getDungeonDetails } from './catalogue.js';
@@ -99,11 +99,11 @@ export async function getLeaderboard(supabase: App.Locals['supabase'], period: L
 	return z.array(leaderboardRowSchema).parse(data ?? []);
 }
 
-export async function getPublicationTimeline(supabase: App.Locals['supabase'], months: number): Promise<TimelinePoint[]> {
+export async function getPublicationActivity(supabase: App.Locals['supabase'], range: PublicationRange): Promise<PublicationActivityPoint[]> {
 	if (!supabase) return [];
-	const { data, error: failure } = await supabase.rpc('get_publication_timeline', { p_months: months });
+	const { data, error: failure } = await supabase.rpc('get_publication_activity', { p_range: range });
 	if (failure) error(503, 'L’évolution des publications est temporairement indisponible.');
-	return z.array(timelinePointSchema).parse(data ?? []);
+	return z.array(publicationActivityPointSchema).parse(data ?? []);
 }
 
 export async function getClassDetails(supabase: App.Locals['supabase'], id: string): Promise<ClassOption | undefined> {

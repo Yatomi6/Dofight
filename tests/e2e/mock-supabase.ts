@@ -938,15 +938,23 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				send(response, 200, allDungeonBadges(allFights));
 				return;
 			}
-			if (fn === 'get_publication_timeline') {
-				const months = Math.max(1, Math.min(36, Number(body.p_months ?? 12) || 12));
+			if (fn === 'get_publication_activity') {
+				const rawRange = String(body.p_range ?? '30d');
+				const range = ['24h', '30d', '365d'].includes(rawRange) ? rawRange : '30d';
+				const size = range === '24h' ? 24 : range === '30d' ? 30 : 365;
+				const stepMs = range === '24h' ? 3_600_000 : 86_400_000;
 				const now = new Date();
-				const points = Array.from({ length: months }, (_, index) => {
-					const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1 - index), 1));
-					return { month: `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`, count: 0 };
-				});
+				const end = range === '24h'
+					? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours())
+					: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+				const points = Array.from({ length: size }, (_, index) => ({
+					bucket_start: new Date(end - (size - 1 - index) * stepMs).toISOString(),
+					count: 0
+				}));
 				const totalPublished = publicFights.filter((entry) => entry.published).length + (state.fight?.published ? 1 : 0);
-				points[points.length - 1].count = totalPublished;
+				points[Math.floor(size * 0.2)].count = 1;
+				points[Math.floor(size * 0.55)].count = 2;
+				points[size - 1].count = totalPublished;
 				send(response, 200, points);
 				return;
 			}
