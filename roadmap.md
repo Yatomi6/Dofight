@@ -1,0 +1,513 @@
+# Dofight — Feuille de route avant l’ouverture à tous
+
+**Point de départ du 21 décembre 2026 · révision `22c169e`**
+
+Dofight est déjà accessible sur [dofight.vercel.app](https://dofight.vercel.app). L’objectif est de pouvoir inviter largement la communauté DOFUS, protéger les contributions et garantir que les joueurs trouvent des combats utiles. La diffusion publicitaire fait l’objet d’une décision séparée.
+
+**Commencer par A1, A2 et A3.** Isoler les essais, vérifier la récupération des accès et restaurer une sauvegarde avant de modifier les procédures de suppression. En parallèle, préparer les autorisations et recruter les premiers auteurs.
+
+| Jalon                                    | Quand                      | Résultat attendu                                                                | Décision                                      |
+| ---------------------------------------- | -------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
+| [A — Environnements et récupération](#a) | Semaine 1                  | Préproduction isolée, accès de secours, restauration et retour arrière éprouvés | Autoriser les essais réels isolés             |
+| [B — Données et sécurité](#b)            | Semaine 1                  | Comptes, captures et brouillons fiables, incidents détectables                  | Autoriser les essais internes complets        |
+| [C — Confiance et modération](#c)        | Semaines 1 et 2            | Règles claires, droits vérifiés, retrait effectif des contenus                  | Accepter les premières contributions externes |
+| [D — Bêta](#d)                           | Semaine 2                  | Parcours réels validés et retours traités                                       | Élargir progressivement le groupe             |
+| [E — Contenus et découverte](#e)         | Semaines 2 et 3            | Catalogue utile, recherche et publication compréhensibles                       | Préparer l’annonce                            |
+| [F — Visibilité et capacité](#f)         | Semaine 3                  | Pages indexables utiles, charge maîtrisée, coûts surveillés                     | Fixer la capacité d’accueil                   |
+| [G — Ouverture](#g)                      | Semaine 4                  | Version contrôlée, équipe disponible, procédure de repli prête                  | Annoncer, limiter ou reporter                 |
+| [H — Publicité](#h)                      | Calendrier indépendant     | Hébergement, droits, consentement et examen Google validés                      | Activer ou laisser désactivé                  |
+| [I — Suites](#i)                         | Après les premiers retours | Priorités revues à partir de l’usage réel                                       | Planifier la prochaine version                |
+
+Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique pour la bêta et 12 à 20 jours au total pour le lancement, hors délais externes et rédaction. Réestimer après A3 et D4.
+
+## Utiliser ce document
+
+- **P0** bloque le jalon indiqué. Si un problème touche déjà les utilisateurs, limiter immédiatement la fonction concernée et organiser la correction.
+- **P1** est recommandé avant l’annonce. Toute tâche reportée doit avoir un motif, un responsable, une mesure compensatoire et une échéance.
+- **P2** peut attendre. Les étapes **PUB** conditionnent uniquement la publicité.
+- Attribuer chaque étape à une personne. Une même personne peut tenir plusieurs rôles. Pour cocher une case, consigner la date, la révision, l’environnement et la preuve dans le ticket associé. Garder les preuves sensibles dans un espace privé.
+- Les objectifs de contenu, délais de reprise et seuils de performance sont des propositions internes. Les réviser selon les résultats de la bêta. Les points juridiques sont à faire confirmer selon le statut de l’éditeur et les services réellement utilisés.
+- Utiliser [TODO.md](TODO.md) pour le suivi des interventions et [AGENTS.md](AGENTS.md) pour les règles du dépôt. Actualiser cette feuille à chaque décision de lancement.
+
+### Acquis à préserver
+
+- [x] Accueil, bibliothèque filtrable, comptes Discord, publication, captures, guides, profils, badges et administration disponibles.
+- [x] Pages À propos, Soutenir, guide d’analyse, CGU, mentions légales et confidentialité présentes. Contact public renseigné.
+- [x] RLS, RPC de publication, contrôles serveur, CSP, journal d’administration et surveillance périodique en place.
+- [x] Dernière vérification locale de l’interface réussie avec 194 tests unitaires et serveur et 88 tests navigateur. Les parcours connectés automatisés utilisent un service simulé.
+- [x] Restauration PostgreSQL locale documentée le 20 décembre. La récupération complète de Supabase Auth et des fichiers reste à démontrer.
+- [x] Compte AdSense créé, site déclaré, identifiant éditeur configuré, balise et fichier `/ads.txt` servis. Diffusion désactivée.
+
+<a name="a"></a>
+
+## A — Environnements et récupération
+
+### A1 · P0 · Séparer les données de test et la production
+
+**Responsables — développement et exploitation.** Suivre [Exploitation](docs/EXPLOITATION.md) et [Authentification](docs/AUTHENTIFICATION.md).
+
+- [ ] Inventorier les destinations de `.env.local`, de Vercel Development, Preview et Production sans imprimer les secrets. La documentation indique que le développement peut encore pointer vers la production. Retirer cette liaison avant tout essai manuel.
+- [ ] Créer un projet Supabase de préproduction distinct, une URL stable à accès restreint et une application Discord de test. Laisser les autres préversions sans base. Désactiver indexation, publicités et notifications externes réelles sur cet environnement.
+- [ ] Appliquer les migrations dans l’ordre sur une base vierge. Vérifier les extensions, les fonctions, les politiques RLS, les droits de colonnes et le bucket `fight-screenshots`. Ajouter uniquement des données fictives identifiables, avec deux auteurs et un administrateur.
+- [ ] Configurer le retour Discord vers `/auth/v1/callback` du projet Supabase de test, puis le retour Supabase vers `/auth/callback` sur l’URL exacte du site de test. Conserver PKCE et la validation de `next`.
+- [ ] Vérifier séparément le mode sans configuration Supabase. Les listes sont vides et les comptes désactivés.
+
+**Validation.** Comparer les références de projets avant toute écriture. Vérifier que le site isolé affiche ses seuls contenus fictifs et que son API de santé indique une base opérationnelle. Une réponse HTTP 200 seule ne prouve pas l’isolation.
+
+### A2 · P0 · Récupérer les accès et contrôler les déploiements
+
+**Responsable — propriétaire du projet.**
+
+- [ ] Recenser les accès GitHub, Vercel, Supabase, Discord, Google, messagerie et domaine éventuel. Activer la double authentification disponible et conserver les codes de secours hors dépôt. Retirer les identifiants internes inutiles des documents publics.
+- [ ] Désigner un relais de confiance ou documenter une récupération indépendante du compte Discord principal. Exercer la procédure en préproduction, vérifier le journal puis retirer les privilèges temporaires.
+- [ ] Sur GitHub, protéger `main` contre la suppression et les réécritures forcées. Exiger une demande de fusion et les jobs `check` et `database` de [la CI](.github/workflows/ci.yml). Adapter les règles de livraison d’AGENTS.md lorsque cette protection entre en vigueur.
+- [ ] Vérifier sur une branche de travail qu’un contrôle en échec bloque la fusion. Relire la préversion avant fusion et vérifier que seul le commit validé est promu. Conserver l’identifiant du déploiement stable précédent.
+
+**Validation.** Un responsable peut récupérer l’administration après perte de son accès habituel et une version défaillante ne peut pas atteindre automatiquement le public.
+
+### A3 · P0 · Restaurer les données et les fichiers
+
+**Responsable — exploitation.** Dépend de A1. Voir [sauvegardes Supabase](https://supabase.com/docs/guides/platform/backups).
+
+- [ ] Relever dans Supabase la fréquence, la rétention, les possibilités de restauration à un instant donné et leur coût. Documenter séparément ce qui est couvert pour les tables, Auth, extensions, règles Storage et objets binaires.
+- [ ] Programmer une copie quotidienne chiffrée de la base et des fichiers Storage vers un emplacement indépendant à accès limité. Conserver un inventaire des chemins, tailles et empreintes pour établir la cohérence entre copie et base.
+- [ ] Proposer 30 jours de conservation pour les copies quotidiennes et trois mois pour une copie hebdomadaire du catalogue. Valider ces durées avec la politique de suppression. Versionner la configuration sans secrets et alerter sur une sauvegarde absente ou incomplète.
+- [ ] Restaurer d’abord un jeu fictif complet dans un environnement jetable. Pour une restauration de secours de données réelles, utiliser un environnement dédié strictement isolé, sans envoi externe et sans exposition aux testeurs. Contrôler les comptes, rôles, politiques, relations, notifications et téléchargements de fichiers.
+- [ ] Réappliquer les suppressions intervenues depuis la copie avant toute remise en service. Consigner les écarts et supprimer les copies temporaires après contrôle. Refaire l’exercice chaque mois.
+
+**Validation.** Chronométrer la reprise. Objectifs proposés de moins de 4 h d’indisponibilité et de 24 h de perte maximale. Conserver un rapport daté couvrant aussi les fichiers et les droits d’accès.
+
+### A4 · P0 · Répéter une maintenance et un retour arrière
+
+**Responsables — développement et exploitation.** Dépend de A3.
+
+- [ ] Prévoir un message global et des modes de maintenance complète, lecture seule et suspension ciblée des inscriptions, publications, captures ou annonces. Faire respecter chaque restriction côté serveur et sur les écritures accessibles directement en base.
+- [ ] Déployer sur l’environnement isolé une version compatible avec l’ancien schéma puis le nouveau. Ajouter chaque modification SQL dans une nouvelle migration. Tester les droits dans une transaction annulée et recharger le schéma PostgREST selon la procédure d’exploitation.
+- [ ] Simuler une régression. Geler les écritures concernées, revenir au déploiement Vercel stable et vérifier sa compatibilité SQL. Si nécessaire, préparer une migration corrective. Un retour arrière Vercel ne restaure ni la base ni les fichiers.
+- [ ] Vérifier lecture, connexion et publication de test avant réouverture. Documenter qui décide, qui intervient et qui informe les joueurs.
+
+**Validation.** Un second lecteur peut suivre la procédure et retrouver les contributions créées entre les deux versions sans effacement aveugle.
+
+<a name="b"></a>
+
+## B — Données et sécurité
+
+### B1 · P0 · Rendre la suppression de compte récupérable
+
+**Responsable — développement.** Dépend de A1 et A3. Examiner `src/routes/compte/+page.server.ts`, `src/lib/server/community.ts` et la RPC `delete_own_account`.
+
+L’action actuelle demande la suppression du compte avant le nettoyage des fichiers. [Supabase documente le blocage possible lorsqu’un utilisateur possède des objets Storage](https://supabase.com/docs/guides/auth/managing-user-data). Le test SQL local ne reproduit pas tout le service.
+
+- [ ] Reproduire sur la préproduction avec un compte sans capture, puis plusieurs combats, plusieurs captures et un fichier sans ligne métier. Distinguer une liste réellement vide d’une erreur de lecture.
+- [ ] Enregistrer une demande de suppression confirmée, limiter les nouvelles écritures et inventorier les objets possédés ainsi que les chemins référencés. Conserver un suivi minimal et protégé permettant la reprise.
+- [ ] Définir les étapes de retrait des contenus, de traitement des objets via Storage et de suppression Auth. Vérifier chaque résultat. Ne finaliser la suppression du propriétaire qu’après résolution de la propriété de ses fichiers. Éviter de perdre les références nécessaires si un service échoue.
+- [ ] Préserver l’anonymisation prévue des signalements et des contributions aux combats d’autrui. Vérifier la révocation des sessions sur deux appareils et le traitement des jetons encore valides. Contrôler la réinscription.
+- [ ] Tester refus Storage, interruption, relance et double demande. Afficher un statut en attente ou un échec explicite tant que la procédure reste incomplète.
+
+**Validation.** Après reprise, aucun fichier oublié, compte actif, accès résiduel aux données privées ou suppression chez un autre auteur. Une seconde exécution ne cause aucun dommage.
+
+### B2 · P0 · Fiabiliser la publication et les captures
+
+**Responsable — développement.** Examiner les actions de publication et d’édition, `community.ts`, `imageCompression.ts` et `ScreenshotManager.svelte`.
+
+- [ ] Vérifier signatures, formats, nombre de fichiers, poids unitaire et taille totale côté serveur. Mesurer la requête multipart complète autour du budget de 3,5 Mo et de la [limite de l’hébergement](https://vercel.com/docs/functions/limitations). Traiter les erreurs 413 sans perdre la saisie.
+- [ ] Préparer les nouveaux fichiers avant de remplacer les références existantes. Conserver les anciennes captures jusqu’à confirmation. Définir le sort d’un combat créé dont l’envoi échoue et éviter sa présentation comme publication complète.
+- [ ] Vérifier le nombre de lignes réellement modifiées et les résultats des compensations. Enregistrer les nettoyages à reprendre. Dédupliquer les soumissions et notifier les abonnés une seule fois après succès.
+- [ ] Afficher progression, erreur par fichier et action de reprise. Simuler perte du réseau au troisième fichier, quota atteint, suppression refusée, double clic et modification concurrente.
+- [ ] Comparer périodiquement les chemins référencés aux fichiers présents. Produire d’abord un rapport sans suppression. Exclure les envois en cours et les fichiers récents, faire valider les anomalies puis traiter les orphelins confirmés.
+
+**Validation.** Après chaque incident simulé, l’ancienne version reste utilisable ou une reprise explicite est possible. Aucune réussite fictive, capture perdue ou notification en double.
+
+### B3 · P0 · Rendre le retrait d’une image effectif
+
+**Responsables — développement et modération.**
+
+- [ ] Sur le bucket public de test, relever l’URL d’une capture. Masquer le combat et vérifier depuis un navigateur déconnecté l’ancienne URL, la fiche, les miniatures et les caches. Refaire après suppression.
+- [ ] Choisir une stratégie garantissant le délai de retrait annoncé. Étudier un bucket privé avec contrôle d’accès et liens temporaires, ou une mise en quarantaine des fichiers retirés. Prévoir la migration des anciennes URL et l’expiration des caches.
+- [ ] Ajouter le retrait d’une capture isolée par un responsable habilité, avec motif et historique. Vérifier la republication autorisée et la suppression définitive.
+
+**Validation.** Une ancienne URL ne donne plus accès à l’image après le délai défini. Les autres captures et les droits des auteurs restent intacts.
+
+### B4 · P0 · Isoler les brouillons et vérifier l’export
+
+**Responsable — développement.** Voir `PublicationForm.svelte`, `publicationDraft.ts` et `accountExport.ts`.
+
+- [ ] Remplacer la clé commune par une clé liée au compte, avec version et expiration. Ne jamais attribuer automatiquement un ancien brouillon sans propriétaire au compte suivant.
+- [ ] Prévoir abandon volontaire, nettoyage après succès, déconnexion et suppression. Gérer le stockage local indisponible. Expliquer les préférences et la conservation dans la politique de confidentialité.
+- [ ] Sur un navigateur partagé, créer un brouillon avec A, se déconnecter puis ouvrir le formulaire avec B. Tester aussi expiration, changement d’onglet et échec d’envoi.
+- [ ] Contrôler l’export JSON avec plusieurs pages de contributions. Préciser si les captures sont fournies sous forme de chemins ou de fichiers et comment les récupérer avant suppression.
+
+**Validation.** B ne voit aucune donnée de A. L’export ne contient que les données autorisées du demandeur.
+
+### B5 · P0 · Contrôler les permissions et prévenir les abus
+
+**Responsable — développement.** S’appuyer sur [Sécurité](docs/SECURITE.md), [Base de données](docs/DATABASE.md) et les tests PostgreSQL.
+
+- [ ] Construire une matrice visiteur, auteur, autre membre, membre suspendu, modérateur éventuel et administrateur. Vérifier lecture, écriture et suppression pour combats, captures, profils, favoris, suivis, guides, timecodes, signalements et administration.
+- [ ] Couvrir les contrôles serveur, RLS, droits par colonne, RPC, triggers et journal. Préserver les écritures de publication via RPC, le Markdown sans HTML brut, les validations Zod, les nonces CSP et les redirections internes sûres.
+- [ ] Revoir les secrets de déploiement, accès privilégiés, journaux et messages d’erreur. Retirer les données inutiles, vérifier la rotation et les alertes de dépendances.
+- [ ] Conserver les quotas SQL et compléter les compteurs en mémoire de `rateLimit.ts` par une limite partagée pour les opérations sensibles. Mesurer les tentatives par compte et les volumes de fichiers. Tester la réponse 429 et le retour à la normale sur plusieurs instances isolées.
+- [ ] Identifier les liens externes, afficher leur domaine, vérifier les attributs de sécurité et utiliser `ugc nofollow` lorsque pertinent. Prévoir signalement, blocage d’un domaine et vérification des vidéos privées ou supprimées. Réserver le CAPTCHA aux abus observés.
+
+**Validation.** La matrice des permissions est couverte par des tests reproductibles. Les limites restent efficaces sur plusieurs instances sans bloquer un usage ordinaire.
+
+### B6 · P0 · Détecter et traiter les incidents
+
+**Responsable — exploitation.** Voir `src/lib/server/monitoring.ts` et [le workflow de disponibilité](.github/workflows/uptime.yml).
+
+- [ ] Masquer paramètres sensibles, contenu privé et jetons dans les alertes. Configurer `ERROR_WEBHOOK_URL` côté serveur ou un service équivalent, avec canal privé et destinataire de secours.
+- [ ] Contrôler les notifications GitHub de la surveillance toutes les 15 minutes. Compléter le contrôle de santé par les recherches, le stockage, l’âge des sauvegardes, les migrations et les temps de réponse.
+- [ ] Suivre les 5xx, les échecs OAuth, publication, suppression et nettoyage, les erreurs de déploiement et les quotas. Regrouper les alertes répétées. Associer une action et un responsable à chaque seuil.
+- [ ] Déclencher une erreur contrôlée sur l’environnement isolé. Vérifier réception, diagnostic, limitation du service concerné, retour à la normale et compte rendu.
+
+**Validation.** Une personne reçoit une alerte exploitable sans donnée sensible et sait appliquer A4. Documenter le délai de prise en charge.
+
+<a name="c"></a>
+
+## C — Confiance et modération
+
+### C1 · P0 · Vérifier les droits et les informations publiques
+
+**Responsable — éditeur.** Partir de [Légal](docs/LEGAL.md), [Visuels](docs/VISUELS.md) et des pages `/mentions-legales`, `/cgu`, `/confidentialite`, `/a-propos` et `/soutenir`.
+
+- [ ] Confirmer le statut de l’éditeur, les mentions applicables, l’identité du responsable de publication si nécessaire, les coordonnées de l’hébergeur et le caractère indépendant du site. Tester la réception sur la boîte publique et définir qui répond.
+- [ ] Inventorier marque DOFUS, graphismes Ankama, fichiers locaux et distants Dofindex, cartes, captures et vidéos. Pour chaque famille, consigner source, attribution, conditions de copie, redistribution et usage commercial. Obtenir les accords nécessaires, remplacer ou retirer ce qui reste incertain.
+- [ ] Corriger les formulations ambiguës des CGU, notamment « différer » si le sens voulu est « diffuser ». Définir les droits concédés pour l’affichage, la durée, le retrait, les liens externes, les données de tiers, les mineurs, les sanctions, les recours et la fermeture du service.
+- [ ] Dater et versionner les CGU. Si une preuve d’acceptation doit être conservée, associer la version et la date au bon compte après le retour OAuth. Tester refus, annulation et changement de version.
+- [ ] Vérifier la destination, le bénéficiaire et les informations affichées par Ko-fi sans effectuer de paiement. Clarifier la destination des dons et leur compatibilité avec le statut et l’hébergement.
+
+**Validation.** Les pages correspondent aux usages constatés. Un registre privé documente les autorisations et les restrictions. Une demande de retrait peut être reçue sans connexion.
+
+### C2 · P0 · Vérifier la confidentialité et les services tiers
+
+**Responsables — éditeur et développement.**
+
+- [ ] Pour Discord, Supabase Auth, base, Storage, Vercel, YouTube, Dailymotion, Google, Ko-fi, Dofindex et stockage navigateur, relever les données réellement transmises, finalités, base juridique, destinataires, transferts, durées et effacement.
+- [ ] Contrôler notamment les autorisations Discord, l’avatar, les captures accessibles par URL, le thème, les brouillons, les journaux techniques et d’administration. Vérifier l’exécution réelle des purges prévues, y compris les anciennes valeurs conservées dans le journal.
+- [ ] Dans un profil vierge, relever les connexions réseau et traceurs avant interaction, après lecture vidéo, refus, accord et retrait. Examiner les lecteurs YouTube et Dailymotion et les vidéos directes. Lorsque nécessaire, utiliser une miniature locale et charger le lecteur après le choix approprié. Conserver un lien externe.
+- [ ] Documenter le parcours d’accès, correction, export et suppression. Définir une vérification d’identité proportionnée et une procédure de traitement d’incident de confidentialité. Ne présenter comme actifs que les outils effectivement déployés.
+- [ ] Faire relire selon le contexte de l’éditeur. Consulter les références de la CNIL sur [les droits des personnes](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre3) et [les traceurs](https://www.cnil.fr/fr/cookies-et-autres-traceurs/que-dit-la-loi).
+
+**Validation.** La politique et les observations réseau concordent. Un visiteur peut refuser les usages facultatifs, revenir sur son choix et consulter les contenus accessibles sans ces services.
+
+### C3 · P0 · Organiser le signalement, la sanction et le recours
+
+**Responsable — modération.** Compléter [la procédure existante](docs/MODERATION.md). Dépend de A2 et B3.
+
+- [ ] Définir qui reçoit, examine, décide et réexamine un signalement. Prévoir un remplaçant et un canal de retrait urgent accessible sans compte, avec URL du contenu, motif et contact de réponse.
+- [ ] Couvrir combats, captures, profils, pseudonymes, avatars, biographies, liens, conseils, ressources, timecodes et records. Proposer des motifs adaptés au spam, harcèlement, usurpation, contenus offensants, vie privée, droits, liens dangereux, erreurs et obsolescence.
+- [ ] Prévoir avertissement, suspension temporaire avec échéance, suspension définitive et levée. Conserver motif et historique limité, informer la personne concernée sans révéler l’auteur du signalement et traiter une contestation.
+- [ ] Avant de déléguer, créer un rôle de modération limité aux signalements, retraits, validations et sanctions autorisées. Réserver catalogue, publicité, gestion des rôles et administration sensible aux administrateurs. Vérifier les droits en base et sur le serveur.
+- [ ] Simuler un signalement, un retrait urgent, un recours et une réactivation. Contrôler les anciennes URL, résultats, favoris, caches, badges, notifications et contributions possibles d’un compte suspendu.
+
+**Validation.** Un retrait urgent aboutit et peut être audité. Le modérateur ne peut pas modifier le soutien ou les rôles. À défaut de rôle dédié, réserver les opérations au responsable habilité.
+
+### C4 · P1 · Rendre les records compréhensibles et contestables
+
+**Responsables — rédaction et modération.**
+
+- [ ] Publier un règlement accessible depuis les badges. Expliquer chronométrage, tours, niveaux, solo, compagnons, groupes, preuves, égalités et départage. Comparer les exemples aux RPC des badges.
+- [ ] Distinguer une performance déclarée d’un record vérifié. Définir les preuves recevables, la validation par un responsable, la contestation, le suivi des corrections et la détection des incohérences.
+- [ ] Définir comment distinguer les records historiques de ceux de la version courante. Préserver la version du combat d’origine.
+- [ ] Tester deux résultats à égalité, une correction, un masquage et une suppression. Contrôler les badges des fiches, profils, donjons, bibliothèque et palmarès après expiration du cache.
+
+**Validation.** Chaque distinction est explicable à partir du règlement et des données publiées. Aucune mention « vérifié » sans contrôle réel.
+
+<a name="d"></a>
+
+## D — Bêta
+
+### D1 · P0 · Valider une session Discord de bout en bout
+
+**Responsables — développement et testeurs internes.** Dépend de A1, B1 à B5. Utiliser uniquement la préproduction et des comptes dédiés.
+
+1. Partir d’un lien profond vers un combat puis vers une publication. Accepter les CGU, effectuer la connexion Discord réelle et vérifier le retour à l’endroit attendu. Refaire avec refus, annulation, session expirée et fournisseur indisponible.
+2. Tester un pseudo déjà pris, un avatar absent, le changement de pseudo ou d’avatar Discord et la modification des liens publics. Contrôler les données effectivement reçues et celles visibles par un visiteur.
+3. Publier un combat avec vidéo, version, succès, composition, équipement et captures. Modifier le combat, vérifier sa fiche, la recherche et les notifications.
+4. Avec le second membre, ajouter un favori, suivre l’auteur, enregistrer un filtre, proposer un timecode et un conseil. Avec l’auteur, accepter puis refuser des propositions distinctes. Vérifier les droits et le retour après rechargement.
+5. Signaler, traiter, masquer, rétablir et suspendre selon C3. Vérifier l’effet depuis une seconde session. Tester déconnexion et expiration sur deux appareils.
+6. Exporter le compte, supprimer une publication puis le compte avec captures selon B1. Essayer de se réinscrire et documenter la conduite à tenir en cas de perte du compte Discord, sans contourner la vérification d’identité.
+
+**Validation.** Cocher après un parcours complet et un parcours interrompu avec reprise. Consigner appareil, navigateur, révision, résultat et référence de toute anomalie.
+
+- [ ] Parcours réels validés par les deux membres et le responsable de modération.
+
+### D2 · P0 · Vérifier les appareils et les connexions lentes
+
+**Responsable — qualité.** Utiliser [la grille de qualité](docs/QUALITE.md). Pour chaque ligne, relever appareil, version, orientation, réseau, scénario et résultat.
+
+| À valider                                | Scénarios minimum                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| iPhone physique, Safari                  | Retour OAuth, clavier, sélection de fichiers, lecture vidéo, rotation, retour arrière       |
+| Android physique, Chrome                 | Connexion, filtres tactiles, compression, envoi multiple, reprise après perte réseau        |
+| Navigateur intégré Discord               | Ouverture d’un lien, connexion, retour, possibilité de continuer dans le navigateur système |
+| Ordinateur Chrome et Firefox             | Navigation clavier, recherche, édition, captures, export et modération                      |
+| Tablette et Safari macOS                 | Mise en page intermédiaire, zoom, menus, lecteur et galerie                                 |
+| Connexion lente et bloqueur publicitaire | Consultation, messages d’attente, consentement, absence de blocage global                   |
+
+- [ ] Vérifier sur les deux téléphones l’accueil, les filtres cumulés, la pagination, la galerie, les timecodes, le profil, le formulaire, la modification et la suppression. Refaire les écrans critiques en thèmes clair et sombre.
+- [ ] Contrôler débordements, cibles tactiles, clavier virtuel, maintien de la saisie et retour à la position précédente. Rejouer les anomalies après correction.
+
+**Validation.** Aucun blocage d’authentification, de consultation ou de publication sur les parcours prioritaires. Documenter les appareils non couverts et les solutions de repli.
+
+### D3 · P1 · Compléter l’accessibilité manuelle
+
+**Responsable — qualité.**
+
+- [ ] Parcourir la recherche, les filtres, les dialogues, la galerie et la publication sans souris. Vérifier ordre du focus, focus visible, fermeture avec Échap et retour au déclencheur.
+- [ ] Avec VoiceOver et TalkBack ou NVDA, contrôler les titres, libellés, erreurs, mises à jour des résultats, notifications, badges et alternatives des images. Les décorations doivent rester silencieuses.
+- [ ] Tester zoom 200 %, réduction des animations, thèmes, survol, erreur et états désactivés. Vérifier que les couleurs ne portent jamais seules le sens. Compléter les tests axe et visuels.
+
+**Validation.** Un joueur peut chercher et partager un combat au clavier et comprendre un échec au lecteur d’écran. Traiter tout blocage du parcours principal en P0.
+
+### D4 · P0 · Organiser une bêta accompagnée
+
+**Responsable — communauté.** Commencer après A à C et D1. Le site étant public, limiter d’abord les invitations et préciser où les contributions seront visibles. Une bêta réellement privée demande un accès restreint.
+
+- [ ] Inviter 5 à 10 joueurs de profils variés, dont des débutants, spécialistes solo et succès, joueurs mobiles et 2 à 3 créateurs si possible. Identifier un ou deux relais de modération.
+- [ ] Donner trois missions sans démonstration préalable. Trouver un combat adapté à son équipe, publier une stratégie puis retrouver et corriger sa publication. Observer où le joueur hésite ou abandonne.
+- [ ] Recueillir les retours avec URL, appareil, étapes, résultat attendu et observé. Demander des captures expurgées. Classer chaque retour par gravité et fréquence puis attribuer sa correction.
+- [ ] Refaire les scénarios corrigés avec les participants. Recueillir leur accord avant toute réutilisation de leur contenu. Garder les données fictives en préproduction.
+
+**Validation.** Les missions sont réalisables sans assistance. Aucun problème ouvert de perte de données, confidentialité, accès indu ou blocage du parcours principal.
+
+<a name="e"></a>
+
+## E — Contenus et découverte
+
+### E1 · P1 · Constituer un catalogue de départ
+
+**Responsables — rédaction et communauté.** Le sitemap de l’audit comptait 2 combats, 1 auteur, 147 donjons, 20 classes et 504 succès. Actualiser ces mesures avant de décider. Une page de catalogue peut exister sans stratégie publiée.
+
+| Indicateur              | Cible proposée avant annonce | Cible de suivi |
+| ----------------------- | ---------------------------- | -------------- |
+| Combats utiles          | 30 à 50                      | 200 ou plus    |
+| Auteurs distincts       | 5 à 10                       | 50 ou plus     |
+| Donjons avec combat     | 15 à 25                      | 75 ou plus     |
+| Classes représentées    | 10 à 15                      | 20             |
+| Guides rédigés          | 5 à 10                       | 30 ou plus     |
+| Conseils communautaires | 20 ou plus                   | 100 ou plus    |
+
+- [ ] Construire une grille donjon, niveau, classe, groupe, succès et version. Prioriser les recherches sans réponse et répartir les sujets entre auteurs.
+- [ ] Varier solo, duo, équipe de quatre, bas et haut niveaux, niveau 200, équipements accessibles, classes peu représentées, records, succès difficiles et cumulés.
+- [ ] Pour chaque combat, vérifier droit de publication, crédit, disponibilité de la vidéo, version, groupe, niveau, tours, durée et succès. Ajouter stratégie originale, placement, équipement, moments décisifs, erreurs et alternatives. Masquer toute donnée privée dans les captures.
+- [ ] Compléter le guide d’analyse existant par des guides de préparation, premier donjon difficile, solo, duo, composition, placement, équipements, réduction des tours, publication et badges. Faire relire chaque guide par un autre joueur.
+- [ ] Sur les statistiques, afficher les effectifs et signaler les petits échantillons. Vérifier la cohérence des compteurs avec les contenus visibles.
+
+**Validation.** Échantillonner dix recherches représentatives, compter les réponses utiles et noter les manques. Si le catalogue reste trop étroit, cibler les invitations sur les donjons couverts et poursuivre les contributions avant l’annonce générale.
+
+### E2 · P1 · Aider le joueur sans résultat
+
+**Responsable — développement.**
+
+- [ ] Pour un donjon vide, proposer « Publier le premier combat » avec donjon présélectionné, y compris après connexion. Pour un filtre sans résultat, montrer les critères actifs, leur retrait individuel et la réinitialisation.
+- [ ] Proposer explicitement composition partielle, autres versions ou combats voisins, sans modifier la recherche à l’insu du joueur. Distinguer absence de contenu, chargement et erreur réseau avec reprise.
+- [ ] Donner accès depuis l’accueil à la recherche, aux derniers combats, aux guides et à la contribution. Tester des accès rapides solo, duo, succès, records et classes. Éviter les sections vides ou redondantes.
+
+**Validation.** Zéro résultat, catalogue vide et panne réseau conduisent chacun à une action pertinente. Retour arrière, lien partagé et rechargement préservent les critères.
+
+### E3 · P1 · Simplifier la publication et maintenir la version du jeu
+
+**Responsables — développement et rédaction.**
+
+- [ ] Proposer un exemple et un modèle facultatif avec préparation, équipement, placement, déroulement, points clés, erreurs et alternatives. Ajouter aperçu Markdown et vidéo, détection des vidéos indisponibles ou non intégrables et aperçu des captures.
+- [ ] Afficher sauvegarde du brouillon, progression, confirmation avant abandon d’une modification, confirmation finale et partage du lien. Étudier la duplication d’un ancien combat en exigeant une relecture des valeurs.
+- [ ] À chaque mise à jour de DOFUS, vérifier la source de version et actualiser `src/lib/gameVersion.ts`. Nommer un responsable. Étudier la gestion depuis l’administration avec validation et historique.
+- [ ] Distinguer version originale, version inconnue et stratégie confirmée sur une version récente. Permettre le signalement d’un contenu obsolète et relier les règles de classement à C4.
+
+**Validation.** Un nouvel auteur termine sa première publication, sait si elle est enregistrée et peut la partager. La mise à jour du jeu ne réécrit aucun combat historique.
+
+### E4 · P1 · Évaluer la recherche globale et l’exploration
+
+**Responsables — produit et développement.**
+
+- [ ] Prototyper une recherche commune par donjon, boss, classe, succès, combat, auteur et guide. Grouper et limiter les résultats par catégorie. Réutiliser la combobox, l’annulation des requêtes et la recherche sans accents. Garder les requêtes paginées et les contenus masqués hors résultats.
+- [ ] Tester clavier, tactile, raccourci facultatif Ctrl + K, erreurs réseau et liens directs. Comparer avec le parcours actuel sur les missions D4 avant de décider de l’intégration.
+- [ ] Étudier les raccourcis vers combats similaires, rapides, récents, appréciés, accessibles ou détaillés, la sélection communautaire et la découverte aléatoire. Retenir ceux qui disposent de contenu.
+
+**Validation.** Une recherche de boss conduit à la bonne fiche sur mobile et ordinateur. Reporter la recherche globale si les parcours existants donnent déjà satisfaction et inscrire la décision.
+
+<a name="f"></a>
+
+## F — Visibilité et capacité
+
+### F1 · P1 · Choisir le domaine et contrôler le référencement
+
+**Responsables — propriétaire et développement.**
+
+- [ ] Décider avant la campagne de conserver le domaine actuel ou d’acquérir un domaine personnalisé. Vérifier disponibilité, coût de renouvellement, droits sur le nom et récupération des accès avant tout achat. Un domaine personnalisé reste facultatif.
+- [ ] En cas de changement, préparer DNS, HTTPS, `SITE_URL`, retours OAuth exacts, redirections permanentes conservant chemins et paramètres, URL canoniques, sitemap, robots, liens publics, mentions légales, Search Console, AdSense et `ads.txt`. Conserver l’ancien domaine pendant la transition.
+- [ ] Inventorier donjons, classes et succès sans combat, conseil ni texte utile. Enrichir les pages avec explications originales et liens pertinents. Réserver le sitemap aux pages indexables. Pour les fiches temporairement trop pauvres, étudier `noindex` jusqu’à enrichissement.
+- [ ] Relire `Seo.svelte`, `src/lib/server/catalogue.ts` et les routes sitemap et robots. Distinguer filtres et véritables pages paginées, contrôler la canonical de la page 2 et utiliser la date de modification réelle si elle est disponible. Prévoir cache et découpage du sitemap lorsqu’il grossit.
+- [ ] Vérifier titres, descriptions, fil d’Ariane, données structurées pertinentes, images Open Graph et aperçu Discord pour un donjon, une fiche, un record et un guide. Exclure comptes, administration et préproduction de l’indexation.
+- [ ] Valider la propriété du site dans Google Search Console, envoyer le sitemap puis examiner les exclusions, erreurs et requêtes chaque semaine. Envisager Bing Webmaster Tools.
+
+**Validation.** Les liens publics échantillonnés aboutissent en HTTPS sans boucle. Les pages proposées à l’indexation sont utiles, accessibles anonymement et cohérentes avec leur canonical.
+
+### F2 · P1 · Mesurer la capacité et corriger les plafonds
+
+**Responsables — développement et exploitation.** Utiliser une base jetable et des données synthétiques. Ne jamais lancer d’essai de charge sur la production ni sur des services tiers.
+
+- [ ] Préparer successivement 100 combats et 50 comptes, 1 000 et 500, 10 000 et 5 000. Réserver le scénario 100 000 et 25 000 aux besoins de croissance. Fixer un plafond de coût, des conditions d’arrêt et la charge attendue pendant l’annonce.
+- [ ] Mesurer à froid puis à chaud la recherche instantanée, les filtres combinés, statistiques, badges, profils, palmarès, administration, sitemap, envois concurrents et lecture des captures. Noter latence médiane et au 95e centile, erreurs, mémoire, connexions, trafic sortant et stockage.
+- [ ] Tester 999, 1 000 et 1 001 lignes. Contrôler `admin_list_users`, `get_contributor_leaderboard`, le catalogue administrateur et la bibliothèque après 50 pages, retour et rechargement. Paginer en SQL avec ordre stable et vérifier totaux, doublons et omissions.
+- [ ] Examiner les requêtes lentes avant d’ajouter des index, notamment `pg_trgm` et GIN si la recherche le justifie. Mesurer l’intérêt du cache des badges, du sitemap et des lectures anonymes. Ne jamais partager de réponse personnalisée entre comptes. Vérifier l’invalidation après modération.
+- [ ] Contrôler Auth, bande passante, stockage, fonctions, base et facturation Vercel/Supabase. Définir alertes et mesures graduées, par exemple surveillance renforcée à 70 % et limitation des fonctions coûteuses à 90 % du budget choisi.
+
+**Validation.** Joindre les mesures, le plus grand volume validé et les seuils de suspension de la campagne. Toute perte de données, fuite entre comptes ou saturation au trafic attendu devient P0.
+
+### F3 · P1 · Contrôler l’interface et le poids des images
+
+**Responsables — design et qualité.**
+
+- [ ] Vérifier lisibilité du logo, favicon, accueil, cartes, états vides, chargement, erreur et 404. Garder les filtres et badges allégés ainsi que le graphique Statistiques. Conserver les visuels utiles à l’identification des boss, classes et succès.
+- [ ] Réserver les dimensions des images, adapter les formats et résolutions, différer le hors-écran, éviter les doublons et prévoir un repli pour les fichiers distants indisponibles. Autoriser une copie locale ou un cache seulement après C1.
+- [ ] Mesurer les pages importantes en mobile et bureau, clair et sombre. Comparer aux seuils de [qualité](docs/QUALITE.md). Examiner les différences visuelles avant toute mise à jour des références.
+
+**Validation.** Aucun décalage gênant au chargement, navigation lisible à toutes les tailles et contrôles de performance Playwright réussis.
+
+### F4 · P1 · Préparer la mesure d’usage et le suivi administratif
+
+**Responsables — produit et exploitation.**
+
+- [ ] Choisir une mesure minimale compatible avec C2. Définir le calcul de chaque indicateur, sa durée de conservation et les personnes autorisées. Éviter la conservation de recherches libres et d’identifiants inutiles.
+- [ ] Suivre fréquentation, retours, appareils, nouveaux comptes et contributeurs, combats par semaine, recherches infructueuses, donjons demandés, abandons, erreurs d’envoi, vidéos indisponibles et délais de modération.
+- [ ] Préparer un relevé hebdomadaire ou un tableau de bord privé avec signalements, état du stockage, quotas, erreurs, dernière sauvegarde, version du jeu et donjons sans combat. Vérifier les permissions.
+
+**Validation.** L’équipe peut expliquer une baisse de publications et identifier les trois besoins prioritaires de la semaine à partir de données agrégées.
+
+<a name="g"></a>
+
+## G — Ouverture
+
+### G1 · P1 · Préparer la communication et l’assistance
+
+**Responsable — communauté.**
+
+- [ ] Préparer présentation courte et détaillée, captures bureau et mobile, démonstration, illustration, FAQ, canal de retour, contact partenariat et messages adaptés aux créateurs et aux communautés. Demander l’accord des responsables avant toute annonce externe.
+- [ ] Si un serveur Discord est retenu, ouvrir accueil, règlement, annonces, demandes de combats, records, contributions, suggestions et bugs. Restreindre modération, incidents et alertes à l’équipe. Tester les permissions depuis un compte membre.
+- [ ] Préparer le planning de présence du jour J, un message d’incident et une réponse type aux problèmes de connexion. Décider qui peut interrompre les invitations.
+- [ ] Mettre à jour [TODO.md](TODO.md) et les documents d’exploitation, modération, qualité, sécurité et légal. Distinguer historique et tâches ouvertes. Documenter versions, incidents, sauvegardes, règles des records, catalogue, services externes et coûts. Utiliser les documents existants ou créer une fiche dédiée si nécessaire.
+
+**Validation.** Chaque annonce renvoie vers un contenu disponible. Un nouveau joueur sait où commencer, demander de l’aide et signaler un problème.
+
+### G2 · P0 · Valider la version candidate à J−2
+
+**Responsable — développement.** Utiliser Node 24, un dépôt propre, les mocks Playwright et PostgreSQL jetable. Vérifier toute destination de base avant les commandes. Exécuter les contrôles depuis la racine.
+
+```bash
+git status -sb
+git rev-parse HEAD
+node --version
+npm ci
+npm run lint
+npm run format:check
+npm run check
+npm test
+npm run build
+npm run test:coverage
+npm run test:db
+npm run audit:deps
+git diff --check
+```
+
+- [ ] Arrêter à la première erreur. Corriger, rejouer les contrôles concernés puis vérifier la suite complète sur la même révision. Attendre zéro erreur et avertissement Svelte, compilation réussie, seuils de couverture et audit satisfaits, tests PostgreSQL et navigateur réussis.
+- [ ] Vérifier les jobs GitHub `check` et `database`, les migrations en attente, l’absence de secrets dans les changements, les paramètres d’environnement et l’identifiant du déploiement de repli.
+- [ ] Rejouer D1 et les parcours prioritaires D2 sur la version candidate isolée. Associer les liens des résultats au procès-verbal G3. Tout changement ultérieur impose de revalider ce qu’il affecte.
+
+**Validation.** Les preuves portent sur la révision exacte à publier. Un test indisponible est signalé comme non vérifié.
+
+### G3 · P0 · Prendre la décision à J−1
+
+**Responsables — propriétaire, exploitation et modération.** Remplir une copie de cette fiche pour chaque tentative d’ouverture.
+
+| Contrôle   | Critère de passage                                                                       | Preuve / responsable |
+| ---------- | ---------------------------------------------------------------------------------------- | -------------------- |
+| A1–A4      | Isolation, accès de secours, sauvegarde récupérable et retour arrière démontrés          | À remplir            |
+| B1–B4      | Compte supprimable avec captures, reprise fiable, retrait vérifié et brouillons privés   | À remplir            |
+| B5–B6      | Droits vérifiés, limites en place et alertes reçues                                      | À remplir            |
+| C1–C3      | Droits documentés, confidentialité conforme aux usages, retrait et recours opérationnels | À remplir            |
+| D1–D4      | Connexion, publication, mobile et bêta validés, aucun incident critique ouvert           | À remplir            |
+| C4, E et F | Règles des records, contenu, découverte, référencement, trafic et coûts examinés         | À remplir            |
+| G1–G2      | Assistance disponible, version exacte validée et plan de repli connu                     | À remplir            |
+| H          | Publicité désactivée ou validation PUB complète                                          | À remplir            |
+
+- [ ] Consigner date, révision, décisionnaire, volume d’invitations prévu, seuils d’arrêt et heure du prochain bilan.
+- [ ] Pour chaque P1 restant, indiquer risque, mesure provisoire, responsable et date de correction.
+- [ ] Choisir une seule décision. **Reporter** si un P0 manque ou si une atteinte aux données demeure possible. **Limiter les invitations** si le catalogue ou la capacité ne couvre qu’un groupe ciblé. **Ouvrir à tous** lorsque les P0 sont validés et les risques restants acceptés.
+
+### G4 · P0 · Déployer et vérifier le jour J
+
+**Responsable — exploitation.** Appliquer la décision G3. L’annonce peut concerner une version déjà en ligne.
+
+1. Confirmer la dernière sauvegarde, la disponibilité des responsables et l’état initial du site. Éviter les changements sans rapport avec le lancement.
+2. Si une nouvelle version est nécessaire, suivre [la procédure de déploiement](docs/EXPLOITATION.md). Vérifier la révision et le statut du déploiement automatique avant toute intervention manuelle. Éviter un déploiement en double.
+3. Contrôler uniquement en lecture les pages publiques. Adapter le domaine si F1 l’a changé.
+
+```bash
+site=https://dofight.vercel.app
+curl -fsS "$site/api/health"
+for path in / /combats /guides /statistiques /connexion /a-propos /soutenir /robots.txt /sitemap.xml; do
+  curl -fsS -o /dev/null -w "%{http_code} %{url_effective}\\n" "$site$path" || break
+done
+```
+
+4. Exiger `ok: true` et `database: "ok"`, puis vérifier manuellement un combat public existant, ses images, un donjon, une classe, un auteur, les liens de contact et le mode publicitaire décidé. Examiner toute redirection inattendue, réponse vide ou erreur.
+5. Commencer par un premier canal autorisé. Observer pendant 30 à 60 minutes les erreurs, latences, quotas, retours et signalements. Élargir uniquement si le service reste dans les limites définies en F2.
+
+**Arrêt immédiat.** En cas de perte de données, exposition de contenu privé, impossibilité de modérer, panne de connexion ou dépassement des seuils convenus, suspendre les annonces, protéger les écritures concernées, appliquer A4 et informer les joueurs. Consigner l’incident et refaire G3 avant reprise.
+
+- [ ] Noter révision en ligne, heure, résultats des contrôles, anomalies et décision d’élargissement.
+
+### G5 · P1 · Assurer le suivi
+
+- [ ] **J+1** — Vérifier sauvegarde nocturne, erreurs, temps de réponse, dépenses, signalements et difficultés de publication. Corriger les régressions urgentes.
+- [ ] **J+7** — Réunir les retours, comparer les recherches sans réponse aux contributions, contrôler Search Console, les liens vidéo et les temps de modération. Publier les priorités retenues.
+- [ ] **J+30** — Refaire la restauration, revoir accès, quotas, disponibilité des responsables, coût par mois et progression du catalogue. Réévaluer H et I.
+
+<a name="h"></a>
+
+## H — Publicité, décision séparée
+
+**Responsable — éditeur.** En l’absence d’une validation complète, conserver la diffusion désactivée. Le lancement gratuit peut suivre G indépendamment.
+
+### H1 · PUB · Confirmer l’hébergement et les droits
+
+- [ ] Relever l’offre actuelle. L’audit indiquait Vercel Hobby. Comparer l’usage envisagé aux [conditions Vercel](https://vercel.com/legal/terms), y compris le soutien financier. Si nécessaire, obtenir une confirmation écrite, choisir une offre compatible ou préparer une migration chiffrée.
+- [ ] Reprendre C1 pour la diffusion commerciale des images et contenus communautaires. Vérifier le statut de l’éditeur, les obligations liées aux revenus et les informations publiques avant activation.
+
+**Validation.** Conserver la décision, les conditions applicables, le coût prévisionnel et les justificatifs. Ne pas engager d’abonnement sans décision du propriétaire.
+
+### H2 · PUB · Vérifier le domaine et l’examen Google
+
+- [ ] Comparer le domaine final, la balise éditeur dans le HTML et la ligne DIRECT de `/ads.txt` aux valeurs du compte. Vérifier une réponse publique lisible à la racine. Après changement de domaine, refaire la vérification.
+- [ ] Dans AdSense, ouvrir Sites et contrôler séparément la propriété, la détection du fichier et le statut d’examen. Demander l’examen s’il manque après enrichissement du contenu. Dater le résultat et traiter les motifs précis d’un éventuel refus.
+- [ ] Relire les [consignes de vérification](https://support.google.com/adsense/answer/7584263?hl=fr) et les [règles relatives à la valeur des contenus](https://support.google.com/publisherpolicies/answer/11112688?hl=fr). Les objectifs E1 ne garantissent aucune approbation.
+
+**Validation.** L’état est confirmé dans le compte éditeur. La disponibilité du fichier seule ne suffit pas.
+
+### H3 · PUB · Configurer le consentement, tester et limiter la diffusion
+
+- [ ] Vérifier les [exigences Google sur les CMP certifiées](https://support.google.com/adsense/answer/13554116?hl=fr) pour les territoires visés. Configurer le message et le mécanisme de gestion du consentement dans AdSense. Vérifier que la CMP fonctionne même lorsque la publicité est bloquée.
+- [ ] Créer un premier emplacement manuel pour `/soutenir`. Configurer `ADSENSE_SLOT` ou l’entrée d’administration prévue, sans doublon. Conserver les annonces automatiques désactivées. Écarter les pages vides, privées, juridiques, formulaires, fenêtres intrusives et zones proches des commandes vidéo.
+- [ ] En environnement isolé avec annonces de test, vérifier visite initiale, refus, accord, retrait, expiration, CMP indisponible, bloqueur et navigation vers une autre page. Contrôler requêtes, stockage, signaux de consentement, CSP, mise en page mobile et absence de chargement prématuré.
+- [ ] Actualiser la politique de confidentialité. Ne définir `ADSENSE_CMP_CERTIFIED=true` en production qu’après H1, H2 et validation de la CMP réelle. Cette variable déclare un état de configuration et ne recueille aucun consentement.
+- [ ] Vérifier le rendu sans cliquer sur ses annonces ni encourager les visiteurs à le faire. Prévoir la désactivation immédiate via la configuration et le redéploiement vérifié. Réserver toute extension aux fins de guides ou de fiches riches après un bilan.
+
+**Validation.** Un visiteur peut refuser ou retirer son accord et continuer à utiliser Dofight. En cas de doute, désactiver la diffusion, vérifier l’absence de chargement et documenter le problème.
+
+<a name="i"></a>
+
+## I — Améliorations après les premiers retours
+
+Ces sujets P2 n’empêchent pas l’ouverture. Choisir les prochains travaux selon les résultats de G5.
+
+| Besoin observé                    | Première étape                                                                                                                                    | Critère de réussite                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Demandes de combats sans réponse  | Prototyper une demande avec donjon, classes, succès, niveau, version, texte, vote « Moi aussi », responsable et état résolu                       | Un combat correspondant clôt la demande et avertit les abonnés volontaires |
+| Difficulté à retrouver un contenu | Tester préférences de classe, donjons favoris, version, affichage compact, historique facultatif et gestion des brouillons                        | Préférences privées, modifiables et effaçables                             |
+| Partage et lecture sur mobile     | Ajouter copie de lien et de timecode, partage natif, galerie agrandie au clavier et par balayage, retour à la position précédente et haut de page | Le lien rouvre le bon instant et le retour conserve la recherche           |
+| Besoin de suivi                   | Étudier page de nouveautés, encart d’accueil, tableau de bord personnel, sessions, notifications et annonces Discord facultatives                 | Le joueur choisit ce qu’il suit et peut se désabonner                      |
+| Maintenance difficile             | Mutualiser les suggestions et leur temporisation, surveiller les images distantes, documenter les mises à jour du catalogue et les dépendances    | Tests de recherche inchangés et procédure de mise à jour reproductible     |
+
+**Hors périmètre du lancement.** Reporter l’application native, la messagerie, le forum, les commentaires complets, la boutique, les abonnements, la monnaie virtuelle, les niveaux de compte, les recommandations par IA, le simulateur, les quêtes et expéditions, la traduction complète, les notifications push, les fournisseurs de connexion supplémentaires et les refontes générales. Réexaminer uniquement avec un besoin démontré et une estimation de maintenance.

@@ -2,6 +2,8 @@
 
 Mise à jour : décembre 2026.
 
+Pour les étapes, les critères de validation et la décision d’ouverture, suivre la [feuille de route](roadmap.md).
+
 ## Fait récemment
 
 - [x] Alléger les badges, les filtres et les titres de statistiques, retirer les icônes de Mon compte et des captures, harmoniser les liens Statistiques avec un graphique local.
@@ -67,7 +69,8 @@ Mise à jour : décembre 2026.
 - [x] Publier le contact dédié sur les deux pages légales.
 - [x] Séparer les consignes de travail des références techniques, ajouter À propos, le guide d’analyse et les explications sur les dons et la participation.
 - [x] Préparer la vérification AdSense avant diffusion et afficher la configuration dans l’administration.
-- [ ] Créer le compte éditeur, déclarer Dofight, renseigner `ADSENSE_CLIENT` et demander l’examen du site à Google.
+- [x] Créer le compte éditeur, déclarer Dofight et renseigner `ADSENSE_CLIENT`.
+- [ ] Vérifier dans AdSense la détection du fichier ads.txt et le statut du site, puis demander l’examen si nécessaire (étape H2 de la feuille de route).
 - [x] **Vérifier les URL de redirection Supabase** : Site URL `https://dofight.vercel.app` et URL autorisées `https://dofight.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` configurées et vérifiées dans `auth.flow_state` (URL exactes, le retour `next` passe par un cookie court ; voir `docs/AUTHENTIFICATION.md`).
 - [ ] **Confirmer le redirect Discord au premier test réel** : l’URL `https://kxjwnauxlysevrqeozfv.supabase.co/auth/v1/callback` doit être déclarée dans l’application Discord ; Discord ne la valide qu’après connexion, donc elle sera confirmée par le premier parcours réel.
 - [x] **Retirer `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` et `SUPABASE_SECRET_KEY` des variables d'exécution Vercel** : fait (l'application ne s'en sert pas).
