@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encounterSchema, fightSchema, formatDuration, formatPublicationDate, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
+import { encounterSchema, fightSchema, formatDuration, formatPublicationDate, isPublicFightKind, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
 import {
 	getDungeonDetails, getFight, getPublicStatistics, getPublicStats, listAuthorFights, listClasses,
 	listFavoriteFights, listFightsPage, listLatestFights, listReferences, listSitemapData, parseLibraryFilters,
@@ -103,6 +103,10 @@ describe('schémas publics', () => {
 	it('accepte les rencontres et combats sans champ de démonstration', () => {
 		const encounter = encounterSchema.parse({ id: 'grange-du-tournesol', title: 'Grange du Tournesol Affamé', kind: 'Donjon', level: 20 });
 		expect(encounter.id).toBe('grange-du-tournesol');
+		expect(encounterSchema.parse({ id: 'expedition-test', title: 'Expédition - Test', kind: 'Expédition', level: 200 }).kind).toBe('Expédition');
+		expect(isPublicFightKind('Donjon')).toBe(true);
+		expect(isPublicFightKind('Quête')).toBe(false);
+		expect(isPublicFightKind('Expédition')).toBe(false);
 		const fight = fightSchema.parse({
 			id: 'combat-grange-tournesol', title: 'Grange du Tournesol Affamé', kind: 'Donjon', level: 20,
 			team: ['Pandawa'], participants: [{ class_id: 'pandawa', name: 'Pandawa', level: 200, stuff: null }],

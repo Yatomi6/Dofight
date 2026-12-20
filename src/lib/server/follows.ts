@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
+import { PUBLIC_FIGHT_KINDS } from '../catalogue.js';
 import { parseNotificationChanges, type NotificationChange } from '../follows.js';
 
 type Supabase = NonNullable<App.Locals['supabase']>;
@@ -71,7 +72,7 @@ export async function listUserNotifications(supabase: Supabase, userId: string, 
 	const fightIds = [...new Set(rows.map((row) => row.fight_id).filter((id): id is string => Boolean(id)))];
 	const authorIds = [...new Set(rows.map((row) => row.author_id).filter((id): id is string => Boolean(id)))];
 	const [fightsResult, profilesResult] = await Promise.all([
-		fightIds.length ? supabase.from('fight_catalogue').select('id,title').in('id', fightIds) : Promise.resolve({ data: [], error: null }),
+		fightIds.length ? supabase.from('fight_catalogue').select('id,title').in('id', fightIds).in('kind', PUBLIC_FIGHT_KINDS) : Promise.resolve({ data: [], error: null }),
 		authorIds.length ? supabase.from('profiles').select('id,display_name').in('id', authorIds) : Promise.resolve({ data: [], error: null })
 	]);
 	const titles = new Map<string, string>();

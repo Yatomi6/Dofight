@@ -30,7 +30,7 @@ Voir `AGENTS.md` pour la référence complète (structure, vue `fight_catalogue`
 - Toute action d'administration doit être autorisée par `requireAdmin` + RLS `public.is_admin()`, et laisser une trace via les triggers d'audit.
 - Ne jamais exposer de clé `service_role` dans l'application déployée : elle n'est pas nécessaire au fonctionnement du site.
 - Pagination obligatoire pour toute liste publique (PostgREST coupe à 1000 lignes) : `listFightsPage` (20 par page, filtres SQL sur `fight_catalogue`), `search_dungeons` (max 50), `get_public_stats` (agrégat SQL). Ne jamais charger tout le catalogue dans une page ou l'envoyer au client.
-- Les pages publiques n'affichent que les donjons publiés via `PUBLIC_FIGHT_KINDS` ; garder ce filtre centralisé et documenté.
+- Les pages publiques n'affichent que les donjons publiés via `PUBLIC_FIGHT_KINDS` ; les quêtes et les expéditions restent en stock en base (types `Quête` et `Expédition`) mais masquées du public. Garder ce filtre centralisé et documenté.
 
 ## Administration et modération
 

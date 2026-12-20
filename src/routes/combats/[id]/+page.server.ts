@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
+import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
 import { getFight } from '#lib/server/catalogue.js';
 import { getFavoriteState, getFightManagementAccess, listFightScreenshots, listFightTimestamps, removeFightScreenshotRows } from '#lib/server/community.js';
 import { isAdmin } from '#lib/server/admin.js';
@@ -79,7 +80,7 @@ export const actions: Actions = {
 		const fightIdResult = fightIdSchema.safeParse(params.id);
 		if (!fightIdResult.success) return fail(400, { message: 'Combat invalide.' });
 		const fightId = fightIdResult.data;
-		const published = await supabase.from('fights').select('id').eq('id', fightId).eq('published', true).maybeSingle();
+		const published = await supabase.from('fight_catalogue').select('id').eq('id', fightId).in('kind', PUBLIC_FIGHT_KINDS).maybeSingle();
 		if (published.error) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
 		if (!published.data) return fail(404, { message: 'Combat introuvable.' });
 		const existing = await supabase.from('fight_favorites').select('fight_id')

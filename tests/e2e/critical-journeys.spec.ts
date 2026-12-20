@@ -348,6 +348,16 @@ test.describe('parcours critiques de la bibliothèque', () => {
 
 		await page.goto('/donjons');
 		await expect(page.getByRole('heading', { level: 1, name: 'Donjons' })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Expédition/ })).toHaveCount(0);
+		const expeditionSearch = await page.request.get('/api/dungeons?q=Exp%C3%A9dition');
+		expect(expeditionSearch.ok()).toBe(true);
+		expect(await expeditionSearch.json()).toEqual({ dungeons: [], total: 0 });
+		const expeditionDetails = await page.request.get('/api/dungeons/expedition-test');
+		expect(expeditionDetails.status()).toBe(404);
+		const expeditionPage = await page.goto('/donjons/expedition-test');
+		expect(expeditionPage?.status()).toBe(404);
+		await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
+		await page.goto('/donjons');
 		await page.getByRole('link', { name: /Grange du Tournesol Affamé/ }).click();
 		await expect(page).toHaveURL(/\/donjons\/grange-du-tournesol$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();

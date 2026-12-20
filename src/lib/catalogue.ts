@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { fightBadgeSchema } from './badges.js';
 
-export const fightKinds = ['Donjon', 'Quête', 'Défi'] as const;
+export const fightKinds = ['Donjon', 'Quête', 'Défi', 'Expédition'] as const;
 
-// Types réellement proposés sur le site public (les quêtes restent en base mais sont masquées côté public).
+// Types réellement proposés sur le site public. Les quêtes et les expéditions restent en base (stock) mais sont masquées côté public.
 export const PUBLIC_FIGHT_KINDS = ['Donjon'] as const;
 export const isPublicFightKind = (kind: string) => (PUBLIC_FIGHT_KINDS as readonly string[]).includes(kind);
 

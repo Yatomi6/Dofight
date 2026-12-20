@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
+import { isPublicFightKind } from '../catalogue.js';
 import {
 	SCREENSHOT_BUCKET, MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, screenshotExtensions, screenshotKinds, timestampStatuses,
 	type FightScreenshot, type FightTimestamp, type ScreenshotKind
@@ -30,12 +31,17 @@ const timestampSchema = z.object({
 
 export async function getFightManagementAccess(supabase: Supabase, fightId: string, userId: string) {
 	const [fightResult, adminResult] = await Promise.all([
-		supabase.from('fights').select('author_id,published').eq('id', fightId).maybeSingle(),
+		supabase.from('fights').select('author_id,published,encounter_id').eq('id', fightId).maybeSingle(),
 		supabase.from('admin_users').select('id').eq('id', userId).maybeSingle()
 	]);
 	if (fightResult.error || adminResult.error) return null;
-	const fight = fightResult.data as { author_id?: string | null; published?: boolean } | null;
+	const fight = fightResult.data as { author_id?: string | null; published?: boolean; encounter_id?: string | null } | null;
 	if (!fight) return { fight: null, canManage: false };
+	if (!fight.encounter_id) return { fight: null, canManage: false };
+	const encounterResult = await supabase.from('encounters').select('kind').eq('id', fight.encounter_id).maybeSingle();
+	if (encounterResult.error) return null;
+	const encounter = encounterResult.data as { kind?: string | null } | null;
+	if (!encounter?.kind || !isPublicFightKind(encounter.kind)) return { fight: null, canManage: false };
 	return { fight, canManage: fight.author_id === userId || Boolean(adminResult.data) };
 }
 

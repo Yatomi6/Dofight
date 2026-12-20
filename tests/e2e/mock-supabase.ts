@@ -71,6 +71,14 @@ const ENCOUNTERS: MockEncounter[] = [
 			{ id: 'succes-koulosse', encounter_id: 'caverne-du-koulosse', name: 'Vaincre le Koulosse', image: null },
 			{ id: 'succes-koulosse-sans-faute', encounter_id: 'caverne-du-koulosse', name: 'Koulosse sans faute', image: null }
 		]
+	},
+	{
+		id: 'expedition-test',
+		title: 'Expédition - Grange du Tournesol Affamé',
+		kind: 'Expédition',
+		level: 200,
+		bosses: [{ id: 'boss-expedition', name: 'Boss Expédition', image: null }],
+		achievements: []
 	}
 ];
 
@@ -903,8 +911,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			const body = await readJson(request);
 			if (fn === 'search_dungeons') {
 				const needle = normalize(String(body.p_query ?? '').trim());
-				const matches = ENCOUNTERS.filter((encounter) => !needle
-					|| normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle)
+				const matches = ENCOUNTERS.filter((encounter) => encounter.kind === 'Donjon' && (!needle
+					|| normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle))
 				).sort((left, right) => left.title.localeCompare(right.title, 'fr') || left.id.localeCompare(right.id));
 				const limit = Math.max(1, Math.min(Number(body.p_limit ?? 20) || 20, 50));
 				const offset = Math.max(0, Number(body.p_offset ?? 0) || 0);
@@ -916,8 +924,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (fn === 'count_dungeons') {
 				const needle = normalize(String(body.p_query ?? '').trim());
-				const count = ENCOUNTERS.filter((encounter) => !needle
-					|| normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle)
+				const count = ENCOUNTERS.filter((encounter) => encounter.kind === 'Donjon' && (!needle
+					|| normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle))
 				).length;
 				send(response, 200, count);
 				return;
