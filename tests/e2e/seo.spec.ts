@@ -79,7 +79,28 @@ test.describe('SEO et partage', () => {
 		const xml = await response.text();
 		expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
 		expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-		for (const path of ['/', '/combats', '/statistiques', '/guides', '/donjons', '/classes', '/succes', '/palmares', '/soutenir', '/mentions-legales', '/confidentialite', '/cgu', '/combats/' + PUBLIC_FIGHT_GRANGE_ID, '/combats/' + PUBLIC_FIGHT_KOULOSSE_ID, '/auteurs/' + PUBLIC_AUTHOR_ID, '/donjons/grange-du-tournesol', '/classes/cra', '/succes/succes-koulosse']) {
+		for (const path of [
+			'/',
+			'/combats',
+			'/statistiques',
+			'/guides',
+			'/donjons',
+			'/classes',
+			'/succes',
+			'/palmares',
+			'/a-propos',
+			'/guides/analyser-un-combat',
+			'/soutenir',
+			'/mentions-legales',
+			'/confidentialite',
+			'/cgu',
+			'/combats/' + PUBLIC_FIGHT_GRANGE_ID,
+			'/combats/' + PUBLIC_FIGHT_KOULOSSE_ID,
+			'/auteurs/' + PUBLIC_AUTHOR_ID,
+			'/donjons/grange-du-tournesol',
+			'/classes/cra',
+			'/succes/succes-koulosse'
+		]) {
 			expect(xml).toContain(`<loc>${siteUrl}${path}</loc>`);
 		}
 		expect(xml).not.toContain('/compte</loc>');
@@ -103,4 +124,22 @@ test.describe('SEO et partage', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Voir les combats' })).toBeVisible();
 	});
+});
+
+test('le projet et le guide sont accessibles depuis le pied de page sans publicité', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'À propos', exact: true }).click();
+	await expect(page.locator('h1')).toHaveText('À propos de Dofight');
+	await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', siteUrl + '/a-propos');
+	await page.getByRole('link', { name: 'Lire le guide pour analyser un combat' }).click();
+	await expect(page.locator('h1')).toHaveText('Comment analyser un combat de donjon');
+	await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', siteUrl + '/guides/analyser-un-combat');
+	await expect(page.locator('script[data-dofight-adsense]')).toHaveCount(0);
+	await page.getByRole('link', { name: 'Tous les guides' }).click();
+	await expect(page.getByRole('link', { name: 'Comment analyser un combat de donjon' })).toBeVisible();
+	for (const path of ['/mentions-legales', '/confidentialite']) {
+		await page.goto(path);
+		await expect(page.locator('a[href^="mailto:"]')).toHaveCount(1);
+		await expect(page.locator('main')).not.toContainText('À compléter');
+	}
 });

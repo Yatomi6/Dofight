@@ -3,8 +3,8 @@
 	import { tick } from 'svelte';
 	import { SUPPORT_ADSENSE_CLIENT_MAX, SUPPORT_ADSENSE_SLOT_MAX, SUPPORT_DESCRIPTION_MAX, SUPPORT_EMBED_URL_MAX, SUPPORT_ENTRY_LIMIT, SUPPORT_TITLE_MAX, SUPPORT_URL_MAX, type SupportEntry } from '#lib/support.js';
 
-	type Props = { entries: SupportEntry[] };
-	let { entries }: Props = $props();
+	type Props = { entries: SupportEntry[]; status: { verification: boolean; slot: boolean; differentClient: boolean; cmp: boolean } };
+	let { entries, status }: Props = $props();
 	let supportSelectedId = $state('');
 	let supportKind = $state<'link' | 'ad'>('link');
 	let supportFormat = $state<'iframe' | 'banner' | 'adsense'>('banner');
@@ -24,6 +24,16 @@
 	}
 </script>
 
+<section class="panel adsense-status" aria-labelledby="adsense-status-title">
+	<h2 id="adsense-status-title">Configuration Google AdSense</h2>
+	<ul>
+		<li>{status.verification ? 'Balise de vérification configurée.' : 'Identifiant éditeur à renseigner dans ADSENSE_CLIENT.'} <a class="muted-link" href="/ads.txt" target="_blank" rel="noopener noreferrer">Voir ads.txt</a></li>
+		<li>{status.slot ? 'Emplacement configuré.' : 'Ajouter un emplacement AdSense actif ci-dessous ou définir ADSENSE_SLOT.'}</li>
+		<li>{status.cmp ? 'CMP certifiée déclarée par l’éditeur.' : 'Diffusion bloquée tant que la CMP certifiée n’est pas déclarée.'}</li>
+	</ul>
+	{#if status.differentClient}<p class="notice">Un emplacement actif utilise un autre identifiant que la balise de vérification. Vérifie le compte éditeur.</p>{/if}
+	<p class="field-hint">Ces contrôles portent sur les réglages de Dofight. <a class="muted-link" href="https://adsense.google.com/" rel="noopener noreferrer" target="_blank">Ouvrir AdSense</a> pour créer un compte ou vérifier l’approbation du site et le message de consentement.</p>
+</section>
 <div class="detail-grid">
 	<section class="panel publish-form">
 		<h2>Page Soutenir Dofight</h2>

@@ -309,7 +309,7 @@
 		{/if}
 
 		{#if tab === 'support'}
-			<AdminSupportPanel entries={data.supportEntries} />
+			<AdminSupportPanel status={data.adsenseStatus} entries={data.supportEntries} />
 		{/if}
 
 		{#if tab === 'admins'}

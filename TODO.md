@@ -61,7 +61,10 @@ Mise à jour : décembre 2026.
 
 - [x] **Configurer Discord OAuth dans Supabase** : provider Discord activé avec le Client ID et le Client Secret de l’application, scopes `email` et `identify`, provider e-mail désactivé (vérifié le 20 décembre 2026).
 - [x] **Lier l’administrateur historique à Discord** : le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est le seul membre de `public.admin_users` ; l’ancien compte e-mail et ses deux combats ont été supprimés (journal d’audit conservé, sans lien avec le compte supprimé).
-- [ ] **Compléter les mentions légales et la confidentialité** : identité de l'éditeur (Yatomi), région Supabase (Paris, Union européenne) et durée de conservation des journaux (12 mois, purge automatique) renseignées ; il reste l'adresse e-mail de contact dédiée à créer et à ajouter (voir `docs/LEGAL.md`).
+- [x] Publier le contact dédié sur les deux pages légales.
+- [x] Séparer les consignes de travail des références techniques, ajouter À propos, le guide d’analyse et les explications sur les dons et la participation.
+- [x] Préparer la vérification AdSense avant diffusion et afficher la configuration dans l’administration.
+- [ ] Créer le compte éditeur, déclarer Dofight, renseigner `ADSENSE_CLIENT` et demander l’examen du site à Google.
 - [x] **Vérifier les URL de redirection Supabase** : Site URL `https://dofight.vercel.app` et URL autorisées `https://dofight.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` configurées et vérifiées dans `auth.flow_state` (URL exactes, le retour `next` passe par un cookie court ; voir `docs/AUTHENTIFICATION.md`).
 - [ ] **Confirmer le redirect Discord au premier test réel** : l’URL `https://kxjwnauxlysevrqeozfv.supabase.co/auth/v1/callback` doit être déclarée dans l’application Discord ; Discord ne la valide qu’après connexion, donc elle sera confirmée par le premier parcours réel.
 - [x] **Retirer `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` et `SUPABASE_SECRET_KEY` des variables d'exécution Vercel** : fait (l'application ne s'en sert pas).

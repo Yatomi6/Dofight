@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID } from './mock-supabase';
 
-const mobilePaths = ['/', '/combats', '/combats/' + PUBLIC_FIGHT_GRANGE_ID, '/auteurs/' + PUBLIC_AUTHOR_ID, '/statistiques', '/guides', '/donjons/grange-du-tournesol', '/classes/cra', '/succes/succes-koulosse', '/palmares?periode=all', '/soutenir', '/page-introuvable'];
+const mobilePaths = ['/', '/combats', '/combats/' + PUBLIC_FIGHT_GRANGE_ID, '/auteurs/' + PUBLIC_AUTHOR_ID, '/statistiques', '/guides', '/donjons/grange-du-tournesol', '/classes/cra', '/succes/succes-koulosse', '/palmares?periode=all', '/a-propos', '/guides/analyser-un-combat', '/soutenir', '/page-introuvable'];
 
 test.describe('affichage mobile tactile', () => {
 	for (const path of mobilePaths) {

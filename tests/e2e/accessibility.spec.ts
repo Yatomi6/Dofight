@@ -18,6 +18,8 @@ const pagesToAudit = [
 	'/succes',
 	'/succes/succes-koulosse',
 	'/palmares?periode=all',
+	'/a-propos',
+	'/guides/analyser-un-combat',
 	'/soutenir',
 	'/publier',
 	'/connexion',

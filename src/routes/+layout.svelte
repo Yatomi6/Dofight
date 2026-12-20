@@ -78,6 +78,7 @@
 <footer data-sveltekit-reload={supportPage || undefined} class="site-footer">
 	<span>Dofight</span>
 	<div class="footer-links">
+		<a href="/a-propos">À propos</a>
 		<a data-sveltekit-reload href="/soutenir">Soutenir Dofight</a>
 		<a href="/mentions-legales">Mentions légales</a>
 		<a href="/confidentialite">Confidentialité</a>

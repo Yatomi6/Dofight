@@ -17,6 +17,7 @@ const visuals = [
 	{ name: 'fiche-combat', path: '/combats/' + PUBLIC_FIGHT_GRANGE_ID },
 	{ name: 'auteur', path: '/auteurs/' + PUBLIC_AUTHOR_ID },
 	{ name: 'statistiques', path: '/statistiques' },
+	{ name: 'a-propos', path: '/a-propos' },
 	{ name: 'soutenir', path: '/soutenir' }
 ];
 

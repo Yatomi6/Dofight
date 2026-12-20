@@ -355,7 +355,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 			route.fulfill({
 				status: 200,
 				contentType: 'application/javascript',
-				body: 'window.adsbygoogle = {push() { document.body.dataset.adRequests = String(Number(document.body.dataset.adRequests || 0) + 1); }};'
+				body: 'window.adsbygoogle = {push() { document.body.dataset.adRequests = String(Number(document.body.dataset.adRequests || 0) + 1); queueMicrotask(() => {window.googlefc.showRevocationMessage = () => { document.body.dataset.preferences = "open"; }; window.googlefc.callbackQueue.forEach(fn => fn());}); }};'
 			})
 		);
 		await page.goto('/');
@@ -418,6 +418,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const adsenseScript = page.locator('script[data-dofight-adsense]');
 		await expect(adsenseScript).toHaveCount(1);
 		await expect(adsenseScript).toHaveAttribute('src', /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-1234567890123456/);
+		await page.getByRole('button', { name: 'Gérer mes préférences Google' }).click();
+		await expect(page.locator('body')).toHaveAttribute('data-preferences', 'open');
 		const storedConsent = await page.evaluate(() => JSON.parse(window.localStorage.getItem('dofight-ads-consent') ?? 'null'));
 		expect(storedConsent).toMatchObject({ choice: 'accepted', version: 2 });
 		expect(Number.isNaN(Date.parse(storedConsent.date))).toBe(false);

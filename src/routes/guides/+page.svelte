@@ -69,3 +69,4 @@
 		</span>
 	</a>
 </div>
+<p class="guide-reading"><a href="/guides/analyser-un-combat">Comment analyser un combat de donjon</a> · Une méthode pour comparer deux vidéos et adapter le placement à ton équipe.</p>

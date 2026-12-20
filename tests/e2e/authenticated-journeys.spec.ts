@@ -810,6 +810,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByRole('tab', { name: /Soutenir/ }).click();
 		await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'admin-tab-support');
 		await expect(page.getByRole('tabpanel')).toContainText('Cagnotte de test');
+		await expect(page.getByRole('region', { name: 'Configuration Google AdSense' })).toContainText('Identifiant éditeur à renseigner');
 		await expectAccessible(page, '/administration soutenir');
 		await page.getByLabel('Type').selectOption('link');
 		await page.getByLabel('Titre').fill('Cagnotte E2E');

@@ -1,3 +1,5 @@
+import { ADSENSE_CLIENT, ADSENSE_SLOT, ADSENSE_CMP_CERTIFIED } from '$app/env/private';
+import { adsenseCmpCertified, adsenseEntryFromEnv, validAdsenseClient } from '#lib/support.js';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
@@ -29,7 +31,20 @@ const input = z.discriminatedUnion('table', [
 	z.object({ table: z.literal('achievements'), id, name: z.string().trim().min(1).max(160), encounter_id: id, image })
 ]);
 
-export const load: PageServerLoad = async ({ locals, url }) => loadAdminData(locals, url);
+export const load: PageServerLoad = async ({ locals, url }) => {
+	const data = await loadAdminData(locals, url);
+	const slots = data.supportEntries.filter((entry) => entry.active && entry.adsenseClient && entry.adsenseSlot);
+	const client = validAdsenseClient(ADSENSE_CLIENT);
+	return {
+		...data,
+		adsenseStatus: {
+			verification: Boolean(client),
+			slot: slots.length > 0 || Boolean(adsenseEntryFromEnv(client, ADSENSE_SLOT)),
+			differentClient: Boolean(client && slots.some((entry) => entry.adsenseClient !== client)),
+			cmp: adsenseCmpCertified(ADSENSE_CMP_CERTIFIED)
+		}
+	};
+};
 
 async function currentAdmin(locals: App.Locals) {
 	const supabase = await requireAdmin(locals);

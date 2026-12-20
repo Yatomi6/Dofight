@@ -12,7 +12,7 @@
 			{LEGAL_EDITOR}
 		</strong>.
 	</p>
-	<p>Contact : <strong>{LEGAL_CONTACT}</strong>.</p>
+	<p>Tu peux écrire à <a class="muted-link" href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.</p>
 	<h2>Hébergement</h2>
 	<p>
 		Le site est hébergé par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis. La base de données est hébergée par Supabase Inc. dans la région <strong>{LEGAL_REGION}</strong>.

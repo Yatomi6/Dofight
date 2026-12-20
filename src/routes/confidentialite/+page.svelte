@@ -7,7 +7,7 @@
 <article class="panel legal-panel">
 	<h1>Politique de confidentialité</h1>
 	<p>
-		Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>{LEGAL_EDITOR}</strong>. Contact : <strong>{LEGAL_CONTACT}</strong>.
+		Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>{LEGAL_EDITOR}</strong>. Tu peux écrire à <a class="muted-link" href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
 	</p>
 	<h2>Données collectées</h2>
 	<ul>
@@ -56,6 +56,10 @@
 		Dofight utilise des cookies techniques strictement nécessaires à la connexion (état OAuth/PKCE et session Supabase) et aucune mesure d’audience. Aucune publicité n’est chargée sur les autres pages du site. Sur la seule page <a class="muted-link" data-sveltekit-reload href="/soutenir"> /soutenir </a>, si tu cliques sur « Afficher les publicités », des contenus publicitaires tiers (iframe,
 		bannière ou Google AdSense) peuvent être chargés et déposer leurs propres cookies ou traceurs (par exemple les cookies publicitaires Google) ; Dofight initialise Consent Mode sur refus. Afficher les publicités ne donne pas automatiquement ton accord pour la personnalisation ou la mesure d’audience. Ton choix d’affichage, sa version et sa date sont mémorisés pendant 180 jours dans le stockage
 		local du navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
+	</p>
+	<p>
+		Masquer les annonces arrête leur affichage sur Dofight. Ce choix ne supprime pas les cookies déjà enregistrés par les partenaires publicitaires. Si le message de consentement Google est disponible, tu peux revoir tes choix avec « Gérer mes préférences Google » dans la <a class="muted-link" data-sveltekit-reload href="/soutenir#publicites">rubrique Publicités</a>. Tu peux également
+		<a class="muted-link" href="https://policies.google.com/technologies/partner-sites?hl=fr">consulter les explications de Google sur son utilisation des données</a>.
 	</p>
 	<h2>Tes droits</h2>
 	<p>

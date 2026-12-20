@@ -3,8 +3,8 @@ import { listActiveSupportEntries } from '#lib/server/support.js';
 import { adsTxtContent, adsenseCmpCertified } from '#lib/support.js';
 import type { RequestHandler } from './$types';
 
-// Fichier ads.txt IAB : déclare les éditeurs Google AdSense actifs (variables d’environnement et base)
-// uniquement si la CMP certifiée est déclarée configurée.
+// La vérification de l’éditeur configuré ne déclenche aucun chargement publicitaire.
+// Les emplacements en base ne sont déclarés qu’après configuration de la CMP.
 export const GET: RequestHandler = async ({ locals }) => {
 	const cmpCertified = adsenseCmpCertified(ADSENSE_CMP_CERTIFIED);
 	let entryClients: (string | null | undefined)[] = [];
@@ -16,7 +16,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 			// En cas d’indisponibilité de la base, on garde au moins l’éditeur configuré par variables.
 		}
 	}
-	const body = adsTxtContent(cmpCertified ? [ADSENSE_CLIENT, ...entryClients] : []);
+	const body = adsTxtContent([ADSENSE_CLIENT, ...entryClients]);
 	return new Response(body, {
 		headers: {
 			'content-type': 'text/plain; charset=utf-8',
