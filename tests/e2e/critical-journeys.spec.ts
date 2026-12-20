@@ -7,13 +7,31 @@ import { continueWithDiscord } from './support';
 
 test.describe('parcours critiques de la bibliothèque', () => {
 	test('filtrer par classes, rechercher au clavier et trier les combats', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/combats');
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.locator('body')).not.toContainText(/démo/i);
 		await expect(page.locator('.filter-panel')).toBeVisible();
 		await expect(page.getByRole('heading', { name: /Mes filtres enregistrés/ })).toBeVisible();
 		await expect(page.locator('.saved-filters')).toContainText('Connecte-toi');
+		await expect(page.locator('main')).not.toContainText('Tous les critères actifs sont enregistrés');
 		await expect(page.locator('.result-count')).toContainText('4 combats');
+		const layout = await page.evaluate(() => {
+			const saved = document.querySelector('.saved-filters')!.getBoundingClientRect();
+			const panel = document.querySelector('.filter-panel')!.getBoundingClientRect();
+			const controls = [...document.querySelectorAll('.filter-panel > *')].map((element) => element.getBoundingClientRect());
+			return {
+				savedWidth: saved.width, savedRight: saved.right, panelLeft: panel.left,
+				panelTop: panel.top, panelRight: panel.right, panelHeight: panel.height,
+				controlsMaxTop: Math.max(...controls.map((box) => box.top)),
+				controlsMaxRight: Math.max(...controls.map((box) => box.right))
+			};
+		});
+		expect(layout.savedWidth).toBeLessThan(250);
+		expect(layout.savedRight).toBeLessThanOrEqual(layout.panelLeft);
+		expect(layout.panelHeight).toBeLessThanOrEqual(80);
+		expect(layout.controlsMaxTop).toBeLessThanOrEqual(layout.panelTop + 40);
+		expect(layout.controlsMaxRight).toBeLessThanOrEqual(layout.panelRight);
 
 		await page.getByRole('button', { name: 'Pandawa', exact: true }).click();
 		await expect(page).toHaveURL(/member=Pandawa/);
@@ -40,6 +58,12 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page).toHaveURL(/donjon=caverne-du-koulosse/);
 		await expect(page.locator('.selected-dungeon')).toContainText('Caverne du Koulosse');
 		await expect(page.locator('.result-count')).toContainText('1 combat');
+		const selectedLayout = await page.locator('.filter-panel').evaluate((element) => {
+			const box = element.getBoundingClientRect();
+			return { height: box.height, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+		});
+		expect(selectedLayout.height).toBeLessThanOrEqual(80);
+		expect(selectedLayout.scrollWidth).toBeLessThanOrEqual(selectedLayout.clientWidth + 1);
 
 		const koulosseAch = page.getByRole('checkbox', { name: 'Vaincre le Koulosse' });
 		const sansFauteAch = page.getByRole('checkbox', { name: 'Koulosse sans faute' });
@@ -58,6 +82,28 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
 		await page.getByLabel('Trier par').selectOption('groupe-desc');
 		await expect(page).toHaveURL(/tri=groupe-desc/);
+		await page.locator('.filter-sort-add summary').click();
+		await page.locator('.filter-sort-menu').getByRole('button', { name: 'Plus anciens', exact: true }).click();
+		await expect(page).toHaveURL(/tri=groupe-desc&tri=ancien/);
+		await expect(page.locator('.filter-sort-add summary')).toHaveText('+1');
+		const sortPanelLayout = await page.locator('.filter-panel').evaluate((element) => {
+			const box = element.getBoundingClientRect();
+			return { height: box.height, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+		});
+		expect(sortPanelLayout.height).toBeLessThanOrEqual(80);
+		expect(sortPanelLayout.scrollWidth).toBeLessThanOrEqual(sortPanelLayout.clientWidth + 1);
+		await page.locator('.filter-sort-add summary').click();
+		await expect(page.locator('.filter-sort-extra select')).toHaveValue('ancien');
+		await expect(page.locator('.filter-sort-extra select')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.filter-sort-add')).not.toHaveAttribute('open', '');
+		await page.setViewportSize({ width: 1280, height: 900 });
+		const compactLayout = await page.locator('.filter-panel').evaluate((element) => {
+			const box = element.getBoundingClientRect();
+			return { height: box.height, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+		});
+		expect(compactLayout.height).toBeLessThanOrEqual(80);
+		expect(compactLayout.scrollWidth).toBeLessThanOrEqual(compactLayout.clientWidth + 1);
 		const titles = await page.locator('.fight-row .fight-name strong').allTextContents();
 		expect(titles).toHaveLength(4);
 		expect(titles.slice(0, 2)).toEqual(['Grange du Tournesol Affamé', 'Caverne du Koulosse']);
@@ -303,6 +349,15 @@ test.describe('parcours critiques de la bibliothèque', () => {
 
 		await page.goto('/succes');
 		await expect(page.getByRole('heading', { level: 1, name: 'Succès' })).toBeVisible();
+		const successSearch = page.locator('form.guide-search');
+		const successInput = successSearch.locator('input[name="q"]');
+		const successButton = successSearch.getByRole('button', { name: 'Rechercher' });
+		const [successInputBox, successButtonBox] = await Promise.all([successInput.boundingBox(), successButton.boundingBox()]);
+		expect(successInputBox).not.toBeNull();
+		expect(successButtonBox).not.toBeNull();
+		expect(successButtonBox!.x).toBeGreaterThan(successInputBox!.x + successInputBox!.width);
+		expect(successButtonBox!.y).toBeLessThan(successInputBox!.y + successInputBox!.height);
+		expect(await successInput.evaluate((element) => getComputedStyle(element).minHeight)).toBe('44px');
 		await page.getByLabel('Rechercher un succès ou un donjon').fill('Koulosse');
 		await page.getByRole('button', { name: 'Rechercher' }).click();
 		await expect(page).toHaveURL(/q=Koulosse/);

@@ -714,8 +714,11 @@
 		pendingSorts = next;
 		await navigateTo({ tri: next, page: undefined });
 		await tick();
-		const selects = document.querySelectorAll<HTMLSelectElement>('.filter-panel .filter-sort-label select, .filter-panel .filter-sort-extra select');
-		selects[Math.min(index, selects.length - 1)]?.focus();
+		const selects = document.querySelectorAll<HTMLSelectElement>('.library-filter-panel .filter-sort-label select, .library-filter-panel .filter-sort-extra select');
+		const target = selects[Math.min(index, selects.length - 1)];
+		const menu = document.querySelector<HTMLDetailsElement>('.library-filter-panel .filter-sort-add');
+		if (target?.closest('.filter-sort-menu') && menu) menu.open = true;
+		target?.focus();
 	}
 
 	function resetFilters() {
@@ -742,175 +745,184 @@
 		});
 	}
 </script>
+<svelte:window onclick={(event) => { if (event.target instanceof Element && !event.target.closest('.filter-sort-add')) document.querySelectorAll<HTMLDetailsElement>('.filter-sort-add[open]').forEach((details) => { details.open = false; }); }} />
 <Seo title="Combats — Dofight" description="Recherche et filtre les combats DOFUS publiés par la communauté : donjon, classe, succès, auteur, tours, durée et niveau." />
 <h1 class="sr-only">Combats</h1>
 {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
-<section class="saved-filters panel" aria-labelledby="saved-filters-title">
-	<div class="panel-heading-row">
+<div class="library-layout">
+	<aside class="saved-filters panel" aria-labelledby="saved-filters-title">
 		<h2 id="saved-filters-title">Mes filtres enregistrés {#if data.loggedIn}<span class="sample">{data.savedFilters.length}/{SAVED_FILTER_LIMIT}</span>{/if}</h2>
-	</div>
-	{#if data.savedFiltersUnavailable}
-		<p class="field-hint">Tes filtres enregistrés sont momentanément indisponibles.</p>
-	{/if}
-	{#if data.loggedIn}
-		{#if data.savedFilters.length}
-			<ul class="saved-filter-list">
-				{#each data.savedFilters as saved (saved.id)}
-					{@const active = saved.query === currentQuery}
-					<li class="saved-filter-item">
-						<a class="saved-filter-link" class:current={active} aria-current={active ? 'true' : undefined} href={'/combats' + (saved.query ? '?' + saved.query : '')} title={saved.summary || saved.name}>
-							<strong>{saved.name}</strong>
-							{#if saved.summary}<span>{saved.summary}</span>{/if}
-						</a>
-						<form method="POST" action={currentLibraryAction}>
-							<input type="hidden" name="intent" value="delete" />
-							<input type="hidden" name="id" value={saved.id} />
-							<button class="secondary saved-filter-delete" type="submit" aria-label={`Retirer le filtre ${saved.name}`}>Retirer</button>
-						</form>
-					</li>
-				{/each}
-			</ul>
-		{:else}
-			<p class="field-hint">Aucun filtre enregistré pour l’instant.</p>
+		{#if data.savedFiltersUnavailable}
+			<p class="field-hint">Tes filtres enregistrés sont momentanément indisponibles.</p>
 		{/if}
-		{#if currentQuery}
-			<form class="saved-filter-form" method="POST" action={currentLibraryAction}>
-				<input type="hidden" name="intent" value="save" />
-				<input type="hidden" name="query" value={currentQuery} />
-				<label>Nom du filtre
-					<input name="name" value={failedFilterName} maxlength={SAVED_FILTER_NAME_MAX} required placeholder="Ex. : Crâ rapide ≤ 10 tours" />
-				</label>
-				<button class="button" type="submit">Enregistrer ce filtre</button>
-			</form>
-			<p class="field-hint">Tous les critères actifs sont enregistrés (sans la pagination). Applique ensuite le filtre en un clic depuis la liste.</p>
-		{:else}
-			<p class="field-hint">Règle des critères ci-dessous pour pouvoir enregistrer un filtre.</p>
-		{/if}
-	{:else}
-		<p class="field-hint"><a class="muted-link" href={'/connexion?next=' + encodeURIComponent(currentLibraryAction)}>Connecte-toi</a> pour créer et réappliquer tes filtres enregistrés en un clic.</p>
-	{/if}
-</section>
-<div class="filter-panel">
-	{#if selectedDungeon}
-		<div class="selected-dungeon">
-			<span class="label-text">Donjon sélectionné</span>
-			<strong>{selectedDungeon.title}</strong>
-			<button type="button" class="filter-chip" onclick={clearDungeon}>Retirer</button>
-		</div>
-	{/if}
-	<SearchCombobox inputId="library-search" listId="library-suggestions" optionPrefix="library-option"
-		label="Recherche" wrapperClass="filter-search" ariaLabel="Combats proposés" placeholder="Nom du donjon ou du boss" maxlength={120}
-		value={searchInput} options={comboOptions} total={suggestionTotal} loading={loadingSuggestions}
-		{open} {activeIndex} emptyText="Aucun combat ne correspond à ta recherche."
-		onsearch={handleSearch} onselect={(option) => selectSuggestion(option.title, option.id)}
-		onoptionhover={(index) => { const option = comboOptions[index]; if (option) prefetchSuggestion(option); }}
-		onfocus={openSuggestions} onblur={() => { open = false; activeIndex = -1; }} onkeydown={handleKeydown} />
-	<label class="filter-author">Auteur
-		<input id="library-author" type="search" maxlength="80" value={authorInput} oninput={(event) => handleAuthorInput(event.currentTarget.value)} placeholder="Pseudo (accents ignorés)" />
-	</label>
-	<div class="filter-achievements" role="group" aria-label="Succès" aria-describedby="achievement-help">
-		<span class="label-text">Succès{currentAchievements.length > 0 ? ` (${currentAchievements.length} sélectionné${currentAchievements.length > 1 ? 's' : ''})` : ''}</span>
-		{#if selectedDungeon && dungeonAchievements.length}
-			<div class="filter-achievement-list">
-				{#each dungeonAchievements as name}
-					{@const checked = currentAchievements.includes(name)}
-					<label class="achievement-check">
-						<input type="checkbox" checked={checked} onchange={() => toggleAchievement(name)} />{name}
+		{#if data.loggedIn}
+			{#if data.savedFilters.length}
+				<ul class="saved-filter-list">
+					{#each data.savedFilters as saved (saved.id)}
+						{@const active = saved.query === currentQuery}
+						<li class="saved-filter-item">
+							<a class="saved-filter-link" class:current={active} aria-current={active ? 'true' : undefined} href={'/combats' + (saved.query ? '?' + saved.query : '')} title={saved.summary || saved.name}>
+								<strong>{saved.name}</strong>
+								{#if saved.summary}<span>{saved.summary}</span>{/if}
+							</a>
+							<form method="POST" action={currentLibraryAction}>
+								<input type="hidden" name="intent" value="delete" />
+								<input type="hidden" name="id" value={saved.id} />
+								<button class="secondary saved-filter-delete" type="submit" aria-label={`Retirer le filtre ${saved.name}`}>×</button>
+							</form>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="field-hint">Aucun filtre enregistré pour l’instant.</p>
+			{/if}
+			{#if currentQuery}
+				<form class="saved-filter-form" method="POST" action={currentLibraryAction}>
+					<input type="hidden" name="intent" value="save" />
+					<input type="hidden" name="query" value={currentQuery} />
+					<label>Nom du filtre
+						<input name="name" value={failedFilterName} maxlength={SAVED_FILTER_NAME_MAX} required placeholder="Ex. : Crâ rapide ≤ 10 tours" />
 					</label>
-				{/each}
-			</div>
+					<button class="button" type="submit">Enregistrer ce filtre</button>
+				</form>
+			{:else}
+				<p class="field-hint">Règle des critères ci-dessous pour pouvoir enregistrer un filtre.</p>
+			{/if}
 		{:else}
-			<span class="field-hint">{selectedDungeon ? 'Aucun succès disponible pour ce donjon.' : 'Choisis d’abord un donjon.'}</span>
+			<p class="field-hint"><a class="muted-link" href={'/connexion?next=' + encodeURIComponent(currentLibraryAction)}>Connecte-toi</a> pour créer et réappliquer tes filtres enregistrés en un clic.</p>
 		{/if}
-	</div>
-	<p class="field-hint filter-help" id="achievement-help">{achievementHint}</p>
-	<label class="filter-composition">Composition
-		<select value={compositionMode} disabled={data.filters.members.length === 0} onchange={(event) => setComposition(event.currentTarget.value)}>
-			<option value="partielle">Contient les classes choisies (partielle)</option>
-			<option value="exacte">Composition exacte (mêmes classes, même nombre)</option>
-		</select>
-	</label>
-	<label class="filter-sort-label">Trier par
-		<select value={sorts[0]} onchange={(event) => setSort(0, event.currentTarget.value)}>
-			{#each sortOptionsFor(0) as option}<option value={option.value}>{option.label}</option>{/each}
-		</select>
-	</label>
-	{#each sorts.slice(1) as value, offset (value)}
-		{@const index = offset + 1}
-		<div class="filter-sort-extra">
-			<label>Puis par
-				<select value={value} aria-label={'Tri n° ' + (index + 1) + ' (Puis par)'} onchange={(event) => setSort(index, event.currentTarget.value)}>
-					{#each sortOptionsFor(index) as option}<option value={option.value}>{option.label}</option>{/each}
+	</aside>
+	<div class="library-main">
+		<div class="filter-panel library-filter-panel">
+			<div class="filter-search-wrap">
+				<SearchCombobox inputId="library-search" listId="library-suggestions" optionPrefix="library-option"
+					label="Recherche" wrapperClass="filter-search" ariaLabel="Combats proposés" placeholder="Donjon / boss" maxlength={120}
+					value={searchInput} options={comboOptions} total={suggestionTotal} loading={loadingSuggestions}
+					{open} {activeIndex} emptyText="Aucun combat ne correspond à ta recherche."
+					onsearch={handleSearch} onselect={(option) => selectSuggestion(option.title, option.id)}
+					onoptionhover={(index) => { const option = comboOptions[index]; if (option) prefetchSuggestion(option); }}
+					onfocus={openSuggestions} onblur={() => { open = false; activeIndex = -1; }} onkeydown={handleKeydown} />
+				{#if selectedDungeon}
+					<div class="selected-dungeon">
+						<span class="sr-only">Donjon sélectionné : <strong>{selectedDungeon.title}</strong></span>
+						<button type="button" class="filter-chip selected-dungeon-clear" onclick={clearDungeon} aria-label={`Retirer le donjon ${selectedDungeon.title}`}>×</button>
+					</div>
+				{/if}
+			</div>
+			<label class="filter-author">Auteur
+				<input id="library-author" type="search" maxlength="80" value={authorInput} oninput={(event) => handleAuthorInput(event.currentTarget.value)} placeholder="Pseudo" />
+			</label>
+			<div class="filter-achievements" role="group" aria-label="Succès" aria-describedby="achievement-help">
+				<span class="filter-label">Succès{currentAchievements.length > 0 ? ` (${currentAchievements.length})` : ''}</span>
+				<p class="sr-only" id="achievement-help">{achievementHint}</p>
+				{#if selectedDungeon && dungeonAchievements.length}
+					<div class="filter-achievement-list">
+						{#each dungeonAchievements as name}
+							{@const checked = currentAchievements.includes(name)}
+							<label class="achievement-check">
+								<input type="checkbox" checked={checked} onchange={() => toggleAchievement(name)} />{name}
+							</label>
+						{/each}
+					</div>
+				{:else}
+					<span class="field-hint">{selectedDungeon ? 'Aucun succès' : 'Choisis un donjon'}</span>
+				{/if}
+			</div>
+			<label class="filter-composition">Composition
+				<select value={compositionMode} disabled={data.filters.members.length === 0} title="Partielle : contient les classes choisies. Exacte : mêmes classes et même nombre." onchange={(event) => setComposition(event.currentTarget.value)}>
+					<option value="partielle">Partielle</option>
+					<option value="exacte">Exacte</option>
 				</select>
 			</label>
-			<button type="button" class="secondary filter-sort-remove" aria-label={'Retirer le tri : ' + fightSortLabel(value)} onclick={() => removeSort(index)}>Retirer</button>
+			<label class="filter-sort-label">Trier par
+				<select value={sorts[0]} title={fightSortLabel(sorts[0])} onchange={(event) => setSort(0, event.currentTarget.value)}>
+					{#each sortOptionsFor(0) as option}<option value={option.value}>{option.label}</option>{/each}
+				</select>
+			</label>
+			{#if addableSorts.length > 0 || sorts.length > 1}
+				<details class="filter-sort-add">
+					<summary class="secondary" aria-label={sorts.length > 1 ? `Tris de la bibliothèque (${sorts.length})` : 'Ajouter un tri'} title={sorts.length > 1 ? 'Modifier les tris' : 'Ajouter un tri'} onkeydown={(event) => { if (event.key === 'Escape') { const details = event.currentTarget.parentElement; if (details instanceof HTMLDetailsElement && details.open) { details.open = false; event.currentTarget.focus(); } } }}>{sorts.length > 1 ? '+' + (sorts.length - 1) : '+'}</summary>
+					<div class="filter-sort-menu">
+						{#each sorts.slice(1) as value, offset (value)}
+							{@const index = offset + 1}
+							<div class="filter-sort-extra">
+								<label>Puis par
+									<select value={value} title={fightSortLabel(value)} aria-label={'Tri n° ' + (index + 1) + ' (Puis par)'} onchange={(event) => setSort(index, event.currentTarget.value)}>
+										{#each sortOptionsFor(index) as option}<option value={option.value}>{option.label}</option>{/each}
+									</select>
+								</label>
+								<button type="button" class="secondary filter-sort-remove" aria-label={'Retirer le tri : ' + fightSortLabel(value)} title="Retirer ce tri" onclick={() => removeSort(index)}>×</button>
+							</div>
+						{/each}
+						{#if sorts.length > 1 && addableSorts.length > 0}<div class="filter-sort-menu-sep" aria-hidden="true"></div>{/if}
+						{#each addableSorts as option}
+							<button type="button" onclick={(event) => { addSort(option.value); event.currentTarget.closest('details')?.removeAttribute('open'); }}>{option.label}</button>
+						{/each}
+					</div>
+				</details>
+			{/if}
+			<fieldset class="filter-ranges">
+				<legend class="sr-only">Fourchettes</legend>
+				<div class="filter-ranges-grid">
+					<div class="filter-range">
+						<span class="filter-label">Tours</span>
+						<div class="range-inputs">
+							<input type="number" min="1" max="1000" inputmode="numeric" value={turnsMinInput} oninput={(event) => handleBoundInput('turnsMin', event.currentTarget.value)} aria-label="Tours minimum" placeholder="min" />
+							<span class="range-sep" aria-hidden="true">–</span>
+							<input type="number" min="1" max="1000" inputmode="numeric" value={turnsMaxInput} oninput={(event) => handleBoundInput('turnsMax', event.currentTarget.value)} aria-label="Tours maximum" placeholder="max" />
+						</div>
+					</div>
+					<div class="filter-range">
+						<span class="filter-label">Durée (min)</span>
+						<div class="range-inputs">
+							<input type="number" min="0" max="1440" inputmode="numeric" value={durationMinInput} oninput={(event) => handleBoundInput('durationMin', event.currentTarget.value)} aria-label="Durée minimum en minutes" placeholder="min" />
+							<span class="range-sep" aria-hidden="true">–</span>
+							<input type="number" min="0" max="1440" inputmode="numeric" value={durationMaxInput} oninput={(event) => handleBoundInput('durationMax', event.currentTarget.value)} aria-label="Durée maximum en minutes" placeholder="max" />
+						</div>
+					</div>
+					<div class="filter-range">
+						<span class="filter-label">Niveau</span>
+						<div class="range-inputs">
+							<input type="number" min="1" max="200" inputmode="numeric" value={levelMinInput} oninput={(event) => handleBoundInput('levelMin', event.currentTarget.value)} aria-label="Niveau minimum du donjon" placeholder="min" />
+							<span class="range-sep" aria-hidden="true">–</span>
+							<input type="number" min="1" max="200" inputmode="numeric" value={levelMaxInput} oninput={(event) => handleBoundInput('levelMax', event.currentTarget.value)} aria-label="Niveau maximum du donjon" placeholder="max" />
+						</div>
+					</div>
+				</div>
+			</fieldset>
+			<div class="filter-classes" role="group" aria-label="Classes" aria-describedby="classes-help">
+				<span class="filter-label">Classes{data.filters.members.length > 0 ? ` (${data.filters.members.length})` : ''}</span>
+				<p class="sr-only" id="classes-help">Toutes les classes choisies doivent être présentes dans le combat. Choisis « Composition exacte » pour exclure les autres classes.</p>
+				<div class="filter-chips">
+					<button type="button" class="filter-chip" class:current={data.filters.members.length === 0} aria-pressed={data.filters.members.length === 0} onclick={clearMembers}>Toutes</button>
+					{#each data.classes as option}
+						{@const active = data.filters.members.includes(option.name)}
+						<button type="button" class="filter-chip" class:current={active} aria-pressed={active} onclick={() => toggleMember(option.name)}>
+							{#if option.image}<img src={option.image} alt="" width="16" height="16" loading="lazy" use:hideOnError />{/if}{option.name}
+						</button>
+					{/each}
+				</div>
+			</div>
+			<button class="secondary filter-reset" aria-label="Réinitialiser" title="Réinitialiser les filtres" onclick={resetFilters}>↺</button>
 		</div>
-	{/each}
-	{#if addableSorts.length > 0}
-		<label class="filter-sort-add">Ajouter un tri
-			<select value="" onchange={(event) => { const select = event.currentTarget; const value = select.value; select.value = ''; addSort(value); }}>
-				<option value="">Choisir…</option>
-				{#each addableSorts as option}<option value={option.value}>{option.label}</option>{/each}
-			</select>
-		</label>
-	{/if}
-	<fieldset class="filter-ranges">
-		<legend>Fourchettes</legend>
-		<div class="filter-ranges-grid">
-			<div class="filter-range">
-				<span class="label-text">Tours</span>
-				<div class="range-inputs">
-					<label>Min<input type="number" min="1" max="1000" inputmode="numeric" value={turnsMinInput} oninput={(event) => handleBoundInput('turnsMin', event.currentTarget.value)} aria-label="Tours minimum" placeholder="—" /></label>
-					<label>Max<input type="number" min="1" max="1000" inputmode="numeric" value={turnsMaxInput} oninput={(event) => handleBoundInput('turnsMax', event.currentTarget.value)} aria-label="Tours maximum" placeholder="—" /></label>
-				</div>
-			</div>
-			<div class="filter-range">
-				<span class="label-text">Durée (minutes)</span>
-				<div class="range-inputs">
-					<label>Min<input type="number" min="0" max="1440" inputmode="numeric" value={durationMinInput} oninput={(event) => handleBoundInput('durationMin', event.currentTarget.value)} aria-label="Durée minimum en minutes" placeholder="—" /></label>
-					<label>Max<input type="number" min="0" max="1440" inputmode="numeric" value={durationMaxInput} oninput={(event) => handleBoundInput('durationMax', event.currentTarget.value)} aria-label="Durée maximum en minutes" placeholder="—" /></label>
-				</div>
-			</div>
-			<div class="filter-range">
-				<span class="label-text">Niveau du donjon</span>
-				<div class="range-inputs">
-					<label>Min<input type="number" min="1" max="200" inputmode="numeric" value={levelMinInput} oninput={(event) => handleBoundInput('levelMin', event.currentTarget.value)} aria-label="Niveau minimum du donjon" placeholder="—" /></label>
-					<label>Max<input type="number" min="1" max="200" inputmode="numeric" value={levelMaxInput} oninput={(event) => handleBoundInput('levelMax', event.currentTarget.value)} aria-label="Niveau maximum du donjon" placeholder="—" /></label>
-				</div>
-			</div>
+		{#if searchError}
+			<p class="notice search-error" role="status">{searchError} <button type="button" class="secondary" onclick={retrySearch}>Réessayer</button></p>
+		{/if}
+		<p class="result-count" aria-live="polite">{viewTotal} combat{viewTotal === 1 ? '' : 's'}{#if viewFights.length < viewTotal}{' · '}{viewFights.length} affichés{/if}</p>
+		<div class="fight-list" aria-busy={navigating || liveLoading || loadingMore}>
+			{#each viewFights as fight (fight.id)}
+				<FightRow {fight} />
+			{:else}<div class="empty">Aucun combat trouvé. Essaie une autre recherche ou réinitialise les filtres.</div>{/each}
 		</div>
-	</fieldset>
-	<div class="filter-classes" role="group" aria-label="Classes" aria-describedby="classes-help">
-		<span class="label-text">Classes{data.filters.members.length > 0 ? ` (${data.filters.members.length} sélectionnée${data.filters.members.length > 1 ? 's' : ''})` : ''}</span>
-		<p class="field-hint" id="classes-help">Toutes les classes choisies doivent être présentes dans le combat. Choisis « Composition exacte » pour exclure les autres classes.</p>
-		<div class="filter-chips">
-			<button type="button" class="filter-chip" class:current={data.filters.members.length === 0} aria-pressed={data.filters.members.length === 0} onclick={clearMembers}>Toutes</button>
-			{#each data.classes as option}
-				{@const active = data.filters.members.includes(option.name)}
-				<button type="button" class="filter-chip" class:current={active} aria-pressed={active} onclick={() => toggleMember(option.name)}>
-					{#if option.image}<img src={option.image} alt="" width="20" height="20" loading="lazy" use:hideOnError />{/if}{option.name}
+		{#if viewPage < viewTotalPages}
+			<div class="load-more">
+				<button type="button" class="secondary load-more-button" onclick={loadMore} disabled={loadingMore}>
+					{loadingMore ? 'Chargement…' : 'Charger plus de combats'}
 				</button>
-			{/each}
-		</div>
-	</div>
-	<button class="secondary" onclick={resetFilters}>Réinitialiser</button>
-</div>
-{#if searchError}
-	<p class="notice search-error" role="status">{searchError} <button type="button" class="secondary" onclick={retrySearch}>Réessayer</button></p>
-{/if}
-<p class="result-count" aria-live="polite">{viewTotal} combat{viewTotal === 1 ? '' : 's'}{#if viewFights.length < viewTotal}{' · '}{viewFights.length} affichés{/if}</p>
-<div class="fight-list" aria-busy={navigating || liveLoading || loadingMore}>
-	{#each viewFights as fight (fight.id)}
-		<FightRow {fight} />
-	{:else}<div class="empty">Aucun combat trouvé. Essaie une autre recherche ou réinitialise les filtres.</div>{/each}
-</div>
-{#if viewPage < viewTotalPages}
-	<div class="load-more">
-		<button type="button" class="secondary load-more-button" onclick={loadMore} disabled={loadingMore}>
-			{loadingMore ? 'Chargement…' : 'Charger plus de combats'}
-		</button>
-		{#if loadMoreError}
-			<p class="notice search-error" role="status">{loadMoreError} <button type="button" class="secondary" onclick={loadMore}>Réessayer</button></p>
+				{#if loadMoreError}
+					<p class="notice search-error" role="status">{loadMoreError} <button type="button" class="secondary" onclick={loadMore}>Réessayer</button></p>
+				{/if}
+			</div>
 		{/if}
 	</div>
-{/if}
+</div>
