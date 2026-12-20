@@ -47,10 +47,11 @@ Mise à jour : décembre 2026.
 
 ## À faire par le propriétaire du projet (bloquants avant ouverture publique)
 
-- [ ] **Configurer Discord OAuth dans Supabase** : créer l’application Discord, activer le provider Discord et déclarer les URL de redirection (suivre `docs/AUTHENTIFICATION.md`). Sans cela, `/connexion` ne peut pas ouvrir Discord. Désactiver aussi le provider e-mail dans Supabase.
+- [x] **Configurer Discord OAuth dans Supabase** : provider Discord activé avec le Client ID et le Client Secret de l’application, scopes `email` et `identify`, provider e-mail désactivé (vérifié le 20 décembre 2026).
 - [ ] **Lier l’administrateur historique à Discord** : l’ancien compte e-mail ne peut plus se connecter ; ajouter l’identifiant du nouveau compte Discord dans `public.admin_users` puis retirer l’ancien si nécessaire.
 - [ ] **Compléter les mentions légales et la confidentialité** : identité de l'éditeur (Yatomi), région Supabase (Paris, Union européenne) et durée de conservation des journaux (12 mois, purge automatique) renseignées ; il reste l'adresse e-mail de contact dédiée à créer et à ajouter (voir `docs/LEGAL.md`).
-- [ ] **Vérifier les URL de redirection Discord/Supabase** : `https://dofight.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` (URL exactes, le retour `next` passe par un cookie court ; voir `docs/AUTHENTIFICATION.md`).
+- [x] **Vérifier les URL de redirection Supabase** : Site URL `https://dofight.vercel.app` et URL autorisées `https://dofight.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` configurées et vérifiées dans `auth.flow_state` (URL exactes, le retour `next` passe par un cookie court ; voir `docs/AUTHENTIFICATION.md`).
+- [ ] **Confirmer le redirect Discord au premier test réel** : l’URL `https://kxjwnauxlysevrqeozfv.supabase.co/auth/v1/callback` doit être déclarée dans l’application Discord ; Discord ne la valide qu’après connexion, donc elle sera confirmée par le premier parcours réel.
 - [x] **Retirer `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` et `SUPABASE_SECRET_KEY` des variables d'exécution Vercel** : fait (l'application ne s'en sert pas).
 - [ ] **Tester le parcours réel** : connexion Discord → pseudo → publication → modification → signalement → modération → suppression de compte, avec un vrai compte Discord.
 
