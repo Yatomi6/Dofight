@@ -440,7 +440,7 @@ type MockClassBadge = {
 
 function dungeonBadges(fights: MockFight[], encounterId: string) {
 	const encounter = ENCOUNTERS.find((entry) => entry.id === encounterId && entry.kind === 'Donjon');
-	const empty = { general: { fastest: null, fastest_solo: null, lowest_level_solo: null }, classes: [] as (MockClassBadge & { class_id: string })[] };
+	const empty = { general: { fastest: null, fastest_solo: null, lowest_level_solo: null, fewest_turns_solo: null, fewest_turns_group: null }, classes: [] as (MockClassBadge & { class_id: string })[] };
 	if (!encounter) return empty;
 	const toBadge = (fight: MockFight): MockBadgeFight => {
 		const levels = fight.participants.map((participant) => participant.level);
@@ -467,15 +467,24 @@ function dungeonBadges(fights: MockFight[], encounterId: string) {
 		|| left.turns - right.turns
 		|| left.created_at.localeCompare(right.created_at)
 		|| left.fight_id.localeCompare(right.fight_id);
+	const compareTurns = (left: MockBadgeFight, right: MockBadgeFight) =>
+		left.turns - right.turns
+		|| left.duration_seconds - right.duration_seconds
+		|| left.created_at.localeCompare(right.created_at)
+		|| left.fight_id.localeCompare(right.fight_id);
 	const entries = fights.filter((fight) => fight.published && fight.encounter_id === encounterId && encounterFor(fight.encounter_id).kind === 'Donjon')
 		.map((fight) => ({ fight, badge: toBadge(fight) }));
 	const allBadges = entries.map((entry) => entry.badge);
 	const fastest = [...allBadges].sort(compareSpeed)[0] ?? null;
 	const solos = allBadges.filter((badge) => badge.group_size === 1);
+	const groups = allBadges.filter((badge) => badge.group_size > 1);
 	const fastestSolo = [...solos].sort(compareSpeed)[0] ?? null;
 	const lowestSolo = [...solos].sort(compareLevel)[0] ?? null;
+	const fewestTurnsSolo = [...solos].sort(compareTurns)[0] ?? null;
+	const fewestTurnsGroup = [...groups].sort(compareTurns)[0] ?? null;
 	const classes = new Map<string, MockClassBadge>();
 	for (const { fight, badge } of entries) {
+		if (badge.group_size !== 1) continue;
 		const seen = new Set<string>();
 		for (const participant of fight.participants) {
 			if (seen.has(participant.class_id)) continue;
@@ -484,12 +493,12 @@ function dungeonBadges(fights: MockFight[], encounterId: string) {
 			if (!cls) continue;
 			const current = classes.get(cls.id) ?? { class_name: cls.name, class_image: cls.image, fastest: null, lowest_level: null };
 			if (!current.fastest || compareSpeed(badge, current.fastest) < 0) current.fastest = badge;
-			if (badge.group_size === 1 && (!current.lowest_level || compareLevel(badge, current.lowest_level) < 0)) current.lowest_level = badge;
+			if (!current.lowest_level || compareLevel(badge, current.lowest_level) < 0) current.lowest_level = badge;
 			classes.set(cls.id, current);
 		}
 	}
 	return {
-		general: { fastest, fastest_solo: fastestSolo, lowest_level_solo: lowestSolo },
+		general: { fastest, fastest_solo: fastestSolo, lowest_level_solo: lowestSolo, fewest_turns_solo: fewestTurnsSolo, fewest_turns_group: fewestTurnsGroup },
 		classes: [...classes.entries()]
 			.map(([class_id, entry]) => ({ class_id, ...entry }))
 			.sort((left, right) => left.class_name.localeCompare(right.class_name, 'fr') || left.class_id.localeCompare(right.class_id))
@@ -515,6 +524,8 @@ function allDungeonBadges(fights: MockFight[]) {
 		add('fastest', badges.general.fastest);
 		add('fastest_solo', badges.general.fastest_solo);
 		add('lowest_level_solo', badges.general.lowest_level_solo);
+		add('fewest_turns_solo', badges.general.fewest_turns_solo);
+		add('fewest_turns_group', badges.general.fewest_turns_group);
 		for (const entry of badges.classes) {
 			const cls = { id: entry.class_id, name: entry.class_name, image: entry.class_image };
 			add('class_fastest', entry.fastest, cls);

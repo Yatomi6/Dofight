@@ -24,17 +24,17 @@ describe('badges côté serveur', () => {
 
 	it('renvoie une structure vide sans Supabase, en erreur ou avec une réponse invalide', async () => {
 		expect(await getDungeonBadges(null, 'grange-du-tournesol')).toEqual({
-			general: { fastest: null, fastest_solo: null, lowest_level_solo: null }, classes: []
+			general: { fastest: null, fastest_solo: null, lowest_level_solo: null, fewest_turns_solo: null, fewest_turns_group: null }, classes: []
 		});
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const failing = { rpc: vi.fn(async () => ({ data: null, error: { message: 'boom' } })) };
 		expect(await getDungeonBadges(failing as never, 'grange-du-tournesol')).toEqual({
-			general: { fastest: null, fastest_solo: null, lowest_level_solo: null }, classes: []
+			general: { fastest: null, fastest_solo: null, lowest_level_solo: null, fewest_turns_solo: null, fewest_turns_group: null }, classes: []
 		});
 		expect(warn).toHaveBeenCalled();
 		const invalid = { rpc: vi.fn(async () => ({ data: { general: 'non' }, error: null })) };
 		expect(await getDungeonBadges(invalid as never, 'grange-du-tournesol')).toEqual({
-			general: { fastest: null, fastest_solo: null, lowest_level_solo: null }, classes: []
+			general: { fastest: null, fastest_solo: null, lowest_level_solo: null, fewest_turns_solo: null, fewest_turns_group: null }, classes: []
 		});
 		warn.mockRestore();
 	});

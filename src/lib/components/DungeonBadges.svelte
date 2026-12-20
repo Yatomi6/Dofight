@@ -6,8 +6,8 @@
 	let { badges }: { badges: DungeonBadges } = $props();
 
 	type GeneralBadge = {
-		id: 'fastest' | 'fastest_solo' | 'lowest_level_solo';
-		icon: 'speed' | 'solo' | 'level';
+		id: 'fastest' | 'fastest_solo' | 'lowest_level_solo' | 'fewest_turns_solo' | 'fewest_turns_group';
+		icon: 'speed' | 'solo' | 'level' | 'turns';
 		title: string;
 		subtitle: string;
 		fight: DungeonBadgeFight | null;
@@ -33,6 +33,18 @@
 			fight: badges.general.lowest_level_solo,
 			primary: (fight) => `Niveau ${fight.min_level}`,
 			secondary: (fight) => `${formatDuration(fight.duration_seconds)} · ${fight.turns} tours${fight.team[0] ? ` · ${fight.team[0]}` : ''}`
+		},
+		{
+			id: 'fewest_turns_solo', icon: 'turns', title: 'Moins de tours en solo', subtitle: 'Un seul personnage',
+			fight: badges.general.fewest_turns_solo,
+			primary: (fight) => `${fight.turns} tours`,
+			secondary: (fight) => `${formatDuration(fight.duration_seconds)}${fight.team[0] ? ` · ${fight.team[0]}` : ''}`
+		},
+		{
+			id: 'fewest_turns_group', icon: 'turns', title: 'Moins de tours en groupe', subtitle: 'Deux personnages ou plus',
+			fight: badges.general.fewest_turns_group,
+			primary: (fight) => `${fight.turns} tours`,
+			secondary: (fight) => `${formatDuration(fight.duration_seconds)} · ${badgeGroupLabel(fight)}`
 		}
 	]);
 </script>
@@ -42,7 +54,7 @@
 		<div>
 			<span class="eyebrow"><span class="dot"></span> Records du donjon</span>
 			<h2 id="dungeon-badges-title">Badges du donjon</h2>
-			<p class="field-hint">Calculés sur les combats publiés. En cas d’égalité : moins de tours, puis le combat publié le plus ancien.</p>
+			<p class="field-hint">Calculés sur les combats publiés. Les records de vitesse départagent par durée, tours puis ancienneté ; les records de tours par tours, durée puis ancienneté ; le niveau le plus bas par niveau, tours puis ancienneté.</p>
 		</div>
 	</div>
 
@@ -57,6 +69,8 @@
 								<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor" /></svg>
 							{:else if badge.icon === 'solo'}
 								<svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5" fill="currentColor" /><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5Z" fill="currentColor" /></svg>
+							{:else if badge.icon === 'turns'}
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" /><path d="M18 3v4h-4M6 21v-4h4" /></svg>
 							{:else}
 								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12M7 9l5 5 5-5M7 14l5 5 5-5" /></svg>
 							{/if}
@@ -87,7 +101,7 @@
 
 	<div class="dungeon-badges-group">
 		<h3>Badges par classe</h3>
-		<p class="field-hint">Pour chaque classe ayant au moins un combat publié : le combat le plus rapide avec cette classe (solo ou en groupe) et le solo avec le personnage de plus bas niveau de cette classe.</p>
+		<p class="field-hint">Pour chaque classe ayant au moins un combat publié en solo : le combat solo le plus rapide avec cette classe et le solo avec le personnage de plus bas niveau de cette classe. Les combats en groupe ne donnent pas de badge par classe.</p>
 		{#if badges.classes.length}
 			<div class="dungeon-class-grid">
 				{#each badges.classes as entry (entry.class_id)}
@@ -104,15 +118,13 @@
 								<div class="dungeon-class-record">
 									<span class="record-label">
 										<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor" /></svg>
-										Le plus rapide
+										Le plus rapide en solo
 									</span>
 									<strong>{formatDuration(fastest.duration_seconds)}</strong>
 									<span>{fastest.turns} tours · {badgeGroupLabel(fastest)}</span>
 									<span>Par {#if fastest.author_id}<a class="muted-link" href={'/auteurs/' + fastest.author_id}>{fastest.author_name ?? 'Auteur inconnu'}</a>{:else}{fastest.author_name ?? 'Auteur inconnu'}{/if}</span>
-									<a class="muted-link" href={'/combats/' + fastest.fight_id}>Voir le combat<span class="sr-only"> : record de vitesse {entry.class_name}</span></a>
+									<a class="muted-link" href={'/combats/' + fastest.fight_id}>Voir le combat<span class="sr-only"> : record de vitesse solo {entry.class_name}</span></a>
 								</div>
-							{:else}
-								<p class="field-hint">Aucun combat publié avec cette classe.</p>
 							{/if}
 							{#if entry.lowest_level}
 								{@const lowest = entry.lowest_level}
@@ -126,8 +138,6 @@
 									<span>Par {#if lowest.author_id}<a class="muted-link" href={'/auteurs/' + lowest.author_id}>{lowest.author_name ?? 'Auteur inconnu'}</a>{:else}{lowest.author_name ?? 'Auteur inconnu'}{/if}</span>
 									<a class="muted-link" href={'/combats/' + lowest.fight_id}>Voir le combat<span class="sr-only"> : niveau le plus bas en solo {entry.class_name}</span></a>
 								</div>
-							{:else}
-								<p class="field-hint">Aucun solo publié avec cette classe.</p>
 							{/if}
 						</div>
 					</article>

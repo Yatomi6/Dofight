@@ -34,10 +34,11 @@ describe('badges de donjon', () => {
 
 	it('détecte la présence de badges et produit une structure vide neuve', () => {
 		const empty = emptyDungeonBadges();
-		expect(empty).toEqual({ general: { fastest: null, fastest_solo: null, lowest_level_solo: null }, classes: [] });
+		expect(empty).toEqual({ general: { fastest: null, fastest_solo: null, lowest_level_solo: null, fewest_turns_solo: null, fewest_turns_group: null }, classes: [] });
 		expect(emptyDungeonBadges()).not.toBe(empty);
 		expect(hasDungeonBadges(empty)).toBe(false);
 		expect(hasDungeonBadges({ ...empty, general: { ...empty.general, fastest_solo: dungeonBadgesSchema.parse({ general: { fastest_solo: fight } }).general.fastest_solo } })).toBe(true);
+		expect(hasDungeonBadges({ ...empty, general: { ...empty.general, fewest_turns_group: dungeonBadgesSchema.parse({ general: { fewest_turns_group: fight } }).general.fewest_turns_group } })).toBe(true);
 		expect(hasDungeonBadges({ ...empty, classes: [{ class_id: 'cra', class_name: 'Crâ', class_image: null, fastest: null, lowest_level: null }] })).toBe(true);
 	});
 
@@ -53,11 +54,15 @@ describe('badges de donjon', () => {
 			badge_type: 'class_fastest', class_id: 'cra', class_name: 'Crâ', class_image: null
 		}])[0];
 		expect(record.badge_type).toBe('class_fastest');
-		expect(badgeLabel(record)).toBe('Plus rapide · Crâ');
+		expect(badgeLabel(record)).toBe('Plus rapide solo · Crâ');
 		expect(badgeDescription(record)).toContain('Crâ');
+		expect(badgeDescription(record)).toContain('en solo');
 		expect(badgeLabel({ badge_type: 'fastest', class_name: null })).toBe('Plus rapide');
 		expect(badgeLabel({ badge_type: 'fastest_solo', class_name: null })).toBe('Plus rapide solo');
 		expect(badgeLabel({ badge_type: 'lowest_level_solo', class_name: null })).toBe('Niveau le plus bas solo');
+		expect(badgeLabel({ badge_type: 'fewest_turns_solo', class_name: null })).toBe('Moins de tours solo');
+		expect(badgeLabel({ badge_type: 'fewest_turns_group', class_name: null })).toBe('Moins de tours en groupe');
+		expect(badgeDescription({ badge_type: 'fewest_turns_group', class_name: null, encounter_title: 'Donjon' })).toContain('moins de tours en groupe');
 		expect(badgeLabel({ badge_type: 'class_lowest_level', class_name: 'Iop' })).toBe('Niveau le plus bas solo · Iop');
 	});
 

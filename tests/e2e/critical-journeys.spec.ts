@@ -271,7 +271,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('heading', { level: 2, name: 'Meilleurs combats' })).toBeVisible();
 		await expect(page.locator('.best-fight-list')).toContainText('Grange du Tournesol Affamé');
 		await expect(page.getByRole('link', { name: 'Tous les combats du donjon' })).toHaveAttribute('href', '/combats?donjon=grange-du-tournesol');
-		await page.getByRole('link', { name: 'Moins de tours' }).click();
+		await page.getByRole('link', { name: 'Moins de tours', exact: true }).click();
 		await expect(page).toHaveURL(/critere=tours/);
 		await expect(page.getByRole('heading', { level: 2, name: 'Conseils des joueurs' })).toBeVisible();
 		await expect(page.locator('.guide-section')).toContainText('Astuce boss');
@@ -349,36 +349,55 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(lowestSolo).toContainText('7 min · 14 tours · Crâ');
 		await expect(lowestSolo.getByRole('link', { name: 'Voir le combat : Solo au niveau le plus bas' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
 
+		const fewestTurnsSolo = generalBadge('fewest_turns_solo');
+		await expect(fewestTurnsSolo.getByRole('heading', { level: 4, name: 'Moins de tours en solo' })).toBeVisible();
+		await expect(fewestTurnsSolo).toContainText('9 tours');
+		await expect(fewestTurnsSolo).toContainText('6 min 30 s · Iop');
+		await expect(fewestTurnsSolo.getByRole('link', { name: 'Voir le combat : Moins de tours en solo' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
+
+		const fewestTurnsGroup = generalBadge('fewest_turns_group');
+		await expect(fewestTurnsGroup.getByRole('heading', { level: 4, name: 'Moins de tours en groupe' })).toBeVisible();
+		await expect(fewestTurnsGroup).toContainText('8 tours');
+		await expect(fewestTurnsGroup).toContainText('4 min · 4 personnages');
+		await expect(fewestTurnsGroup.getByRole('link', { name: 'Voir le combat : Moins de tours en groupe' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		await expect(fewestTurnsGroup.getByRole('link', { name: 'Yatomi' })).toHaveAttribute('href', '/auteurs/' + PUBLIC_AUTHOR_ID);
+
 		const cra = classCard('cra');
 		await expect(cra.getByRole('heading', { level: 4, name: 'Crâ' })).toBeVisible();
-		await expect(cra).toContainText('4 min');
-		await expect(cra).toContainText('4 personnages');
-		await expect(cra.getByRole('link', { name: 'Voir le combat : record de vitesse Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		await expect(cra).toContainText('Le plus rapide en solo');
+		await expect(cra).toContainText('7 min');
+		await expect(cra).toContainText('14 tours · Solo');
+		await expect(cra.getByRole('link', { name: 'Voir le combat : record de vitesse solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
 		await expect(cra).toContainText('Niveau 180');
 		await expect(cra.getByRole('link', { name: 'Voir le combat : niveau le plus bas en solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
 
 		const iop = classCard('iop');
+		await expect(iop.getByRole('link', { name: 'Voir le combat : record de vitesse solo Iop' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
 		await expect(iop).toContainText('Niveau 195');
 		await expect(iop.getByRole('link', { name: 'Voir le combat : niveau le plus bas en solo Iop' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
-		await expect(classCard('pandawa')).toContainText('Aucun solo publié avec cette classe.');
+		await expect(page.locator('.dungeon-class-card')).toHaveCount(2);
+		await expect(classCard('pandawa')).toHaveCount(0);
 
 		await page.goto('/donjons/caverne-du-koulosse');
 		await expect(page.getByRole('heading', { level: 2, name: 'Badges du donjon' })).toBeVisible();
 		await expect(generalBadge('fastest')).toContainText('6 min');
 		await expect(generalBadge('fastest_solo')).toContainText('Aucun combat publié pour ce badge.');
 		await expect(generalBadge('lowest_level_solo')).toContainText('Aucun combat publié pour ce badge.');
-		await expect(classCard('feca')).toContainText('Le plus rapide');
-		await expect(classCard('feca')).toContainText('Aucun solo publié avec cette classe.');
+		await expect(generalBadge('fewest_turns_solo')).toContainText('Aucun combat publié pour ce badge.');
+		await expect(generalBadge('fewest_turns_group')).toContainText('12 tours');
+		await expect(generalBadge('fewest_turns_group')).toContainText('6 min · 3 personnages');
+		await expect(page.locator('.dungeon-class-card')).toHaveCount(0);
+		await expect(page.locator('.dungeon-badges-group').nth(1)).toContainText('Aucun badge par classe pour le moment.');
 
 		await page.goto('/combats');
 		const grangeRow = page.locator(`a.fight-row[href="/combats/${PUBLIC_FIGHT_GRANGE_ID}"]`);
 		await expect(grangeRow).toContainText('Plus rapide');
-		await expect(grangeRow).toContainText('Plus rapide · Crâ');
+		await expect(grangeRow).toContainText('Moins de tours en groupe');
 		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 		const detailBadges = page.locator('.detail-badges');
 		await expect(detailBadges).toContainText('Badges de ce combat');
 		await expect(detailBadges).toContainText('Plus rapide');
-		await expect(detailBadges).toContainText('Plus rapide · Crâ');
+		await expect(detailBadges).toContainText('Moins de tours en groupe');
 
 		await page.goto('/auteurs/' + PUBLIC_AUTHOR_ID);
 		await expect(page.getByRole('heading', { level: 2, name: 'Badges de donjon' })).toBeVisible();
@@ -393,23 +412,25 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const badgeTable = page.locator('.badge-holder-table');
 		await expect(badgeTable).toContainText('Yatomi');
 		await expect(badgeTable).toContainText('Soliste E2E');
-		await expect(badgeTable).toContainText('Plus rapide · Crâ');
+		await expect(badgeTable).toContainText('Plus rapide solo · Crâ');
+		await expect(badgeTable).toContainText('Moins de tours en groupe');
 		await expect(badgeTable).toContainText('Caverne du Koulosse');
 
-		await page.goto('/combats?tri=badges-desc');
+		await page.goto('/combats?donjon=grange-du-tournesol&tri=badges-desc');
 		await expect(page.locator('.filter-sort-label select')).toHaveValue('badges-desc');
-		await expect(page.locator('.fight-row').first()).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
-		await page.goto('/combats?tri=badges-asc');
-		await expect(page.locator('.filter-sort-label select')).toHaveValue('badges-asc');
 		await expect(page.locator('.fight-row').first()).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
+		await page.goto('/combats?donjon=grange-du-tournesol&tri=badges-asc');
+		await expect(page.locator('.filter-sort-label select')).toHaveValue('badges-asc');
+		await expect(page.locator('.fight-row').first()).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 
 		const apiSearch = await page.request.get('/api/combats/search?tri=badges-desc');
 		expect(apiSearch.ok()).toBe(true);
 		const apiPayload = await apiSearch.json();
-		expect(apiPayload.fights[0].id).toBe(PUBLIC_FIGHT_GRANGE_ID);
+		expect(apiPayload.fights[0].id).toBe(PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID);
 		expect(apiPayload.fights[0].badges).toEqual(expect.arrayContaining([
-			expect.objectContaining({ badge_type: 'fastest', encounter_id: 'grange-du-tournesol' }),
-			expect.objectContaining({ badge_type: 'class_fastest', class_name: 'Crâ' })
+			expect.objectContaining({ badge_type: 'fastest_solo', encounter_id: 'grange-du-tournesol' }),
+			expect.objectContaining({ badge_type: 'fewest_turns_solo' }),
+			expect.objectContaining({ badge_type: 'class_fastest', class_name: 'Iop' })
 		]));
 	});
 });
