@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
-import { MOCK_URL, PUBLIC_AUTHOR_ID, TEST_FIGHT_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
+import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, TEST_FIGHT_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
 import { continueWithDiscord, expectAccessible } from './support';
 
 const APP_PORT = 4174;
@@ -172,6 +172,48 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.saved-filters')).not.toContainText('Crâ rapide');
 		expect(mock.state.savedFilters).toHaveLength(0);
 
+		// Proposition de timecode par un contributeur non-auteur : en attente puis retirée.
+		await page.goto(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
+		await expect(page.getByRole('heading', { level: 2, name: 'Timecodes' })).toBeVisible();
+		await expect(page.locator('.timestamps-section')).not.toContainText(/temps fort/i);
+		const proposalForm = page.locator('.timestamp-form');
+		await expect(page.getByRole('button', { name: 'Ajouter un timecode' })).toHaveCount(0);
+		await proposalForm.getByLabel('Titre').fill('Tours de jeu');
+		await proposalForm.getByLabel('Libellé').fill('Tour 3');
+		await proposalForm.getByLabel('Timecode').fill('1:05');
+		await page.getByRole('button', { name: 'Proposer un timecode' }).click();
+		await expect(page.getByText('Proposition envoyée. L’auteur du combat doit la valider.')).toBeVisible();
+		const contributorPending = page.locator('.timestamp-pending');
+		await expect(contributorPending).toContainText('Tes propositions en attente');
+		await expect(contributorPending).toContainText('Tours de jeu · Tour 3');
+		await expect(contributorPending.locator('.timestamp-contributor')).toContainText(TEST_USER.displayName);
+		await expect(contributorPending.getByRole('button', { name: 'Valider' })).toHaveCount(0);
+		await expect(page.locator('.timestamp-groups')).not.toContainText('Tour 3');
+		await expect(page.locator('.timestamps-section')).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
+		expect(mock.state.timestamps).toEqual(expect.arrayContaining([
+			expect.objectContaining({ fight_id: PUBLIC_FIGHT_GRANGE_ID, author_id: TEST_USER.id, title: 'Tours de jeu', label: 'Tour 3', seconds: 65, status: 'pending' })
+		]));
+		const contributorOwnPending = mock.state.timestamps.find((entry) => entry.fight_id === PUBLIC_FIGHT_GRANGE_ID && entry.author_id === TEST_USER.id && entry.label === 'Tour 3');
+		expect(contributorOwnPending).toBeDefined();
+		const forbiddenApproval = await page.request.post(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}?/approveTimestamp`, {
+			form: { id: contributorOwnPending!.id },
+			headers: { origin: APP_URL }
+		});
+		expect(forbiddenApproval.status()).toBe(403);
+		expect(mock.state.timestamps.find((entry) => entry.id === contributorOwnPending!.id)?.status).toBe('pending');
+		mock.state.timestamps.push({
+			id: '77777777-7777-4777-8777-777777777779', fight_id: PUBLIC_FIGHT_GRANGE_ID, author_id: PUBLIC_AUTHOR_ID,
+			title: 'Phase du boss', label: 'Phase 2', seconds: 200, status: 'pending',
+			approved_at: null, approved_by: null, created_at: '2026-01-04T10:00:00.000Z'
+		});
+		await page.reload();
+		await expect(page.locator('.timestamp-pending')).toContainText('Tour 3');
+		await expect(page.locator('.timestamp-pending')).not.toContainText('Phase 2');
+		mock.state.timestamps = mock.state.timestamps.filter((entry) => entry.id !== '77777777-7777-4777-8777-777777777779');
+		await contributorPending.getByRole('button', { name: 'Retirer' }).click();
+		await expect(page.getByText('Proposition retirée.')).toBeVisible();
+		await expect(page.locator('.timestamp-pending')).toHaveCount(0);
+
 		await page.goto(`${APP_URL}/compte`);
 		await page.getByRole('link', { name: 'Publier un combat' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/publier`);
@@ -225,17 +267,61 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.favorite-count')).toHaveText('1 favori');
 		expect(mock.state.favorites).toEqual(expect.arrayContaining([{ user_id: TEST_USER.id, fight_id: TEST_FIGHT_ID, created_at: expect.any(String) }]));
 
-		// Temps fort communautaire.
-		await page.getByLabel('Élément').fill('Boss');
-		await page.getByLabel('Timecode').fill('1:30');
-		await page.getByRole('button', { name: 'Ajouter un temps fort' }).click();
-		await expect(page.getByText('Temps fort ajouté.')).toBeVisible();
-		await expect(page.locator('.timestamp-button')).toContainText('1:30');
-		await expect(page.locator('.timestamp-button')).toContainText('Boss');
-		await expect(page.locator('.timestamp-meta')).toContainText(TEST_USER.displayName);
+		// Timecode de l'auteur : publié immédiatement.
+		const timestampForm = page.locator('.timestamp-form');
+		await timestampForm.getByLabel('Titre').fill('Tours de jeu');
+		await timestampForm.getByLabel('Libellé').fill('Tour 1');
+		await timestampForm.getByLabel('Timecode').fill('1:30');
+		await page.getByRole('button', { name: 'Ajouter un timecode' }).click();
+		await expect(page.getByText('Timecode ajouté.')).toBeVisible();
+		const playTurnsGroup = page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) });
+		await expect(playTurnsGroup.locator('.timestamp-button')).toContainText('1:30');
+		await expect(playTurnsGroup.locator('.timestamp-button')).toContainText('Tour 1');
+		await expect(page.locator('.timestamps-section')).not.toContainText(/temps fort/i);
+		await expect(page.locator('.timestamps-section')).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
 		expect(mock.state.timestamps).toEqual(expect.arrayContaining([
-			expect.objectContaining({ fight_id: TEST_FIGHT_ID, author_id: TEST_USER.id, label: 'Boss', seconds: 90 })
+			expect.objectContaining({ fight_id: TEST_FIGHT_ID, author_id: TEST_USER.id, title: 'Tours de jeu', label: 'Tour 1', seconds: 90, status: 'approved' })
 		]));
+
+		// Propositions de contributeurs : l'auteur du combat les valide ou les refuse.
+		mock.state.timestamps.push(
+			{
+				id: '77777777-7777-4777-8777-777777777771', fight_id: TEST_FIGHT_ID, author_id: PUBLIC_AUTHOR_ID,
+				title: 'Phase du boss', label: 'Phase 1', seconds: 150, status: 'pending',
+				approved_at: null, approved_by: null, created_at: '2026-01-02T10:00:00.000Z'
+			},
+			{
+				id: '77777777-7777-4777-8777-777777777772', fight_id: TEST_FIGHT_ID, author_id: PUBLIC_AUTHOR_ID,
+				title: 'Phase du boss', label: 'Phase 2', seconds: 210, status: 'pending',
+				approved_at: null, approved_by: null, created_at: '2026-01-03T10:00:00.000Z'
+			}
+		);
+		await page.reload();
+		const pendingBox = page.locator('.timestamp-pending');
+		await expect(pendingBox).toContainText('Propositions à valider (2)');
+		await expect(pendingBox).toContainText('Phase du boss · Phase 1');
+		await expect(pendingBox.locator('.timestamp-contributor').first()).toContainText('Yatomi');
+		await expect(pendingBox).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
+		await expect(page.locator('.timestamp-groups')).not.toContainText('Phase du boss');
+		await pendingBox.locator('.timestamp-item', { hasText: 'Phase 1' }).getByRole('button', { name: 'Valider' }).click();
+		await expect(page.getByText('Timecode validé.')).toBeVisible();
+		const bossGroup = page.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Phase du boss' }) });
+		await expect(bossGroup.locator('.timestamp-button')).toContainText('2:30');
+		await expect(bossGroup.locator('.timestamp-button')).toContainText('Phase 1');
+		const contributorMeta = bossGroup.locator('.timestamp-contributor');
+		await expect(contributorMeta).toHaveText('par Yatomi');
+		await expect(bossGroup).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
+		const contributorStyle = await contributorMeta.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return { fontSize: Number.parseFloat(style.fontSize), fontWeight: Number(style.fontWeight) };
+		});
+		expect(contributorStyle.fontSize).toBeLessThanOrEqual(12);
+		expect(contributorStyle.fontWeight).toBeLessThan(600);
+		expect(mock.state.timestamps.find((entry) => entry.id === '77777777-7777-4777-8777-777777777771')).toMatchObject({ status: 'approved', approved_by: TEST_USER.id });
+		await page.locator('.timestamp-pending .timestamp-item', { hasText: 'Phase 2' }).getByRole('button', { name: 'Refuser' }).click();
+		await expect(page.getByText('Proposition refusée.')).toBeVisible();
+		await expect(page.locator('.timestamp-pending')).toHaveCount(0);
+		expect(mock.state.timestamps.some((entry) => entry.id === '77777777-7777-4777-8777-777777777772')).toBe(false);
 
 		// Signalement avec plusieurs motifs.
 		await page.locator('.report-panel summary').click();

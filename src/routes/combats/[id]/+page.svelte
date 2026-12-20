@@ -2,7 +2,8 @@
 	import FightBadges from '#lib/components/FightBadges.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { directVideoUrl, formatDuration, formatDateTime, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
+	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
+	import { groupApprovedTimestamps, TIMESTAMP_LABEL_PRESETS, TIMESTAMP_TITLE_PRESETS, type FightTimestamp } from '#lib/community.js';
 	import { formatTimecode, renderMarkdown } from '#lib/markdown.js';
 	import { REPORT_REASONS } from '#lib/reports.js';
 	import { truncateDescription } from '#lib/seo.js';
@@ -16,6 +17,12 @@
 	let achievementDetails = $derived((data.fight.achievement_details ?? data.fight.achievements.map((name) => ({ name, image: null }))) as { id?: string; name: string; image: string | null }[]);
 	let description = $derived(truncateDescription(`${data.fight.title} : combat niveau ${data.fight.level}, ${data.fight.turns} tours, ${formatDuration(data.fight.duration_seconds)}. ${data.fight.description}`));
 	let descriptionHtml = $derived(renderMarkdown(data.fight.description));
+	let approvedTimestampGroups = $derived(groupApprovedTimestamps(data.timestamps));
+	let pendingTimestamps = $derived(data.timestamps.filter((marker) => marker.status === 'pending'));
+	let timestampTitles = $derived([...new Set([...TIMESTAMP_TITLE_PRESETS, ...data.timestamps.map((marker) => marker.title)])]);
+	function contributorName(marker: FightTimestamp) {
+		return marker.author_name ?? 'un contributeur';
+	}
 	let videoElement: HTMLVideoElement | undefined = $state();
 	let descriptionElement: HTMLDivElement | undefined = $state();
 
@@ -32,7 +39,7 @@
 				videoElement.currentTime = safe;
 				void videoElement.play().catch(() => undefined);
 			} catch {
-				// Lecture directe non prête : le temps fort reste affiché.
+				// Lecture directe non prête : le timecode reste affiché.
 			}
 		} else if (baseEmbedUrl) {
 			seekSeconds = safe;
@@ -142,45 +149,91 @@
 			<p class="field-hint">Aucune description.</p>
 		{/if}
 		<section class="timestamps-section" aria-labelledby="markers-title">
-			<h2 id="markers-title">Temps forts</h2>
-			{#if data.timestamps.length}
-				<ul class="timestamp-list">
-					{#each data.timestamps as marker (marker.id)}
-						<li class="timestamp-item">
-							<button type="button" class="timestamp-button" onclick={() => seekVideo(marker.seconds)} title={'Aller à ' + formatTimecode(marker.seconds)}>
-								<span class="timestamp-code">{formatTimecode(marker.seconds)}</span>
-								<span>{marker.label}</span>
-							</button>
-							<span class="timestamp-meta">{marker.author_name ?? 'Communauté'} · {formatDateTime(marker.created_at)}</span>
-							{#if data.userId && (marker.author_id === data.userId || data.admin)}
-								<form method="POST" action="?/deleteTimestamp" class="timestamp-delete">
-									<input type="hidden" name="id" value={marker.id} />
-									<button type="submit" class="secondary">Supprimer</button>
-								</form>
-							{/if}
-						</li>
+			<h2 id="markers-title">Timecodes</h2>
+			{#if approvedTimestampGroups.length}
+				<div class="timestamp-groups">
+					{#each approvedTimestampGroups as group, index (group.title)}
+						<section class="timestamp-group" aria-labelledby={`timestamp-group-${index}`}>
+							<h3 id={`timestamp-group-${index}`}>{group.title}</h3>
+							<ul class="timestamp-list">
+								{#each group.items as marker (marker.id)}
+									<li class="timestamp-item">
+										<button type="button" class="timestamp-button" onclick={() => seekVideo(marker.seconds)} title={'Aller à ' + formatTimecode(marker.seconds)}>
+											<span class="timestamp-code">{formatTimecode(marker.seconds)}</span>
+											<span>{marker.label}</span>
+										</button>
+										{#if marker.author_id && marker.author_id !== data.fight.author_id}
+											<span class="timestamp-contributor">par {contributorName(marker)}</span>
+										{/if}
+										{#if data.canManageTimestamps}
+											<form method="POST" action="?/deleteTimestamp" class="timestamp-delete">
+												<input type="hidden" name="id" value={marker.id} />
+												<button type="submit" class="secondary">Supprimer</button>
+											</form>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						</section>
 					{/each}
-				</ul>
+				</div>
 			{:else}
-				<p class="field-hint">Aucun temps fort pour l’instant.</p>
+				<p class="field-hint">Aucun timecode validé pour l’instant.</p>
+			{/if}
+			{#if pendingTimestamps.length}
+				<div class="timestamp-pending">
+					<h3>{data.canManageTimestamps ? `Propositions à valider (${pendingTimestamps.length})` : 'Tes propositions en attente'}</h3>
+					<ul class="timestamp-list">
+						{#each pendingTimestamps as marker (marker.id)}
+							<li class="timestamp-item">
+								<button type="button" class="timestamp-button" onclick={() => seekVideo(marker.seconds)} title={'Aller à ' + formatTimecode(marker.seconds)}>
+									<span class="timestamp-code">{formatTimecode(marker.seconds)}</span>
+									<span>{marker.title} · {marker.label}</span>
+								</button>
+								<span class="timestamp-contributor">par {contributorName(marker)}</span>
+								{#if data.canManageTimestamps || marker.author_id === data.userId}
+									<div class="timestamp-actions">
+										{#if data.canManageTimestamps}
+											<form method="POST" action="?/approveTimestamp">
+												<input type="hidden" name="id" value={marker.id} />
+												<button type="submit" class="button timestamp-approve">Valider</button>
+											</form>
+											<form method="POST" action="?/deleteTimestamp">
+												<input type="hidden" name="id" value={marker.id} />
+												<button type="submit" class="secondary">Refuser</button>
+											</form>
+										{:else}
+											<form method="POST" action="?/deleteTimestamp">
+												<input type="hidden" name="id" value={marker.id} />
+												<button type="submit" class="secondary">Retirer</button>
+											</form>
+										{/if}
+									</div>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</div>
 			{/if}
 			{#if data.loggedIn}
 				<form class="timestamp-form" method="POST" action="?/timestamp">
-					<label>Élément<input name="label" list="timestamp-presets" maxlength="80" required placeholder="Ex. : Boss, phase 2, erreur…" /></label>
-					<datalist id="timestamp-presets">
-						<option value="Début du combat"></option>
-						<option value="Premier tour"></option>
-						<option value="Boss"></option>
-						<option value="Phase 2"></option>
-						<option value="Erreur"></option>
-						<option value="Fin du combat"></option>
+					<label>Titre<input name="title" list="timestamp-title-presets" maxlength="60" required placeholder="Ex. : Tours de jeu" /></label>
+					<datalist id="timestamp-title-presets">
+						{#each timestampTitles as title}<option value={title}></option>{/each}
+					</datalist>
+					<label>Libellé<input name="label" list="timestamp-label-presets" maxlength="80" required placeholder="Ex. : Tour 1, Phase 2" /></label>
+					<datalist id="timestamp-label-presets">
+						{#each TIMESTAMP_LABEL_PRESETS as preset}<option value={preset}></option>{/each}
 					</datalist>
 					<label>Timecode<input name="timecode" required placeholder="mm:ss ou hh:mm:ss" maxlength="16" /></label>
-					<button class="secondary" type="submit">Ajouter un temps fort</button>
+					<button class="secondary" type="submit">{data.canManageTimestamps ? 'Ajouter un timecode' : 'Proposer un timecode'}</button>
 				</form>
-				<p class="field-hint">La communauté peut horodater n’importe quel moment de la vidéo. Dans la description, un timecode seul (1:30) ou un lien <code>[libellé](1:30)</code> devient cliquable.</p>
+				<p class="field-hint">
+					{#if data.canManageTimestamps}Les timecodes que tu ajoutes sont publiés immédiatement.{:else}Ta proposition sera publiée après validation par l’auteur du combat.{/if}
+					Regroupe les timecodes par titre (ex. : Tours de jeu, Phase du boss). Dans la description, un timecode seul (1:30) ou un lien <code>[libellé](1:30)</code> devient cliquable.
+				</p>
 			{:else}
-				<p class="field-hint"><a class="muted-link" href="/connexion">Connecte-toi</a> pour ajouter un temps fort à cette vidéo.</p>
+				<p class="field-hint"><a class="muted-link" href="/connexion">Connecte-toi</a> pour proposer un timecode à cette vidéo.</p>
 			{/if}
 		</section>
 	</article>

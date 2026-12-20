@@ -32,15 +32,23 @@
 .timestamp-link { display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid #b9cfc0; border-radius: 5px; background: #eef4ef; color: var(--green); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
 .timestamp-link:hover { background: #dfece2; }
 .timestamps-section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
-.timestamp-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
-.timestamp-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.timestamp-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: #f7faf7; color: #23332d; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.timestamp-groups { display: grid; gap: 14px; margin-bottom: 14px; }
+.timestamp-group h3, .timestamp-pending h3 { margin: 0 0 6px; font-size: 14px; color: var(--green); }
+.timestamp-pending { margin: 0 0 14px; padding: 10px 12px; border: 1px dashed #b9cfc0; border-radius: 8px; background: #fafcfa; }
+.timestamp-pending .timestamp-list { gap: 8px; }
+.timestamp-pending .timestamp-button { background: white; }
+.timestamp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.timestamp-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.timestamp-button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: #f7faf7; color: #23332d; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .timestamp-button:hover { border-color: #9db8a5; background: #eef5ef; }
 .timestamp-code { color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
-.timestamp-meta { color: var(--muted); font-size: 12px; }
+.timestamp-contributor { color: #526158; font-size: 11px; font-weight: 400; }
 .timestamp-delete { margin-left: auto; }
-.timestamp-delete button { padding: 8px 10px; font-size: 12px; cursor: pointer; }
-.timestamp-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; margin: 12px 0 8px; }
+.timestamp-delete button { min-height: 36px; padding: 8px 10px; font-size: 12px; cursor: pointer; }
+.timestamp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.timestamp-actions form { margin: 0; }
+.timestamp-actions button { min-height: 36px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+.timestamp-form { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.75fr) auto; gap: 10px; align-items: end; margin: 12px 0 8px; }
 .timestamp-form input { min-height: 44px; }
 .timestamp-form button { min-height: 44px; cursor: pointer; }
 .screenshots-panel { margin-top: 20px; }
@@ -60,6 +68,10 @@
 .screenshot-edit-item .checkbox-row { flex: 0 0 auto; font-size: 12.5px; }
 .publish-form input[type='file'] { padding: 10px; background: #fafcfa; }
 .publish-form textarea { resize: vertical; min-height: 96px; font: inherit; }
+@media (max-width: 760px) {
+	.timestamp-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.timestamp-form button { grid-column: 1 / -1; }
+}
 @media (max-width: 650px) {
 	.timestamp-form { grid-template-columns: 1fr; }
 	.profile-link-row { grid-template-columns: 1fr; }

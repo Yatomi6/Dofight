@@ -1,8 +1,35 @@
 import { describe, expect, it } from 'vitest';
+import { groupApprovedTimestamps, type FightTimestamp } from '../../src/lib/community.js';
 import { readScreenshotForm } from '../../src/lib/server/publication.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 const pngFile = (name = 'fin.png') => new File([PNG], name, { type: 'image/png' });
+
+function marker(overrides: Partial<FightTimestamp> & Pick<FightTimestamp, 'id' | 'title' | 'label' | 'seconds'>): FightTimestamp {
+	return {
+		fight_id: 'combat-test',
+		author_id: 'author-1',
+		author_name: 'Yatomi',
+		status: 'approved',
+		created_at: '2026-01-01T10:00:00.000Z',
+		...overrides
+	};
+}
+
+describe('timecodes structurés par titre', () => {
+	it('regroupe les timecodes validés par titre dans leur ordre d’arrivée et ignore les propositions en attente', () => {
+		const groups = groupApprovedTimestamps([
+			marker({ id: '1', title: 'Tours de jeu', label: 'Tour 1', seconds: 30 }),
+			marker({ id: '2', title: 'Phase du boss', label: 'Phase 1', seconds: 60 }),
+			marker({ id: '3', title: 'Tours de jeu', label: 'Tour 2', seconds: 90 }),
+			marker({ id: '4', title: 'Tours de jeu', label: 'Tour 3', seconds: 120, status: 'pending' }),
+			marker({ id: '5', title: 'Phase du boss', label: 'Phase 2', seconds: 150 })
+		]);
+		expect(groups.map((group) => group.title)).toEqual(['Tours de jeu', 'Phase du boss']);
+		expect(groups[0].items.map((item) => item.label)).toEqual(['Tour 1', 'Tour 2']);
+		expect(groups[1].items.map((item) => item.label)).toEqual(['Phase 1', 'Phase 2']);
+	});
+});
 
 describe('captures d’écran du formulaire de publication', () => {
 	it('accepte un écran de fin et des captures supplémentaires', () => {

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
-	SCREENSHOT_BUCKET, MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, screenshotExtensions, screenshotKinds,
+	SCREENSHOT_BUCKET, MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, screenshotExtensions, screenshotKinds, timestampStatuses,
 	type FightScreenshot, type FightTimestamp, type ScreenshotKind
 } from '../community.js';
 
@@ -20,10 +20,23 @@ const timestampSchema = z.object({
 	id: z.string(),
 	fight_id: z.string(),
 	author_id: z.string().nullable(),
+	title: z.string(),
 	label: z.string(),
 	seconds: z.coerce.number().int().min(0).max(86400),
+	status: z.enum(timestampStatuses),
 	created_at: z.string()
 });
+
+export async function getFightManagementAccess(supabase: Supabase, fightId: string, userId: string) {
+	const [fightResult, adminResult] = await Promise.all([
+		supabase.from('fights').select('author_id,published').eq('id', fightId).maybeSingle(),
+		supabase.from('admin_users').select('id').eq('id', userId).maybeSingle()
+	]);
+	if (fightResult.error || adminResult.error) return null;
+	const fight = fightResult.data as { author_id?: string | null; published?: boolean } | null;
+	if (!fight) return { fight: null, canManage: false };
+	return { fight, canManage: fight.author_id === userId || Boolean(adminResult.data) };
+}
 
 export async function listFightScreenshots(supabase: App.Locals['supabase'], fightId: string): Promise<FightScreenshot[]> {
 	if (!supabase) return [];
@@ -40,13 +53,19 @@ export async function listFightScreenshots(supabase: App.Locals['supabase'], fig
 	}));
 }
 
-export async function listFightTimestamps(supabase: App.Locals['supabase'], fightId: string): Promise<FightTimestamp[]> {
+export async function listFightTimestamps(
+	supabase: App.Locals['supabase'],
+	fightId: string,
+	viewer: { id: string | null; canManage: boolean }
+): Promise<FightTimestamp[]> {
 	if (!supabase) return [];
 	const { data, error: failure } = await supabase.from('fight_timestamps')
-		.select('id,fight_id,author_id,label,seconds,created_at')
+		.select('id,fight_id,author_id,title,label,seconds,status,created_at')
 		.eq('fight_id', fightId).order('seconds', { ascending: true }).order('created_at', { ascending: true });
-	if (failure) error(503, 'Les temps forts sont temporairement indisponibles.');
-	const rows = z.array(timestampSchema).parse(data ?? []);
+	if (failure) error(503, 'Les timecodes sont temporairement indisponibles.');
+	const rows = z.array(timestampSchema).parse(data ?? []).filter((row) =>
+		row.status === 'approved' || viewer.canManage || (viewer.id !== null && row.author_id === viewer.id)
+	);
 	const authorIds = [...new Set(rows.map((row) => row.author_id).filter((id): id is string => Boolean(id)))];
 	const names = new Map<string, string>();
 	if (authorIds.length) {

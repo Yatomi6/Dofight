@@ -36,5 +36,12 @@ test.describe('affichage mobile tactile', () => {
 			expect(box.height).toBeGreaterThanOrEqual(36);
 			expect(box.width).toBeGreaterThanOrEqual(36);
 		}
+		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		const timestampBoxes = await page.locator('.timestamp-button').evaluateAll((elements) => elements.map((element) => {
+			const rect = element.getBoundingClientRect();
+			return { width: rect.width, height: rect.height };
+		}));
+		expect(timestampBoxes.length).toBeGreaterThan(0);
+		for (const box of timestampBoxes) expect(box.height).toBeGreaterThanOrEqual(36);
 	});
 });

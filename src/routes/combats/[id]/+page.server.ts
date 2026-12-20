@@ -1,7 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { getFight } from '#lib/server/catalogue.js';
-import { getFavoriteState, listFightScreenshots, listFightTimestamps, removeFightScreenshotRows } from '#lib/server/community.js';
+import { getFavoriteState, getFightManagementAccess, listFightScreenshots, listFightTimestamps, removeFightScreenshotRows } from '#lib/server/community.js';
 import { isAdmin } from '#lib/server/admin.js';
 import { parseMarkerTimecode } from '#lib/markdown.js';
 import { REPORT_REASONS, legacyReportReason, reportReasonValues } from '#lib/reports.js';
@@ -13,6 +13,7 @@ const reportSchema = z.object({
 });
 
 const timestampSchema = z.object({
+	title: z.string().trim().min(1).max(60),
 	label: z.string().trim().min(1).max(80),
 	timecode: z.string().trim().max(16)
 });
@@ -22,17 +23,19 @@ const fightIdSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const [fight, user] = await Promise.all([getFight(locals.supabase, params.id), locals.getUser()]);
 	if (!fight) error(404, 'Combat introuvable');
-	const [screenshots, timestamps, favorite, admin] = await Promise.all([
+	const admin = user && locals.supabase ? await isAdmin(locals) : false;
+	const canManageTimestamps = Boolean(user && (admin || fight.author_id === user.id));
+	const [screenshots, timestamps, favorite] = await Promise.all([
 		listFightScreenshots(locals.supabase, fight.id),
-		listFightTimestamps(locals.supabase, fight.id),
-		getFavoriteState(locals.supabase, fight.id, user?.id ?? null),
-		user && locals.supabase ? isAdmin(locals) : Promise.resolve(false)
+		listFightTimestamps(locals.supabase, fight.id, { id: user?.id ?? null, canManage: canManageTimestamps }),
+		getFavoriteState(locals.supabase, fight.id, user?.id ?? null)
 	]);
 	return {
 		fight,
 		loggedIn: Boolean(user),
 		userId: user?.id ?? null,
 		admin,
+		canManageTimestamps,
 		screenshots,
 		timestamps,
 		favoriteCount: favorite.count,
@@ -99,38 +102,75 @@ export const actions: Actions = {
 	},
 	timestamp: async ({ locals, params, request }) => {
 		const user = await locals.getUser();
-		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour ajouter un temps fort.' });
+		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour ajouter un timecode.' });
 		const parsed = timestampSchema.safeParse(Object.fromEntries(await request.formData()));
-		if (!parsed.success) return fail(400, { message: 'Indique un élément (80 caractères max.) et un timecode valide (mm:ss, hh:mm:ss ou secondes).' });
+		if (!parsed.success) return fail(400, { message: 'Indique un titre (60 caractères max.), un libellé (80 caractères max.) et un timecode valide (mm:ss, hh:mm:ss ou secondes).' });
 		const seconds = parseMarkerTimecode(parsed.data.timecode);
 		if (seconds === null) return fail(400, { message: 'Timecode invalide. Utilise mm:ss, hh:mm:ss ou un nombre de secondes.' });
 		const fightIdResult = fightIdSchema.safeParse(params.id);
 		if (!fightIdResult.success) return fail(400, { message: 'Combat invalide.' });
+		const access = await getFightManagementAccess(locals.supabase, fightIdResult.data, user.id);
+		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
+		if (!access.fight || !access.fight.published) return fail(404, { message: 'Combat introuvable.' });
+		const approved = access.canManage;
+		const now = new Date().toISOString();
 		const { error: failure } = await locals.supabase.from('fight_timestamps').insert({
 			fight_id: fightIdResult.data,
 			author_id: user.id,
+			title: parsed.data.title,
 			label: parsed.data.label,
-			seconds
+			seconds,
+			status: approved ? 'approved' : 'pending',
+			approved_at: approved ? now : null,
+			approved_by: approved ? user.id : null
 		});
 		if (failure) {
 			if (failure.message.includes('BANNED')) return fail(403, { message: 'Ton compte est suspendu.' });
-			if (failure.message.includes('RATE_FIGHT')) return fail(429, { message: 'Limite de 20 temps forts atteinte pour ce combat.' });
-			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: 'Limite de temps forts atteinte pour aujourd’hui.' });
-			if (failure.message.includes('AUTH_REQUIRED')) return fail(401, { message: 'Connecte-toi pour ajouter un temps fort.' });
-			return fail(503, { message: 'Impossible d’enregistrer le temps fort. Réessaie plus tard.' });
+			if (failure.message.includes('RATE_FIGHT')) return fail(429, { message: 'Limite de 20 timecodes atteinte pour ce combat.' });
+			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: 'Limite de timecodes atteinte pour aujourd’hui.' });
+			if (failure.message.includes('AUTH_REQUIRED')) return fail(401, { message: 'Connecte-toi pour ajouter un timecode.' });
+			return fail(503, { message: 'Impossible d’enregistrer le timecode. Réessaie plus tard.' });
 		}
-		return { message: 'Temps fort ajouté.' };
+		return { message: approved ? 'Timecode ajouté.' : 'Proposition envoyée. L’auteur du combat doit la valider.' };
+	},
+	approveTimestamp: async ({ locals, params, request }) => {
+		const user = await locals.getUser();
+		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour gérer les timecodes.' });
+		const parsed = timestampIdSchema.safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { message: 'Timecode invalide.' });
+		const access = await getFightManagementAccess(locals.supabase, params.id, user.id);
+		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
+		if (!access.fight) return fail(404, { message: 'Combat introuvable.' });
+		if (!access.canManage) return fail(403, { message: 'Seul l’auteur du combat peut valider les propositions.' });
+		const { data, error: failure } = await locals.supabase.from('fight_timestamps')
+			.update({ status: 'approved', approved_at: new Date().toISOString(), approved_by: user.id })
+			.eq('id', parsed.data.id).eq('fight_id', params.id).eq('status', 'pending').select('id');
+		if (failure) return fail(503, { message: 'Impossible de valider ce timecode. Réessaie plus tard.' });
+		if (!data?.length) return fail(404, { message: 'Proposition introuvable ou déjà traitée.' });
+		return { message: 'Timecode validé.' };
 	},
 	deleteTimestamp: async ({ locals, params, request }) => {
 		const user = await locals.getUser();
-		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour gérer tes temps forts.' });
+		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour gérer les timecodes.' });
 		const parsed = timestampIdSchema.safeParse(Object.fromEntries(await request.formData()));
-		if (!parsed.success) return fail(400, { message: 'Temps fort invalide.' });
-		// La RLS autorise l'auteur du temps fort ou un administrateur.
+		if (!parsed.success) return fail(400, { message: 'Timecode invalide.' });
+		const { data: marker, error: markerFailure } = await locals.supabase.from('fight_timestamps')
+			.select('id,author_id,status').eq('id', parsed.data.id).eq('fight_id', params.id).maybeSingle();
+		if (markerFailure) return fail(503, { message: 'Impossible de vérifier ce timecode. Réessaie plus tard.' });
+		if (!marker) return fail(404, { message: 'Timecode introuvable.' });
+		const access = await getFightManagementAccess(locals.supabase, params.id, user.id);
+		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
+		const ownPending = marker.author_id === user.id && marker.status === 'pending';
+		if (!access.canManage && !ownPending) {
+			return fail(403, { message: marker.status === 'approved' ? 'Seul l’auteur du combat peut supprimer ce timecode.' : 'Tu ne peux pas retirer cette proposition.' });
+		}
 		const { error: failure } = await locals.supabase.from('fight_timestamps').delete()
 			.eq('id', parsed.data.id).eq('fight_id', params.id);
-		if (failure) return fail(503, { message: 'Impossible de supprimer ce temps fort. Réessaie plus tard.' });
-		return { message: 'Temps fort supprimé.' };
+		if (failure) return fail(503, { message: 'Impossible de supprimer ce timecode. Réessaie plus tard.' });
+		const message = access.canManage && marker.status === 'pending' && marker.author_id !== user.id
+			? 'Proposition refusée.'
+			: ownPending ? 'Proposition retirée.' : 'Timecode supprimé.';
+		return { message };
 	},
 	removeScreenshot: async ({ locals, params, request }) => {
 		const user = await locals.getUser();
@@ -138,12 +178,9 @@ export const actions: Actions = {
 		if (!user || !supabase) return fail(401, { message: 'Connecte-toi pour gérer les captures.' });
 		const parsed = timestampIdSchema.safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Capture invalide.' });
-		const [fightResult, adminResult] = await Promise.all([
-			supabase.from('fights').select('author_id').eq('id', params.id).maybeSingle(),
-			supabase.from('admin_users').select('id').eq('id', user.id).maybeSingle()
-		]);
-		const ownsFight = fightResult.data?.author_id === user.id || Boolean(adminResult.data);
-		if (!ownsFight) return fail(403, { message: 'Tu ne peux pas modifier les captures de ce combat.' });
+		const access = await getFightManagementAccess(supabase, params.id, user.id);
+		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
+		if (!access.canManage) return fail(403, { message: 'Tu ne peux pas modifier les captures de ce combat.' });
 		const { error: failure } = await removeFightScreenshotRows(supabase, params.id, [parsed.data.id]);
 		if (failure) return fail(503, { message: failure });
 		return { message: 'Capture supprimée.' };

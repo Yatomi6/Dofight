@@ -149,7 +149,10 @@ const PUBLIC_FIGHTS: MockFight[] = [
 ];
 
 type MockScreenshot = { id: string; fight_id: string; storage_path: string; kind: 'fin_combat' | 'autre'; caption: string; created_at: string };
-type MockTimestamp = { id: string; fight_id: string; author_id: string | null; label: string; seconds: number; created_at: string };
+type MockTimestamp = {
+	id: string; fight_id: string; author_id: string | null; title: string; label: string; seconds: number;
+	status: 'pending' | 'approved'; approved_at: string | null; approved_by: string | null; created_at: string;
+};
 type MockFavorite = { user_id: string; fight_id: string; created_at: string };
 type MockReport = { id: string; fight_id: string; reporter_id: string; reason: string; reasons: string[]; message: string; status: string; created_at: string; resolved_at: string | null };
 type MockFollow = { follower_id: string; author_id: string; created_at: string };
@@ -166,14 +169,44 @@ const PUBLIC_SCREENSHOTS: MockScreenshot[] = [{
 	caption: 'Écran de fin de combat',
 	created_at: GRANGE_AT
 }];
-const PUBLIC_TIMESTAMPS: MockTimestamp[] = [{
-	id: '33333333-3333-4333-8333-333333333332',
-	fight_id: PUBLIC_FIGHT_GRANGE_ID,
-	author_id: PUBLIC_AUTHOR_ID,
-	label: 'Boss',
-	seconds: 95,
-	created_at: GRANGE_AT
-}];
+const PUBLIC_TIMESTAMPS: MockTimestamp[] = [
+	{
+		id: '33333333-3333-4333-8333-333333333332',
+		fight_id: PUBLIC_FIGHT_GRANGE_ID,
+		author_id: PUBLIC_AUTHOR_ID,
+		title: 'Tours de jeu',
+		label: 'Tour 1',
+		seconds: 45,
+		status: 'approved',
+		approved_at: GRANGE_AT,
+		approved_by: PUBLIC_AUTHOR_ID,
+		created_at: GRANGE_AT
+	},
+	{
+		id: '33333333-3333-4333-8333-333333333333',
+		fight_id: PUBLIC_FIGHT_GRANGE_ID,
+		author_id: PUBLIC_AUTHOR_ID,
+		title: 'Tours de jeu',
+		label: 'Tour 2',
+		seconds: 95,
+		status: 'approved',
+		approved_at: GRANGE_AT,
+		approved_by: PUBLIC_AUTHOR_ID,
+		created_at: GRANGE_AT
+	},
+	{
+		id: '33333333-3333-4333-8333-333333333334',
+		fight_id: PUBLIC_FIGHT_GRANGE_ID,
+		author_id: PUBLIC_AUTHOR_ID,
+		title: 'Phase du boss',
+		label: 'Boss',
+		seconds: 150,
+		status: 'approved',
+		approved_at: GRANGE_AT,
+		approved_by: PUBLIC_AUTHOR_ID,
+		created_at: GRANGE_AT
+	}
+];
 const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
 const USER = {
@@ -1168,6 +1201,18 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					else send(response, 204);
 					return;
 				}
+				if (table === 'fight_timestamps') {
+					const updated: MockTimestamp[] = [];
+					state.timestamps = state.timestamps.map((marker) => {
+						if (!matches(marker as unknown as Record<string, unknown>)) return marker;
+						const next = { ...marker, ...body } as MockTimestamp;
+						updated.push(next);
+						return next;
+					});
+					if (params.has('select')) send(response, 200, updated);
+					else send(response, 204);
+					return;
+				}
 				if (table === 'user_notifications') {
 					state.notifications = state.notifications.map((notification) => matches(notification as unknown as Record<string, unknown>)
 						? { ...notification, read_at: body.read_at ? String(body.read_at) : notification.read_at }
@@ -1323,7 +1368,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					const item = input[0] ?? {};
 					const row: MockTimestamp = {
 						id: randomUUID(), fight_id: String(item.fight_id ?? ''), author_id: item.author_id ? String(item.author_id) : null,
-						label: String(item.label ?? ''), seconds: Number(item.seconds ?? 0), created_at: now
+						title: String(item.title ?? 'Repères'), label: String(item.label ?? ''), seconds: Number(item.seconds ?? 0),
+						status: item.status === 'approved' ? 'approved' : 'pending',
+						approved_at: item.approved_at ? String(item.approved_at) : null,
+						approved_by: item.approved_by ? String(item.approved_by) : null,
+						created_at: now
 					};
 					state.timestamps.push(row);
 					send(response, 201, [row]);

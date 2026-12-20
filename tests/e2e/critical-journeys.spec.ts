@@ -179,13 +179,24 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
 	});
 
-	test('une fiche publique rend le Markdown, les temps forts et les captures', async ({ page }) => {
+	test('une fiche publique rend le Markdown, les timecodes par titre et les captures', async ({ page }) => {
 		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 		await expect(page.locator('.markdown-body')).toContainText('Combat rapide contre le Tournesol Affamé.');
 		await expect(page.locator('.markdown-body strong')).toHaveText('rapide');
 		await expect(page.locator('.markdown-body .timestamp-link')).toHaveCount(2);
-		await expect(page.locator('.timestamp-button')).toContainText('1:35');
-		await expect(page.locator('.timestamp-button')).toContainText('Boss');
+		const timestamps = page.locator('.timestamps-section');
+		await expect(timestamps.getByRole('heading', { level: 2, name: 'Timecodes' })).toBeVisible();
+		await expect(timestamps).not.toContainText(/temps fort/i);
+		const playTurns = timestamps.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Tours de jeu' }) });
+		await expect(playTurns.locator('.timestamp-button')).toHaveCount(2);
+		await expect(playTurns.locator('.timestamp-button').nth(0)).toContainText('0:45');
+		await expect(playTurns.locator('.timestamp-button').nth(0)).toContainText('Tour 1');
+		await expect(playTurns.locator('.timestamp-button').nth(1)).toContainText('1:35');
+		await expect(playTurns.locator('.timestamp-button').nth(1)).toContainText('Tour 2');
+		const bossPhase = timestamps.locator('.timestamp-group', { has: page.getByRole('heading', { level: 3, name: 'Phase du boss' }) });
+		await expect(bossPhase.locator('.timestamp-button')).toContainText('2:30');
+		await expect(bossPhase.locator('.timestamp-button')).toContainText('Boss');
+		await expect(timestamps).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
 		await expect(page.locator('.screenshot-card figcaption')).toContainText('Écran de fin de combat');
 		await expect.poll(() => page.locator('.screenshot-card img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 	});

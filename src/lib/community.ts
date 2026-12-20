@@ -20,15 +20,38 @@ export type FightScreenshot = {
 	created_at: string;
 };
 
+export const timestampStatuses = ['pending', 'approved'] as const;
+export type TimestampStatus = (typeof timestampStatuses)[number];
+export const TIMESTAMP_TITLE_PRESETS = ['Tours de jeu', 'Phase du boss', 'Placement', 'Erreur', 'Fin du combat'] as const;
+export const TIMESTAMP_LABEL_PRESETS = ['Tour 1', 'Tour 2', 'Phase 1', 'Phase 2', 'Boss', 'Fin du combat'] as const;
+
 export type FightTimestamp = {
 	id: string;
 	fight_id: string;
 	author_id: string | null;
 	author_name: string | null;
+	title: string;
 	label: string;
 	seconds: number;
+	status: TimestampStatus;
 	created_at: string;
 };
+
+export type FightTimestampGroup = {
+	title: string;
+	items: FightTimestamp[];
+};
+
+export function groupApprovedTimestamps(timestamps: readonly FightTimestamp[]): FightTimestampGroup[] {
+	const groups = new Map<string, FightTimestamp[]>();
+	for (const marker of timestamps) {
+		if (marker.status !== 'approved') continue;
+		const items = groups.get(marker.title);
+		if (items) items.push(marker);
+		else groups.set(marker.title, [marker]);
+	}
+	return [...groups.entries()].map(([title, items]) => ({ title, items }));
+}
 
 export function screenshotMime(value: string): ScreenshotMime | null {
 	return (SCREENSHOT_MIME_TYPES as readonly string[]).includes(value) ? value as ScreenshotMime : null;
