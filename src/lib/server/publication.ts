@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN } from '../catalogue.js';
 import {
 	MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES, screenshotKinds,
 	type ScreenshotKind
@@ -17,7 +18,7 @@ export const publicationSchema = z.object({
 	team: z.array(idSchema).min(1).max(8),
 	participants: z.array(z.object({
 		class_id: idSchema,
-		level: z.coerce.number().int().min(1).max(200),
+		level: z.coerce.number().int().min(PARTICIPANT_LEVEL_MIN).max(PARTICIPANT_LEVEL_MAX),
 		stuff: z.string().trim().max(2000).transform((value) => value || null)
 	})).min(1).max(8),
 	achievements: z.array(idSchema).max(50)
@@ -50,6 +51,12 @@ export function readPublicationForm(form: FormData) {
 		})),
 		achievements: form.getAll('achievements')
 	});
+}
+
+export function publicationFormMessage(error: { issues: readonly { path: readonly PropertyKey[] }[] }): string {
+	const levelIssue = error.issues.some((issue) => issue.path[0] === 'participants' && issue.path.includes('level'));
+	if (levelIssue) return `Le niveau de chaque personnage doit être compris entre ${PARTICIPANT_LEVEL_MIN} et ${PARTICIPANT_LEVEL_MAX}.`;
+	return 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.';
 }
 
 export type ScreenshotFormUpload = { file: File; kind: ScreenshotKind; caption: string; position: number };

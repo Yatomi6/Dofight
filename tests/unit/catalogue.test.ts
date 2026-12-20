@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encounterSchema, fightSchema, formatDuration, formatPublicationDate, isPublicFightKind, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
+import { clampParticipantLevel, encounterSchema, fightSchema, formatDuration, formatPublicationDate, isPublicFightKind, isValidParticipantLevel, normalizeParticipantLevelInput, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
 import {
 	getDungeonDetails, getFight, getPublicStatistics, getPublicStats, listAuthorFights, listClasses,
 	listFavoriteFights, listFightsPage, listLatestFights, listReferences, listSitemapData, parseLibraryFilters,
@@ -96,6 +96,37 @@ describe('absence de Supabase', () => {
 		});
 		expect(await listSitemapData(offline)).toEqual({ fights: [], authors: [] });
 		expect(await listReferences(offline)).toEqual({ classes: [], encounters: [], bosses: [], achievements: [] });
+	});
+});
+
+describe('niveau d’un personnage', () => {
+	it('borne le niveau entre 1 et 200', () => {
+		expect(isValidParticipantLevel(1)).toBe(true);
+		expect(isValidParticipantLevel(200)).toBe(true);
+		expect(isValidParticipantLevel(0)).toBe(false);
+		expect(isValidParticipantLevel(201)).toBe(false);
+		expect(isValidParticipantLevel(12.5)).toBe(false);
+		expect(clampParticipantLevel(0)).toBe(1);
+		expect(clampParticipantLevel(201)).toBe(200);
+		expect(clampParticipantLevel(Number.NaN)).toBe(1);
+		expect(clampParticipantLevel(42.9)).toBe(42);
+	});
+
+	it('normalise la saisie du niveau entre 1 et 200', () => {
+		expect(normalizeParticipantLevelInput('1')).toBe('1');
+		expect(normalizeParticipantLevelInput('200')).toBe('200');
+		expect(normalizeParticipantLevelInput('05')).toBe('5');
+		expect(normalizeParticipantLevelInput('0005')).toBe('5');
+		expect(normalizeParticipantLevelInput('0201')).toBe('200');
+		expect(normalizeParticipantLevelInput('201')).toBe('200');
+		expect(normalizeParticipantLevelInput('999')).toBe('200');
+		expect(normalizeParticipantLevelInput('1000')).toBe('200');
+		expect(normalizeParticipantLevelInput('0')).toBe('1');
+		expect(normalizeParticipantLevelInput('000')).toBe('1');
+		expect(normalizeParticipantLevelInput('-5')).toBe('1');
+		expect(normalizeParticipantLevelInput('1.5')).toBe('1');
+		expect(normalizeParticipantLevelInput('')).toBe('');
+		expect(normalizeParticipantLevelInput('abc')).toBe('');
 	});
 });
 

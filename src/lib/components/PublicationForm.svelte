@@ -3,13 +3,13 @@
 	import { enhance } from '$app/forms';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { normalize, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
+	import { isValidParticipantLevel, normalize, normalizeParticipantLevelInput, PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
 	import { MAX_SCREENSHOTS_PER_FIGHT, type FightScreenshot, type ScreenshotKind } from '#lib/community.js';
 	import { compressScreenshot, formatImageSize, screenshotTargetBytes } from '#lib/imageCompression.js';
 	import { renderMarkdown } from '#lib/markdown.js';
 	import { createSearchCache } from '#lib/searchCache.js';
 
-	type Slot = { key: number; classId: string; level: number; stuff: string };
+	type Slot = { key: number; classId: string; level: string; stuff: string };
 	type ScreenshotItem = {
 		key: string;
 		existingId?: string;
@@ -67,7 +67,7 @@
 			? source.participants.map((participant) => ({
 				key: nextKey++,
 				classId: participant.class_id,
-				level: participant.level,
+				level: isValidParticipantLevel(participant.level) ? String(participant.level) : String(PARTICIPANT_LEVEL_MAX),
 				stuff: participant.stuff ?? ''
 			}))
 			: [];
@@ -91,6 +91,7 @@
 	let seconds = $state(setup.durationSeconds % 60);
 	let videoUrl = $state(setup.videoUrl);
 	let slots = $state<Slot[]>(setup.slots);
+	let levelsValid = $derived(slots.every((slot) => isValidParticipantLevel(Number(slot.level))));
 	let achievements = $state<string[]>(setup.achievements);
 	let screenshotItems = $state<ScreenshotItem[]>(untrack(() => [...(initialScreenshots ?? [])]
 		.sort((a, b) => a.position - b.position)
@@ -421,7 +422,7 @@
 
 	function addSlot(classId: string) {
 		if (slots.length >= 8) return;
-		slots = [...slots, { key: nextKey++, classId, level: 200, stuff: '' }];
+		slots = [...slots, { key: nextKey++, classId, level: String(PARTICIPANT_LEVEL_MAX), stuff: '' }];
 	}
 
 	function removeSlot(key: number) {
@@ -436,9 +437,16 @@
 		return classes.find((item) => item.id === id)?.image ?? null;
 	}
 
-	function updateLevel(key: number, value: string) {
+	function updateLevel(key: number, value: string, input: HTMLInputElement) {
 		const slot = slots.find((item) => item.key === key);
-		if (slot) slot.level = Number(value);
+		if (!slot) return;
+		const normalized = normalizeParticipantLevelInput(value);
+		slot.level = normalized;
+		if (input.value !== normalized) input.value = normalized;
+	}
+
+	function handleLevelKeydown(event: KeyboardEvent) {
+		if (['e', 'E', '+', '-', '.', ',', ' '].includes(event.key)) event.preventDefault();
 	}
 
 	function updateStuff(key: number, value: string) {
@@ -509,7 +517,7 @@
 				restored.push({
 					key: nextKey++,
 					classId,
-					level: Number.isInteger(parsedLevel) && parsedLevel >= 1 && parsedLevel <= 200 ? parsedLevel : 200,
+					level: isValidParticipantLevel(parsedLevel) ? String(parsedLevel) : String(PARTICIPANT_LEVEL_MAX),
 					stuff: typeof stuff === 'string' ? stuff.slice(0, 2000) : ''
 				});
 			};
@@ -683,13 +691,17 @@
 				{/each}
 			</div>
 			{#each slots as slot (slot.key)}
+				{@const levelValid = isValidParticipantLevel(Number(slot.level))}
 				<div class="participant-row">
 					<input type="hidden" name="team" value={slot.classId} />
 					<span class="participant-identity">
 						{#if classImage(slot.classId)}<img class="class-icon" src={classImage(slot.classId)} alt="" width="30" height="30" use:hideOnError />{/if}
 						<strong>{classLabel(slot.classId)}</strong>
 					</span>
-					<label><span class="label-text">Niveau <span class="required" aria-hidden="true">*</span></span><input name="level" type="number" min="1" max="200" value={slot.level} oninput={(event) => updateLevel(slot.key, event.currentTarget.value)} required /></label>
+					<div class="level-field">
+						<label><span class="label-text">Niveau <span class="required" aria-hidden="true">*</span></span><input name="level" type="number" min={PARTICIPANT_LEVEL_MIN} max={PARTICIPANT_LEVEL_MAX} step="1" inputmode="numeric" placeholder={`${PARTICIPANT_LEVEL_MIN} à ${PARTICIPANT_LEVEL_MAX}`} value={slot.level} aria-invalid={levelValid ? undefined : 'true'} aria-describedby={levelValid ? undefined : `level-error-${slot.key}`} onkeydown={handleLevelKeydown} oninput={(event) => updateLevel(slot.key, event.currentTarget.value, event.currentTarget)} required /></label>
+						{#if !levelValid}<span class="field-hint level-error" id={`level-error-${slot.key}`} role="alert">Entre {PARTICIPANT_LEVEL_MIN} et {PARTICIPANT_LEVEL_MAX}</span>{/if}
+					</div>
 					<label><span class="label-text">Stuff recommandé</span><input name="stuff" type="text" value={slot.stuff} oninput={(event) => updateStuff(slot.key, event.currentTarget.value)} maxlength="2000" placeholder="Équipements, stats ou seuils importants" /></label>
 					<button type="button" class="secondary remove-slot" aria-label={'Retirer ' + classLabel(slot.classId)} title="Retirer ce personnage" onclick={() => removeSlot(slot.key)}>×</button>
 				</div>
@@ -706,7 +718,7 @@
 				{#each achievements as achievementId}<input type="hidden" name="achievements" value={achievementId} />{/each}
 			</div>
 		{/if}
-		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || screenshotProcessing || !description.trim() || !videoUrl.trim() || !slots.length || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
+		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || screenshotProcessing || !description.trim() || !videoUrl.trim() || !slots.length || !levelsValid || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
 		{#if message || formMessage}<p role="status">{message || formMessage}</p>{/if}
 	</section>
 </form>

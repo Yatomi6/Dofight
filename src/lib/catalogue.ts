@@ -32,10 +32,34 @@ export const classOptionSchema = z.object({
 });
 export type ClassOption = z.infer<typeof classOptionSchema>;
 
+export const PARTICIPANT_LEVEL_MIN = 1;
+export const PARTICIPANT_LEVEL_MAX = 200;
+
+export function isValidParticipantLevel(value: number): boolean {
+	return Number.isInteger(value) && value >= PARTICIPANT_LEVEL_MIN && value <= PARTICIPANT_LEVEL_MAX;
+}
+
+export function clampParticipantLevel(value: number): number {
+	if (!Number.isFinite(value)) return PARTICIPANT_LEVEL_MIN;
+	return Math.min(PARTICIPANT_LEVEL_MAX, Math.max(PARTICIPANT_LEVEL_MIN, Math.trunc(value)));
+}
+
+export function normalizeParticipantLevelInput(value: string): string {
+	const trimmed = value.trim();
+	if (trimmed === '') return '';
+	if (/^[0-9]+$/.test(trimmed)) {
+		const digits = trimmed.replace(/^0+(?=\d)/, '');
+		if (digits.length > 3) return String(PARTICIPANT_LEVEL_MAX);
+		return String(clampParticipantLevel(Number(digits)));
+	}
+	const parsed = Number(trimmed);
+	return Number.isFinite(parsed) ? String(clampParticipantLevel(parsed)) : '';
+}
+
 export const participantSchema = z.object({
 	class_id: z.string().optional(),
 	name: z.string(),
-	level: z.number().int().min(1).max(200),
+	level: z.number().int().min(PARTICIPANT_LEVEL_MIN).max(PARTICIPANT_LEVEL_MAX),
 	stuff: z.string().nullable(),
 	image: z.string().nullable().optional()
 });

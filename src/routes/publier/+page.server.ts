@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { uploadFightScreenshots } from '#lib/server/community.js';
-import { publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
+import { publicationFormMessage, publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -32,7 +32,7 @@ export const actions: Actions = {
 		if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
 		const parsed = readPublicationForm(form);
 		if (!parsed.success) {
-			return fail(400, { message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' });
+			return fail(400, { message: publicationFormMessage(parsed.error) });
 		}
 		const { data: fightId, error: rpcError } = await supabase.rpc('create_fight', {
 			p_encounter_id: parsed.data.encounterId,

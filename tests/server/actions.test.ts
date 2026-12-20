@@ -269,6 +269,30 @@ describe('publication d’un combat', () => {
 		expect(rpc).not.toHaveBeenCalled();
 	});
 
+	it('refuse un niveau de personnage hors de 1 à 200', async () => {
+		for (const level of ['0', '201', '1.5', '', 'abc']) {
+			const rpc = vi.fn();
+			const { result } = await capture(() => publishActions.default({
+				request: formRequest({ ...publicationFields, level: [level, '195'] }),
+				locals: localsWith({ rpc }, { id: 'user-1' })
+			} as never));
+			expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('entre 1 et 200') } });
+			expect(rpc).not.toHaveBeenCalled();
+		}
+		const rpc = vi.fn(async () => ({ data: 'nouveau-combat', error: null }));
+		const accepted = await capture(() => publishActions.default({
+			request: formRequest({ ...publicationFields, level: ['1', '200'] }),
+			locals: localsWith({ rpc }, { id: 'user-1' })
+		} as never));
+		expect(accepted).toMatchObject({ status: 303 });
+		expect(rpc).toHaveBeenCalledWith('create_fight', expect.objectContaining({
+			p_participants: [
+				{ class_id: 'iop', level: 1, stuff: 'Stuff Iop' },
+				{ class_id: 'cra', level: 200, stuff: null }
+			]
+		}));
+	});
+
 	it('publie via la RPC et redirige vers la fiche du combat', async () => {
 		const rpc = vi.fn(async () => ({ data: 'nouveau-combat', error: null }));
 		const { redirect, status } = await capture(() => publishActions.default({
@@ -365,6 +389,17 @@ describe('modification d’un combat', () => {
 			request: formRequest({ ...publicationFields, description: '' })
 		} as never));
 		expect(result).toMatchObject({ status: 400 });
+		expect(rpc).not.toHaveBeenCalled();
+	});
+
+	it('refuse un niveau invalide lors de la modification', async () => {
+		const { supabase, rpc } = editSupabase();
+		const { result } = await capture(() => editActions.default({
+			locals: localsWith(supabase, { id: 'user-1' }),
+			params: { id: 'fight-1' },
+			request: formRequest({ ...publicationFields, level: ['201', '195'] })
+		} as never));
+		expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('entre 1 et 200') } });
 		expect(rpc).not.toHaveBeenCalled();
 	});
 

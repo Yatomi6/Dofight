@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { getDungeonDetails, listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { listFightScreenshots, removeFightScreenshotRows, uploadFightScreenshots } from '#lib/server/community.js';
-import { publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
+import { publicationFormMessage, publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
 import type { ScreenshotKind } from '#lib/community.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -78,7 +78,7 @@ export const actions: Actions = {
 		}
 		const parsed = readPublicationForm(form);
 		if (!parsed.success) {
-			return fail(400, { message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' });
+			return fail(400, { message: publicationFormMessage(parsed.error) });
 		}
 		const { error: rpcError } = await supabase.rpc('update_fight', {
 			p_fight_id: fight.id,
