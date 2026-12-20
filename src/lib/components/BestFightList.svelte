@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import FightRow from '#lib/components/FightRow.svelte';
 	import { BEST_FIGHT_CRITERIA, type BestFightCriterion } from '#lib/explore.js';
 	import type { Fight } from '#lib/catalogue.js';
@@ -40,7 +41,7 @@
 <section class="panel best-fights-panel" aria-labelledby="best-fights-title">
 	<div class="panel-heading-row">
 		<div>
-			<h2 id="best-fights-title">Meilleurs combats</h2>
+			<h2 id="best-fights-title"><GameIcon name="crown" size={28} />Meilleurs combats</h2>
 			<p class="field-hint">{currentCriterion.description}</p>
 		</div>
 		<span class="sample">{total} combat{total === 1 ? '' : 's'} publié{total === 1 ? '' : 's'}</span>

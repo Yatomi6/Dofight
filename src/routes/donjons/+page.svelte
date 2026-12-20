@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import GuidePagination from '#lib/components/GuidePagination.svelte';
 	import GuideSearch from '#lib/components/GuideSearch.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -19,7 +20,7 @@
 <Seo title="Donjons — Badges, guides et meilleurs combats — Dofight" description="Tous les donjons DOFUS : badges et records, meilleurs combats publiés, conseils des joueurs et ressources externes." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
 <div class="page-heading">
-	<span class="eyebrow"><span class="dot"></span> Catalogue communautaire</span>
+	<span class="eyebrow"><GameIcon name="key" size={23} /> Catalogue communautaire</span>
 	<h1>Donjons</h1>
 	<p>Chaque donjon a sa page dédiée : badges et records, meilleurs combats publiés, conseils des joueurs et ressources externes.</p>
 </div>
@@ -41,7 +42,7 @@
 							{/each}
 						</span>
 					{/if}
-					{#if !dungeon.mapUrl && !bossImages.length}<span class="guide-card-icon">◈</span>{/if}
+					{#if !dungeon.mapUrl && !bossImages.length}<span class="guide-card-icon"><GameIcon name="key" size={44} /></span>{/if}
 				</span>
 				<span class="guide-card-copy">
 					<strong>{dungeon.title}</strong>

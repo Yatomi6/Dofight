@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { onMount } from 'svelte';
 	import ProjectHeading from '#lib/components/ProjectHeading.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -105,19 +106,19 @@
 
 <Seo title="Soutenir Dofight — Dofight" description="Aide les joueurs de DOFUS en partageant un combat, un repère vidéo ou un conseil. Découvre aussi à quoi servent les dons et comment gérer les annonces." />
 <div class="project-page">
-	<ProjectHeading title="Soutenir Dofight" intro="Un placement de départ, une explication ou quelques secondes de vidéo peuvent débloquer un donjon pour toute une équipe. Tu peux contribuer à Dofight gratuitement." />
+	<ProjectHeading scene="support" title="Soutenir Dofight" intro="Un placement de départ, une explication ou quelques secondes de vidéo peuvent débloquer un donjon pour toute une équipe. Tu peux contribuer à Dofight gratuitement." />
 	<div class="support-page">
 		<div class="project-columns">
 			<div class="project-copy">
 				<section>
-					<h2>Comment aider les autres joueurs ?</h2>
+					<h2><GameIcon name="tofu" size={28} />Comment aider les autres joueurs ?</h2>
 					<p><strong>Tu viens de gagner un combat ?</strong> <a href="/publier">Partage la vidéo</a> avec ta composition et la version du jeu. Décris le choix qui a fait la différence. Une victoire en quinze tours peut être plus utile qu’un record si elle montre comment récupérer après une erreur.</p>
 					<p><strong>Tu as repéré un tour décisif ?</strong> Ouvre la fiche dans la <a href="/combats">bibliothèque</a> et propose un repère vidéo. Un titre comme « Tour 3 — isoler le boss » indique aux prochains joueurs où regarder. L’auteur vérifie le repère avant sa publication.</p>
 					<p><strong>Tu connais une variante ?</strong> Sur les <a href="/guides">pages de guides</a>, précise le rôle de chaque classe, les contraintes du succès et ce qui change si l’équipe joue dans un autre ordre. Tu peux aussi ajouter une ressource en citant sa source.</p>
 				</section>
 			</div>
 			<aside class="project-aside">
-				<h2>À quoi servent les dons ?</h2>
+				<h2><GameIcon name="kamas" size={28} />À quoi servent les dons ?</h2>
 				<p>Les dons peuvent contribuer aux frais d’hébergement du site, au stockage des captures d’écran et au temps consacré au développement et à la maintenance.</p>
 				<p>Le site reste gratuit. Un don ne modifie ni les badges, ni les classements, ni la visibilité d’une publication.</p>
 				<a href="/a-propos">Découvrir le projet et ses auteurs</a>
@@ -128,7 +129,7 @@
 		{/if}
 		<section class="support-links" aria-labelledby="support-links-title">
 			<div class="support-section-heading">
-				<h2 id="support-links-title">Faire un don</h2>
+				<h2 id="support-links-title"><GameIcon name="gift" size={28} />Faire un don</h2>
 				<p>Le paiement se fait sur le service choisi. Vérifie le montant et la fréquence du don avant de confirmer. Dofight ne collecte pas tes coordonnées bancaires.</p>
 			</div>
 			{#if data.links.length}
@@ -149,7 +150,7 @@
 			{/if}
 		</section>
 		<section class="support-questions" id="publicites">
-			<h2>Questions fréquentes</h2>
+			<h2><GameIcon name="book" size={28} />Questions fréquentes</h2>
 			<details>
 				<summary>Faut-il un compte Discord pour participer ?</summary>
 				<p>Tu peux consulter les vidéos et partager leurs liens sans compte. Pour publier un combat, ajouter un conseil ou proposer un repère, <a href="/connexion">connecte-toi avec Discord</a>. Les dons passent directement par la plateforme externe.</p>

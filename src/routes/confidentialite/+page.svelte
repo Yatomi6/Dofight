@@ -1,11 +1,12 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { LEGAL_CONTACT, LEGAL_EDITOR, LEGAL_LOG_RETENTION } from '#lib/legal.js';
 </script>
 
 <Seo title="Politique de confidentialité — Dofight" description="Politique de confidentialité et données personnelles de Dofight." />
 <article class="panel legal-panel">
-	<h1>Politique de confidentialité</h1>
+	<h1><GameIcon name="shield" size={38} />Politique de confidentialité</h1>
 	<p>
 		Cette politique explique quelles données personnelles Dofight collecte, pourquoi, combien de temps et quels droits tu as. Responsable du traitement : <strong>{LEGAL_EDITOR}</strong>. Tu peux écrire à <a class="muted-link" href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
 	</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
@@ -490,7 +491,7 @@
 	}}
 >
 	<section class="panel publish-form">
-		<h2>Choisir le donjon</h2>
+		<h2><GameIcon name="key" size={28} />Choisir le donjon</h2>
 		<div class="encounter-filters">
 			<SearchCombobox
 				inputId="encounter-search"
@@ -550,7 +551,7 @@
 		{/if}
 	</section>
 	<section class="panel publish-form">
-		<h2>Détails du combat</h2>
+		<h2><GameIcon name="sword" size={28} />Détails du combat</h2>
 		{#if !data.loggedIn}
 			<p class="notice">
 				Connecte-toi pour publier ton combat. <a class="muted-link" href={loginUrl}>Se connecter</a>
@@ -605,7 +606,7 @@
 	</section>
 	<ScreenshotManager {initialScreenshots} bind:processing={screenshotProcessing} />
 	<section class="panel publish-form">
-		<h2>Composition et stuff</h2>
+		<h2><GameIcon name="shield" size={28} />Composition et stuff</h2>
 		<div>
 			<p class="field-label">
 				Composition <span class="required" aria-hidden="true">*</span>

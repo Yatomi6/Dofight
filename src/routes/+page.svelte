@@ -1,8 +1,9 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import FightRow from '#lib/components/FightRow.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import statsIcon from '#lib/assets/stats-icon.svg';
+
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let query = $state('');
@@ -12,18 +13,18 @@
 
 <section class="hero">
 	<div class="hero-copy">
-		<div class="eyebrow"><span class="dot"></span> Bibliothèque communautaire</div>
+		<div class="eyebrow"><GameIcon name="emeraude" size={23} /> Bibliothèque communautaire</div>
 		<h1>Le prochain combat<br /> commence ici.</h1>
 		<p>Explore les stratégies, compare les compositions et trouve une approche adaptée à tes personnages.</p>
 		<form class="search-hero" action="/combats" method="GET">
 			<label class="sr-only" for="hero-search">Rechercher un combat</label>
-			<span class="search-icon" aria-hidden="true">⌕</span>
+			<span class="search-icon" aria-hidden="true"><GameIcon name="search" size={25} /></span>
 			<input id="hero-search" name="q" bind:value={query} placeholder="Rechercher un donjon ou un boss..." />
 			<button class="button" type="submit">Rechercher</button>
 		</form>
 		<div class="hero-links">
-			<a href="/combats">Tous les combats <span>↗</span></a><a href="/publier">
-				Partager mon expérience <span>↗</span>
+			<a href="/combats">Tous les combats <GameIcon name="sword" size={18} /></a><a href="/publier">
+				Partager mon expérience <GameIcon name="feather" size={18} />
 			</a>
 		</div>
 	</div>
@@ -43,56 +44,53 @@
 			</div>
 		{/if}
 		<div class="hero-data">
-			<div class="data-heading"><span>Bibliothèque</span></div>
+			<div class="data-heading"><span><GameIcon name="book" size={26} />Bibliothèque</span></div>
 			<div class="metric-row">
 				<div><strong>{data.stats.total_fights}</strong><span>Combats au catalogue</span></div>
 				<div><strong>{data.stats.classes.length}</strong><span>Classes représentées</span></div>
 			</div>
-			<a class="muted-link" href="/statistiques">Voir les statistiques ↗</a>
+			<a class="muted-link" href="/statistiques">Voir les statistiques <GameIcon name="compass" size={19} /></a>
 		</div>
 	</div>
 </section>
 <section class="section">
 	<div class="section-heading">
 		<div>
-			<h2>Explore Dofight</h2>
+			<h2><GameIcon name="sunflower" size={32} />Explore Dofight</h2>
 			<p>Retrouve les informations dont tu as besoin pour préparer tes combats.</p>
 		</div>
 	</div>
 	<div class="features">
 		<a class="feature" href="/combats">
-			<span class="feature-icon">▤</span>
+			<span class="feature-icon"><GameIcon name="shield" size={36} /></span>
 			<div>
 				<h3>Bibliothèque de combats</h3>
 				<p>Recherche, filtre et consulte les compositions.</p>
 			</div>
-			<span class="arrow">→</span>
 		</a>
 		<a class="feature" href="/publier">
-			<span class="feature-icon amber">+</span>
+			<span class="feature-icon amber"><GameIcon name="scroll" size={34} /></span>
 			<div>
 				<h3>Partager un combat</h3>
 				<p>Prépare une publication et décris ta stratégie.</p>
 			</div>
-			<span class="arrow">→</span>
 		</a>
 		<a class="feature" href="/statistiques">
-			<span class="feature-icon blue"><img src={statsIcon} alt="" width="27" height="27" /></span>
+			<span class="feature-icon blue"><GameIcon name="turquoise" size={38} /></span>
 			<div>
 				<h3>Statistiques</h3>
 				<p>Observe les classes représentées dans les combats.</p>
 			</div>
-			<span class="arrow">→</span>
 		</a>
 	</div>
 </section>
 <section class="section">
 	<div class="section-heading">
 		<div>
-			<h2>Derniers combats</h2>
+			<h2><GameIcon name="sword" size={32} />Derniers combats</h2>
 			<p>Parcours les compositions et stratégies disponibles.</p>
 		</div>
-		<a class="muted-link" href="/combats">Tout voir →</a>
+		<a class="muted-link" href="/combats">Tout voir <GameIcon name="search" size={19} /></a>
 	</div>
 	<div class="fight-list">
 		{#each data.fights as fight (fight.id)}

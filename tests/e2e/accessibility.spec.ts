@@ -127,3 +127,17 @@ test.describe('audit d’accessibilité automatisé', () => {
 		}
 	});
 });
+
+test('les six illustrations du menu sont distinctes et ne masquent aucun lien', async ({ page }) => {
+	await page.goto('/a-propos');
+	const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+	const icons = nav.locator('img.game-icon');
+	await expect(icons).toHaveCount(6);
+	const sources = await icons.evaluateAll((images) => images.map((img) => img.getAttribute('src')));
+	expect(new Set(sources).size).toBe(6);
+	await expect.poll(() => icons.evaluateAll((images) => images.every((img) => img instanceof HTMLImageElement && img.naturalWidth > 0 && img.alt === ''))).toBe(true);
+	for (const width of [320, 375, 490, 768, 1024, 1181, 1280]) {
+		await page.setViewportSize({ width, height: 800 });
+		expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= window.innerWidth), `Menu à ${width}px`).toBe(true);
+	}
+});

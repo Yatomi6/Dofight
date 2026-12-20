@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import AuthorLink from './AuthorLink.svelte';
 	import { formatDateTime } from '#lib/catalogue.js';
 	import { GUIDE_BODY_MAX, GUIDE_TITLE_MAX, GUIDE_URL_MAX, type GuideEntry, type GuideTargetType } from '#lib/guides.js';
@@ -29,7 +30,7 @@
 <section class="section guide-section" aria-labelledby="guide-tips-title">
 	<div class="section-heading">
 		<div>
-			<h2 id="guide-tips-title">Conseils des joueurs</h2>
+			<h2 id="guide-tips-title"><GameIcon name="feather" size={28} />Conseils des joueurs</h2>
 			<p>Astuces et retours d’expérience partagés par la communauté pour {targetLabel}.</p>
 		</div>
 		<span class="sample">{tips.length} conseil{tips.length === 1 ? '' : 's'}</span>
@@ -78,7 +79,7 @@
 
 <section class="panel guide-resources" aria-labelledby="guide-resources-title">
 	<div class="panel-heading-row">
-		<h2 id="guide-resources-title">Ressources externes</h2>
+		<h2 id="guide-resources-title"><GameIcon name="book" size={28} />Ressources externes</h2>
 		<span class="sample">{resources.length} ressource{resources.length === 1 ? '' : 's'}</span>
 	</div>
 	<p class="field-hint">Guides, vidéos et outils utiles proposés par la communauté. Les liens s’ouvrent dans un nouvel onglet.</p>

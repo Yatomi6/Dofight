@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { hideOnError } from '#lib/actions.js';
 
 	export type ComboOption = {
@@ -40,7 +41,7 @@
 	<label for={inputId}>
 		{#if showRequired}<span class="label-text">
 				{label} <span class="required" aria-hidden="true">*</span>
-			</span>{:else}{label}{/if}
+			</span>{:else}<span class="filter-label"><GameIcon name="search" size={16} />{label}</span>{/if}
 	</label>
 	<input id={inputId} type="search" role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined} aria-activedescendant={open && activeIndex >= 0 ? optionPrefix + '-' + options[activeIndex]?.id : undefined} autocomplete="off" {placeholder} {value} {maxlength} oninput={(event) => onsearch(event.currentTarget.value)} {onfocus} {onblur} {onkeydown} />
 	{#if hint}<p class="field-hint" role="status">{hint}</p>{/if}

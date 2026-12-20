@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import AuthorLink from './AuthorLink.svelte';
 	import FightVersion from './FightVersion.svelte';
 	import { hideOnError } from '#lib/actions.js';
@@ -9,7 +10,7 @@
 
 	type GeneralBadge = {
 		id: 'fastest' | 'fastest_solo' | 'lowest_level_solo' | 'fewest_turns_solo' | 'fewest_turns_group';
-		icon: 'speed' | 'solo' | 'level' | 'turns';
+		icon: 'time' | 'tofu' | 'emeraude' | 'compass';
 		title: string;
 		subtitle: string;
 		fight: DungeonBadgeFight | null;
@@ -20,7 +21,7 @@
 	const generalBadges = $derived<GeneralBadge[]>([
 		{
 			id: 'fastest',
-			icon: 'speed',
+			icon: 'time',
 			title: 'Combat le plus rapide',
 			subtitle: 'Toutes compositions',
 			fight: badges.general.fastest,
@@ -29,7 +30,7 @@
 		},
 		{
 			id: 'fastest_solo',
-			icon: 'solo',
+			icon: 'tofu',
 			title: 'Combat le plus rapide en solo',
 			subtitle: 'Un seul personnage',
 			fight: badges.general.fastest_solo,
@@ -38,7 +39,7 @@
 		},
 		{
 			id: 'lowest_level_solo',
-			icon: 'level',
+			icon: 'emeraude',
 			title: 'Solo au niveau le plus bas',
 			subtitle: 'Toutes classes',
 			fight: badges.general.lowest_level_solo,
@@ -47,7 +48,7 @@
 		},
 		{
 			id: 'fewest_turns_solo',
-			icon: 'turns',
+			icon: 'compass',
 			title: 'Moins de tours en solo',
 			subtitle: 'Un seul personnage',
 			fight: badges.general.fewest_turns_solo,
@@ -56,7 +57,7 @@
 		},
 		{
 			id: 'fewest_turns_group',
-			icon: 'turns',
+			icon: 'compass',
 			title: 'Moins de tours en groupe',
 			subtitle: 'Deux personnages ou plus',
 			fight: badges.general.fewest_turns_group,
@@ -69,7 +70,7 @@
 <section class="panel dungeon-badges" aria-labelledby="dungeon-badges-title">
 	<div class="dungeon-badges-header">
 		<div>
-			<span class="eyebrow"><span class="dot"></span> Records du donjon</span>
+			<span class="eyebrow"><GameIcon name="crown" size={22} /> Records du donjon</span>
 			<h2 id="dungeon-badges-title">Badges du donjon</h2>
 			<p class="field-hint">Calculés sur les combats publiés. Les records de vitesse départagent par durée, tours puis ancienneté ; les records de tours par tours, durée puis ancienneté ; le niveau le plus bas par niveau, tours puis ancienneté.</p>
 		</div>
@@ -82,21 +83,7 @@
 				<article class="dungeon-badge-card" class:empty={!badge.fight} data-badge={badge.id} data-badge-kind="general">
 					<header class="dungeon-badge-head">
 						<span class="dungeon-badge-medal" aria-hidden="true">
-							{#if badge.icon === 'speed'}
-								<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor" /></svg>
-							{:else if badge.icon === 'solo'}
-								<svg viewBox="0 0 24 24">
-									<circle cx="12" cy="7.5" r="3.5" fill="currentColor" /><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5Z" fill="currentColor" />
-								</svg>
-							{:else if badge.icon === 'turns'}
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-									<path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" /><path d="M18 3v4h-4M6 21v-4h4" />
-								</svg>
-							{:else}
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-									<path d="M6 4h12M7 9l5 5 5-5M7 14l5 5 5-5" />
-								</svg>
-							{/if}
+							<GameIcon name={badge.icon} size={34} />
 						</span>
 						<div>
 							<span class="dungeon-badge-kicker">Badge général</span>

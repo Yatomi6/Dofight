@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { page } from '$app/state';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightBadges from '#lib/components/FightBadges.svelte';
@@ -97,17 +98,17 @@
 				<form method="POST" action="?/favorite">
 					<input type="hidden" name="favorite" value={data.favorited ? 'false' : 'true'} />
 					<button type="submit" class="secondary favorite-button" aria-pressed={data.favorited}>
-						{data.favorited ? '★ Retirer des favoris' : '☆ Ajouter aux favoris'}
+						<GameIcon name={data.favorited ? 'pourpre' : 'ivoire'} size={23} />{data.favorited ? 'Retirer des favoris' : 'Ajouter aux favoris'}
 					</button>
 				</form>
 			{:else}
-				<a class="secondary favorite-button" href={loginUrl} title="Connecte-toi pour sauvegarder ce combat"> ☆ Ajouter aux favoris </a>
+				<a class="secondary favorite-button" href={loginUrl} title="Connecte-toi pour sauvegarder ce combat"> <GameIcon name="ivoire" size={23} />Ajouter aux favoris </a>
 			{/if}
 			<span class="favorite-count" aria-live="polite">
 				{data.favoriteCount} favori{data.favoriteCount === 1 ? '' : 's'}
 			</span>
 		</div>
-		<h2>Informations</h2>
+		<h2><GameIcon name="scroll" size={28} />Informations</h2>
 		<dl>
 			<dt>Participants</dt>
 			<dd>{data.fight.team.length}</dd>
@@ -121,14 +122,14 @@
 			<dd><a class="muted-link" href={data.fight.video_url} target="_blank" rel="noreferrer">Ouvrir ↗</a></dd>
 		</dl>
 		{#if data.fight.boss_details.length}
-			<h2>Boss</h2>
+			<h2><GameIcon name="minotoror" size={28} />Boss</h2>
 			<div class="boss-list">
 				{#each data.fight.boss_details as boss (boss.name)}<a class="boss-card" href={'/combats?q=' + encodeURIComponent(boss.name)} title={'Voir les combats avec ' + boss.name}>
 						{#if boss.image}<img src={boss.image} alt="" width="32" height="32" loading="lazy" use:hideOnError />{/if}{boss.name}
 					</a>{/each}
 			</div>
 		{:else if data.fight.bosses.length}
-			<h2>Boss</h2>
+			<h2><GameIcon name="minotoror" size={28} />Boss</h2>
 			<div class="boss-list">
 				{#each data.fight.bosses as boss (boss)}<a class="boss-card" href={'/combats?q=' + encodeURIComponent(boss)} title={'Voir les combats avec ' + boss}>
 						{boss}
@@ -136,14 +137,14 @@
 			</div>
 		{/if}
 		{#if achievementDetails.length}
-			<h2>Succès</h2>
+			<h2><GameIcon name="ocre" size={28} />Succès</h2>
 			<div class="achievement-list detail-achievements">
 				{#each achievementDetails as achievement, index (achievement.id ?? index)}<a class="achievement-chip" href={achievementHref(achievement)} title={'Voir la page du succès ' + achievement.name}>
 						{#if achievement.image}<img src={achievement.image} alt="" width="26" height="26" loading="lazy" use:hideOnError />{/if}{achievement.name}
 					</a>{/each}
 			</div>
 		{/if}
-		<h2>Composition</h2>
+		<h2><GameIcon name="shield" size={28} />Composition</h2>
 		<div class="participant-list">
 			{#each data.fight.participants as participant, index (`${participant.class_id}-${index}`)}
 				<div class="participant-card">
@@ -160,7 +161,7 @@
 				</div>
 			{/each}
 		</div>
-		<h2>Auteur</h2>
+		<h2><GameIcon name="feather" size={28} />Auteur</h2>
 		{#if data.fight.author_id}
 			<AuthorLink name={data.fight.author_name ?? 'Auteur Dofight'} avatarUrl={data.fight.author_avatar_url} href={'/auteurs/' + data.fight.author_id} size="sm" className="author-link" />
 		{:else}
@@ -188,7 +189,7 @@
 			<p class="field-hint">Aucune description.</p>
 		{/if}
 		<section class="timestamps-section" aria-labelledby="markers-title">
-			<h2 id="markers-title">Timecodes</h2>
+			<h2 id="markers-title"><GameIcon name="time" size={28} />Timecodes</h2>
 			{#if approvedTimestampGroups.length}
 				<div class="timestamp-groups">
 					{#each approvedTimestampGroups as group, index (group.title)}
@@ -298,7 +299,7 @@
 </div>
 {#if data.screenshots.length}
 	<section class="panel screenshots-panel">
-		<h2>Captures d’écran</h2>
+		<h2><GameIcon name="compass" size={28} />Captures d’écran</h2>
 		<div class="screenshot-grid">
 			{#each data.screenshots as screenshot (screenshot.id)}
 				<figure class="screenshot-card" class:end-screen={screenshot.kind === 'fin_combat'}>

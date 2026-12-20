@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import BestFightList from '#lib/components/BestFightList.svelte';
 	import GuideSection from '#lib/components/GuideSection.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -23,7 +24,7 @@
 					<img src={data.classDetails.image} alt={`Icône de la classe ${name}`} width="48" height="48" loading="lazy" use:hideOnError />
 				</span>
 			{/if}
-			<span class="eyebrow"><span class="dot"></span> Page classe</span>
+			<span class="eyebrow"><GameIcon name="sword" size={23} /> Page classe</span>
 		</div>
 		<h1>{name}</h1>
 		<p>

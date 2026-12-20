@@ -1,7 +1,6 @@
 <script lang="ts">
-	import combatIcon from '#lib/assets/combat-icon.svg';
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import favicon from '#lib/assets/favicon.svg';
-	import statsIcon from '#lib/assets/stats-icon.svg';
 	import { page } from '$app/state';
 	import { loginHref } from '#lib/navigation.js';
 	import type { LayoutProps } from './$types';
@@ -9,13 +8,13 @@
 	let { children, data }: LayoutProps = $props();
 	const supportPage = $derived(page.url.pathname === '/soutenir');
 	const links = [
-		{ href: '/combats', label: 'Combats', icon: '▤', image: combatIcon },
-		{ href: '/guides', label: 'Guides', icon: '✦' },
-		{ href: '/publier', label: 'Publier', icon: '+' },
-		{ href: '/palmares', label: 'Palmarès', icon: '★' },
-		{ href: '/statistiques', label: 'Statistiques', icon: '▥', image: statsIcon },
-		{ href: '/soutenir', label: 'Soutenir', icon: '♥' }
-	];
+		{ href: '/combats', label: 'Combats', icon: 'sword' },
+		{ href: '/guides', label: 'Guides', icon: 'book' },
+		{ href: '/publier', label: 'Publier', icon: 'feather' },
+		{ href: '/palmares', label: 'Palmarès', icon: 'crown' },
+		{ href: '/statistiques', label: 'Statistiques', icon: 'compass' },
+		{ href: '/soutenir', label: 'Soutenir', icon: 'kamas' }
+	] as const;
 
 	function toggleTheme() {
 		const root = document.documentElement;
@@ -50,7 +49,7 @@
 				{@const active = isActive(link.href)}
 				<a data-sveltekit-reload={link.href === '/soutenir' || supportPage || undefined} href={link.href} class:active aria-current={active ? 'page' : undefined}>
 					<span aria-hidden="true">
-						{#if link.image}<img class="nav-icon" src={link.image} alt="" width="22" height="22" />{:else}{link.icon}{/if}
+						<GameIcon name={link.icon} size={28} />
 					</span>{link.label}
 				</a>
 			{/each}
@@ -65,7 +64,7 @@
 				</svg>
 			</button>
 			<a class="header-action" href={data.user ? '/compte' : loginHref(page.url.pathname, page.url.search)}>
-				{data.user ? 'Mon compte' : 'Connexion'}{#if data.user && data.unreadNotifications > 0}<span class="notification-badge" aria-label={`${data.unreadNotifications} notification${data.unreadNotifications === 1 ? '' : 's'} non lue${data.unreadNotifications === 1 ? '' : 's'}`}>
+				<GameIcon name={data.user ? 'royalTofu' : 'tofu'} size={24} />{data.user ? 'Mon compte' : 'Connexion'}{#if data.user && data.unreadNotifications > 0}<span class="notification-badge" aria-label={`${data.unreadNotifications} notification${data.unreadNotifications === 1 ? '' : 's'} non lue${data.unreadNotifications === 1 ? '' : 's'}`}>
 						{data.unreadNotifications}
 					</span>{/if}
 			</a>

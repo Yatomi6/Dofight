@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError, imageFallback } from '#lib/actions.js';
 	import { classCharacterImage } from '#lib/gameImages.js';
@@ -10,7 +11,7 @@
 <Seo title="Classes — Guides et meilleurs combats — Dofight" description="Toutes les classes DOFUS : meilleurs combats publiés, conseils des joueurs et ressources externes." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
 <div class="page-heading">
-	<span class="eyebrow"><span class="dot"></span> Catalogue communautaire</span>
+	<span class="eyebrow"><GameIcon name="shield" size={23} /> Catalogue communautaire</span>
 	<h1>Classes</h1>
 	<p>Chaque classe a sa page dédiée : meilleurs combats publiés avec elle, conseils des joueurs et ressources externes.</p>
 </div>
@@ -25,7 +26,7 @@
 					{:else if entry.image}
 						<img class="class-card-head" src={entry.image} alt="" width="54" height="54" loading="lazy" use:hideOnError />
 					{:else}
-						⚔
+						<GameIcon name="sword" size={52} />
 					{/if}
 				</span>
 				<span class="guide-card-copy">

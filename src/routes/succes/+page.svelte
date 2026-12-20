@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import GuidePagination from '#lib/components/GuidePagination.svelte';
 	import GuideSearch from '#lib/components/GuideSearch.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -19,7 +20,7 @@
 <Seo title="Succès — Guides et meilleurs combats — Dofight" description="Tous les succès des donjons DOFUS : meilleurs combats publiés, conseils des joueurs et ressources externes." />
 <p class="detail-back"><a class="muted-link" href="/guides">← Guides</a></p>
 <div class="page-heading">
-	<span class="eyebrow"><span class="dot"></span> Catalogue communautaire</span>
+	<span class="eyebrow"><GameIcon name="ocre" size={23} /> Catalogue communautaire</span>
 	<h1>Succès</h1>
 	<p>Chaque succès a sa page dédiée : meilleurs combats publiés avec ce succès, conseils des joueurs et ressources externes.</p>
 </div>
@@ -32,7 +33,7 @@
 		{#each data.achievements as achievement (achievement.id)}
 			<a class="guide-card achievement-card" href={'/succes/' + achievement.id}>
 				<span class="guide-card-icon" aria-hidden="true">
-					{#if achievement.image}<img src={achievement.image} alt="" width="48" height="48" loading="lazy" use:hideOnError />{:else}★{/if}
+					{#if achievement.image}<img src={achievement.image} alt="" width="48" height="48" loading="lazy" use:hideOnError />{:else}<GameIcon name="ocre" size={44} />{/if}
 				</span>
 				<span class="guide-card-copy">
 					<strong>{achievement.name}</strong>

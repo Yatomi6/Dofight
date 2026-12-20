@@ -66,6 +66,7 @@ La création de compte et la connexion passent uniquement par Discord OAuth (Sup
 
 ## Documentation
 
+- [Visuels de DOFUS](docs/VISUELS.md) — sources et utilisation des illustrations de l’interface.
 - [`AGENTS.md`](AGENTS.md) — consignes pour les agents et développeurs.
 - [Architecture](docs/ARCHITECTURE.md), [base de données](docs/DATABASE.md), [fonctionnalités](docs/FONCTIONNALITES.md) et [API](docs/API.md) — références techniques.
 - [`docs/EXPLOITATION.md`](docs/EXPLOITATION.md) — déploiement, migrations, sauvegardes, supervision, incidents.

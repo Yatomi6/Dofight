@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import FightRow from '#lib/components/FightRow.svelte';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -799,11 +800,11 @@
 			{/if}
 		</div>
 		<label class="filter-author">
-			Auteur
+			<span class="filter-label"><GameIcon name="feather" size={16} />Auteur</span>
 			<input id="library-author" type="search" maxlength="80" value={authorInput} oninput={(event) => handleAuthorInput(event.currentTarget.value)} placeholder="Pseudo" />
 		</label>
 		<div class="filter-achievements" role="group" aria-label="Succès" aria-describedby="achievement-help">
-			<span class="filter-label">Succès{currentAchievements.length > 0 ? ` (${currentAchievements.length})` : ''}</span>
+			<span class="filter-label"><GameIcon name="ocre" size={16} />Succès{currentAchievements.length > 0 ? ` (${currentAchievements.length})` : ''}</span>
 			<p class="sr-only" id="achievement-help">{achievementHint}</p>
 			{#if selectedDungeon && dungeonAchievements.length}
 				<div class="filter-achievement-list">
@@ -819,21 +820,21 @@
 			{/if}
 		</div>
 		<label class="filter-composition">
-			Composition
+			<span class="filter-label"><GameIcon name="bouftou" size={16} />Composition</span>
 			<select value={compositionMode} disabled={data.filters.members.length === 0} title="Partielle : contient les classes choisies. Exacte : mêmes classes et même nombre." onchange={(event) => setComposition(event.currentTarget.value)}>
 				<option value="partielle">Partielle</option>
 				<option value="exacte">Exacte</option>
 			</select>
 		</label>
 		<label class="filter-version">
-			Version
+			<span class="filter-label"><GameIcon name="scroll" size={16} />Version</span>
 			<select value={versionFilter} title="Versions utilisées par les combats de la bibliothèque" onchange={(event) => setVersion(event.currentTarget.value)}>
 				<option value="">Toutes</option>
 				{#each data.gameVersions as version (version)}<option value={version}>{version}</option>{/each}
 			</select>
 		</label>
 		<label class="filter-sort-label">
-			Trier par
+			<span class="filter-label"><GameIcon name="compass" size={16} />Trier par</span>
 			<select value={sorts[0]} title={fightSortLabel(sorts[0])} onchange={(event) => setSort(0, event.currentTarget.value)}>
 				{#each sortOptionsFor(0) as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
 			</select>
@@ -888,7 +889,7 @@
 		{/if}
 		<div class="saved-filters" role="group" aria-labelledby="saved-filters-title">
 			<h2 id="saved-filters-title" class="filter-label">
-				Mes filtres enregistrés {#if data.loggedIn}<span class="sample">
+				<GameIcon name="book" size={17} />Mes filtres enregistrés {#if data.loggedIn}<span class="sample">
 						{data.savedFilters.length}/{SAVED_FILTER_LIMIT}
 					</span>{/if}
 			</h2>
@@ -937,7 +938,7 @@
 			<legend class="sr-only">Fourchettes</legend>
 			<div class="filter-ranges-grid">
 				<div class="filter-range">
-					<span class="filter-label">Tours</span>
+					<span class="filter-label"><GameIcon name="compass" size={16} />Tours</span>
 					<div class="range-inputs">
 						<input type="number" min="1" max="1000" inputmode="numeric" value={turnsMinInput} oninput={(event) => handleBoundInput('turnsMin', event.currentTarget.value)} aria-label="Tours minimum" placeholder="min" />
 						<span class="range-sep" aria-hidden="true">–</span>
@@ -945,7 +946,7 @@
 					</div>
 				</div>
 				<div class="filter-range">
-					<span class="filter-label">Durée (min)</span>
+					<span class="filter-label"><GameIcon name="time" size={16} />Durée (min)</span>
 					<div class="range-inputs">
 						<input type="number" min="0" max="1440" inputmode="numeric" value={durationMinInput} oninput={(event) => handleBoundInput('durationMin', event.currentTarget.value)} aria-label="Durée minimum en minutes" placeholder="min" />
 						<span class="range-sep" aria-hidden="true">–</span>
@@ -953,7 +954,7 @@
 					</div>
 				</div>
 				<div class="filter-range">
-					<span class="filter-label">Niveau</span>
+					<span class="filter-label"><GameIcon name="emeraude" size={16} />Niveau</span>
 					<div class="range-inputs">
 						<input type="number" min="1" max="200" inputmode="numeric" value={levelMinInput} oninput={(event) => handleBoundInput('levelMin', event.currentTarget.value)} aria-label="Niveau minimum du donjon" placeholder="min" />
 						<span class="range-sep" aria-hidden="true">–</span>
@@ -964,7 +965,7 @@
 		</fieldset>
 		<div class="filter-classes" role="group" aria-label="Classes" aria-describedby="classes-help">
 			<span class="filter-label">
-				Classes{data.filters.members.length > 0 ? ` (${data.filters.members.length})` : ''}
+				<GameIcon name="shield" size={16} />Classes{data.filters.members.length > 0 ? ` (${data.filters.members.length})` : ''}
 			</span>
 			<p class="sr-only" id="classes-help">Toutes les classes choisies doivent être présentes dans le combat. Choisis « Composition exacte » pour exclure les autres classes.</p>
 			<div class="filter-chips">

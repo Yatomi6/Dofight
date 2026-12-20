@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import BestFightList from '#lib/components/BestFightList.svelte';
 	import GuideSection from '#lib/components/GuideSection.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -22,7 +23,7 @@
 				<img src={data.achievement.image} alt={`Icône du succès ${name}`} width="70" height="70" loading="lazy" use:hideOnError />
 			</div>
 		{/if}
-		<span class="eyebrow"><span class="dot"></span> Page succès</span>
+		<span class="eyebrow"><GameIcon name="turquoise" size={23} /> Page succès</span>
 		<h1>{name}</h1>
 		<p>
 			Donjon : <a class="muted-link" href={'/donjons/' + data.dungeon.encounter.id}>{dungeonTitle}</a> · {data.best.total} combat{data.best.total === 1 ? '' : 's'} publié{data.best.total === 1 ? '' : 's'} avec ce succès
@@ -34,7 +35,7 @@
 	</div>
 	{#if data.dungeon.bosses.length}
 		<div class="guide-hero-side">
-			<h2>Boss du donjon</h2>
+			<h2><GameIcon name="minotoror" size={28} />Boss du donjon</h2>
 			<div class="boss-list">
 				{#each data.dungeon.bosses as boss (boss.name)}
 					<a class="boss-card" href={'/combats?q=' + encodeURIComponent(boss.name)} title={'Voir les combats avec ' + boss.name}>

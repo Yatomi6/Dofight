@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { enhance } from '$app/forms';
 	import AdminSupportPanel from '#lib/components/AdminSupportPanel.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
@@ -78,7 +79,7 @@
 	<div role="tabpanel" id={'admin-panel-' + tab} aria-labelledby={'admin-tab-' + tab} tabindex="0">
 		{#if tab === 'publications'}
 			<section class="panel">
-				<h2>Publications</h2>
+				<h2><GameIcon name="feather" size={26} />Publications</h2>
 				{#if data.publications.length}
 					<div class="fight-list">
 						{#each data.publications as publication (publication.id)}
@@ -136,7 +137,7 @@
 
 		{#if tab === 'reports'}
 			<section class="panel">
-				<h2>Signalements</h2>
+				<h2><GameIcon name="mage" size={26} />Signalements</h2>
 				{#if data.reports.length}
 					<div class="admin-list">
 						{#each data.reports as report (report.id)}
@@ -189,7 +190,7 @@
 
 		{#if tab === 'users'}
 			<section class="panel">
-				<h2>Utilisateurs</h2>
+				<h2><GameIcon name="tofu" size={26} />Utilisateurs</h2>
 				{#if data.users.length}
 					<div class="admin-list">
 						{#each data.users as user (user.id)}
@@ -299,7 +300,7 @@
 					<p class="field-hint">Chaque modification du catalogue est inscrite dans le journal. Les combats publiés se modèrent dans l’onglet Publications.</p>
 				</section>
 				<section class="panel">
-					<h2>Références disponibles</h2>
+					<h2><GameIcon name="book" size={26} />Références disponibles</h2>
 					<dl>
 						{#each tables as entry (entry.id)}<dt>{entry.label}</dt>
 							<dd>{data[entry.id].length}</dd>{/each}
@@ -314,7 +315,7 @@
 
 		{#if tab === 'admins'}
 			<section class="panel publish-form">
-				<h2>Administrateurs</h2>
+				<h2><GameIcon name="shield" size={26} />Administrateurs</h2>
 				<div class="admin-list">
 					{#each data.admins as admin (admin.id)}
 						<article class="admin-row">
@@ -353,7 +354,7 @@
 
 		{#if tab === 'audit'}
 			<section class="panel">
-				<h2>Journal des modifications</h2>
+				<h2><GameIcon name="scroll" size={26} />Journal des modifications</h2>
 				{#if data.audit.length}
 					<div class="admin-list">
 						{#each data.audit as entry (entry.id)}

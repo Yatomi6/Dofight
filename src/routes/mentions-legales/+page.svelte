@@ -1,11 +1,12 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { LEGAL_CONTACT, LEGAL_EDITOR, LEGAL_REGION } from '#lib/legal.js';
 </script>
 
 <Seo title="Mentions légales — Dofight" description="Mentions légales du site Dofight." />
 <article class="panel legal-panel">
-	<h1>Mentions légales</h1>
+	<h1><GameIcon name="book" size={38} />Mentions légales</h1>
 	<h2>Éditeur du site</h2>
 	<p>
 		Dofight est un projet communautaire indépendant à but non lucratif, édité à titre personnel par <strong>

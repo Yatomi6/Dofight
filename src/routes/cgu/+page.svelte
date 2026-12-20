@@ -1,10 +1,11 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 </script>
 
 <Seo title="Conditions générales d’utilisation — Dofight" description="Conditions générales d’utilisation de Dofight." />
 <article class="panel legal-panel">
-	<h1>Conditions générales d’utilisation</h1>
+	<h1><GameIcon name="scroll" size={38} />Conditions générales d’utilisation</h1>
 	<p>En créant un compte ou en publiant sur Dofight, tu acceptes les présentes conditions. Dofight est un site communautaire indépendant, non affilié à Ankama.</p>
 	<h2>Compte</h2>
 	<ul>

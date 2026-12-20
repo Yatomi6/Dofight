@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import BestFightList from '#lib/components/BestFightList.svelte';
 	import DungeonBadges from '#lib/components/DungeonBadges.svelte';
 	import GuideSection from '#lib/components/GuideSection.svelte';
@@ -30,7 +31,7 @@
 				{/each}
 			</div>
 		{/if}
-		<span class="eyebrow"><span class="dot"></span> Page donjon</span>
+		<span class="eyebrow"><GameIcon name="iceKey" size={23} /> Page donjon</span>
 		<h1>{title}</h1>
 		<p>
 			Niveau {data.dungeon.encounter.level} · {total} combat{total === 1 ? '' : 's'} publié{total === 1 ? '' : 's'} · {data.entries.length} contribution{data.entries.length === 1 ? '' : 's'} communautaire{data.entries.length === 1 ? '' : 's'}
@@ -54,7 +55,7 @@
 				</div>
 			{/if}
 			{#if data.dungeon.achievements.length}
-				<h2>Succès du donjon</h2>
+				<h2><GameIcon name="ocre" size={28} />Succès du donjon</h2>
 				<div class="achievement-list detail-achievements">
 					{#each data.dungeon.achievements as achievement (achievement.id)}
 						<a class="achievement-chip" href={'/succes/' + achievement.id} title={'Voir la page du succès ' + achievement.name}>
@@ -71,7 +72,7 @@
 	<section class="panel dungeon-bestiary" aria-labelledby="dungeon-bestiary-title">
 		<div class="panel-heading-row">
 			<div>
-				<h2 id="dungeon-bestiary-title">Monstres du donjon</h2>
+				<h2 id="dungeon-bestiary-title"><GameIcon name="oak" size={28} />Monstres du donjon</h2>
 				<p class="field-hint">Les créatures qui gardent ce donjon.</p>
 			</div>
 			<span class="sample">{data.art.monsters.length} monstre{data.art.monsters.length === 1 ? '' : 's'}</span>

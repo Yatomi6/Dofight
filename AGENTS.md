@@ -22,7 +22,7 @@ Dofight est une bibliothèque communautaire de combats de donjon de DOFUS. Utili
 | Sujet                                           | Référence                                                                      |
 | ----------------------------------------------- | ------------------------------------------------------------------------------ |
 | Installation, objectifs, tâches                 | [README](README.md), [TODO](TODO.md), [cycle de travail](docs/TRAVAILLER.md)   |
-| Arborescence et modules                         | [Architecture](docs/ARCHITECTURE.md)                                           |
+| Arborescence et modules                         | [Architecture](docs/ARCHITECTURE.md), [visuels de DOFUS](docs/VISUELS.md)      |
 | Tables, contraintes, vues, RPC                  | [Base de données](docs/DATABASE.md), [sécurité](docs/SECURITE.md)              |
 | Recherche, publication, guides, compte          | [Fonctionnalités](docs/FONCTIONNALITES.md), [API](docs/API.md)                 |
 | Discord, administration et signalements         | [Authentification](docs/AUTHENTIFICATION.md), [modération](docs/MODERATION.md) |

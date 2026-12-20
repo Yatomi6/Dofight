@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import type { PageProps } from './$types';
@@ -19,7 +20,7 @@
 					{/each}
 				</span>
 			{:else}
-				<span class="guide-card-icon">◈</span>
+				<span class="guide-card-icon"><GameIcon name="key" size={44} /></span>
 			{/if}
 		</span>
 		<span class="guide-card-copy">
@@ -33,7 +34,7 @@
 					<img class="guide-hub-character" src={entry.image} alt="" width="72" height="116" loading="lazy" decoding="async" use:hideOnError />
 				{/each}
 			{:else}
-				<span class="guide-card-icon">⚔</span>
+				<span class="guide-card-icon"><GameIcon name="sword" size={44} /></span>
 			{/if}
 		</span>
 		<span class="guide-card-copy">
@@ -47,7 +48,7 @@
 					<img class="guide-hub-achievement" src={achievement.image} alt="" width="54" height="54" loading="lazy" use:hideOnError />
 				{/each}
 			{:else}
-				<span class="guide-card-icon">★</span>
+				<span class="guide-card-icon"><GameIcon name="ocre" size={44} /></span>
 			{/if}
 		</span>
 		<span class="guide-card-copy">
@@ -61,7 +62,7 @@
 					<img class="guide-hub-character" src={entry.image} alt="" width="72" height="116" loading="lazy" decoding="async" use:hideOnError />
 				{/each}
 			{:else}
-				<span class="guide-card-icon">◆</span>
+				<span class="guide-card-icon"><GameIcon name="crown" size={44} /></span>
 			{/if}
 		</span>
 		<span class="guide-card-copy">
@@ -69,4 +70,4 @@
 		</span>
 	</a>
 </div>
-<p class="guide-reading"><a href="/guides/analyser-un-combat">Comment analyser un combat de donjon</a> · Une méthode pour comparer deux vidéos et adapter le placement à ton équipe.</p>
+<p class="guide-reading"><GameIcon name="book" size={28} /><a href="/guides/analyser-un-combat">Comment analyser un combat de donjon</a> · Une méthode pour comparer deux vidéos et adapter le placement à ton équipe.</p>

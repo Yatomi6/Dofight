@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { enhance } from '$app/forms';
 	import { tick } from 'svelte';
 	import { SUPPORT_ADSENSE_CLIENT_MAX, SUPPORT_ADSENSE_SLOT_MAX, SUPPORT_DESCRIPTION_MAX, SUPPORT_EMBED_URL_MAX, SUPPORT_ENTRY_LIMIT, SUPPORT_TITLE_MAX, SUPPORT_URL_MAX, type SupportEntry } from '#lib/support.js';
@@ -36,7 +37,7 @@
 </section>
 <div class="detail-grid">
 	<section class="panel publish-form">
-		<h2>Page Soutenir Dofight</h2>
+		<h2><GameIcon name="kamas" size={26} />Page Soutenir Dofight</h2>
 		<p class="field-hint">
 			Ces contenus s’affichent uniquement sur <a class="muted-link" href="/soutenir" target="_blank">/soutenir</a>. Les publicités ne se chargent qu’après l’accord du visiteur. Toutes les URL doivent être en https, les iframes et images publicitaires sont limitées à des hôtes autorisés (voir les indications ci-dessous), et la page accepte jusqu’à {SUPPORT_ENTRY_LIMIT} entrées.
 		</p>

@@ -12,8 +12,6 @@ ul.fight-badges { list-style: none; padding: 0; margin-bottom: 0; }
 .fight-badge[data-badge-kind='class'] { background: var(--badge-class-bg); border-color: var(--badge-class-border); color: var(--badge-class-text); }
 a.fight-badge:hover { background: var(--badge-general-hover); border-color: var(--badge-general-border-hover); text-decoration: none; }
 a.fight-badge[data-badge-kind='class']:hover { background: var(--badge-class-hover); border-color: var(--badge-class-border-hover); }
-.fight-badge-medal { color: var(--badge-general-text); font-size: 10px; line-height: 1; }
-.fight-badge[data-badge-kind='class'] .fight-badge-medal { color: var(--badge-class-text); }
 .team { display: flex; flex-wrap: wrap; gap: 6px; }
 .team span { display: inline-flex; align-items: center; gap: 5px; background: var(--chip-bg); color: var(--chip-text); padding: 5px 8px; border-radius: 5px; font-size: 12px; font-weight: 550; }
 .team span img { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }

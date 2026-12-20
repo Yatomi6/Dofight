@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightVersion from '#lib/components/FightVersion.svelte';
@@ -34,7 +35,7 @@
 			<div class="podium-grid">
 				{#each podium as row (row.author_id)}
 					<a class="podium-card" class:first={row.rank_position === 1} href={'/auteurs/' + row.author_id}>
-						<span class="podium-rank">#{row.rank_position}</span>
+						<span class="podium-rank"><GameIcon name={row.rank_position === 1 ? 'ocre' : row.rank_position === 2 ? 'ivoire' : 'ebene'} size={36} />#{row.rank_position}</span>
 						<div class="podium-identity">
 							<AuthorAvatar name={row.display_name} avatarUrl={row.author_avatar_url} size="md" />
 							<strong>{row.display_name}</strong>
@@ -51,7 +52,7 @@
 	{/if}
 
 	<section class="panel" aria-labelledby="classement-title">
-		<h2 id="classement-title">Classement complet — {currentPeriod.label}</h2>
+		<h2 id="classement-title"><GameIcon name="cup" size={28} />Classement complet — {currentPeriod.label}</h2>
 		<div class="table-scroll">
 			<table class="stats-table leaderboard-table">
 				<thead>
@@ -68,7 +69,7 @@
 				<tbody>
 					{#each data.rows as row (row.author_id)}
 						<tr>
-							<td><strong>#{row.rank_position}</strong></td>
+							<td><strong><GameIcon name={row.rank_position === 1 ? 'ocre' : row.rank_position === 2 ? 'ivoire' : 'ebene'} size={36} />#{row.rank_position}</strong></td>
 							<td>
 								<AuthorLink name={row.display_name} avatarUrl={row.author_avatar_url} href={'/auteurs/' + row.author_id} size="xs" className="muted-link" />
 							</td>
@@ -90,7 +91,7 @@
 <section class="panel badge-leaderboard" aria-labelledby="badges-palmares-title">
 	<div class="panel-heading-row">
 		<div>
-			<h2 id="badges-palmares-title">Palmarès des badges de donjon</h2>
+			<h2 id="badges-palmares-title"><GameIcon name="crown" size={28} />Palmarès des badges de donjon</h2>
 			<p class="field-hint">
 				Records actuels des donjons, toutes périodes confondues : {data.badgeCount} badge{plural(data.badgeCount)} attribué{plural(data.badgeCount)}.
 			</p>

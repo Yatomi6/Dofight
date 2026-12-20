@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon, { badgeIcon } from '#lib/components/GameIcon.svelte';
 	import { page } from '$app/state';
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
@@ -24,7 +25,7 @@
 	<div class="author-identity">
 		<AuthorAvatar name={data.author.name} avatarUrl={data.author.avatarUrl} size="lg" />
 		<div class="author-copy">
-			<span class="eyebrow"><span class="dot"></span> Profil contributeur</span>
+			<span class="eyebrow"><GameIcon name="feather" size={23} /> Profil contributeur</span>
 			<h1>{data.author.name}</h1>
 			<p>
 				{#if summary.publications}
@@ -74,7 +75,7 @@
 </section>
 
 <section class="panel author-classes-panel">
-	<h2>Classes favorites</h2>
+	<h2><GameIcon name="shield" size={28} />Classes favorites</h2>
 	{#if summary.favoriteClasses.length}
 		<div class="author-classes">
 			{#each summary.favoriteClasses as entry (entry.name)}
@@ -96,7 +97,7 @@
 <section class="panel author-dungeon-badges" aria-labelledby="author-dungeon-badges-title">
 	<div class="panel-heading-row">
 		<div>
-			<h2 id="author-dungeon-badges-title">Badges de donjon</h2>
+			<h2 id="author-dungeon-badges-title"><GameIcon name="crown" size={28} />Badges de donjon</h2>
 			<p class="field-hint">
 				Records actuels des donjons remportés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.
 			</p>
@@ -114,7 +115,7 @@
 						{#each group.badges as badge, index (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + index)}
 							<li>
 								<a class="fight-badge" href={'/combats/' + badge.fight_id} data-badge-kind={badgeKind(badge.badge_type)} title={badgeDescription(badge)}>
-									<span class="fight-badge-medal" aria-hidden="true">★</span>{badgeLabel(badge)}
+									<GameIcon name={badgeIcon(badge.badge_type)} size={18} />{badgeLabel(badge)}
 									<FightVersion version={badge.game_version} />
 								</a>
 							</li>
@@ -131,7 +132,7 @@
 <section class="section">
 	<div class="section-heading">
 		<div>
-			<h2>Publications</h2>
+			<h2><GameIcon name="book" size={28} />Publications</h2>
 			<p>
 				Retrouve les combats et les stratégies partagés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.
 			</p>

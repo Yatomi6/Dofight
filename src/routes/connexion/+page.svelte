@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -8,6 +9,7 @@
 <Seo title="Connexion — Dofight" description="Connecte-toi avec Discord pour publier et gérer tes combats DOFUS sur Dofight." noindex />
 <section class="panel publish-form auth-panel">
 	<h1 class="sr-only">Connexion</h1>
+	<div class="auth-art" aria-hidden="true"><GameIcon name="tofu" size={64} /><GameIcon name="royalTofu" size={100} /><GameIcon name="tofu" size={64} /></div>
 	{#if !data.authAvailable}
 		<p>Les comptes seront disponibles lorsque la base Supabase sera connectée.</p>
 	{:else}

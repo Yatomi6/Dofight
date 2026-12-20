@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GameIcon from '#lib/components/GameIcon.svelte';
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightBadges from '#lib/components/FightBadges.svelte';
@@ -39,7 +40,7 @@
 			<div class="profile-account-head">
 				<AuthorAvatar name={data.displayName} avatarUrl={data.avatarUrl} size="md" />
 				<div>
-					<h2>Mon profil</h2>
+					<h2><GameIcon name="tofu" size={28} />Mon profil</h2>
 					<p class="account-provider">Connecté via Discord</p>
 				</div>
 			</div>
@@ -83,7 +84,7 @@
 		<section class="panel publish-form">
 			<div class="panel-heading-row">
 				<h2>
-					Notifications {#if data.unreadNotifications > 0}<span class="sample">
+					<GameIcon name="gift" size={28} />Notifications {#if data.unreadNotifications > 0}<span class="sample">
 							{data.unreadNotifications} non lue{data.unreadNotifications === 1 ? '' : 's'}
 						</span>{/if}
 				</h2>
@@ -134,7 +135,7 @@
 			{/if}
 		</section>
 		<section class="panel publish-form">
-			<h2>Auteurs suivis <span class="sample">{data.followedAuthors.length}</span></h2>
+			<h2><GameIcon name="royalTofu" size={28} />Auteurs suivis <span class="sample">{data.followedAuthors.length}</span></h2>
 			{#if data.followedAuthors.length}
 				<ul class="followed-list">
 					{#each data.followedAuthors as author (author.id)}
@@ -152,7 +153,7 @@
 			{/if}
 		</section>
 		<section class="panel publish-form">
-			<h2>Mes favoris <span class="sample">{data.favoriteCount}</span></h2>
+			<h2><GameIcon name="pourpre" size={28} />Mes favoris <span class="sample">{data.favoriteCount}</span></h2>
 			<p class="field-hint">
 				{data.favoriteCount} combat{data.favoriteCount === 1 ? '' : 's'} favori{data.favoriteCount === 1 ? '' : 's'}
 			</p>
@@ -187,7 +188,7 @@
 			{/if}
 		</section>
 		<section class="panel publish-form">
-			<h2>Modifier mes publications</h2>
+			<h2><GameIcon name="feather" size={28} />Modifier mes publications</h2>
 			{#if data.publications.length}
 				<div class="fight-list">
 					{#each data.publications as publication (publication.id)}
@@ -231,7 +232,7 @@
 	</div>
 	<div class="account-column">
 		<section class="panel publish-form">
-			<h2>Mes contributions aux guides <span class="sample">{data.guideContributions.length}</span></h2>
+			<h2><GameIcon name="book" size={28} />Mes contributions aux guides <span class="sample">{data.guideContributions.length}</span></h2>
 			<p class="field-hint">Conseils et ressources que tu as publiés sur les pages donjon, classe et succès.</p>
 			{#if data.guideContributions.length}
 				<div class="fight-list">
