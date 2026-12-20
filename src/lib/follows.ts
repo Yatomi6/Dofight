@@ -1,10 +1,11 @@
-export const notificationChangeOrder = ['encounter', 'turns', 'duration', 'video', 'composition', 'achievements', 'screenshots'] as const;
+export const notificationChangeOrder = ['encounter', 'turns', 'duration', 'version', 'video', 'composition', 'achievements', 'screenshots'] as const;
 export type NotificationChange = (typeof notificationChangeOrder)[number];
 
 export const notificationChangeLabels: Record<NotificationChange, string> = {
 	encounter: 'donjon',
 	turns: 'tours',
 	duration: 'durée',
+	version: 'version du jeu',
 	video: 'vidéo',
 	composition: 'composition',
 	achievements: 'succès',

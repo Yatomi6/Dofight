@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const [references, fightsResult, reportsResult, usersResult, adminsResult, auditResult, supportEntries] = await Promise.all([
 		listReferences(supabase),
 		supabase.from('fights')
-			.select('id,author_id,published,created_at,turns,duration_seconds,encounters(title,level)')
+			.select('id,author_id,published,created_at,turns,duration_seconds,game_version,encounters(title,level)')
 			.order('created_at', { ascending: false }).limit(500),
 		supabase.from('fight_reports')
 			.select('id,fight_id,reporter_id,reason,reasons,message,status,created_at,resolved_at,fights(published,encounters(title))')
@@ -67,6 +67,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			published: Boolean(row.published),
 			turns: Number(row.turns ?? 0),
 			durationSeconds: Number(row.duration_seconds ?? 0),
+			gameVersion: row.game_version ? String(row.game_version) : null,
 			createdAt: String(row.created_at)
 		};
 	});

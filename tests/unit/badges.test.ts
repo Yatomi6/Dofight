@@ -12,7 +12,8 @@ const fight = {
 	created_at: '2026-01-01T00:00:00.000Z',
 	author_id: 'auteur-1',
 	author_name: 'Yatomi',
-	author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png'
+	author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png',
+	game_version: '3.8.4.9'
 };
 
 describe('badges de donjon', () => {
@@ -26,8 +27,10 @@ describe('badges de donjon', () => {
 				fewest_turns: { ...fight, turns: 7 }
 			}]
 		});
-		expect(badges.general.fastest).toMatchObject({ fight_id: 'combat-1', duration_seconds: 240, turns: 8, author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png' });
+		expect(badges.general.fastest).toMatchObject({ fight_id: 'combat-1', duration_seconds: 240, turns: 8, author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png', game_version: '3.8.4.9' });
 		expect(dungeonBadgesSchema.parse({ general: { fastest: { ...fight, author_avatar_url: undefined } } }).general.fastest?.author_avatar_url).toBeNull();
+		expect(dungeonBadgesSchema.parse({ general: { fastest: { ...fight, game_version: undefined } } }).general.fastest?.game_version).toBeNull();
+		expect(dungeonBadgesSchema.parse({ general: { fastest: { ...fight, game_version: null } } }).general.fastest?.game_version).toBeNull();
 		expect(badges.general.fastest_solo).toBeNull();
 		expect(badges.classes[0]).toMatchObject({ class_id: 'cra', class_name: 'Crâ', lowest_level: null, fewest_turns: { turns: 7 } });
 		const defaultClass = dungeonBadgesSchema.parse({ classes: [{ class_id: 'cra', class_name: 'Crâ' }] });
@@ -62,6 +65,7 @@ describe('badges de donjon', () => {
 		expect(badgeLabel(record)).toBe('Plus rapide solo · Crâ');
 		expect(badgeDescription(record)).toContain('Crâ');
 		expect(badgeDescription(record)).toContain('en solo');
+		expect(badgeDescription(record)).toContain('version 3.8.4.9');
 		expect(badgeLabel({ badge_type: 'fastest', class_name: null })).toBe('Plus rapide');
 		expect(badgeLabel({ badge_type: 'fastest_solo', class_name: null })).toBe('Plus rapide solo');
 		expect(badgeLabel({ badge_type: 'lowest_level_solo', class_name: null })).toBe('Niveau le plus bas solo');

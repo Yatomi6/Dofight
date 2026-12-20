@@ -103,5 +103,7 @@ describe('notifications de suivi d’auteurs', () => {
 		expect(notificationSummary('new_fight', [])).toBe('Nouveau combat publié');
 		expect(notificationSummary('fight_updated', [])).toBe('Combat modifié');
 		expect(notificationSummary('fight_updated', ['screenshots', 'turns'])).toBe('Données modifiées : tours, captures');
+		expect(notificationSummary('fight_updated', ['version', 'turns'])).toBe('Données modifiées : tours, version du jeu');
+		expect(parseNotificationChanges(['version'])).toEqual(['version']);
 	});
 });

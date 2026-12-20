@@ -2,6 +2,7 @@
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightRow from '#lib/components/FightRow.svelte';
+	import FightVersion from '#lib/components/FightVersion.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { badgeDescription, badgeKind, badgeLabel } from '#lib/badges.js';
@@ -95,7 +96,7 @@
 						{#each group.badges as badge, index (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + index)}
 							<li>
 								<a class="fight-badge" href={'/combats/' + badge.fight_id} data-badge-kind={badgeKind(badge.badge_type)} title={badgeDescription(badge)}>
-									<span class="fight-badge-medal" aria-hidden="true">★</span>{badgeLabel(badge)}
+									<span class="fight-badge-medal" aria-hidden="true">★</span>{badgeLabel(badge)} <FightVersion version={badge.game_version} />
 								</a>
 							</li>
 						{/each}

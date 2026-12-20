@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const [profile, publications, ban, favoriteRows] = await Promise.all([
 		locals.supabase.from('profiles').select('display_name,avatar_url,bio,links').eq('id', user.id).maybeSingle(),
 		locals.supabase.from('fights')
-			.select('id,turns,duration_seconds,created_at,published,encounters(title,kind,level,bosses(name,image))')
+			.select('id,turns,duration_seconds,game_version,created_at,published,encounters(title,kind,level,bosses(name,image))')
 			.eq('author_id', user.id).order('created_at', { ascending: false }),
 		locals.supabase.from('banned_users').select('reason').eq('user_id', user.id).maybeSingle(),
 		listUserFavoriteRows(locals.supabase, user.id)
@@ -32,6 +32,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			level: (encounter?.level as number | undefined) ?? 0,
 			turns: row.turns as number,
 			duration_seconds: row.duration_seconds as number,
+			game_version: row.game_version ? String(row.game_version) : null,
 			created_at: row.created_at as string,
 			published: Boolean(row.published),
 			bosses: (Array.isArray(bosses) ? bosses : []).map((boss) => ({

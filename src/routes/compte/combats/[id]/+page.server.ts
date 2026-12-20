@@ -11,7 +11,7 @@ async function requireOwnFight(locals: App.Locals, id: string) {
 	if (!user || !supabase) redirect(303, '/connexion');
 	const [fightResult, adminResult] = await Promise.all([
 		supabase.from('fights')
-			.select('id,encounter_id,author_id,turns,duration_seconds,video_url,description')
+			.select('id,encounter_id,author_id,turns,duration_seconds,video_url,description,game_version')
 			.eq('id', id).maybeSingle(),
 		supabase.from('admin_users').select('id').eq('id', user.id).maybeSingle()
 	]);
@@ -48,6 +48,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			turns: fight.turns,
 			durationSeconds: fight.duration_seconds,
 			videoUrl: fight.video_url,
+			gameVersion: fight.game_version,
 			participants: (participants.data ?? []).map((row) => ({
 				class_id: row.class_id,
 				level: row.level,
@@ -87,6 +88,7 @@ export const actions: Actions = {
 			p_duration_seconds: totalDurationSeconds(parsed.data),
 			p_video_url: parsed.data.videoUrl,
 			p_description: parsed.data.description,
+			p_game_version: parsed.data.gameVersion,
 			p_participants: parsed.data.participants,
 			p_achievement_ids: parsed.data.achievements
 		});

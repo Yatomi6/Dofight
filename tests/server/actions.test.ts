@@ -55,6 +55,7 @@ const publicationFields: FormValues = {
 	durationMinutes: '2',
 	durationSeconds: '5',
 	videoUrl: 'https://www.youtube.com/watch?v=abc12345',
+	gameVersion: '3.8.4.9',
 	team: ['iop', 'cra'],
 	level: ['200', '195'],
 	stuff: ['Stuff Iop', ''],
@@ -284,13 +285,25 @@ describe('publication d’un combat', () => {
 			request: formRequest({ ...publicationFields, level: ['1', '200'] }),
 			locals: localsWith({ rpc }, { id: 'user-1' })
 		} as never));
-		expect(accepted).toMatchObject({ status: 303 });
+				expect(accepted).toMatchObject({ status: 303 });
 		expect(rpc).toHaveBeenCalledWith('create_fight', expect.objectContaining({
 			p_participants: [
 				{ class_id: 'iop', level: 1, stuff: 'Stuff Iop' },
 				{ class_id: 'cra', level: 200, stuff: null }
 			]
 		}));
+	});
+
+	it('refuse une version du jeu vide, mal formée ou trop longue', async () => {
+		for (const gameVersion of ['', '   ', 'abc', '3..8', '3.8.4.9.1', 'x'.repeat(31)]) {
+			const rpc = vi.fn();
+			const { result } = await capture(() => publishActions.default({
+				request: formRequest({ ...publicationFields, gameVersion }),
+				locals: localsWith({ rpc }, { id: 'user-1' })
+			} as never));
+			expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('version du jeu') } });
+			expect(rpc).not.toHaveBeenCalled();
+		}
 	});
 
 	it('publie via la RPC et redirige vers la fiche du combat', async () => {
@@ -305,6 +318,7 @@ describe('publication d’un combat', () => {
 			p_duration_seconds: 3725,
 			p_video_url: 'https://www.youtube.com/watch?v=abc12345',
 			p_description: 'Une stratégie claire et détaillée.',
+			p_game_version: '3.8.4.9',
 			p_participants: [
 				{ class_id: 'iop', level: 200, stuff: 'Stuff Iop' },
 				{ class_id: 'cra', level: 195, stuff: null }
@@ -331,7 +345,8 @@ const ownedFight = {
 	turns: 10,
 	duration_seconds: 300,
 	video_url: 'https://www.youtube.com/watch?v=abc12345',
-	description: 'Ancienne description'
+	description: 'Ancienne description',
+	game_version: '3.8.4.9'
 };
 
 function editSupabase(options: {
@@ -403,6 +418,17 @@ describe('modification d’un combat', () => {
 		expect(rpc).not.toHaveBeenCalled();
 	});
 
+	it('refuse une version du jeu manquante lors de la modification', async () => {
+		const { supabase, rpc } = editSupabase();
+		const { result } = await capture(() => editActions.default({
+			locals: localsWith(supabase, { id: 'user-1' }),
+			params: { id: 'fight-1' },
+			request: formRequest({ ...publicationFields, gameVersion: '' })
+		} as never));
+		expect(result).toMatchObject({ status: 400, data: { message: expect.stringContaining('version du jeu') } });
+		expect(rpc).not.toHaveBeenCalled();
+	});
+
 	it('enregistre les modifications de l’auteur via update_fight', async () => {
 		const { supabase, rpc } = editSupabase();
 		const { redirect, status } = await capture(() => editActions.default({
@@ -417,6 +443,7 @@ describe('modification d’un combat', () => {
 			p_duration_seconds: 3725,
 			p_video_url: 'https://www.youtube.com/watch?v=abc12345',
 			p_description: 'Description modifiée',
+			p_game_version: '3.8.4.9',
 			p_participants: [
 				{ class_id: 'iop', level: 200, stuff: 'Stuff Iop' },
 				{ class_id: 'cra', level: 195, stuff: null }

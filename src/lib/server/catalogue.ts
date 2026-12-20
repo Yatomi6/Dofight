@@ -106,7 +106,7 @@ export function canonicalLibraryParams(filters: LibraryFilters, page = 1): URLSe
 	if (page > 1) params.set('page', String(page));
 	return params;
 }
-export const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,bosses,boss_details,achievements,achievement_details,encounter_id,author_id,author_name,author_avatar_url,created_at';
+export const fightColumns = 'id,title,kind,level,team,participants,turns,duration_seconds,video_url,description,game_version,bosses,boss_details,achievements,achievement_details,encounter_id,author_id,author_name,author_avatar_url,created_at';
 const libraryFightColumns = fightColumns + ',group_size,min_level,max_level';
 
 function filterLibraryQuery(query: any, filters: LibraryFilters) {

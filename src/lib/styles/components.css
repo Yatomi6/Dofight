@@ -29,7 +29,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .empty-suggestion { padding: 14px; }
 .publish-form.panel { padding: 20px 22px; gap: 14px; }
 .label-text { font-size: 13px; font-weight: 650; }
-.details-grid { display: grid; grid-template-columns: 100px 260px minmax(0, 1fr); gap: 12px; align-items: end; }
+.details-grid { display: grid; grid-template-columns: 100px 260px 110px minmax(0, 1fr); gap: 12px; align-items: end; }
 .time-field { display: grid; gap: 5px; }
 .time-inputs { display: flex; gap: 8px; }
 .time-inputs label { display: flex; flex-direction: row; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); }

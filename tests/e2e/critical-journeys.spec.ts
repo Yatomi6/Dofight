@@ -16,6 +16,10 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.saved-filters')).toContainText('Connecte-toi');
 		await expect(page.locator('main')).not.toContainText('Tous les critères actifs sont enregistrés');
 		await expect(page.locator('.result-count')).toContainText('4 combats');
+		await expect(page.locator('.fight-row .fight-version')).toHaveCount(4);
+		await expect(page.locator('.fight-row .fight-version').first()).toHaveText('Version 3.8.4.9');
+		const rowVersionSize = await page.locator('.fight-row .fight-version').first().evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+		expect(rowVersionSize).toBeLessThanOrEqual(12);
 		const layout = await page.evaluate(() => {
 			const saved = document.querySelector('.saved-filters')!.getBoundingClientRect();
 			const panel = document.querySelector('.filter-panel')!;
@@ -186,6 +190,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 
 	test('une fiche publique rend le Markdown, les timecodes par titre et les captures', async ({ page }) => {
 		await page.goto('/combats/' + PUBLIC_FIGHT_GRANGE_ID);
+		await expect(page.locator('.detail-heading .fight-version')).toHaveText('Version 3.8.4.9');
+		const detailVersionSize = await page.locator('.detail-heading .fight-version').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+		expect(detailVersionSize).toBeLessThanOrEqual(13);
 		await expect(page.locator('.markdown-body')).toContainText('Combat rapide contre le Tournesol Affamé.');
 		await expect(page.locator('.markdown-body strong')).toHaveText('rapide');
 		await expect(page.locator('.markdown-body .md-h1')).toHaveText('Phase 1');
@@ -268,6 +275,8 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('heading', { level: 2, name: 'Publications' })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Caverne du Koulosse/ })).toBeVisible();
+		await expect(page.locator('.section .fight-row .fight-version')).toHaveCount(2);
+		await expect(page.locator('.section .fight-row .fight-version').first()).toHaveText('Version 3.8.4.9');
 		await expect(page.getByText('Toi aussi, partage tes combats')).toHaveCount(0);
 	});
 
@@ -482,6 +491,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(fastest.getByRole('heading', { level: 4, name: 'Combat le plus rapide' })).toBeVisible();
 		await expect(fastest).toContainText('4 min');
 		await expect(fastest).toContainText('8 tours · 4 personnages');
+		await expect(fastest.locator('.fight-version')).toHaveText('Version 3.8.4.9');
 		await expect(fastest.getByRole('link', { name: 'Voir le combat : Combat le plus rapide' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_ID);
 		await expect(fastest.getByRole('link', { name: 'Yatomi' })).toHaveAttribute('href', '/auteurs/' + PUBLIC_AUTHOR_ID);
 		await expect(fastest.locator('.author-avatar img')).toBeVisible();
@@ -514,6 +524,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const cra = classCard('cra');
 		await expect(cra.getByRole('heading', { level: 4, name: 'Crâ' })).toBeVisible();
 		await expect(cra).toContainText('Le plus rapide en solo');
+		await expect(cra.locator('.fight-version').first()).toHaveText('Version 3.8.4.9');
 		await expect(cra).toContainText('7 min');
 		await expect(cra).toContainText('14 tours · Solo');
 		await expect(cra.getByRole('link', { name: 'Voir le combat : record de vitesse solo Crâ' })).toHaveAttribute('href', '/combats/' + PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID);
@@ -583,6 +594,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('heading', { level: 2, name: 'Badges de donjon' })).toBeVisible();
 		const authorBadges = page.locator('.author-dungeon-badges');
 		await expect(authorBadges).toContainText('Plus rapide');
+		await expect(authorBadges.locator('.fight-badge .fight-version').first()).toHaveText('Version 3.8.4.9');
 		await expect(authorBadges).toContainText('Grange du Tournesol Affamé');
 		await expect(authorBadges).toContainText('Caverne du Koulosse');
 		await expect(authorBadges.getByRole('link', { name: /Plus rapide/ }).first()).toHaveAttribute('href', /^\/combats\//);
@@ -614,6 +626,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(badgeTable).toContainText('Moins de tours solo · Iop');
 		await expect(badgeTable).toContainText('Moins de tours en groupe');
 		await expect(badgeTable).toContainText('Caverne du Koulosse');
+		await expect(badgeTable.locator('.badge-holder-record .fight-version').first()).toHaveText('Version 3.8.4.9');
 		expect(await badgeTable.locator('.badge-holder-records').evaluateAll((lists) => lists.every((list) => {
 			const kinds = [...list.querySelectorAll('.badge-holder-record')].map((record) => record.getAttribute('data-badge-kind'));
 			return kinds.every((kind, index) => index === 0 || kinds[index - 1] !== 'class' || kind !== 'general');

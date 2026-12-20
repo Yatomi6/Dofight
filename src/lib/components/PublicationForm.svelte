@@ -3,7 +3,7 @@
 	import { enhance } from '$app/forms';
 	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { isValidParticipantLevel, normalize, normalizeParticipantLevelInput, PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
+	import { GAME_VERSION_MAX_LENGTH, GAME_VERSION_PATTERN, initialGameVersion, isValidParticipantLevel, LATEST_GAME_VERSION, normalize, normalizeParticipantLevelInput, PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
 	import { MAX_SCREENSHOTS_PER_FIGHT, type FightScreenshot, type ScreenshotKind } from '#lib/community.js';
 	import { compressScreenshot, formatImageSize, screenshotTargetBytes } from '#lib/imageCompression.js';
 	import { renderMarkdown } from '#lib/markdown.js';
@@ -40,6 +40,7 @@
 		turns: number;
 		durationSeconds: number;
 		videoUrl: string;
+		gameVersion: string | null;
 		participants: { class_id: string; level: number; stuff: string | null }[];
 		achievements: string[];
 	};
@@ -77,6 +78,7 @@
 			turns: source?.turns ?? 8,
 			durationSeconds,
 			videoUrl: source?.videoUrl ?? '',
+			gameVersion: initialGameVersion(source?.gameVersion),
 			slots,
 			achievements: source ? [...source.achievements] : [],
 			search: initialDungeon?.encounter.title ?? ''
@@ -90,6 +92,7 @@
 	let minutes = $state(Math.floor((setup.durationSeconds % 3600) / 60));
 	let seconds = $state(setup.durationSeconds % 60);
 	let videoUrl = $state(setup.videoUrl);
+	let gameVersion = $state(setup.gameVersion);
 	let slots = $state<Slot[]>(setup.slots);
 	let levelsValid = $derived(slots.every((slot) => isValidParticipantLevel(Number(slot.level))));
 	let achievements = $state<string[]>(setup.achievements);
@@ -509,6 +512,9 @@
 				seconds = 0;
 			}
 			if (typeof draft.videoUrl === 'string') videoUrl = draft.videoUrl.slice(0, 500);
+			if (typeof draft.gameVersion === 'string') {
+				gameVersion = initialGameVersion(draft.gameVersion);
+			}
 			const known = new Set(classes.map((item) => item.id));
 			const restored: Slot[] = [];
 			const addRestored = (classId: unknown, level: unknown, stuff: unknown) => {
@@ -568,7 +574,7 @@
 
 	$effect(() => {
 		if (!mounted || initial) return;
-		const draft = { encounterId, description, turns, hours, minutes, seconds, videoUrl, slots, achievements };
+		const draft = { encounterId, description, turns, hours, minutes, seconds, videoUrl, gameVersion, slots, achievements };
 		try {
 			localStorage.setItem('dofight-draft', JSON.stringify(draft));
 		} catch {
@@ -627,6 +633,7 @@
 					<label><input name="durationSeconds" type="number" min="0" max="59" bind:value={seconds} aria-label="Secondes" required /><span>s</span></label>
 				</div>
 			</div>
+			<label><span class="label-text">Version du jeu <span class="required" aria-hidden="true">*</span></span><input name="gameVersion" type="text" bind:value={gameVersion} placeholder={LATEST_GAME_VERSION} pattern={GAME_VERSION_PATTERN} title={`Chiffres et points uniquement, par exemple ${LATEST_GAME_VERSION}`} maxlength={GAME_VERSION_MAX_LENGTH} autocomplete="off" spellcheck="false" required /></label>
 			<label><span class="label-text">Lien de la vidéo <span class="required" aria-hidden="true">*</span></span><input name="videoUrl" type="url" bind:value={videoUrl} placeholder="https://www.youtube.com/watch?v=..." maxlength="500" required /></label>
 		</div>
 		{#if checkingVideo}<p class="field-hint video-check" role="status">Vérification du lien vidéo…</p>{/if}
@@ -718,7 +725,7 @@
 				{#each achievements as achievementId}<input type="hidden" name="achievements" value={achievementId} />{/each}
 			</div>
 		{/if}
-		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || screenshotProcessing || !description.trim() || !videoUrl.trim() || !slots.length || !levelsValid || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
+		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || screenshotProcessing || !description.trim() || !gameVersion.trim() || !videoUrl.trim() || !slots.length || !levelsValid || !data.loggedIn || data.hasPseudo === false || saving}>{saving ? savingLabel : submitLabel}</button>
 		{#if message || formMessage}<p role="status">{message || formMessage}</p>{/if}
 	</section>
 </form>

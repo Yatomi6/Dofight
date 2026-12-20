@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
+	import FightVersion from '#lib/components/FightVersion.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { badgeDescription, badgeKind, badgeLabel } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
@@ -107,7 +108,7 @@
 									{#each holder.badges as badge, badgeIndex (badge.fight_id + '-' + badge.badge_type + '-' + (badge.class_id ?? '') + '-' + badgeIndex)}
 										<span class="badge-holder-record" data-badge-kind={badgeKind(badge.badge_type)}>
 											<a class="muted-link" href={'/combats/' + badge.fight_id} title={badgeDescription(badge)}>{badgeLabel(badge)}</a>
-											<span class="badge-holder-dungeon"> — <a class="muted-link" href={'/donjons/' + badge.encounter_id}>{badge.encounter_title}</a></span>
+											<span class="badge-holder-dungeon"> — <a class="muted-link" href={'/donjons/' + badge.encounter_id}>{badge.encounter_title}</a> · <FightVersion version={badge.game_version} /></span>
 										</span>{#if badgeIndex < holder.badges.length - 1}<span aria-hidden="true"> · </span>{/if}
 									{/each}
 								</span>

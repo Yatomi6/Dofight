@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN } from '../catalogue.js';
+import { gameVersionSchema } from '../gameVersion.js';
 import {
 	MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES, screenshotKinds,
 	type ScreenshotKind
@@ -15,6 +16,7 @@ export const publicationSchema = z.object({
 	durationMinutes: z.coerce.number().int().min(0).max(59),
 	durationSeconds: z.coerce.number().int().min(0).max(59),
 	videoUrl: z.url().max(500).refine((value) => /^https?:\/\//i.test(value)),
+	gameVersion: gameVersionSchema,
 	team: z.array(idSchema).min(1).max(8),
 	participants: z.array(z.object({
 		class_id: idSchema,
@@ -43,6 +45,7 @@ export function readPublicationForm(form: FormData) {
 		durationMinutes: form.get('durationMinutes') ?? '',
 		durationSeconds: form.get('durationSeconds') ?? '',
 		videoUrl: form.get('videoUrl') ?? '',
+		gameVersion: form.get('gameVersion') ?? '',
 		team,
 		participants: team.map((classId, index) => ({
 			class_id: classId,
@@ -54,9 +57,11 @@ export function readPublicationForm(form: FormData) {
 }
 
 export function publicationFormMessage(error: { issues: readonly { path: readonly PropertyKey[] }[] }): string {
+	const gameVersionIssue = error.issues.some((issue) => issue.path[0] === 'gameVersion');
+	if (gameVersionIssue) return 'Indique une version du jeu valide (chiffres et points, par exemple 3.8.4.9, 30 caractères maximum).';
 	const levelIssue = error.issues.some((issue) => issue.path[0] === 'participants' && issue.path.includes('level'));
 	if (levelIssue) return `Le niveau de chaque personnage doit être compris entre ${PARTICIPANT_LEVEL_MIN} et ${PARTICIPANT_LEVEL_MAX}.`;
-	return 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.';
+	return 'Vérifie le combat, la version du jeu, la composition, les niveaux, les tours, le temps, la vidéo et la description.';
 }
 
 export type ScreenshotFormUpload = { file: File; kind: ScreenshotKind; caption: string; position: number };
@@ -153,8 +158,9 @@ export function publicationRpcError(message: string | undefined) {
 	if (code.includes('RATE_TOTAL')) return { status: 429, message: 'Limite de 100 publications par compte atteinte.' };
 	if (code.includes('INVALID_ENCOUNTER')) return { status: 400, message: 'Ce combat n’est plus disponible. Choisis un autre donjon.' };
 	if (code.includes('INVALID_ACHIEVEMENT')) return { status: 400, message: 'Un succès choisi n’appartient pas à ce combat.' };
+	if (code.includes('INVALID_GAME_VERSION')) return { status: 400, message: 'Indique la version du jeu de ce combat.' };
 	if (code.includes('INVALID_TURNS') || code.includes('INVALID_DURATION') || code.includes('INVALID_DESCRIPTION') || code.includes('INVALID_VIDEO') || code.includes('INVALID_TEAM')) {
-		return { status: 400, message: 'Vérifie le combat, la composition, les niveaux, les tours, le temps, la vidéo et la description.' };
+		return { status: 400, message: 'Vérifie le combat, la version du jeu, la composition, les niveaux, les tours, le temps, la vidéo et la description.' };
 	}
 	if (code.includes('NOT_FOUND')) return { status: 404, message: 'Publication introuvable.' };
 	if (code.includes('FORBIDDEN')) return { status: 403, message: 'Tu n’as pas le droit de modifier cette publication.' };

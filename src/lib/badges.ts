@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { gameVersionSchema } from './gameVersion.js';
 
 const countNumber = z.coerce.number().int().nonnegative();
 
@@ -13,7 +14,8 @@ export const dungeonBadgeFightSchema = z.object({
 	created_at: z.string(),
 	author_id: z.string().nullable().default(null),
 	author_name: z.string().nullable().default(null),
-	author_avatar_url: z.string().nullable().default(null)
+	author_avatar_url: z.string().nullable().default(null),
+	game_version: gameVersionSchema.nullable().default(null)
 });
 export type DungeonBadgeFight = z.infer<typeof dungeonBadgeFightSchema>;
 
@@ -112,7 +114,7 @@ export function badgeLabel(badge: Pick<DungeonBadgeRecord, 'badge_type' | 'class
 	}
 }
 
-export function badgeDescription(badge: Pick<DungeonBadgeRecord, 'badge_type' | 'class_name' | 'encounter_title'>): string {
+export function badgeDescription(badge: Pick<DungeonBadgeRecord, 'badge_type' | 'class_name' | 'encounter_title'> & { game_version?: string | null }): string {
 	const className = badge.class_name?.trim();
 	let detail: string;
 	switch (badge.badge_type) {
@@ -125,7 +127,7 @@ export function badgeDescription(badge: Pick<DungeonBadgeRecord, 'badge_type' | 
 		case 'class_lowest_level': detail = `Solo au niveau le plus bas avec ${className ?? 'cette classe'}`; break;
 		case 'class_fewest_turns': detail = `Combat avec le moins de tours en solo avec ${className ?? 'cette classe'}`; break;
 	}
-	return `${detail} — ${badge.encounter_title}`;
+	return `${detail} — ${badge.encounter_title}${badge.game_version ? ` (version ${badge.game_version})` : ''}`;
 }
 
 export function badgesByFight(records: readonly DungeonBadgeRecord[]): Map<string, FightBadge[]> {

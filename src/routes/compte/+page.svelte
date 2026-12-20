@@ -2,6 +2,7 @@
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
 	import FightBadges from '#lib/components/FightBadges.svelte';
+	import FightVersion from '#lib/components/FightVersion.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { hideOnError } from '#lib/actions.js';
 	import { formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
@@ -127,7 +128,7 @@
 						<div class="fight-row">
 							<div class="fight-name">
 								<strong>{favorite.title}</strong>
-								<span>Niveau {favorite.level} · {favorite.turns} tours · {formatDuration(favorite.duration_seconds)}</span>
+								<span>Niveau {favorite.level} · {favorite.turns} tours · {formatDuration(favorite.duration_seconds)} · <FightVersion version={favorite.game_version} /></span>
 								<FightBadges badges={favorite.badges} />
 								{#if favorite.boss_details.some(boss => boss.image)}
 									<span class="boss-thumbs">{#each favorite.boss_details as boss}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}</span>
@@ -155,7 +156,7 @@
 						<div class="fight-row">
 							<div class="fight-name">
 								<strong>{publication.title}{#if !publication.published} <span class="sample">Masquée</span>{/if}</strong>
-								<span>Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)} · {formatPublicationDate(publication.created_at)}</span>
+								<span>Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)} · <FightVersion version={publication.game_version} /> · {formatPublicationDate(publication.created_at)}</span>
 								<FightBadges badges={publication.badges} />
 								{#if publication.bosses.some(boss => boss.image)}
 									<span class="boss-thumbs">{#each publication.bosses as boss}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}</span>

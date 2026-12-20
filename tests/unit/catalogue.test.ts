@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampParticipantLevel, encounterSchema, fightSchema, formatDuration, formatPublicationDate, isPublicFightKind, isValidParticipantLevel, normalizeParticipantLevelInput, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
+import { clampParticipantLevel, encounterSchema, fightSchema, formatDuration, formatPublicationDate, gameVersionSchema, initialGameVersion, isPublicFightKind, isValidParticipantLevel, LATEST_GAME_VERSION, normalizeGameVersionInput, normalizeParticipantLevelInput, parseFightSorts, publicStatisticsSchema, publicStatsSchema } from '../../src/lib/catalogue.js';
 import {
 	getDungeonDetails, getFight, getPublicStatistics, getPublicStats, listAuthorFights, listClasses,
 	listFavoriteFights, listFightsPage, listLatestFights, listReferences, listSitemapData, parseLibraryFilters,
@@ -142,10 +142,35 @@ describe('schémas publics', () => {
 			id: 'combat-grange-tournesol', title: 'Grange du Tournesol Affamé', kind: 'Donjon', level: 20,
 			team: ['Pandawa'], participants: [{ class_id: 'pandawa', name: 'Pandawa', level: 200, stuff: null }],
 			turns: 8, duration_seconds: 240, video_url: 'https://exemple.test/combat.mp4',
-			description: 'Combat.', bosses: [], boss_details: [], achievements: [],
+			description: 'Combat.', game_version: ' 3.8.4.9 ', bosses: [], boss_details: [], achievements: [],
 			encounter_id: 'grange-du-tournesol', author_id: null, author_name: null, created_at: '2025-01-15T10:00:00.000Z'
 		});
 		expect(fight.team).toEqual(['Pandawa']);
+		expect(fight.game_version).toBe('3.8.4.9');
+		const baseFight = {
+			id: 'combat-sans-version', title: 'Sans version', kind: 'Donjon', level: 20,
+			team: ['Pandawa'], participants: [{ class_id: 'pandawa', name: 'Pandawa', level: 200, stuff: null }],
+			turns: 8, duration_seconds: 240, video_url: 'https://exemple.test/combat.mp4',
+			description: 'Combat.', bosses: [], boss_details: [], achievements: [],
+			encounter_id: 'grange-du-tournesol', author_id: null, author_name: null, created_at: '2025-01-15T10:00:00.000Z'
+		};
+		expect(fightSchema.parse({ ...baseFight, game_version: null }).game_version).toBeNull();
+		expect(fightSchema.safeParse({ ...baseFight, game_version: 'abc' }).success).toBe(false);
+		expect(LATEST_GAME_VERSION).toBe('3.8.4.9');
+	});
+
+	it('valide et normalise la version du jeu', () => {
+		expect(gameVersionSchema.parse(' 3.8.4.9 ')).toBe('3.8.4.9');
+		expect(gameVersionSchema.parse('3')).toBe('3');
+		for (const invalid of ['', '   ', 'abc', '3..8', 'v3.8', '3.8.4.9.1.2', '3.8.4.9.1', 'x'.repeat(31)]) {
+			expect(gameVersionSchema.safeParse(invalid).success).toBe(false);
+		}
+		expect(normalizeGameVersionInput(' 3.8.3.6 ')).toBe('3.8.3.6');
+		expect(normalizeGameVersionInput(null)).toBe('');
+		expect(initialGameVersion(undefined)).toBe(LATEST_GAME_VERSION);
+		expect(initialGameVersion(null)).toBe(LATEST_GAME_VERSION);
+		expect(initialGameVersion('abc')).toBe(LATEST_GAME_VERSION);
+		expect(initialGameVersion(' 3.8.3.6 ')).toBe('3.8.3.6');
 	});
 
 	it('accepte les statistiques publiques sans compteurs de démonstration', () => {

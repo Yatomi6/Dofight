@@ -29,6 +29,7 @@ type MockFight = {
 	duration_seconds: number;
 	video_url: string;
 	description: string;
+	game_version: string;
 	published: boolean;
 	created_at: string;
 	participants: MockParticipant[];
@@ -111,6 +112,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		duration_seconds: 240,
 		video_url: 'https://exemple.test/combat-grange.mp4',
 		description: 'Combat **rapide** contre le Tournesol Affamé.\n\n# Phase 1\n\n## Détails\n\n- Boss à [1:30](1:30)\n- Astuce : 0:45',
+		game_version: '3.8.4.9',
 		published: true,
 		created_at: GRANGE_AT,
 		participants: [
@@ -129,6 +131,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		duration_seconds: 360,
 		video_url: 'https://exemple.test/combat-koulosse.mp4',
 		description: 'Combat contre le Koulosse.',
+		game_version: '3.8.4.9',
 		published: true,
 		created_at: KOULOSSE_AT,
 		participants: [
@@ -146,6 +149,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		duration_seconds: 420,
 		video_url: 'https://exemple.test/combat-grange-solo-cra.mp4',
 		description: 'Combat solo de test avec un Crâ.',
+		game_version: '3.8.4.9',
 		published: true,
 		created_at: '2025-01-16T10:00:00.000Z',
 		participants: [
@@ -161,6 +165,7 @@ const PUBLIC_FIGHTS: MockFight[] = [
 		duration_seconds: 390,
 		video_url: 'https://exemple.test/combat-grange-solo-iop.mp4',
 		description: 'Combat solo de test avec un Iop.',
+		game_version: '3.8.4.9',
 		published: true,
 		created_at: '2025-01-17T10:00:00.000Z',
 		participants: [
@@ -337,6 +342,7 @@ function fightCatalogueRow(fight: MockFight, allFights: MockFight[] = PUBLIC_FIG
 		duration_seconds: fight.duration_seconds,
 		video_url: fight.video_url,
 		description: fight.description,
+		game_version: fight.game_version,
 		bosses: encounter.bosses.map((boss) => boss.name),
 		boss_details: encounter.bosses.map((boss) => ({ name: boss.name, image: boss.image })),
 		achievements: achievementDetails.map((achievement) => achievement.name),
@@ -364,6 +370,7 @@ function ownFightRow(fight: MockFight) {
 		duration_seconds: fight.duration_seconds,
 		video_url: fight.video_url,
 		description: fight.description,
+		game_version: fight.game_version,
 		published: fight.published,
 		created_at: fight.created_at,
 		encounters: {
@@ -499,6 +506,7 @@ type MockBadgeFight = {
 	author_id: string | null;
 	author_name: string | null;
 	author_avatar_url: string | null;
+	game_version: string | null;
 };
 
 type MockClassBadge = {
@@ -526,7 +534,8 @@ function dungeonBadges(fights: MockFight[], encounterId: string) {
 			created_at: fight.created_at,
 			author_id: fight.author_id,
 			author_name: profileName(fight.author_id),
-			author_avatar_url: profileAvatar(fight.author_id)
+			author_avatar_url: profileAvatar(fight.author_id),
+			game_version: fight.game_version
 		};
 	};
 	const compareSpeed = (left: MockBadgeFight, right: MockBadgeFight) =>
@@ -792,6 +801,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			duration_seconds: 240 + index * 10,
 			video_url: `https://exemple.test/combat-extra-${index}.mp4`,
 			description: `Combat supplémentaire ${index}.`,
+			game_version: '3.8.4.9',
 			published: true,
 			created_at: new Date(Date.UTC(2024, 11, 1, 0, index)).toISOString(),
 			participants: [{ position: 1, class_id: 'cra', level: 200, stuff: null }],
@@ -1056,6 +1066,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					duration_seconds: Number(body.p_duration_seconds),
 					video_url: String(body.p_video_url ?? ''),
 					description: String(body.p_description ?? ''),
+					game_version: String(body.p_game_version ?? '').trim(),
 					published: true,
 					created_at: CREATED_AT,
 					participants: participantsFrom(body.p_participants),
@@ -1076,6 +1087,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					duration_seconds: Number(body.p_duration_seconds),
 					video_url: String(body.p_video_url ?? ''),
 					description: String(body.p_description ?? ''),
+					game_version: String(body.p_game_version ?? state.fight.game_version).trim(),
 					participants: participantsFrom(body.p_participants),
 					achievement_ids: achievementIdsFrom(body.p_achievement_ids)
 				};

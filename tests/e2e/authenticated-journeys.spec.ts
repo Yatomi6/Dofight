@@ -263,6 +263,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await option.click();
 		await expect(page.locator('.selected-encounter')).toContainText('Grange du Tournesol Affamé');
 		await page.getByRole('button', { name: 'Ajouter Iop' }).click();
+		const versionInput = page.getByLabel(/Version du jeu/);
+		await expect(versionInput).toHaveValue('3.8.4.9');
+		await expect(versionInput).toHaveAttribute('required', '');
+		await expect(versionInput).toHaveAttribute('maxlength', '30');
 		const levelInput = page.locator('input[name="level"]');
 		await expect(levelInput).toHaveAttribute('min', '1');
 		await expect(levelInput).toHaveAttribute('max', '200');
@@ -320,10 +324,15 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(screenshotRows.nth(1).getByRole('checkbox', { name: 'Écran de fin de combat' })).toBeChecked();
 		const publishButton = page.getByRole('button', { name: 'Publier le combat' });
 		await expect(publishButton).toBeEnabled();
+		await versionInput.fill('');
+		await expect(publishButton).toBeDisabled();
+		await versionInput.fill('3.8.4.9');
+		await expect(publishButton).toBeEnabled();
 		await publishButton.click();
 
 		await expect(page).toHaveURL(`${APP_URL}/combats/${TEST_FIGHT_ID}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
+		await expect(page.locator('.detail-heading .fight-version')).toHaveText('Version 3.8.4.9');
 		await expect(page.locator('.markdown-body strong')).toHaveText('E2E');
 		await expect(page.locator('.markdown-body')).toContainText('Combat E2E publié depuis le navigateur.');
 		await expect(page.locator('.markdown-body .md-h2')).toHaveText('Étape 2');
@@ -342,6 +351,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 			duration_seconds: 300,
 			video_url: videoUrl,
 			description: initialDescription,
+			game_version: '3.8.4.9',
 			participants: [{ position: 1, class_id: 'iop', level: 200, stuff: null }],
 			achievement_ids: ['succes-tournesol']
 		});
@@ -436,6 +446,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.goto(`${APP_URL}/compte`);
 		const favoritesPanel = page.locator('section.panel', { has: page.getByRole('heading', { name: /Mes favoris/ }) });
 		await expect(favoritesPanel).toContainText('1 combat favori');
+		await expect(favoritesPanel.locator('.fight-version')).toHaveText('Version 3.8.4.9');
 		await expect(favoritesPanel.locator('.fight-badge').first()).toContainText('Plus rapide solo');
 		await favoritesPanel.getByRole('button', { name: 'Retirer' }).click();
 		await expect(page.getByText('Combat retiré de tes favoris.')).toBeVisible();
@@ -444,11 +455,13 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 
 		const publicationsPanel = page.locator('section.panel', { has: page.getByRole('heading', { level: 2, name: 'Modifier mes publications' }) });
 		await expect(publicationsPanel.getByText(/Grange du Tournesol Affamé/)).toBeVisible();
+		await expect(publicationsPanel.locator('.fight-version')).toHaveText('Version 3.8.4.9');
 		await expect(publicationsPanel.locator('.fight-badge').first()).toContainText('Plus rapide solo');
 		await publicationsPanel.getByRole('link', { name: 'Modifier' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/compte/combats/${TEST_FIGHT_ID}`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByLabel('Tours')).toHaveValue('8');
+		await expect(page.getByLabel(/Version du jeu/)).toHaveValue('3.8.4.9');
 		await expect(page.getByLabel(/Description/)).toHaveValue(initialDescription);
 		await expect(page.getByRole('checkbox', { name: 'Jardinier aguerri' })).toBeChecked();
 		await expect(page.locator('.screenshot-edit-item')).toHaveCount(2);
@@ -466,6 +479,8 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(editLevelInput).toHaveValue('200');
 
 		await page.getByLabel('Tours').fill('11');
+		await page.getByLabel(/Version du jeu/).fill('3.8.3.6');
+		await expect(page.getByLabel(/Version du jeu/)).toHaveValue('3.8.3.6');
 		const editedDescription = 'Description modifiée depuis le navigateur. **Important** : 1:30.';
 		await page.getByLabel(/Description/).fill(editedDescription);
 		// Réorganiser les captures existantes, en supprimer une, en ajouter une et transférer l’écran de fin.
@@ -490,8 +505,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
 		await expect(page.getByText(/11 tours/)).toBeVisible();
+		await expect(page.locator('section.panel', { has: page.getByRole('heading', { name: 'Modifier mes publications' }) }).locator('.fight-version')).toHaveText('Version 3.8.3.6');
 		await page.goto(`${APP_URL}/combats/${TEST_FIGHT_ID}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
+		await expect(page.locator('.detail-heading .fight-version')).toHaveText('Version 3.8.3.6');
 		await expect(page.locator('dt:has-text("Nombre de tours") + dd')).toHaveText('11');
 		await expect(page.locator('.markdown-body strong')).toHaveText('Important');
 		await expect(page.locator('.markdown-body')).toContainText('Description modifiée depuis le navigateur.');
@@ -508,12 +525,14 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		expect(editedShots[1]).toMatchObject({ kind: 'autre', caption: 'Composition finale', position: 1 });
 		expect(mock.state.fight).toMatchObject({
 			turns: 11,
-			description: editedDescription
+			description: editedDescription,
+			game_version: '3.8.3.6'
 		});
 
 		mock.state.admin = true;
 		await page.goto(`${APP_URL}/administration`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Administration' })).toBeVisible();
+		await expect(page.getByRole('tabpanel').locator('.fight-row').first().locator('.fight-version')).toHaveText('Version 3.8.3.6');
 		await expectAccessible(page, '/administration');
 		await page.getByRole('tab', { name: /Utilisateurs/ }).click();
 		await expect(page.getByRole('tabpanel')).toContainText(TEST_USER.displayName);

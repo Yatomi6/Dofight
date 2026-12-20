@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { fightBadgeSchema } from './badges.js';
+import { gameVersionSchema } from './gameVersion.js';
+
+export { GAME_VERSION_MAX_LENGTH, GAME_VERSION_PATTERN, LATEST_GAME_VERSION, gameVersionSchema, initialGameVersion, normalizeGameVersionInput } from './gameVersion.js';
 
 export const fightKinds = ['Donjon', 'Quête', 'Défi', 'Expédition'] as const;
 
@@ -143,6 +146,7 @@ export const fightSchema = encounterSchema.extend({
 	duration_seconds: z.number().int().min(1).max(86400),
 	video_url: z.string(),
 	description: z.string(),
+	game_version: gameVersionSchema.nullable(),
 	bosses: z.array(z.string()),
 	boss_details: z.array(bossDetailSchema),
 	achievements: z.array(z.string()),

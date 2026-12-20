@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
+	import FightVersion from '#lib/components/FightVersion.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import { reportReasonLabel } from '#lib/reports.js';
@@ -87,7 +88,7 @@
 						<div class="fight-row">
 							<div class="fight-name">
 								<strong>{publication.title}{#if publication.openReports} <span class="sample">{publication.openReports} signalement{publication.openReports === 1 ? '' : 's'}</span>{/if}</strong>
-								<span>{#if publication.authorId}<AuthorLink name={publication.authorName} avatarUrl={publication.authorAvatarUrl} size="xs" />{:else}{publication.authorName}{/if} · Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.durationSeconds)}</span>
+								<span>{#if publication.authorId}<AuthorLink name={publication.authorName} avatarUrl={publication.authorAvatarUrl} size="xs" />{:else}{publication.authorName}{/if} · Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.durationSeconds)} · <FightVersion version={publication.gameVersion} /></span>
 								<span>{formatPublicationDate(publication.createdAt)}</span>
 							</div>
 							<span class="status-pill" class:online={publication.published}>{publication.published ? 'En ligne' : 'Masquée'}</span>

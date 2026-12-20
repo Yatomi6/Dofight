@@ -40,6 +40,7 @@ export const actions: Actions = {
 			p_duration_seconds: totalDurationSeconds(parsed.data),
 			p_video_url: parsed.data.videoUrl,
 			p_description: parsed.data.description,
+			p_game_version: parsed.data.gameVersion,
 			p_participants: parsed.data.participants,
 			p_achievement_ids: parsed.data.achievements
 		});
