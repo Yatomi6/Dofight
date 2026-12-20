@@ -88,6 +88,19 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
 		await expect(page.getByText('Profil enregistré.')).toHaveCount(0);
 
+		// Changer de pseudo : l'enregistrement passe par une mise à jour des colonnes autorisées.
+		const renamedPseudo = 'Testeur E2E Renommé';
+		await page.getByLabel('Pseudo public').fill(renamedPseudo);
+		await page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+		await expect(page.getByText('Profil enregistré.')).toBeVisible();
+		await page.reload();
+		await expect(page.getByLabel('Pseudo public')).toHaveValue(renamedPseudo);
+		await page.getByLabel('Pseudo public').fill(TEST_USER.displayName);
+		await page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+		await expect(page.getByText('Profil enregistré.')).toBeVisible();
+		await page.reload();
+		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
+
 		// Notifications de suivi : deux non lues au départ, tout marquer comme lu.
 		await expect(page.locator('.notification-item')).toHaveCount(2);
 		await expect(page.locator('.notification-item.unread')).toHaveCount(2);

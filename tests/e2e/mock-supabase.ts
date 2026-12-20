@@ -1269,6 +1269,34 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			};
 			if (method === 'PATCH') {
 				const body = await readJson(request);
+				if (table === 'profiles') {
+					const matching = profiles.filter((profile) => matches(profile as unknown as Record<string, unknown>));
+					if (body.display_name !== undefined) {
+						const displayName = String(body.display_name);
+						const duplicate = profiles.some((profile) => !matching.includes(profile)
+							&& profile.display_name.trim().toLowerCase() === displayName.trim().toLowerCase());
+						if (duplicate) {
+							send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint "profiles_display_name_unique"' });
+							return;
+						}
+					}
+					const updated: MockProfile[] = [];
+					for (const profile of matching) {
+						const next: MockProfile = {
+							...profile,
+							display_name: body.display_name !== undefined ? String(body.display_name) : profile.display_name,
+							bio: body.bio !== undefined ? String(body.bio) : profile.bio,
+							links: Array.isArray(body.links)
+								? body.links.map((link) => ({ label: String((link as { label?: unknown }).label ?? ''), url: String((link as { url?: unknown }).url ?? '') }))
+								: profile.links
+						};
+						profiles[profiles.indexOf(profile)] = next;
+						updated.push(next);
+					}
+					if (params.has('select')) send(response, 200, updated);
+					else send(response, 204);
+					return;
+				}
 				if (table === 'support_entries') {
 					const updated: MockSupportEntry[] = [];
 					state.supportEntries = state.supportEntries.map((entry) => {
@@ -1320,24 +1348,28 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				if (table === 'profiles') {
 					const item = input[0] ?? {};
 					const id = String(item.id ?? '');
+					const existing = profiles.some((profile) => profile.id === id);
+					const mergeDuplicates = (new Headers(request.headers).get('prefer') ?? '').toLowerCase().includes('resolution=merge-duplicates');
+					if (existing && mergeDuplicates) {
+						send(response, 403, { code: '42501', message: 'permission denied for table profiles' });
+						return;
+					}
 					const displayName = String(item.display_name ?? '');
 					const duplicate = profiles.some((profile) => profile.id !== id
 						&& profile.display_name.trim().toLowerCase() === displayName.trim().toLowerCase());
-					if (duplicate) {
+					if (existing || duplicate) {
 						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint "profiles_display_name_unique"' });
 						return;
 					}
-					const existing = profiles.findIndex((profile) => profile.id === id);
 					const row: MockProfile = {
 						id,
 						display_name: displayName,
-						avatar_url: existing >= 0 ? profiles[existing].avatar_url : profileAvatar(id),
+						avatar_url: profileAvatar(id),
 						created_at: String(item.created_at ?? now),
 						bio: String(item.bio ?? ''),
 						links: Array.isArray(item.links) ? item.links.map((link) => ({ label: String((link as { label?: unknown }).label ?? ''), url: String((link as { url?: unknown }).url ?? '') })) : []
 					};
-					if (existing >= 0) profiles[existing] = { ...profiles[existing], ...row, created_at: profiles[existing].created_at };
-					else profiles.push(row);
+					profiles.push(row);
 					send(response, 201, [row]);
 					return;
 				}

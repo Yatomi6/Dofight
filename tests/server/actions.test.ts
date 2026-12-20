@@ -209,8 +209,11 @@ describe('suppression du compte Discord', () => {
 
 describe('profil public', () => {
 	it('refuse un pseudo déjà pris avec un message explicite sans modifier le profil', async () => {
-		const upsert = vi.fn(async () => ({ error: { code: '23505', message: 'duplicate key value violates unique constraint' } }));
-		const locals = localsWith({ from: vi.fn(() => ({ upsert })) }, { id: 'user-1' });
+		const select = vi.fn(async () => ({ data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } }));
+		const eq = vi.fn(() => ({ select }));
+		const update = vi.fn(() => ({ eq }));
+		const insert = vi.fn();
+		const locals = localsWith({ from: vi.fn(() => ({ update, insert })) }, { id: 'user-1' });
 		const { result } = await capture(() => accountActions.profile({
 			request: formRequest({
 				displayName: '  Yatomi  ',
@@ -220,34 +223,89 @@ describe('profil public', () => {
 			}),
 			locals
 		} as never));
-		expect(upsert).toHaveBeenCalledWith({
-			id: 'user-1',
+		expect(update).toHaveBeenCalledWith({
 			display_name: 'Yatomi',
 			bio: 'Ma bio',
 			links: [{ label: 'Chaîne', url: 'https://exemple.test/chaine' }]
 		});
+		expect(eq).toHaveBeenCalledWith('id', 'user-1');
+		expect(insert).not.toHaveBeenCalled();
 		expect(result).toMatchObject({ status: 409, data: { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true } });
 	});
 
-	it('enregistre un profil disponible', async () => {
-		const upsert = vi.fn(async () => ({ error: null }));
-		const locals = localsWith({ from: vi.fn(() => ({ upsert })) }, { id: 'user-1' });
+	it('enregistre un profil existant avec une mise à jour sans réécrire id', async () => {
+		const select = vi.fn(async () => ({ data: [{ id: 'user-1' }], error: null }));
+		const eq = vi.fn(() => ({ select }));
+		const update = vi.fn(() => ({ eq }));
+		const insert = vi.fn();
+		const locals = localsWith({ from: vi.fn(() => ({ update, insert })) }, { id: 'user-1' });
 		const { result } = await capture(() => accountActions.profile({
 			request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
 			locals
 		} as never));
 		expect(result).toMatchObject({ message: 'Profil enregistré.' });
+		expect(update).toHaveBeenCalledWith({ display_name: 'Pseudo libre', bio: '', links: [] });
+		expect(eq).toHaveBeenCalledWith('id', 'user-1');
+		expect(insert).not.toHaveBeenCalled();
+	});
+
+	it('crée le profil avec une insertion s’il n’existe pas encore', async () => {
+		const select = vi.fn(async () => ({ data: [], error: null }));
+		const eq = vi.fn(() => ({ select }));
+		const update = vi.fn(() => ({ eq }));
+		const insert = vi.fn(async () => ({ error: null }));
+		const locals = localsWith({ from: vi.fn(() => ({ update, insert })) }, { id: 'user-1' });
+		const { result } = await capture(() => accountActions.profile({
+			request: formRequest({ displayName: 'Nouveau profil', bio: 'Bio', linkLabel: [], linkUrl: [] }),
+			locals
+		} as never));
+		expect(result).toMatchObject({ message: 'Profil enregistré.' });
+		expect(insert).toHaveBeenCalledWith({ id: 'user-1', display_name: 'Nouveau profil', bio: 'Bio', links: [] });
+	});
+
+	it('refuse un pseudo déjà pris à la création du profil', async () => {
+		const select = vi.fn(async () => ({ data: [], error: null }));
+		const eq = vi.fn(() => ({ select }));
+		const update = vi.fn(() => ({ eq }));
+		const insert = vi.fn(async () => ({ error: { code: '23505', message: 'duplicate key' } }));
+		const locals = localsWith({ from: vi.fn(() => ({ update, insert })) }, { id: 'user-1' });
+		const { result } = await capture(() => accountActions.profile({
+			request: formRequest({ displayName: 'Yatomi', bio: '', linkLabel: [], linkUrl: [] }),
+			locals
+		} as never));
+		expect(result).toMatchObject({ status: 409, data: { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true } });
+	});
+
+	it('traduit une erreur serveur en 503 lors de la mise à jour ou de l’insertion', async () => {
+		const updateSelect = vi.fn(async () => ({ data: null, error: { code: '42501', message: 'permission denied' } }));
+		const updateInsert = vi.fn();
+		const updateLocals = localsWith({ from: vi.fn(() => ({ update: vi.fn(() => ({ eq: vi.fn(() => ({ select: updateSelect })) })), insert: updateInsert })) }, { id: 'user-1' });
+		const updateFailed = await capture(() => accountActions.profile({
+			request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
+			locals: updateLocals
+		} as never));
+		expect(updateFailed.result).toMatchObject({ status: 503, data: { error: true } });
+		expect(updateInsert).not.toHaveBeenCalled();
+		const insertSelect = vi.fn(async () => ({ data: [], error: null }));
+		const insertFailed = await capture(() => accountActions.profile({
+			request: formRequest({ displayName: 'Pseudo libre', bio: '', linkLabel: [], linkUrl: [] }),
+			locals: localsWith({ from: vi.fn(() => ({
+				update: vi.fn(() => ({ eq: vi.fn(() => ({ select: insertSelect })) })),
+				insert: vi.fn(async () => ({ error: { code: '42501', message: 'permission denied' } }))
+			})) }, { id: 'user-1' })
+		} as never));
+		expect(insertFailed.result).toMatchObject({ status: 503, data: { error: true } });
 	});
 
 	it('refuse un pseudo invalide sans appeler Supabase', async () => {
-		const upsert = vi.fn();
-		const locals = localsWith({ from: vi.fn(() => ({ upsert })) }, { id: 'user-1' });
+		const from = vi.fn();
+		const locals = localsWith({ from }, { id: 'user-1' });
 		const { result } = await capture(() => accountActions.profile({
 			request: formRequest({ displayName: 'a', bio: '', linkLabel: [], linkUrl: [] }),
 			locals
 		} as never));
 		expect(result).toMatchObject({ status: 400, data: { error: true } });
-		expect(upsert).not.toHaveBeenCalled();
+		expect(from).not.toHaveBeenCalled();
 	});
 });
 

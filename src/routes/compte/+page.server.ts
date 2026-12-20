@@ -73,6 +73,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 const fightIdSchema = z.string().regex(/^[a-z0-9-]+$/).max(100);
 
+function profileSaveError(code: string | null | undefined) {
+	if (code === '23505') {
+		return fail(409, { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true });
+	}
+	return fail(503, { message: 'Impossible d’enregistrer le profil. Réessaie plus tard.', error: true });
+}
+
 export const actions: Actions = {
 	profile: async ({ locals, request }) => {
 		const user = await locals.getUser();
@@ -84,17 +91,17 @@ export const actions: Actions = {
 				error: true
 			});
 		}
-		const { error } = await locals.supabase.from('profiles').upsert({
-			id: user.id,
+		const profileFields = {
 			display_name: result.data.displayName,
 			bio: result.data.bio,
 			links: result.data.links
-		});
-		if (error) {
-			if (error.code === '23505') {
-				return fail(409, { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true });
-			}
-			return fail(503, { message: 'Impossible d’enregistrer le profil. Réessaie plus tard.', error: true });
+		};
+		const updated = await locals.supabase.from('profiles').update(profileFields)
+			.eq('id', user.id).select('id');
+		if (updated.error) return profileSaveError(updated.error.code);
+		if (!updated.data?.length) {
+			const inserted = await locals.supabase.from('profiles').insert({ id: user.id, ...profileFields });
+			if (inserted.error) return profileSaveError(inserted.error.code);
 		}
 		return { message: 'Profil enregistré.' };
 	},
