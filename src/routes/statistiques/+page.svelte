@@ -64,7 +64,9 @@
 							</div>
 						</div>
 						<div class="stat-bar" aria-hidden="true">
-							<div style:width={(entry.count / maxDungeonCount) * 100 + '%'}></div>
+							<svg class="stat-bar-meter" viewBox="0 0 100 8" preserveAspectRatio="none">
+								<rect class="stat-bar-fill" x="0" y="0" width={(entry.count / maxDungeonCount) * 100} height="8" rx="1" />
+							</svg>
 						</div>
 						<div class="stat-metric"><strong>{entry.count}</strong><span>publication{plural(entry.count)}</span></div>
 						<div class="stat-metric">

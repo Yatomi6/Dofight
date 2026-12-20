@@ -64,6 +64,14 @@ test.describe('SEO et partage', () => {
 		expect(text).toContain('Sitemap: ' + siteUrl + '/sitemap.xml');
 	});
 
+	test('ads.txt déclare l’éditeur Google AdSense actif', async ({ request }) => {
+		const response = await request.get('/ads.txt');
+		expect(response.status()).toBe(200);
+		expect(response.headers()['content-type']).toContain('text/plain');
+		const text = await response.text();
+		expect(text).toContain('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0');
+	});
+
 	test('sitemap.xml liste les pages publiques, les combats et les auteurs', async ({ request }) => {
 		const response = await request.get('/sitemap.xml');
 		expect(response.status()).toBe(200);

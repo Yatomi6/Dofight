@@ -5,7 +5,8 @@ const testEnv = Object.fromEntries([...Object.entries(process.env).filter((entry
 const previewEnv: Record<string, string> = {
 	...testEnv,
 	SUPABASE_URL: PUBLIC_MOCK_URL,
-	SUPABASE_PUBLISHABLE_KEY: 'test-anon-key'
+	SUPABASE_PUBLISHABLE_KEY: 'test-anon-key',
+	ADSENSE_CMP_CERTIFIED: 'true'
 };
 
 export default defineConfig({

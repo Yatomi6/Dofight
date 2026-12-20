@@ -18,6 +18,7 @@ test.describe('bibliothèque — bouton Charger plus', () => {
 		for (const key of offlineEnvKeys) env[key] = '';
 		env.SUPABASE_URL = MOCK_URL;
 		env.SUPABASE_PUBLISHABLE_KEY = 'test-anon-key';
+		env.ADSENSE_CMP_CERTIFIED = 'true';
 		let output = '';
 		preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--bypass-lock'], {
 			cwd: process.cwd(),

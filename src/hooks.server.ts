@@ -3,32 +3,29 @@ import { dev } from '$app/env';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY, ERROR_WEBHOOK_URL } from '$app/env/private';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { hasAuthSessionCookie, isDiscordUser } from '#lib/auth.js';
+import { buildContentSecurityPolicy, extendContentSecurityPolicy, type CspExtraOptions } from '#lib/csp.js';
 import { reportServerError, serverErrorSummary } from '#lib/server/monitoring.js';
+import { enforceFormRateLimit } from '#lib/server/rateLimit.js';
 
-function contentSecurityPolicy(supabaseUrl: string, pathname = '/') {
-	const localSupabase = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(supabaseUrl);
-	// Les publicités tierces (iframe et bannières) ne sont autorisées que sur la page de soutien.
-	const supportPage = pathname === '/soutenir' || pathname.startsWith('/soutenir/');
-	// Le formulaire de connexion redirige vers Supabase Auth puis Discord OAuth. La CSP
-	// du document reste celle de la page d’origine après une navigation cliente vers /connexion.
-	const authFormSources = ` https://*.supabase.co https://discord.com${localSupabase ? ' http://127.0.0.1:* http://localhost:*' : ''}`;
-	const supportSources = supportPage ? ' https:' : '';
-	const adsenseSources = supportPage ? ' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://adservice.google.com https://*.doubleclick.net' : '';
-	return [
-		"default-src 'self'",
-		"base-uri 'self'",
-		"object-src 'none'",
-		"frame-ancestors 'none'",
-		`form-action 'self'${authFormSources}`,
-		`img-src 'self' data: blob: https://api.dofindex.com https://*.supabase.co https://cdn.discordapp.com${localSupabase ? ' http://127.0.0.1:*' : ''}${supportSources}`,
-		"media-src 'self' https:",
-		`frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com${supportSources}`,
-		"style-src 'self' 'unsafe-inline'",
-		`script-src 'self' 'unsafe-inline'${adsenseSources}`,
-		`connect-src 'self' https://*.supabase.co wss://*.supabase.co${dev ? ' ws:' : ''}${localSupabase ? ' http://127.0.0.1:*' : ''}${adsenseSources}`,
-		"font-src 'self'",
-		'upgrade-insecure-requests'
-	].join('; ');
+function isLocalSupabase(supabaseUrl: string): boolean {
+	return /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(supabaseUrl);
+}
+
+function applySecurityHeaders(response: Response, pathname: string, supabaseUrl: string, hasSupabase: boolean, secure: boolean): Response {
+	const options: CspExtraOptions = { localSupabase: isLocalSupabase(supabaseUrl), dev, https: secure };
+	const existingPolicy = response.headers.get('content-security-policy');
+	// SvelteKit génère la CSP avec les nonces des scripts et styles ; on la complète par route.
+	response.headers.set('content-security-policy', existingPolicy ? extendContentSecurityPolicy(existingPolicy, pathname, options) : buildContentSecurityPolicy(pathname, options));
+	// Les réponses HTML peuvent contenir des informations de session.
+	if (hasSupabase && response.headers.get('content-type')?.includes('text/html')) {
+		response.headers.set('cache-control', 'private, no-store');
+	}
+	response.headers.set('x-content-type-options', 'nosniff');
+	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+	response.headers.set('x-frame-options', 'DENY');
+	response.headers.set('cross-origin-opener-policy', 'same-origin-allow-popups');
+	return response;
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -55,6 +52,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 			: null;
 
 	event.locals.supabase = supabase;
+	const secure = event.url.protocol === 'https:';
+	const method = event.request.method.toUpperCase();
+	const pathname = event.url.pathname;
+	const isWrite = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+	const isAuthPath = pathname === '/connexion' || pathname.startsWith('/auth/');
+	// Le retour OAuth est un GET : on limite aussi les requêtes /auth/* pour freiner les tentatives de code.
+	if (isWrite || (method === 'GET' && pathname.startsWith('/auth/'))) {
+		const limited = enforceFormRateLimit(event, isAuthPath ? 'auth' : 'write');
+		if (limited) return applySecurityHeaders(limited, pathname, url ?? '', Boolean(supabase), secure);
+	}
 	const hasSessionCookie = hasAuthSessionCookie(event.cookies.getAll());
 	let userPromise: ReturnType<App.Locals['getUser']> | undefined;
 	event.locals.getUser = () =>
@@ -64,17 +71,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			return error || !isDiscordUser(data.user) ? null : data.user;
 		})());
 	const response = await resolve(event);
-	// Les réponses HTML peuvent contenir des informations de session.
-	if (supabase && response.headers.get('content-type')?.includes('text/html')) {
-		response.headers.set('cache-control', 'private, no-store');
-	}
-	response.headers.set('content-security-policy', contentSecurityPolicy(url ?? '', event.url.pathname));
-	response.headers.set('x-content-type-options', 'nosniff');
-	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-	response.headers.set('x-frame-options', 'DENY');
-	response.headers.set('cross-origin-opener-policy', 'same-origin-allow-popups');
-	return response;
+	return applySecurityHeaders(response, pathname, url ?? '', Boolean(supabase), secure);
 };
 
 export const handleError: HandleServerError = async ({ kind, error, event }) => {

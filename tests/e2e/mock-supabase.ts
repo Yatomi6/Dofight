@@ -778,7 +778,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				description: 'Emplacement publicitaire simulé.',
 				url: null,
 				image_url: null,
-				embed_url: 'https://pub.exemple.test/emplacement',
+				embed_url: 'https://googleads.g.doubleclick.net/emplacement',
 				adsense_client: null,
 				adsense_slot: null,
 				active: true,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consumeRateLimit, enforceRateLimit, clearRateLimits } from '../../src/lib/server/rateLimit.js';
+import { consumeRateLimit, enforceFormRateLimit, enforceRateLimit, clearRateLimits, RATE_LIMITS } from '../../src/lib/server/rateLimit.js';
 
 describe('limitation de débit des API publiques', () => {
 	it('autorise jusqu’à la limite puis renvoie 429 avec Retry-After', () => {
@@ -22,6 +22,22 @@ describe('limitation de débit des API publiques', () => {
 		expect(Number(last?.headers.get('retry-after'))).toBeGreaterThan(0);
 		expect(enforceRateLimit({ getClientAddress: () => '203.0.113.5' }, 'detail')).toBeNull();
 		expect(enforceRateLimit({ getClientAddress: () => '203.0.113.6' }, 'search')).toBeNull();
+		clearRateLimits();
+	});
+
+	it('limite les écritures et les tentatives de connexion avec une réponse texte 429', async () => {
+		clearRateLimits();
+		const event = { getClientAddress: () => '203.0.113.7' };
+		let last: Response | null = null;
+		for (let index = 0; index <= RATE_LIMITS.auth.limit; index += 1) last = enforceFormRateLimit(event, 'auth');
+		expect(last?.status).toBe(429);
+		expect(last?.headers.get('content-type')).toContain('text/plain');
+		expect(last?.headers.get('cache-control')).toBe('no-store');
+		expect(Number(last?.headers.get('retry-after'))).toBeGreaterThan(0);
+		expect(await last?.text()).toContain('Trop de requêtes');
+		expect(enforceFormRateLimit({ getClientAddress: () => '203.0.113.7' }, 'write')).toBeNull();
+		expect(enforceFormRateLimit({ getClientAddress: () => '203.0.113.8' }, 'auth')).toBeNull();
+		expect(RATE_LIMITS.write.limit).toBeGreaterThan(RATE_LIMITS.auth.limit);
 		clearRateLimits();
 	});
 });

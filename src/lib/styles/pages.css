@@ -658,3 +658,7 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .achievement-hero-icon:has(img[hidden]),
 .dungeon-map-card:has(img[hidden]),
 .guide-card-icon:has(img[hidden]) { display: none; }
+.timeline-surface { left: calc(34 / 680 * 100%); right: calc(14 / 680 * 100%); top: calc(12 / 176 * 100%); bottom: calc(24 / 176 * 100%); }
+.stat-bar-meter { display: block; width: 100%; height: 100%; }
+.stat-bar-fill { fill: var(--bar-fill); }
+.support-ad-adsense .adsbygoogle { display: block; }

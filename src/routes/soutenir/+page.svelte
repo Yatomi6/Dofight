@@ -7,17 +7,35 @@
 	const consentKey = 'dofight-ads-consent';
 	const consentVersion = 1;
 	type AdsConsent = 'pending' | 'accepted' | 'refused';
+	type GtagWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
+	const consentDenied = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' } as const;
+	const consentGranted = { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' } as const;
 	let adsConsent = $state<AdsConsent>('pending');
 	let failedAds = $state<Record<string, boolean>>({});
 	const hasAdsense = $derived(data.ads.some((ad) => ad.adsenseClient && ad.adsenseSlot));
 
+	// Signaux Google Consent Mode v2 : refus par défaut, mise à jour seulement après le choix du visiteur.
+	function pushConsent(command: 'default' | 'update', granted: boolean) {
+		if (typeof window === 'undefined') return;
+		const target = window as GtagWindow;
+		target.dataLayer ??= [];
+		if (!target.gtag) {
+			target.gtag = (...args: unknown[]) => {
+				target.dataLayer?.push(args);
+			};
+		}
+		target.gtag('consent', command, granted ? consentGranted : consentDenied);
+	}
+
 	onMount(() => {
+		pushConsent('default', false);
 		try {
 			const raw = window.localStorage.getItem(consentKey);
 			if (!raw) return;
 			const stored = JSON.parse(raw) as { choice?: unknown; version?: unknown };
 			if (stored.version === consentVersion && (stored.choice === 'accepted' || stored.choice === 'refused')) {
 				adsConsent = stored.choice;
+				pushConsent('update', stored.choice === 'accepted');
 			}
 		} catch {
 			// Stockage indisponible ou choix ancien : le consentement est redemandé.
@@ -26,6 +44,7 @@
 
 	function setAdsConsent(value: 'accepted' | 'refused') {
 		adsConsent = value;
+		pushConsent('update', value === 'accepted');
 		try {
 			window.localStorage.setItem(consentKey, JSON.stringify({ choice: value, version: consentVersion, date: new Date().toISOString() }));
 		} catch {
@@ -120,7 +139,7 @@
 							<span class="support-ad-tag">Publicité</span>
 							{#if ad.adsenseClient && ad.adsenseSlot}
 								<div class="support-ad-adsense">
-									<ins class="adsbygoogle" style="display:block" data-ad-client={ad.adsenseClient} data-ad-slot={ad.adsenseSlot} data-ad-format="auto" data-full-width-responsive="true"></ins>
+									<ins class="adsbygoogle" data-ad-client={ad.adsenseClient} data-ad-slot={ad.adsenseSlot} data-ad-format="auto" data-full-width-responsive="true"></ins>
 								</div>
 							{:else if ad.embedUrl}
 								<iframe class="support-ad-frame" src={ad.embedUrl} title={ad.title} loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -146,8 +165,8 @@
 			{:else}
 				<div class="panel support-consent">
 					<p>
-						<strong>Afficher les publicités ?</strong> Uniquement sur cette page, des publicités de partenaires tiers{#if hasAdsense}, dont Google AdSense,{/if} peuvent être chargées pour financer Dofight et mesurer leur diffusion. Ton choix (version et date) est enregistré dans ce navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton
-						accord.
+						<strong>Afficher les publicités ?</strong> Uniquement sur cette page, des publicités de partenaires tiers{#if hasAdsense}, dont Google AdSense,{/if} peuvent être chargées pour financer Dofight et mesurer leur diffusion. Google AdSense et ses partenaires peuvent déposer des cookies ou des traceurs et utiliser des données techniques, avec ton consentement transmis par le signal Consent Mode.
+						Ton choix (version et date) est enregistré dans ce navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
 					</p>
 					<div class="support-consent-actions">
 						<button class="button" type="button" onclick={() => setAdsConsent('accepted')}> Afficher les publicités </button>

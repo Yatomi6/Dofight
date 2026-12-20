@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adsenseEntryFromEnv, parseSupportEntries, supportEntryFormat, supportEntryFormSchema, supportHost } from '../../src/lib/support.js';
+import { adsTxtContent, adsenseCmpCertified, adsenseEntryFromEnv, filterAdsenseForCmp, isAllowedSupportFrameUrl, isAllowedSupportImageUrl, parseSupportEntries, supportEntryFormat, supportEntryFormSchema, supportHost, validAdsenseClient } from '../../src/lib/support.js';
 
 describe('contenus de la page Soutenir', () => {
 	it('valide un lien de soutien, impose https et refuse les URL invalides', () => {
@@ -50,49 +50,50 @@ describe('contenus de la page Soutenir', () => {
 		const iframe = supportEntryFormSchema.parse({
 			kind: 'ad',
 			title: 'Réseau pub',
-			embedUrl: 'https://pub.exemple.fr/slot',
+			embedUrl: 'https://googleads.g.doubleclick.net/slot',
 			active: 'on'
 		});
-		expect(iframe).toMatchObject({ kind: 'ad', embedUrl: 'https://pub.exemple.fr/slot', url: '', imageUrl: '' });
+		expect(iframe).toMatchObject({ kind: 'ad', embedUrl: 'https://googleads.g.doubleclick.net/slot', url: '', imageUrl: '' });
 		expect(
 			supportEntryFormSchema.safeParse({
 				kind: 'ad',
 				title: 'Réseau pub',
-				embedUrl: 'https://pub.exemple.fr/slot',
+				embedUrl: 'https://googleads.g.doubleclick.net/slot',
 				url: 'https://exemple.fr'
 			}).success
 		).toBe(false);
-		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Réseau pub', embedUrl: 'http://pub.exemple.fr/slot' }).success).toBe(false);
+		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Réseau pub', embedUrl: 'http://googleads.g.doubleclick.net/slot' }).success).toBe(false);
+		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Réseau pub', embedUrl: 'https://pub.exemple.fr/slot' }).success).toBe(false);
 		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Réseau pub', embedUrl: 'javascript:alert(1)' }).success).toBe(false);
 		const banner = supportEntryFormSchema.parse({
 			kind: 'ad',
 			title: 'Partenaire',
 			url: 'https://partenaire.fr',
-			imageUrl: 'https://partenaire.fr/pub.png',
+			imageUrl: 'https://tpc.googlesyndication.com/pub.png',
 			active: 'on',
 			sortOrder: '-1'
 		});
 		expect(banner).toMatchObject({
 			kind: 'ad',
 			url: 'https://partenaire.fr',
-			imageUrl: 'https://partenaire.fr/pub.png',
+			imageUrl: 'https://tpc.googlesyndication.com/pub.png',
 			embedUrl: ''
 		});
 		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Partenaire', url: 'https://partenaire.fr' }).success).toBe(false);
-		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Partenaire', imageUrl: 'https://partenaire.fr/pub.png' }).success).toBe(false);
+		expect(supportEntryFormSchema.safeParse({ kind: 'ad', title: 'Partenaire', imageUrl: 'https://tpc.googlesyndication.com/pub.png' }).success).toBe(false);
 		expect(
 			supportEntryFormSchema.safeParse({
 				kind: 'ad',
 				title: 'Partenaire',
 				url: 'http://partenaire.fr',
-				imageUrl: 'https://partenaire.fr/pub.png'
+				imageUrl: 'https://tpc.googlesyndication.com/pub.png'
 			}).success
 		).toBe(false);
 		expect(
 			supportEntryFormSchema.safeParse({
 				kind: 'ad',
 				title: 'Partenaire',
-				imageUrl: 'http://partenaire.fr/pub.png',
+				imageUrl: 'http://tpc.googlesyndication.com/pub.png',
 				url: 'https://partenaire.fr'
 			}).success
 		).toBe(false);
@@ -159,6 +160,32 @@ describe('contenus de la page Soutenir', () => {
 		expect(adsenseEntryFromEnv('ca-pub-1234567890123456', '')).toBeNull();
 	});
 
+	it('applique la liste blanche des hôtes publicitaires et construit ads.txt', () => {
+		expect(isAllowedSupportFrameUrl('https://googleads.g.doubleclick.net/emplacement')).toBe(true);
+		expect(isAllowedSupportFrameUrl('https://pub.exemple.fr/emplacement')).toBe(false);
+		expect(isAllowedSupportFrameUrl('http://googleads.g.doubleclick.net/emplacement')).toBe(false);
+		expect(isAllowedSupportImageUrl('https://api.dofindex.com/images/items/2x/84013.png')).toBe(true);
+		expect(isAllowedSupportImageUrl('https://abc.supabase.co/storage/v1/object/public/pub.png')).toBe(true);
+		expect(isAllowedSupportImageUrl('https://partenaire.fr/pub.png')).toBe(false);
+		expect(validAdsenseClient(' ca-pub-1234567890123456 ')).toBe('ca-pub-1234567890123456');
+		expect(validAdsenseClient('ca-pub-123')).toBeNull();
+		expect(validAdsenseClient(null)).toBeNull();
+		expect(adsenseCmpCertified('true')).toBe(true);
+		expect(adsenseCmpCertified(' TRUE ')).toBe(true);
+		expect(adsenseCmpCertified('')).toBe(false);
+		expect(adsenseCmpCertified(undefined)).toBe(false);
+		expect(adsenseCmpCertified('false')).toBe(false);
+		const ads = [
+			{ adsenseClient: 'ca-pub-1234567890123456', adsenseSlot: '1234567890' },
+			{ adsenseClient: null, adsenseSlot: null }
+		];
+		expect(filterAdsenseForCmp(ads, true)).toEqual(ads);
+		expect(filterAdsenseForCmp(ads, false)).toEqual([{ adsenseClient: null, adsenseSlot: null }]);
+		expect(adsTxtContent([])).toBe('# Aucun éditeur Google AdSense actif.\n');
+		expect(adsTxtContent(['ca-pub-1234567890123456', 'ca-pub-1234567890123456', 'ca-pub-invalide'])).toBe('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n');
+		expect(adsTxtContent([null, 'ca-pub-1234567890123456', 'ca-pub-6543210987654321'])).toBe('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\ngoogle.com, pub-6543210987654321, DIRECT, f08c47fec0942fa0\n');
+	});
+
 	it('convertit les lignes et extrait le domaine affiché', () => {
 		const entries = parseSupportEntries([
 			{
@@ -204,7 +231,7 @@ describe('contenus de la page Soutenir', () => {
 		expect(entries[1]).toMatchObject({ adsenseClient: 'ca-pub-1234567890123456', adsenseSlot: '1234567890' });
 		expect(supportEntryFormat(entries[0])).toBe('link');
 		expect(supportEntryFormat(entries[1])).toBe('adsense');
-		expect(supportEntryFormat({ kind: 'ad', embedUrl: 'https://pub.test', adsenseClient: null })).toBe('iframe');
+		expect(supportEntryFormat({ kind: 'ad', embedUrl: 'https://googleads.g.doubleclick.net/slot', adsenseClient: null })).toBe('iframe');
 		expect(supportEntryFormat({ kind: 'ad', embedUrl: null, adsenseClient: null })).toBe('banner');
 		expect(supportHost('https://www.paypal.me/dofight')).toBe('paypal.me');
 		expect(supportHost('pas-une-url')).toBe('');

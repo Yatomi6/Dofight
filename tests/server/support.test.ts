@@ -112,7 +112,7 @@ describe('soutien côté serveur', () => {
 			description: '',
 			url: '',
 			imageUrl: '',
-			embedUrl: 'https://pub.exemple.fr/slot',
+			embedUrl: 'https://googleads.g.doubleclick.net/slot',
 			active: 'on',
 			sortOrder: '3'
 		});
@@ -123,12 +123,21 @@ describe('soutien côté serveur', () => {
 			description: '',
 			url: null,
 			image_url: null,
-			embed_url: 'https://pub.exemple.fr/slot',
+			embed_url: 'https://googleads.g.doubleclick.net/slot',
 			adsense_client: null,
 			adsense_slot: null,
 			active: true,
 			sort_order: 3
 		});
+
+		expect(
+			await saveSupportEntry(supabase as never, {
+				kind: 'ad',
+				title: 'Réseau non autorisé',
+				embedUrl: 'https://pub.exemple.fr/slot',
+				active: 'on'
+			})
+		).toMatchObject({ ok: false, status: 400 });
 		const adsenseResult = await saveSupportEntry(supabase as never, {
 			kind: 'ad',
 			title: 'AdSense',

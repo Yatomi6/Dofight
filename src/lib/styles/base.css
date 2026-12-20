@@ -205,6 +205,7 @@ nav a span { font-size: 19px; line-height: 1; }
 .theme-icon-moon { display: block; }
 :root[data-theme='dark'] .theme-icon-moon { display: none; }
 :root[data-theme='dark'] .theme-icon-sun { display: block; }
+.app-shell { display: contents; }
 .container { width: 100%; padding: 20px var(--page-gutter) 70px; min-height: calc(100vh - 155px); }
 .hero { background: var(--hero-bg); border: 1px solid var(--hero-line); border-radius: 18px; padding: 42px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 54px; align-items: center; }
 .eyebrow { color: var(--green); font-size: 13px; font-weight: 650; display: flex; align-items: center; gap: 8px; }

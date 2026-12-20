@@ -331,6 +331,11 @@ test.describe('parcours critiques de la bibliothèque', () => {
 	});
 
 	test('la page Soutenir affiche les liens et charge les publicités uniquement après accord', async ({ page }) => {
+		const cspErrors: string[] = [];
+		page.on('console', (message) => {
+			if (message.type() === 'error' && message.text().includes('Content Security Policy')) cspErrors.push(message.text());
+		});
+		await page.route('https://googleads.g.doubleclick.net/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>Emplacement publicitaire simulé</p>' }));
 		await page.route('https://pagead2.googlesyndication.com/**', (route) =>
 			route.fulfill({
 				status: 200,
@@ -348,8 +353,16 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		const csp = response?.headers()['content-security-policy'] ?? '';
 		const frameSrc = csp.split('; ').find((part) => part.startsWith('frame-src ')) ?? '';
 		const scriptSrc = csp.split('; ').find((part) => part.startsWith('script-src ')) ?? '';
-		expect(frameSrc.split(' ')).toContain('https:');
+		const styleSrc = csp.split('; ').find((part) => part.startsWith('style-src ')) ?? '';
+		expect(frameSrc.split(' ')).not.toContain('https:');
+		expect(frameSrc).toContain('https://googleads.g.doubleclick.net');
+		expect(frameSrc).toContain('https://*.googlesyndication.com');
 		expect(scriptSrc).toContain('https://pagead2.googlesyndication.com');
+		expect(scriptSrc).toContain('https://fundingchoicesmessages.google.com');
+		expect(scriptSrc).toContain("'nonce-");
+		expect(scriptSrc).not.toContain("'unsafe-inline'");
+		expect(styleSrc).not.toContain("'unsafe-inline'");
+		expect(csp).toContain("frame-ancestors 'none'");
 		await expect(page.getByRole('heading', { level: 1, name: 'Soutenir Dofight' })).toBeVisible();
 		await expect(navSupport).toHaveAttribute('aria-current', 'page');
 		await expect(page.locator('.support-ads')).toContainText('Aucune publicité n’est chargée avant ton accord');
@@ -369,11 +382,20 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(ads.locator('img')).toHaveCount(0);
 		await expect(ads.locator('ins.adsbygoogle')).toHaveCount(0);
 		await expect(page.locator('script[data-dofight-adsense]')).toHaveCount(0);
+		const hasConsentSignal = (entries: unknown[][], command: string, state: 'granted' | 'denied') =>
+			entries.some((entry) => {
+				const values = entry[2] as Record<string, unknown> | undefined;
+				return entry[0] === 'consent' && entry[1] === command && values?.ad_storage === state && values?.ad_user_data === state && values?.ad_personalization === state;
+			});
+		const readConsentLayer = () => page.evaluate(() => ((window as Window & { dataLayer?: unknown[] }).dataLayer ?? []) as unknown[][]);
+		expect(hasConsentSignal(await readConsentLayer(), 'default', 'denied')).toBe(true);
+		await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('[style]')].filter((element) => element.id !== 'svelte-announcer' && element.getAttribute('style')?.trim()).length)).toBe(0);
 		await ads.getByRole('button', { name: 'Afficher les publicités' }).click();
+		await expect.poll(async () => hasConsentSignal(await readConsentLayer(), 'update', 'granted')).toBe(true);
 		const frame = ads.locator('iframe.support-ad-frame');
 		await expect(frame).toHaveCount(1);
 		await expect(frame).toHaveAttribute('title', 'Publicité partenaire');
-		await expect(frame).toHaveAttribute('src', 'https://pub.exemple.test/emplacement');
+		await expect(frame).toHaveAttribute('src', 'https://googleads.g.doubleclick.net/emplacement');
 		const adUnit = ads.locator('ins.adsbygoogle');
 		await expect(adUnit).toHaveCount(1);
 		await expect(adUnit).toHaveAttribute('data-ad-client', 'ca-pub-1234567890123456');
@@ -392,12 +414,20 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.support-ads ins.adsbygoogle')).toHaveCount(0);
 		await expect(page.locator('.support-ads')).toContainText('Publicités masquées');
 		await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('dofight-ads-consent') ?? 'null'))).toMatchObject({ choice: 'refused', version: 1 });
+		await expect.poll(async () => hasConsentSignal(await readConsentLayer(), 'update', 'denied')).toBe(true);
+		expect(cspErrors).toEqual([]);
 		const libraryResponse = await page.goto('/combats');
 		const libraryCsp = libraryResponse?.headers()['content-security-policy'] ?? '';
 		const libraryFrameSrc = libraryCsp.split('; ').find((part) => part.startsWith('frame-src ')) ?? '';
 		const libraryScriptSrc = libraryCsp.split('; ').find((part) => part.startsWith('script-src ')) ?? '';
+		const libraryStyleSrc = libraryCsp.split('; ').find((part) => part.startsWith('style-src ')) ?? '';
 		expect(libraryFrameSrc.split(' ')).not.toContain('https:');
 		expect(libraryScriptSrc).not.toContain('googlesyndication');
+		expect(libraryScriptSrc).not.toContain("'unsafe-inline'");
+		expect(libraryStyleSrc).not.toContain("'unsafe-inline'");
+		expect(libraryScriptSrc).toContain("'nonce-");
+		await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('[style]')].filter((element) => element.id !== 'svelte-announcer' && element.getAttribute('style')?.trim()).length)).toBe(0);
+		expect(cspErrors).toEqual([]);
 		await expect(page.locator('.support-ads')).toHaveCount(0);
 		await expect(page.locator('iframe')).toHaveCount(0);
 		await expect(page.locator('ins.adsbygoogle')).toHaveCount(0);
@@ -422,6 +452,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par succès' }).locator('img')).toHaveCount(1);
 		await expect(page.locator('table .bar-label > img').first()).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Durée moyenne par taille de groupe' }).locator('img')).toHaveCount(1);
+		await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('[style]')].filter((element) => element.id !== 'svelte-announcer' && element.getAttribute('style')?.trim()).length)).toBe(0);
 		await page.goto('/publier');
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByText('Connecte-toi pour publier ton combat.')).toBeVisible();

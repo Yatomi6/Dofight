@@ -28,7 +28,7 @@
 	<section class="panel publish-form">
 		<h2>Page Soutenir Dofight</h2>
 		<p class="field-hint">
-			Ces contenus s’affichent uniquement sur <a class="muted-link" href="/soutenir" target="_blank">/soutenir</a>. Les publicités ne se chargent qu’après l’accord du visiteur. Toutes les URL doivent être en https, et la page accepte jusqu’à {SUPPORT_ENTRY_LIMIT} entrées.
+			Ces contenus s’affichent uniquement sur <a class="muted-link" href="/soutenir" target="_blank">/soutenir</a>. Les publicités ne se chargent qu’après l’accord du visiteur. Toutes les URL doivent être en https, les iframes et images publicitaires sont limitées à des hôtes autorisés (voir les indications ci-dessous), et la page accepte jusqu’à {SUPPORT_ENTRY_LIMIT} entrées.
 		</p>
 		<label>
 			Entrée de soutien<select value={supportSelectedId} onchange={(event) => chooseSupport((event.currentTarget as HTMLSelectElement).value)}>
@@ -74,8 +74,9 @@
 					</label>
 				{:else if supportFormat === 'iframe'}
 					<label>
-						URL de l’iframe publicitaire<input name="embedUrl" type="url" value={selectedSupport?.kind === 'ad' ? (selectedSupport.embedUrl ?? '') : ''} maxlength={SUPPORT_EMBED_URL_MAX} required placeholder="https://reseau-publicitaire.example/emplacement" />
+						URL de l’iframe publicitaire<input name="embedUrl" type="url" value={selectedSupport?.kind === 'ad' ? (selectedSupport.embedUrl ?? '') : ''} maxlength={SUPPORT_EMBED_URL_MAX} required placeholder="https://googleads.g.doubleclick.net/emplacement" />
 					</label>
+					<p class="field-hint">Hôtes autorisés : googleads.g.doubleclick.net, tpc.googlesyndication.com, fundingchoicesmessages.google.com, *.googlesyndication.com, *.doubleclick.net, *.google.com.</p>
 				{:else if supportFormat === 'adsense'}
 					<label>
 						Identifiant éditeur AdSense<input name="adsenseClient" value={selectedSupport?.kind === 'ad' ? (selectedSupport.adsenseClient ?? '') : ''} maxlength={SUPPORT_ADSENSE_CLIENT_MAX} required pattern={'ca-pub-[0-9]{16}'} placeholder="ca-pub-1234567890123456" />
@@ -83,14 +84,17 @@
 					<label>
 						Identifiant d’emplacement AdSense<input name="adsenseSlot" value={selectedSupport?.kind === 'ad' ? (selectedSupport.adsenseSlot ?? '') : ''} maxlength={SUPPORT_ADSENSE_SLOT_MAX} required pattern={'[0-9]{6,20}'} inputmode="numeric" placeholder="1234567890" />
 					</label>
-					<p class="field-hint">Colle l’identifiant éditeur et l’identifiant d’emplacement fournis par Google AdSense. Le script n’est chargé que sur /soutenir, après accord du visiteur.</p>
+					<p class="field-hint">
+						Colle l’identifiant éditeur et l’identifiant d’emplacement fournis par Google AdSense. Le script n’est chargé que sur /soutenir, après accord du visiteur, et uniquement si ADSENSE_CMP_CERTIFIED=true est défini côté serveur après configuration d’une CMP certifiée dans AdSense. Pour la balise de vérification google-adsense-account, définis aussi ADSENSE_CLIENT dans Vercel.
+					</p>
 				{:else}
 					<label>
 						URL cible de la bannière<input name="url" type="url" value={selectedSupport?.kind === 'ad' ? (selectedSupport.url ?? '') : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://partenaire.example" />
 					</label>
 					<label>
-						URL de l’image de la bannière<input name="imageUrl" type="url" value={selectedSupport?.kind === 'ad' ? (selectedSupport.imageUrl ?? '') : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://partenaire.example/banniere.png" />
+						URL de l’image de la bannière<input name="imageUrl" type="url" value={selectedSupport?.kind === 'ad' ? (selectedSupport.imageUrl ?? '') : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://tpc.googlesyndication.com/banniere.png" />
 					</label>
+					<p class="field-hint">Hôtes autorisés : api.dofindex.com, *.supabase.co, cdn.discordapp.com, *.googlesyndication.com, *.doubleclick.net, *.gstatic.com, *.google.com.</p>
 				{/if}
 				<label class="checkbox-row">
 					<input type="checkbox" name="active" checked={selectedSupport?.active ?? true} /><span> Actif (visible sur /soutenir) </span>

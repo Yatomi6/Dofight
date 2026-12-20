@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SUPPORT_FRAME_HOSTS, SUPPORT_IMAGE_HOSTS, sourceUrlMatchesHosts } from './csp.js';
 
 export const SUPPORT_TITLE_MAX = 120;
 export const SUPPORT_DESCRIPTION_MAX = 500;
@@ -8,6 +9,8 @@ export const SUPPORT_ADSENSE_CLIENT_MAX = 40;
 export const SUPPORT_ADSENSE_SLOT_MAX = 30;
 export const SUPPORT_ENTRY_LIMIT = 100;
 export const SUPPORT_ENTRY_SELECT = 'id,kind,title,description,url,image_url,embed_url,adsense_client,adsense_slot,active,sort_order,created_at,updated_at';
+export const SUPPORT_EMBED_ERROR = 'URL d’iframe invalide. Utilise un domaine publicitaire autorisé en HTTPS (googlesyndication.com, doubleclick.net, google.com).';
+export const SUPPORT_IMAGE_ERROR = 'URL d’image invalide. Utilise api.dofindex.com, *.supabase.co, cdn.discordapp.com ou un domaine publicitaire autorisé en HTTPS.';
 
 export const SUPPORT_ENTRY_KINDS = ['link', 'ad'] as const;
 export type SupportEntryKind = (typeof SUPPORT_ENTRY_KINDS)[number];
@@ -17,6 +20,37 @@ export type SupportAdFormat = (typeof SUPPORT_AD_FORMATS)[number];
 const httpsUrlPattern = /^https:\/\/[^\s]+$/i;
 const adsenseClientPattern = /^ca-pub-[0-9]{16}$/;
 const adsenseSlotPattern = /^[0-9]{6,20}$/;
+
+export function adsenseCmpCertified(value: string | null | undefined): boolean {
+	return (value ?? '').trim().toLowerCase() === 'true';
+}
+
+export function filterAdsenseForCmp<T extends Pick<SupportEntry, 'adsenseClient' | 'adsenseSlot'>>(ads: readonly T[], cmpCertified: boolean): T[] {
+	return cmpCertified ? [...ads] : ads.filter((ad) => !ad.adsenseClient && !ad.adsenseSlot);
+}
+
+export function validAdsenseClient(value: string | null | undefined): string | null {
+	const client = (value ?? '').trim();
+	return adsenseClientPattern.test(client) ? client : null;
+}
+
+export function isAllowedSupportFrameUrl(value: string): boolean {
+	return sourceUrlMatchesHosts(value, SUPPORT_FRAME_HOSTS);
+}
+
+export function isAllowedSupportImageUrl(value: string): boolean {
+	return sourceUrlMatchesHosts(value, SUPPORT_IMAGE_HOSTS);
+}
+
+export function adsTxtContent(clients: readonly (string | null | undefined)[]): string {
+	const publishers = new Set<string>();
+	for (const value of clients) {
+		const client = validAdsenseClient(value);
+		if (client) publishers.add(client.slice('ca-pub-'.length));
+	}
+	if (!publishers.size) return '# Aucun éditeur Google AdSense actif.\n';
+	return [...publishers].map((publisher) => `google.com, pub-${publisher}, DIRECT, f08c47fec0942fa0`).join('\n') + '\n';
+}
 
 export const supportEntryRowSchema = z
 	.object({
@@ -63,9 +97,9 @@ export function supportEntryFormat(entry: Pick<SupportEntry, 'kind' | 'embedUrl'
 }
 
 export function adsenseEntryFromEnv(client: string | null | undefined, slot: string | null | undefined): SupportEntry | null {
-	const adsenseClient = (client ?? '').trim();
+	const adsenseClient = validAdsenseClient(client);
 	const adsenseSlot = (slot ?? '').trim();
-	if (!adsenseClientPattern.test(adsenseClient) || !adsenseSlotPattern.test(adsenseSlot)) return null;
+	if (!adsenseClient || !adsenseSlotPattern.test(adsenseSlot)) return null;
 	return {
 		id: 'env-adsense',
 		kind: 'ad',
@@ -117,12 +151,12 @@ export const supportEntryFormSchema = z
 			return;
 		}
 		if (entry.embedUrl) {
-			if (!httpsUrlPattern.test(entry.embedUrl)) addIssue('embedUrl', 'Indique une URL https valide pour l’iframe publicitaire.');
+			if (!httpsUrlPattern.test(entry.embedUrl) || !isAllowedSupportFrameUrl(entry.embedUrl)) addIssue('embedUrl', SUPPORT_EMBED_ERROR);
 			if (entry.url || entry.imageUrl) addIssue('embedUrl', 'Choisis soit une iframe publicitaire, soit une bannière, pas les deux.');
 			return;
 		}
 		if (!httpsUrlPattern.test(entry.url)) addIssue('url', 'Indique une URL https valide pour la bannière.');
-		if (!httpsUrlPattern.test(entry.imageUrl)) addIssue('imageUrl', 'Indique une URL https valide pour l’image de la bannière.');
+		if (!httpsUrlPattern.test(entry.imageUrl) || !isAllowedSupportImageUrl(entry.imageUrl)) addIssue('imageUrl', SUPPORT_IMAGE_ERROR);
 	});
 
 export type SupportEntryForm = z.infer<typeof supportEntryFormSchema>;

@@ -37,6 +37,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	{#if data.adsenseClient}<meta name="google-adsense-account" content={data.adsenseClient} />{/if}
 </svelte:head>
 
 <a class="skip-link" href="#contenu">Aller au contenu principal</a>

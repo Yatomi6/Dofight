@@ -18,6 +18,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		for (const key of offlineEnvKeys) env[key] = '';
 		env.SUPABASE_URL = MOCK_URL;
 		env.SUPABASE_PUBLISHABLE_KEY = 'test-anon-key';
+		env.ADSENSE_CMP_CERTIFIED = 'true';
 		let output = '';
 		preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--bypass-lock'], {
 			cwd: process.cwd(),
@@ -830,7 +831,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByLabel('Format publicitaire').selectOption('banner');
 		await page.getByLabel('Titre').fill('Bannière E2E');
 		await page.getByLabel('URL cible de la bannière').fill('https://partenaire.test/pub');
-		await page.getByLabel('URL de l’image de la bannière').fill('https://partenaire.test/pub.png');
+		await page.getByLabel('URL de l’image de la bannière').fill('https://tpc.googlesyndication.com/pub.png');
 		await page.getByLabel('Ordre d’affichage').fill('5');
 		await page.getByRole('button', { name: 'Enregistrer l’entrée' }).click();
 		await expect(page.getByRole('tabpanel')).toContainText('Bannière E2E');
@@ -840,7 +841,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 					kind: 'ad',
 					title: 'Bannière E2E',
 					url: 'https://partenaire.test/pub',
-					image_url: 'https://partenaire.test/pub.png',
+					image_url: 'https://tpc.googlesyndication.com/pub.png',
 					sort_order: 5,
 					active: true
 				})

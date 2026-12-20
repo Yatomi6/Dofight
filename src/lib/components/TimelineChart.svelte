@@ -114,10 +114,6 @@
 			class="timeline-surface"
 			disabled={points.length < 2}
 			aria-label="Parcourir les valeurs du graphique avec les flèches gauche et droite"
-			style:left={`${(margin.left / width) * 100}%`}
-			style:right={`${(margin.right / width) * 100}%`}
-			style:top={`${(margin.top / height) * 100}%`}
-			style:bottom={`${(margin.bottom / height) * 100}%`}
 			onpointermove={handlePointer}
 			onpointerdown={handlePointer}
 			onpointerleave={handlePointerLeave}
