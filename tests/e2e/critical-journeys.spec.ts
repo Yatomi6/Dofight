@@ -18,20 +18,31 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.result-count')).toContainText('4 combats');
 		const layout = await page.evaluate(() => {
 			const saved = document.querySelector('.saved-filters')!.getBoundingClientRect();
-			const panel = document.querySelector('.filter-panel')!.getBoundingClientRect();
-			const controls = [...document.querySelectorAll('.filter-panel > *')].map((element) => element.getBoundingClientRect());
+			const panel = document.querySelector('.filter-panel')!;
+			const panelBox = panel.getBoundingClientRect();
+			const chips = panel.querySelector('.filter-chips')!;
+			const chipBoxes = [...chips.querySelectorAll('.filter-chip')].map((element) => element.getBoundingClientRect());
+			const controls = [...panel.children].map((element) => element.getBoundingClientRect());
 			return {
-				savedWidth: saved.width, savedRight: saved.right, panelLeft: panel.left,
-				panelTop: panel.top, panelRight: panel.right, panelHeight: panel.height,
-				controlsMaxTop: Math.max(...controls.map((box) => box.top)),
-				controlsMaxRight: Math.max(...controls.map((box) => box.right))
+				savedWidth: saved.width, savedRight: saved.right, panelLeft: panelBox.left,
+				panelRight: panelBox.right,
+				controlsMaxRight: Math.max(...controls.map((box) => box.right)),
+				panelScrollWidth: panel.scrollWidth, panelClientWidth: panel.clientWidth,
+				chipsWrap: getComputedStyle(chips).flexWrap, chipsOverflowX: getComputedStyle(chips).overflowX,
+				chipsScrollWidth: chips.scrollWidth, chipsClientWidth: chips.clientWidth,
+				chipsCount: chipBoxes.length,
+				chipsInsidePanel: chipBoxes.every((box) => box.left >= panelBox.left - 1 && box.right <= panelBox.right + 1)
 			};
 		});
 		expect(layout.savedWidth).toBeLessThan(250);
 		expect(layout.savedRight).toBeLessThanOrEqual(layout.panelLeft);
-		expect(layout.panelHeight).toBeLessThanOrEqual(80);
-		expect(layout.controlsMaxTop).toBeLessThanOrEqual(layout.panelTop + 40);
 		expect(layout.controlsMaxRight).toBeLessThanOrEqual(layout.panelRight);
+		expect(layout.panelScrollWidth).toBeLessThanOrEqual(layout.panelClientWidth + 1);
+		expect(layout.chipsWrap).toBe('wrap');
+		expect(layout.chipsOverflowX).toBe('visible');
+		expect(layout.chipsScrollWidth).toBeLessThanOrEqual(layout.chipsClientWidth + 1);
+		expect(layout.chipsCount).toBe(21);
+		expect(layout.chipsInsidePanel).toBe(true);
 
 		await page.getByRole('button', { name: 'Pandawa', exact: true }).click();
 		await expect(page).toHaveURL(/member=Pandawa/);
@@ -58,11 +69,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page).toHaveURL(/donjon=caverne-du-koulosse/);
 		await expect(page.locator('.selected-dungeon')).toContainText('Caverne du Koulosse');
 		await expect(page.locator('.result-count')).toContainText('1 combat');
-		const selectedLayout = await page.locator('.filter-panel').evaluate((element) => {
-			const box = element.getBoundingClientRect();
-			return { height: box.height, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
-		});
-		expect(selectedLayout.height).toBeLessThanOrEqual(80);
+		const selectedLayout = await page.locator('.filter-panel').evaluate((element) => ({
+			scrollWidth: element.scrollWidth, clientWidth: element.clientWidth
+		}));
 		expect(selectedLayout.scrollWidth).toBeLessThanOrEqual(selectedLayout.clientWidth + 1);
 
 		const koulosseAch = page.getByRole('checkbox', { name: 'Vaincre le Koulosse' });
@@ -86,11 +95,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.locator('.filter-sort-menu').getByRole('button', { name: 'Plus anciens', exact: true }).click();
 		await expect(page).toHaveURL(/tri=groupe-desc&tri=ancien/);
 		await expect(page.locator('.filter-sort-add summary')).toHaveText('+1');
-		const sortPanelLayout = await page.locator('.filter-panel').evaluate((element) => {
-			const box = element.getBoundingClientRect();
-			return { height: box.height, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
-		});
-		expect(sortPanelLayout.height).toBeLessThanOrEqual(80);
+		const sortPanelLayout = await page.locator('.filter-panel').evaluate((element) => ({
+			scrollWidth: element.scrollWidth, clientWidth: element.clientWidth
+		}));
 		expect(sortPanelLayout.scrollWidth).toBeLessThanOrEqual(sortPanelLayout.clientWidth + 1);
 		await page.locator('.filter-sort-add summary').click();
 		await expect(page.locator('.filter-sort-extra select')).toHaveValue('ancien');
@@ -98,11 +105,9 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await page.keyboard.press('Escape');
 		await expect(page.locator('.filter-sort-add')).not.toHaveAttribute('open', '');
 		await page.setViewportSize({ width: 1280, height: 900 });
-		const compactLayout = await page.locator('.filter-panel').evaluate((element) => {
-			const box = element.getBoundingClientRect();
-			return { height: box.height, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
-		});
-		expect(compactLayout.height).toBeLessThanOrEqual(80);
+		const compactLayout = await page.locator('.filter-panel').evaluate((element) => ({
+			scrollWidth: element.scrollWidth, clientWidth: element.clientWidth
+		}));
 		expect(compactLayout.scrollWidth).toBeLessThanOrEqual(compactLayout.clientWidth + 1);
 		const titles = await page.locator('.fight-row .fight-name strong').allTextContents();
 		expect(titles).toHaveLength(4);

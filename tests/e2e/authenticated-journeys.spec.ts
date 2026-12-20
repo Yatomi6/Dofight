@@ -152,24 +152,43 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByLabel('Nom du filtre').fill('Crâ rapide');
 		await page.getByRole('button', { name: 'Enregistrer ce filtre' }).click();
 		await expect(page.getByText('Filtre enregistré.')).toBeVisible();
-		const savedFilterLink = page.getByRole('link', { name: /Crâ rapide/ });
-		await expect(savedFilterLink).toBeVisible();
-		await expect(savedFilterLink).toHaveAttribute('href', '/combats?member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc');
-		await expect(page.locator('.saved-filters')).toContainText('Classes : Crâ');
-		await expect(page.locator('.saved-filters')).toContainText('≤ 10 tours');
+		const savedFilterSelect = page.getByLabel('Filtre enregistré');
+		await expect(savedFilterSelect).toBeVisible();
+		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide');
+		await expect(savedFilterSelect.locator('option[title]')).toHaveAttribute('title', /Classes : Crâ/);
+		await expect(savedFilterSelect.locator('option[title]')).toHaveAttribute('title', /≤ 10 tours/);
 		expect(mock.state.savedFilters).toEqual([
 			expect.objectContaining({ user_id: TEST_USER.id, name: 'Crâ rapide', query: 'member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc' })
 		]);
 		await expectAccessible(page, '/combats connecté');
+
+		// Deux filtres aux mêmes critères restent sélectionnables et supprimables séparément.
+		await page.getByLabel('Nom du filtre').fill('Crâ rapide bis');
+		await page.getByRole('button', { name: 'Enregistrer ce filtre' }).click();
+		await expect.poll(() => mock.state.savedFilters.length).toBe(2);
+		await expect(savedFilterSelect.locator('option')).toHaveCount(3);
+		await savedFilterSelect.selectOption({ label: 'Crâ rapide' });
+		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide');
+		await expect(page.getByRole('button', { name: 'Retirer le filtre Crâ rapide' })).toBeVisible();
+		await savedFilterSelect.selectOption({ label: 'Crâ rapide bis' });
+		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide bis');
+		await expect(page.getByRole('button', { name: 'Retirer le filtre Crâ rapide bis' })).toBeVisible();
+
 		await page.getByRole('button', { name: 'Réinitialiser' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/combats`);
-		await page.getByRole('link', { name: /Crâ rapide/ }).click();
+		await expect(savedFilterSelect).toHaveValue('');
+		await savedFilterSelect.selectOption({ label: 'Crâ rapide' });
 		await expect(page).toHaveURL(/member=Cr%C3%A2&tours_max=10&tri=niveau-min-desc/);
 		await expect(page.locator('.result-count')).toContainText('1 combat');
 		await expect(page.getByRole('link', { name: /Grange du Tournesol Affamé/ })).toBeVisible();
+		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide');
 		await page.getByRole('button', { name: 'Retirer le filtre Crâ rapide' }).click();
 		await expect(page.getByText('Filtre supprimé.')).toBeVisible();
-		await expect(page.locator('.saved-filters')).not.toContainText('Crâ rapide');
+		await expect(savedFilterSelect.locator('option')).toHaveCount(2);
+		await expect(savedFilterSelect.locator('option:checked')).toHaveText('Crâ rapide bis');
+		await page.getByRole('button', { name: 'Retirer le filtre Crâ rapide bis' }).click();
+		await expect(page.locator('.saved-filters')).toContainText('Aucun filtre enregistré');
+		await expect(page.locator('.saved-filters')).not.toContainText(/Crâ rapide/);
 		expect(mock.state.savedFilters).toHaveLength(0);
 
 		// Proposition de timecode par un contributeur non-auteur : en attente puis retirée.

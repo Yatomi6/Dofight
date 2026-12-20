@@ -139,6 +139,11 @@
 		id: fight.encounter_id, title: fight.title, level: fight.level, bosses: fight.boss_details
 	})));
 	let currentQuery = $derived.by(() => libraryUrl(baseChanges()).search.replace(/^\?/, ''));
+	let preferredSavedFilterId = $state('');
+	let activeSavedFilter = $derived.by(() => {
+		const matched = data.savedFilters.filter((saved) => saved.query === currentQuery);
+		return matched.find((saved) => saved.id === preferredSavedFilterId) ?? matched[0] ?? null;
+	});
 	let currentLibraryAction = $derived.by(() => {
 		const search = libraryUrl({ ...baseChanges(), page: viewPage > 1 ? viewPage : undefined }).search;
 		return '/combats' + search;
@@ -680,6 +685,26 @@
 		void navigateTo({ members: [], page: undefined });
 	}
 
+	async function applySavedFilter(value: string) {
+		const saved = data.savedFilters.find((entry) => entry.id === value);
+		if (!saved) return;
+		preferredSavedFilterId = saved.id;
+		cancelPendingSearch();
+		open = false;
+		activeIndex = -1;
+		const next = new URL('/combats' + (saved.query ? '?' + saved.query : ''), page.url.origin);
+		if (next.href === currentHref()) return;
+		const seq = ++navigationSeq;
+		navigating = true;
+		try {
+			await goto(next, { reset: false, refreshAll: true });
+		} catch {
+			if (seq === navigationSeq) preferredSavedFilterId = '';
+		} finally {
+			if (seq === navigationSeq) navigating = false;
+		}
+	}
+
 	function sortOptionsFor(index: number) {
 		if (index === 0) return fightSortOptions;
 		const usedByOthers = new Set(sorts.filter((_, position) => position !== index).map((value) => fightSortKey(value)));
@@ -757,22 +782,23 @@
 		{/if}
 		{#if data.loggedIn}
 			{#if data.savedFilters.length}
-				<ul class="saved-filter-list">
-					{#each data.savedFilters as saved (saved.id)}
-						{@const active = saved.query === currentQuery}
-						<li class="saved-filter-item">
-							<a class="saved-filter-link" class:current={active} aria-current={active ? 'true' : undefined} href={'/combats' + (saved.query ? '?' + saved.query : '')} title={saved.summary || saved.name}>
-								<strong>{saved.name}</strong>
-								{#if saved.summary}<span>{saved.summary}</span>{/if}
-							</a>
-							<form method="POST" action={currentLibraryAction}>
-								<input type="hidden" name="intent" value="delete" />
-								<input type="hidden" name="id" value={saved.id} />
-								<button class="secondary saved-filter-delete" type="submit" aria-label={`Retirer le filtre ${saved.name}`}>×</button>
-							</form>
-						</li>
-					{/each}
-				</ul>
+				<div class="saved-filter-picker">
+					<label for="saved-filter-select">Filtre enregistré
+						<select id="saved-filter-select" value={activeSavedFilter?.id ?? ''} title={activeSavedFilter ? (activeSavedFilter.summary || activeSavedFilter.name) : 'Choisir un filtre enregistré'} onchange={(event) => applySavedFilter(event.currentTarget.value)}>
+							<option value="" disabled>Choisir un filtre…</option>
+							{#each data.savedFilters as saved (saved.id)}
+								<option value={saved.id} title={saved.summary || saved.name}>{saved.name}</option>
+							{/each}
+						</select>
+					</label>
+					{#if activeSavedFilter}
+						<form method="POST" action={currentLibraryAction}>
+							<input type="hidden" name="intent" value="delete" />
+							<input type="hidden" name="id" value={activeSavedFilter.id} />
+							<button class="secondary saved-filter-delete" type="submit" aria-label={`Retirer le filtre ${activeSavedFilter.name}`} title="Retirer ce filtre">×</button>
+						</form>
+					{/if}
+				</div>
 			{:else}
 				<p class="field-hint">Aucun filtre enregistré pour l’instant.</p>
 			{/if}
@@ -861,6 +887,7 @@
 					</div>
 				</details>
 			{/if}
+			<button class="secondary filter-reset" aria-label="Réinitialiser" title="Réinitialiser les filtres" onclick={resetFilters}>↺</button>
 			<fieldset class="filter-ranges">
 				<legend class="sr-only">Fourchettes</legend>
 				<div class="filter-ranges-grid">
@@ -903,7 +930,6 @@
 					{/each}
 				</div>
 			</div>
-			<button class="secondary filter-reset" aria-label="Réinitialiser" title="Réinitialiser les filtres" onclick={resetFilters}>↺</button>
 		</div>
 		{#if searchError}
 			<p class="notice search-error" role="status">{searchError} <button type="button" class="secondary" onclick={retrySearch}>Réessayer</button></p>

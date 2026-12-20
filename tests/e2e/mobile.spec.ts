@@ -18,6 +18,12 @@ test.describe('affichage mobile tactile', () => {
 
 	test('les filtres répondent au toucher', async ({ page }) => {
 		await page.goto('/combats');
+		const classes = await page.locator('.library-filter-panel .filter-chips').evaluate((element) => ({
+			wrap: getComputedStyle(element).flexWrap, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth
+		}));
+		expect(classes.wrap).toBe('wrap');
+		expect(classes.scrollWidth).toBeLessThanOrEqual(classes.clientWidth + 1);
+		await expect(page.locator('.library-filter-panel .filter-classes .filter-chip')).toHaveCount(21);
 		await page.getByRole('button', { name: 'Pandawa', exact: true }).tap();
 		await expect(page).toHaveURL(/member=Pandawa/);
 		await expect(page.locator('.result-count')).toContainText('1 combat');

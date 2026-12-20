@@ -44,12 +44,26 @@ type MockEncounter = {
 };
 
 const CLASSES = [
+	{ id: 'bellaphone', name: 'Bellaphone', image: null },
 	{ id: 'cra', name: 'Crâ', image: null },
+	{ id: 'ecaflip', name: 'Ecaflip', image: null },
+	{ id: 'eliotrope', name: 'Eliotrope', image: null },
 	{ id: 'eniripsa', name: 'Eniripsa', image: null },
+	{ id: 'enutrof', name: 'Enutrof', image: null },
 	{ id: 'feca', name: 'Féca', image: null },
+	{ id: 'forgelance', name: 'Forgelance', image: null },
+	{ id: 'huppermage', name: 'Huppermage', image: null },
 	{ id: 'iop', name: 'Iop', image: null },
+	{ id: 'osamodas', name: 'Osamodas', image: null },
+	{ id: 'ouginak', name: 'Ouginak', image: null },
 	{ id: 'pandawa', name: 'Pandawa', image: null },
-	{ id: 'sacrieur', name: 'Sacrieur', image: null }
+	{ id: 'roublard', name: 'Roublard', image: null },
+	{ id: 'sacrieur', name: 'Sacrieur', image: null },
+	{ id: 'sadida', name: 'Sadida', image: null },
+	{ id: 'sram', name: 'Sram', image: null },
+	{ id: 'steamer', name: 'Steamer', image: null },
+	{ id: 'xelor', name: 'Xélor', image: null },
+	{ id: 'zobal', name: 'Zobal', image: null }
 ];
 
 const ENCOUNTERS: MockEncounter[] = [
