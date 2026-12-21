@@ -3,6 +3,7 @@ import { resetAllDungeonBadgesCache } from '#lib/server/badges.js';
 import { listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { uploadFightScreenshots } from '#lib/server/community.js';
 import { publicationFormMessage, publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
+import { scopeBlockMessage } from '#lib/server/siteSettings.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -22,9 +23,15 @@ export const actions: Actions = {
 		const user = await locals.getUser();
 		const supabase = locals.supabase;
 		if (!user || !supabase) return fail(401, { message: 'Connecte-toi pour publier un combat.' });
+		const publicationBlock = scopeBlockMessage(locals.siteSettings, 'publications');
+		if (publicationBlock) return fail(503, { message: publicationBlock });
 		const form = await request.formData();
 		const screenshotForm = readScreenshotForm(form);
 		if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
+		if (screenshotForm.uploads.length) {
+			const screenshotBlock = scopeBlockMessage(locals.siteSettings, 'screenshots');
+			if (screenshotBlock) return fail(503, { message: screenshotBlock + ' Publie le combat sans capture ou réessaie plus tard.' });
+		}
 		const parsed = readPublicationForm(form);
 		if (!parsed.success) {
 			return fail(400, { message: publicationFormMessage(parsed.error) });

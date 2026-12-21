@@ -7,6 +7,19 @@
 	import '../app.css';
 	let { children, data }: LayoutProps = $props();
 	const supportPage = $derived(page.url.pathname === '/soutenir');
+	const siteNotices = $derived.by(() => {
+		const settings = data.siteSettings;
+		if (!settings) return [];
+		const notices: string[] = [];
+		if (settings.message) notices.push(settings.message);
+		if (settings.mode === 'full') notices.push('Maintenance complète en cours : seul l’accès administrateur est ouvert.');
+		if (settings.mode === 'read_only') notices.push('Le site est temporairement en lecture seule : les modifications sont bloquées.');
+		if (settings.suspendSignups) notices.push('Les inscriptions sont temporairement suspendues.');
+		if (settings.suspendPublications) notices.push('Les publications sont temporairement suspendues.');
+		if (settings.suspendScreenshots) notices.push('Les captures d’écran sont temporairement suspendues.');
+		if (settings.suspendAds) notices.push('Les annonces sont temporairement suspendues.');
+		return notices;
+	});
 	const links = [
 		{ href: '/combats', label: 'Combats', icon: 'sword' },
 		{ href: '/guides', label: 'Guides', icon: 'book' },
@@ -71,6 +84,11 @@
 		</div>
 	</div>
 </header>
+{#if siteNotices.length}
+	<div class="site-banner" role="status">
+		{#each siteNotices as notice (notice)}<p>{notice}</p>{/each}
+	</div>
+{/if}
 <main data-sveltekit-reload={supportPage || undefined} id="contenu" class="container" tabindex="-1">
 	{@render children()}
 </main>

@@ -12,7 +12,7 @@
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	type Table = 'classes' | 'encounters' | 'bosses' | 'achievements';
-	type Tab = 'publications' | 'reports' | 'users' | 'catalogue' | 'support' | 'admins' | 'audit';
+	type Tab = 'publications' | 'reports' | 'users' | 'catalogue' | 'support' | 'admins' | 'site' | 'audit';
 	const tables: { id: Table; label: string }[] = [
 		{ id: 'encounters', label: 'Donjons' },
 		{ id: 'bosses', label: 'Boss' },
@@ -39,6 +39,7 @@
 		{ id: 'catalogue' as const, label: 'Catalogue' },
 		{ id: 'support' as const, label: `Soutenir (${data.supportEntries.length})` },
 		{ id: 'admins' as const, label: `Administrateurs (${data.admins.length})` },
+		{ id: 'site' as const, label: 'Site' },
 		{ id: 'audit' as const, label: `Journal (${data.auditTotal})` }
 	]);
 
@@ -348,6 +349,40 @@
 						</select>
 					</label>
 					<button class="button" type="submit">Ajouter comme administrateur</button>
+				</form>
+			</section>
+		{/if}
+
+		{#if tab === 'site'}
+			<section class="panel publish-form">
+				<h2><GameIcon name="shield" size={26} />Site : message et maintenance</h2>
+				<p class="field-hint">
+					Le message global s’affiche en haut de toutes les pages. Le mode lecture seule bloque les écritures des comptes sans fermer la consultation. La maintenance complète ferme le site à tous, sauf à l’administration et à <code>/api/health</code>. Les administrateurs gardent l’accès pour rétablir le service.
+				</p>
+				<form class="publish-form" method="POST" action="?/saveSiteSettings" use:enhance>
+					<label>
+						Message global (500 caractères max.)<textarea name="message" rows="3" maxlength="500" value={data.siteSettings.message}></textarea>
+					</label>
+					<label>
+						Mode de fonctionnement<select name="mode" value={data.siteSettings.mode}>
+							<option value="normal">Normal</option>
+							<option value="read_only">Lecture seule</option>
+							<option value="full">Maintenance complète</option>
+						</select>
+					</label>
+					<label class="checkbox-row">
+						<input type="checkbox" name="suspendSignups" checked={data.siteSettings.suspendSignups} /><span>Suspendre les inscriptions</span>
+					</label>
+					<label class="checkbox-row">
+						<input type="checkbox" name="suspendPublications" checked={data.siteSettings.suspendPublications} /><span>Suspendre les publications</span>
+					</label>
+					<label class="checkbox-row">
+						<input type="checkbox" name="suspendScreenshots" checked={data.siteSettings.suspendScreenshots} /><span>Suspendre les captures d’écran</span>
+					</label>
+					<label class="checkbox-row">
+						<input type="checkbox" name="suspendAds" checked={data.siteSettings.suspendAds} /><span>Suspendre les annonces</span>
+					</label>
+					<button class="button" type="submit">Enregistrer les réglages</button>
 				</form>
 			</section>
 		{/if}

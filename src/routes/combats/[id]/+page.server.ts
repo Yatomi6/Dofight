@@ -5,6 +5,7 @@ import { MAX_TIMESTAMPS_PER_DAY, MAX_TIMESTAMPS_PER_FIGHT } from '#lib/community
 import { getFight } from '#lib/server/catalogue.js';
 import { getFavoriteState, getFightManagementAccess, listFightScreenshots, listFightTimestamps, removeFightScreenshotRows } from '#lib/server/community.js';
 import { isAdmin } from '#lib/server/admin.js';
+import { scopeBlockMessage } from '#lib/server/siteSettings.js';
 import { parseMarkerTimecode } from '#lib/markdown.js';
 import { MAX_REPORTS_PER_DAY, REPORT_REASONS, legacyReportReason, reportReasonValues } from '#lib/reports.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -196,6 +197,8 @@ export const actions: Actions = {
 		const access = await getFightManagementAccess(supabase, params.id, user.id);
 		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
 		if (!access.canManage) return fail(403, { message: 'Tu ne peux pas modifier les captures de ce combat.' });
+		const screenshotBlock = scopeBlockMessage(locals.siteSettings, 'screenshots');
+		if (screenshotBlock && !(await isAdmin(locals))) return fail(503, { message: screenshotBlock });
 		const { error: failure } = await removeFightScreenshotRows(supabase, params.id, [parsed.data.id]);
 		if (failure) return fail(503, { message: failure });
 		return { message: 'Capture supprimée.' };

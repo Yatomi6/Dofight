@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_PATH } from '#lib/auth.js';
 import { safeNextPath } from '#lib/navigation.js';
+import { loadSiteSettings } from '#lib/server/siteSettings.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url, cookies }) => {
@@ -9,7 +10,19 @@ export const GET: RequestHandler = async ({ locals, url, cookies }) => {
 	cookies.delete(OAUTH_NEXT_COOKIE, { path: OAUTH_NEXT_COOKIE_PATH });
 	if (code && locals.supabase && !url.searchParams.has('error')) {
 		const { error } = await locals.supabase.auth.exchangeCodeForSession(code);
-		if (!error) redirect(303, next);
+		if (!error) {
+			// Inscriptions suspendues : un compte sans profil existant est déconnecté et renvoyé vers la connexion.
+			const settings = locals.siteSettings ?? (await loadSiteSettings(locals.supabase));
+			if (settings.suspendSignups) {
+				const user = await locals.getUser();
+				const { data: existingProfile, error: profileError } = user ? await locals.supabase.from('profiles').select('id').eq('id', user.id).maybeSingle() : { data: null, error: null };
+				if (!user || profileError || !existingProfile) {
+					await locals.supabase.auth.signOut({ scope: 'local' });
+					redirect(303, '/connexion?inscriptions=1');
+				}
+			}
+			redirect(303, next);
+		}
 	}
 	redirect(303, '/connexion?erreur=discord');
 };

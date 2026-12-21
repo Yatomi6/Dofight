@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isPublicFightKind } from '../catalogue.js';
 import { SCREENSHOT_BUCKET, MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, screenshotExtensions, screenshotKinds, timestampStatuses, type FightScreenshot, type FightTimestamp, type ScreenshotKind } from '../community.js';
+import { writeBlockMessageFromError } from './siteSettings.js';
 
 type Supabase = NonNullable<App.Locals['supabase']>;
 
@@ -184,7 +185,7 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 		const { error: uploadError } = await supabase.storage.from(SCREENSHOT_BUCKET).upload(path, bytes, { contentType: file.type, upsert: false });
 		if (uploadError) {
 			await rollback();
-			return { uploaded: [], error: 'Impossible d’envoyer une capture. Réessaie plus tard.' };
+			return { uploaded: [], error: writeBlockMessageFromError(uploadError.message) ?? 'Impossible d’envoyer une capture. Réessaie plus tard.' };
 		}
 		const { error: insertError } = await supabase.from('fight_screenshots').insert({
 			fight_id: fightId,
@@ -198,9 +199,10 @@ export async function uploadFightScreenshots(supabase: Supabase, fightId: string
 			const limitError = insertError.message.includes('SCREENSHOT_LIMIT');
 			const endError = insertError.code === '23505' || insertError.message.includes('one_end_screen');
 			const pathError = insertError.message.includes('INVALID_SCREENSHOT_PATH');
+			const blocked = writeBlockMessageFromError(insertError.message);
 			return {
 				uploaded: [],
-				error: limitError ? `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` : endError ? 'Un seul écran de fin de combat est autorisé par combat.' : pathError ? 'Capture invalide.' : 'Impossible d’enregistrer une capture. Réessaie plus tard.'
+				error: blocked ?? (limitError ? `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` : endError ? 'Un seul écran de fin de combat est autorisé par combat.' : pathError ? 'Capture invalide.' : 'Impossible d’enregistrer une capture. Réessaie plus tard.')
 			};
 		}
 		savedPaths.push(path);

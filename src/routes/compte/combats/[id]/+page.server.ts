@@ -3,6 +3,7 @@ import { resetAllDungeonBadgesCache } from '#lib/server/badges.js';
 import { getDungeonDetails, listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { listFightScreenshots, removeFightScreenshotRows, uploadFightScreenshots } from '#lib/server/community.js';
 import { publicationFormMessage, publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
+import { scopeBlockMessage } from '#lib/server/siteSettings.js';
 import type { ScreenshotKind } from '#lib/community.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -58,6 +59,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
 		const { user, supabase, fight, isAdmin } = await requireOwnFight(locals, params.id);
+		const publicationBlock = scopeBlockMessage(locals.siteSettings, 'publications');
+		if (publicationBlock) return fail(503, { message: publicationBlock });
 		const form = await request.formData();
 		let screenshotForm: ReturnType<typeof readScreenshotForm>;
 		let existingRows: { id: string; storage_path: string; kind: ScreenshotKind; caption: string; position: number }[] = [];
@@ -80,6 +83,19 @@ export const actions: Actions = {
 				existingRows.map((row) => row.id)
 			);
 			if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
+			const keptIdsPreview = new Set(screenshotForm.updates.map((update) => update.id));
+			const oldByIdPreview = new Map(existingRows.map((row) => [row.id, row]));
+			const captureChange =
+				screenshotForm.uploads.length > 0 ||
+				existingRows.some((row) => !keptIdsPreview.has(row.id)) ||
+				screenshotForm.updates.some((update) => {
+					const old = oldByIdPreview.get(update.id);
+					return !old || old.kind !== update.kind || old.caption !== update.caption || old.position !== update.position;
+				});
+			if (captureChange) {
+				const screenshotBlock = scopeBlockMessage(locals.siteSettings, 'screenshots');
+				if (screenshotBlock) return fail(503, { message: screenshotBlock });
+			}
 		}
 		const parsed = readPublicationForm(form);
 		if (!parsed.success) {

@@ -19,6 +19,14 @@ const publicKind = PUBLIC_FIGHT_KINDS[0];
 const name = z.string().trim().min(1).max(80);
 const image = catalogueImageSchema;
 const table = z.enum(['classes', 'encounters', 'bosses', 'achievements']);
+const siteSettingsInput = z.object({
+	global_message: z.string().trim().max(500),
+	maintenance_mode: z.enum(['normal', 'read_only', 'full']),
+	suspend_signups: z.boolean(),
+	suspend_publications: z.boolean(),
+	suspend_screenshots: z.boolean(),
+	suspend_ads: z.boolean()
+});
 const input = z.discriminatedUnion('table', [
 	z.object({ table: z.literal('classes'), id, name, image }),
 	z.object({
@@ -155,6 +163,22 @@ export const actions: Actions = {
 		const result = await deleteSupportEntry(supabase, typeof values.id === 'string' ? values.id : '');
 		if (!result.ok) return fail(result.status, { message: result.message });
 		return { message: result.message };
+	},
+	saveSiteSettings: async ({ locals, request }) => {
+		const supabase = await requireAdmin(locals);
+		const form = await request.formData();
+		const parsed = siteSettingsInput.safeParse({
+			global_message: String(form.get('message') ?? ''),
+			maintenance_mode: String(form.get('mode') ?? 'normal'),
+			suspend_signups: form.get('suspendSignups') === 'on',
+			suspend_publications: form.get('suspendPublications') === 'on',
+			suspend_screenshots: form.get('suspendScreenshots') === 'on',
+			suspend_ads: form.get('suspendAds') === 'on'
+		});
+		if (!parsed.success) return fail(400, { message: 'Vérifie le message (500 caractères maximum) et le mode choisi.' });
+		const { error: failure } = await supabase.from('site_settings').update(parsed.data).eq('id', true);
+		if (failure) return fail(503, { message: 'Enregistrement des réglages impossible. Réessaie plus tard.' });
+		return { message: 'Réglages du site enregistrés.' };
 	},
 	removeAdmin: async ({ locals, request }) => {
 		const { supabase, user } = await currentAdmin(locals);

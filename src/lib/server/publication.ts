@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN } from '../catalogue.js';
 import { gameVersionSchema } from '../gameVersion.js';
 import { MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES, screenshotKinds, type ScreenshotKind } from '../community.js';
+import { writeBlockMessageFromError } from './siteSettings.js';
 
 const idSchema = z
 	.string()
@@ -175,6 +176,8 @@ export function readScreenshotForm(form: FormData, existingIds: readonly string[
 
 export function publicationRpcError(message: string | undefined) {
 	const code = message ?? '';
+	const blocked = writeBlockMessageFromError(code);
+	if (blocked) return { status: 503, message: blocked };
 	if (code.includes('PROFILE_REQUIRED')) return { status: 400, message: 'Choisis d’abord un pseudo dans Mon compte avant de publier.' };
 	if (code.includes('BANNED')) return { status: 403, message: 'Ton compte est suspendu : tu ne peux pas publier.' };
 	if (code.includes('RATE_COOLDOWN')) return { status: 429, message: `Patiente ${PUBLICATION_COOLDOWN_SECONDS} secondes entre deux publications.` };

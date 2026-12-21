@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { listReferences } from './catalogue.js';
 import { requireAdmin } from './admin.js';
 import { listAdminSupportEntries } from './support.js';
+import { SITE_SETTINGS_SELECT, siteSettingsFromRow } from './siteSettings.js';
 import { auditRowLabel, formatAuditReference } from '../audit.js';
 
 function first<T>(value: T | T[] | null | undefined): T | undefined {
@@ -116,7 +117,7 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 	const supabase = await requireAdmin(locals);
 	const tabParsed = adminTabSchema.safeParse(url.searchParams.get('tab'));
 	const tab = tabParsed.success ? tabParsed.data : 'publications';
-	const [references, fightsPage, reportsPage, openReportsByFight, usersResult, adminsResult, auditPage, supportEntries] = await Promise.all([
+	const [references, fightsPage, reportsPage, openReportsByFight, usersResult, adminsResult, auditPage, supportEntries, siteSettingsResult] = await Promise.all([
 		listReferences(supabase),
 		loadAdminPage(
 			adminPageParam(url.searchParams.get('pubPage')),
@@ -159,9 +160,10 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 					.range(offset, offset + limit - 1),
 			adminAuditRowSchema
 		),
-		listAdminSupportEntries(supabase)
+		listAdminSupportEntries(supabase),
+		supabase.from('site_settings').select(SITE_SETTINGS_SELECT).eq('id', true).maybeSingle()
 	]);
-	if (usersResult.error || adminsResult.error) error(503, UNAVAILABLE);
+	if (usersResult.error || adminsResult.error || siteSettingsResult.error) error(503, UNAVAILABLE);
 	const parsedUsers = z.array(adminUserRowSchema).safeParse(usersResult.data ?? []);
 	const parsedAdmins = z.array(z.object({ id: z.string() })).safeParse(adminsResult.data ?? []);
 	if (!parsedUsers.success || !parsedAdmins.success) error(503, UNAVAILABLE);
@@ -246,6 +248,7 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 			avatarUrl: avatarByUser.get(row.id) ?? null
 		})),
 		supportEntries,
+		siteSettings: siteSettingsFromRow(siteSettingsResult.data),
 		audit: auditPage.rows.map((row) => {
 			const rowId = row.row_id ?? '';
 			return {
