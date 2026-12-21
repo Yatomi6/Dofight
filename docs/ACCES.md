@@ -74,6 +74,8 @@ bash scripts/exploitation/protect-main.sh
 
 Le script crée ou met à jour le ruleset nommé « Protéger main », puis liste les rulesets actifs. Vérifier ensuite dans **Settings → Rules** que les contrôles requis sont bien `check` et `database` (sinon sélectionner les jobs affichés par GitHub).
 
+État au 21 décembre 2026 : ruleset appliqué (id `30081390`, enforcement `active`, contextes `check` et `database` confirmés). Test sur la pull request #16 : un test unitaire volontairement en échec a rendu le job `check` rouge, `database` est resté vert et l’état de fusion GitHub était `BLOCKED` ; la pull request a été fermée sans fusion et `main` n’a pas changé. `AGENTS.md` a été mis à jour pour imposer le parcours branche + pull request + contrôles verts.
+
 Vérification à faire dès l’activation, sur une branche de travail sans toucher `main` :
 
 1. pousser une branche avec un changement volontairement en échec (par exemple une erreur de format ou un test cassé) et ouvrir une pull request ;
