@@ -60,7 +60,7 @@ export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
 		const { user, supabase, fight, isAdmin } = await requireOwnFight(locals, params.id);
 		const publicationBlock = scopeBlockMessage(locals.siteSettings, 'publications');
-		if (publicationBlock) return fail(503, { message: publicationBlock });
+		if (publicationBlock && !isAdmin) return fail(503, { message: publicationBlock });
 		const form = await request.formData();
 		let screenshotForm: ReturnType<typeof readScreenshotForm>;
 		let existingRows: { id: string; storage_path: string; kind: ScreenshotKind; caption: string; position: number }[] = [];
@@ -94,7 +94,7 @@ export const actions: Actions = {
 				});
 			if (captureChange) {
 				const screenshotBlock = scopeBlockMessage(locals.siteSettings, 'screenshots');
-				if (screenshotBlock) return fail(503, { message: screenshotBlock });
+				if (screenshotBlock && !isAdmin) return fail(503, { message: screenshotBlock });
 			}
 		}
 		const parsed = readPublicationForm(form);

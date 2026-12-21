@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { isAdmin } from '#lib/server/admin.js';
 import { resetAllDungeonBadgesCache } from '#lib/server/badges.js';
 import { listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
 import { uploadFightScreenshots } from '#lib/server/community.js';
@@ -24,13 +25,13 @@ export const actions: Actions = {
 		const supabase = locals.supabase;
 		if (!user || !supabase) return fail(401, { message: 'Connecte-toi pour publier un combat.' });
 		const publicationBlock = scopeBlockMessage(locals.siteSettings, 'publications');
-		if (publicationBlock) return fail(503, { message: publicationBlock });
+		if (publicationBlock && !(await isAdmin(locals))) return fail(503, { message: publicationBlock });
 		const form = await request.formData();
 		const screenshotForm = readScreenshotForm(form);
 		if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
 		if (screenshotForm.uploads.length) {
 			const screenshotBlock = scopeBlockMessage(locals.siteSettings, 'screenshots');
-			if (screenshotBlock) return fail(503, { message: screenshotBlock + ' Publie le combat sans capture ou réessaie plus tard.' });
+			if (screenshotBlock && !(await isAdmin(locals))) return fail(503, { message: screenshotBlock + ' Publie le combat sans capture ou réessaie plus tard.' });
 		}
 		const parsed = readPublicationForm(form);
 		if (!parsed.success) {

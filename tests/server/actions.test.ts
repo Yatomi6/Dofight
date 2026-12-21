@@ -6,6 +6,7 @@ import { GET as authCallback } from '../../src/routes/auth/callback/+server.js';
 import { OAUTH_NEXT_COOKIE } from '../../src/lib/auth.js';
 import { actions as publishActions } from '../../src/routes/publier/+page.server.js';
 import { actions as editActions } from '../../src/routes/compte/combats/[id]/+page.server.js';
+import { DEFAULT_SITE_SETTINGS } from '../../src/lib/server/siteSettings.js';
 
 type FormValues = Record<string, string | string[]>;
 
@@ -30,8 +31,8 @@ async function capture(run: () => Promise<unknown> | unknown) {
 	}
 }
 
-function localsWith(supabase: unknown, user: { id: string } | null = null) {
-	return { supabase, getUser: async () => user } as never;
+function localsWith(supabase: unknown, user: { id: string } | null = null, extra: Record<string, unknown> = {}) {
+	return { supabase, getUser: async () => user, ...extra } as never;
 }
 
 function oauthCookies(initial: Record<string, string> = {}) {
@@ -183,6 +184,44 @@ describe('retour OAuth Discord', () => {
 		expect(redirect).toBe('/combats?member=Cr%C3%A2');
 	});
 
+	it('accepte un compte existant quand les inscriptions sont suspendues, même si locals.getUser est encore vide', async () => {
+		const discordUser = { id: 'user-1', app_metadata: { provider: 'discord' } };
+		const exchangeCodeForSession = vi.fn(async () => ({ error: null }));
+		const getUser = vi.fn(async () => ({ data: { user: discordUser }, error: null }));
+		const signOut = vi.fn(async () => ({ error: null }));
+		const maybeSingle = vi.fn(async () => ({ data: { id: 'user-1' }, error: null }));
+		const from = vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }));
+		const { redirect, status } = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession, getUser, signOut }, from }, null, { siteSettings: { ...DEFAULT_SITE_SETTINGS, suspendSignups: true } }),
+				cookies: oauthCookies(),
+				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+			} as never)
+		);
+		expect(signOut).not.toHaveBeenCalled();
+		expect(maybeSingle).toHaveBeenCalled();
+		expect(status).toBe(303);
+		expect(redirect).toBe('/compte');
+	});
+
+	it('déconnecte un compte sans profil quand les inscriptions sont suspendues', async () => {
+		const discordUser = { id: 'user-2', app_metadata: { provider: 'discord' } };
+		const exchangeCodeForSession = vi.fn(async () => ({ error: null }));
+		const getUser = vi.fn(async () => ({ data: { user: discordUser }, error: null }));
+		const signOut = vi.fn(async () => ({ error: null }));
+		const from = vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }));
+		const { redirect, status } = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession, getUser, signOut }, from }, null, { siteSettings: { ...DEFAULT_SITE_SETTINGS, suspendSignups: true } }),
+				cookies: oauthCookies(),
+				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+			} as never)
+		);
+		expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+		expect(status).toBe(303);
+		expect(redirect).toBe('/connexion?inscriptions=1');
+	});
+
 	it('refuse une redirection externe et renvoie vers la connexion si l’échange échoue', async () => {
 		const valid = await capture(() =>
 			authCallback({
@@ -252,6 +291,25 @@ describe('suppression du compte Discord', () => {
 		expect(rpc).toHaveBeenCalledWith('delete_own_account');
 		expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
 		expect(deleted).toMatchObject({ status: 303, redirect: '/' });
+	});
+});
+
+describe('suppression d’une publication', () => {
+	it('affiche le message de suspension quand la base refuse la suppression', async () => {
+		const builder = {
+			select: () => builder,
+			eq: () => builder,
+			maybeSingle: async () => ({ data: null, error: null })
+		};
+		const del = { eq: () => ({ eq: async () => ({ error: { message: 'PUBLICATIONS_SUSPENDED' } }) }) };
+		const from = vi.fn(() => ({ ...builder, delete: () => del }));
+		const { result } = await capture(() =>
+			accountActions.deletePublication({
+				request: formRequest({ id: '55555555-5555-4555-8555-555555555551' }),
+				locals: localsWith({ from }, { id: 'user-1' })
+			} as never)
+		);
+		expect(result).toMatchObject({ status: 503, data: { message: expect.stringContaining('publications') } });
 	});
 });
 
@@ -534,6 +592,31 @@ describe('publication d’un combat', () => {
 			} as never)
 		);
 		expect(result).toMatchObject({ status: 403, data: { message: expect.stringContaining('suspendu') } });
+	});
+
+	it('bloque la publication pendant une suspension sauf pour un administrateur', async () => {
+		const siteSettings = { ...DEFAULT_SITE_SETTINGS, suspendPublications: true };
+		const rpc = vi.fn(async () => ({ data: 'nouveau-combat', error: null }));
+		const adminBuilder = (admin: boolean) => {
+			const builder = { select: () => builder, eq: () => builder, maybeSingle: async () => ({ data: admin ? { id: 'admin-1' } : null, error: null }) };
+			return builder;
+		};
+		const blocked = await capture(() =>
+			publishActions.default({
+				request: formRequest(publicationFields),
+				locals: localsWith({ rpc, from: vi.fn(() => adminBuilder(false)) }, { id: 'user-1' }, { siteSettings })
+			} as never)
+		);
+		expect(blocked.result).toMatchObject({ status: 503, data: { message: expect.stringContaining('publications') } });
+		expect(rpc).not.toHaveBeenCalled();
+		const allowed = await capture(() =>
+			publishActions.default({
+				request: formRequest(publicationFields),
+				locals: localsWith({ rpc, from: vi.fn(() => adminBuilder(true)) }, { id: 'admin-1' }, { siteSettings })
+			} as never)
+		);
+		expect(allowed).toMatchObject({ status: 303, redirect: '/combats/nouveau-combat' });
+		expect(rpc).toHaveBeenCalled();
 	});
 });
 

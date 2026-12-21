@@ -88,7 +88,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.siteSettings = settings;
 	let adminPromise: Promise<boolean> | undefined;
 	const checkAdmin = () => (adminPromise ??= (async () => Boolean(supabase && (await event.locals.getUser()) && (await isAdmin(event.locals))))());
-	const isAdminUser = needsAdminCheckForRequest(settings, method, pathname) ? await checkAdmin() : false;
+	const isAdminUser = needsAdminCheckForRequest(settings, method, pathname, event.url.searchParams) ? await checkAdmin() : false;
 	if (isFullMaintenanceBlocked(settings, pathname, isAdminUser)) {
 		return restrictionResponse('Maintenance en cours', maintenancePageMessage(settings), pathname, url ?? '', Boolean(supabase), secure);
 	}

@@ -54,6 +54,8 @@ describe('réglages du site et modes de maintenance', () => {
 		const settings = { message: 'Annonce', mode: 'read_only', suspendSignups: true, suspendPublications: true, suspendScreenshots: true, suspendAds: true } as const;
 		expect(siteMessages(settings)).toEqual(['Annonce', 'Le site est temporairement en lecture seule. Réessaie plus tard.', 'Les inscriptions sont temporairement suspendues. Réessaie plus tard.', 'Les publications sont temporairement suspendues. Réessaie plus tard.', 'Les captures d’écran sont temporairement suspendues. Réessaie plus tard.']);
 		expect(siteMessages(settings, true)).toContain('Les annonces sont temporairement suspendues.');
+		expect(siteMessages({ ...DEFAULT_SITE_SETTINGS, mode: 'full' })).toEqual(['Maintenance complète en cours : seul l’accès administrateur est ouvert.']);
+		expect(siteMessages({ ...DEFAULT_SITE_SETTINGS, suspendAds: true })).toEqual([]);
 		expect(maintenancePageMessage({ ...DEFAULT_SITE_SETTINGS, mode: 'full' })).toBe('Le site est temporairement en maintenance. Réessaie dans quelques instants.');
 		expect(maintenancePageMessage({ ...DEFAULT_SITE_SETTINGS, mode: 'full', message: 'Retour à 22 h' })).toBe('Retour à 22 h');
 		expect(writeBlockMessageFromError('SERVICE_READ_ONLY')).toContain('lecture seule');
@@ -78,7 +80,10 @@ describe('réglages du site et modes de maintenance', () => {
 		expect(isFullMaintenanceBlocked({ ...base, mode: 'read_only' }, '/combats', false)).toBe(false);
 		expect(needsAdminCheckForRequest({ ...base, mode: 'full' }, 'GET', '/administration')).toBe(true);
 		expect(needsAdminCheckForRequest({ ...base, mode: 'read_only' }, 'POST', '/administration')).toBe(true);
-		expect(needsAdminCheckForRequest({ ...base, mode: 'read_only' }, 'POST', '/publier')).toBe(false);
+		expect(needsAdminCheckForRequest({ ...base, mode: 'read_only' }, 'POST', '/publier')).toBe(true);
+		expect(needsAdminCheckForRequest({ ...base, mode: 'read_only' }, 'GET', '/publier')).toBe(false);
+		expect(needsAdminCheckForRequest({ ...base, mode: 'read_only' }, 'POST', '/connexion')).toBe(false);
+		expect(needsAdminCheckForRequest({ ...base, mode: 'read_only' }, 'POST', '/compte', new URLSearchParams('/logout'))).toBe(false);
 		expect(needsAdminCheckForRequest({ ...base, suspendPublications: true }, 'POST', '/publier')).toBe(true);
 		expect(needsAdminCheckForRequest({ ...base, suspendPublications: true }, 'POST', '/compte/combats/abc')).toBe(true);
 
@@ -90,6 +95,7 @@ describe('réglages du site et modes de maintenance', () => {
 		expect(writeBlockMessageForRequest({ settings: readOnly, method: 'POST', pathname: '/compte', search: new URLSearchParams('/logout'), isAdminUser: false })).toBeNull();
 		expect(writeBlockMessageForRequest({ settings: readOnly, method: 'POST', pathname: '/compte', isAdminUser: false })).toContain('lecture seule');
 		expect(writeBlockMessageForRequest({ settings: readOnly, method: 'POST', pathname: '/administration', isAdminUser: true })).toBeNull();
+		expect(writeBlockMessageForRequest({ settings: readOnly, method: 'POST', pathname: '/publier', isAdminUser: true })).toBeNull();
 
 		const pubs = { ...base, suspendPublications: true } as const;
 		expect(scopeBlockMessage(pubs, 'publications')).toContain('publications');

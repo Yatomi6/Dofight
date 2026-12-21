@@ -70,6 +70,7 @@ export function maintenancePageMessage(settings: SiteSettings): string {
 export function siteMessages(settings: SiteSettings, includeAds = false): string[] {
 	const messages: string[] = [];
 	if (settings.message) messages.push(settings.message);
+	if (settings.mode === 'full') messages.push('Maintenance complète en cours : seul l’accès administrateur est ouvert.');
 	if (settings.mode === 'read_only') messages.push(READ_ONLY_MESSAGE);
 	if (settings.suspendSignups) messages.push(SIGNUPS_SUSPENDED_MESSAGE);
 	if (settings.suspendPublications) messages.push(PUBLICATIONS_SUSPENDED_MESSAGE);
@@ -139,12 +140,10 @@ export function renderRestrictionPage(title: string, message: string): string {
 `;
 }
 
-export function needsAdminCheckForRequest(settings: SiteSettings, method: string, pathname: string): boolean {
-	const write = method.toUpperCase() !== 'GET' && method.toUpperCase() !== 'HEAD' && method.toUpperCase() !== 'OPTIONS';
+export function needsAdminCheckForRequest(settings: SiteSettings, method: string, pathname: string, search?: URLSearchParams): boolean {
 	if (settings.mode === 'full' && (pathname === '/administration' || pathname.startsWith('/administration/'))) return true;
-	if (settings.mode === 'read_only' && write && pathname.startsWith('/administration')) return true;
-	if (settings.mode !== 'read_only' && write && settings.suspendPublications && (pathname === '/publier' || pathname.startsWith('/compte/combats/'))) return true;
-	return false;
+	// Un administrateur n’est jamais bloqué par les restrictions d’écriture : vérifier son rôle dès qu’un non-administrateur le serait.
+	return writeBlockMessageForRequest({ settings, method, pathname, search, isAdminUser: false }) !== null;
 }
 
 export function writeBlockMessageForRequest(input: { settings: SiteSettings; method: string; pathname: string; search?: URLSearchParams; isAdminUser: boolean }): string | null {

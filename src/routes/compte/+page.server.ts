@@ -215,7 +215,7 @@ export const actions: Actions = {
 		const { data: owned } = await locals.supabase.from('fights').select('id').eq('id', parsed.data.id).eq('author_id', user.id).maybeSingle();
 		const paths = owned ? await listFightScreenshotPaths(locals.supabase, [parsed.data.id]) : [];
 		const { error } = await locals.supabase.from('fights').delete().eq('id', parsed.data.id).eq('author_id', user.id);
-		if (error) return fail(503, { message: 'Impossible de supprimer la publication. Réessaie plus tard.' });
+		if (error) return fail(503, { message: writeBlockMessageFromError(error.message) ?? 'Impossible de supprimer la publication. Réessaie plus tard.' });
 		resetAllDungeonBadgesCache();
 		await removeStoragePaths(locals.supabase, paths);
 		return { message: 'Publication supprimée.' };

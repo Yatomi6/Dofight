@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_PATH } from '#lib/auth.js';
+import { isDiscordUser, OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_PATH } from '#lib/auth.js';
 import { safeNextPath } from '#lib/navigation.js';
 import { loadSiteSettings } from '#lib/server/siteSettings.js';
 import type { RequestHandler } from './$types';
@@ -14,7 +14,9 @@ export const GET: RequestHandler = async ({ locals, url, cookies }) => {
 			// Inscriptions suspendues : un compte sans profil existant est déconnecté et renvoyé vers la connexion.
 			const settings = locals.siteSettings ?? (await loadSiteSettings(locals.supabase));
 			if (settings.suspendSignups) {
-				const user = await locals.getUser();
+				// La session vient d’être créée : locals.getUser() peut avoir mémorisé l’absence de session avant l’échange.
+				const { data: userData, error: userError } = await locals.supabase.auth.getUser();
+				const user = !userError && userData.user && isDiscordUser(userData.user) ? userData.user : null;
 				const { data: existingProfile, error: profileError } = user ? await locals.supabase.from('profiles').select('id').eq('id', user.id).maybeSingle() : { data: null, error: null };
 				if (!user || profileError || !existingProfile) {
 					await locals.supabase.auth.signOut({ scope: 'local' });
