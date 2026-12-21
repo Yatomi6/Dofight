@@ -64,7 +64,7 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 - [x] Désigner un relais de confiance ou documenter une récupération indépendante du compte Discord principal. Exercer la procédure en préproduction, vérifier le journal puis retirer les privilèges temporaires. _(21 décembre 2026 — la voie indépendante par le propriétaire Supabase est documentée et l’exercice de promotion, audit et retrait a réussi sur données fictives. Un relais humain reste facultatif si le propriétaire peut accéder à Supabase sans Discord. Voir [Accès](docs/ACCES.md).)_
 - [x] Sur GitHub, protéger `main` contre la suppression et les réécritures forcées. Exiger une demande de fusion et les jobs `check` et `database` de [la CI](.github/workflows/ci.yml). Adapter les règles de livraison d’AGENTS.md lorsque cette protection entre en vigueur. _(21 décembre 2026 : ruleset « Protéger main » actif, id `30081390` — suppression et force push interdits, historique linéaire, pull request obligatoire, contrôles `check` et `database` requis ; `AGENTS.md` adapté.)_
 - [x] Vérifier le refus de fusion en cas d’échec. [PR nº 16](https://github.com/Yatomi6/Dofight/pull/16) fermée sans fusion, contrôle `check` en échec et `database` réussi.
-- [ ] Relire la préversion avant fusion et vérifier que seul le commit validé est promu. Conserver l’identifiant du déploiement stable précédent. À contrôler lors de la première livraison A4.
+- [x] Préversion relue et révision contrôlée. Les arbres Git du commit validé `d588497` et du commit fusionné `2830a98` sont identiques. Déploiements de référence conservés dans [Exploitation](docs/EXPLOITATION.md).
 
 **Validation.** Un responsable peut récupérer l’administration après perte de son accès habituel et une version défaillante ne peut pas atteindre automatiquement le public.
 
@@ -93,7 +93,7 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 
 **Validation.** Un second lecteur peut suivre la procédure et retrouver les contributions créées entre les deux versions sans effacement aveugle.
 
-**Livraison A4.** La [PR nº 17](https://github.com/Yatomi6/Dofight/pull/17) regroupe la livraison. Appliquer la migration ciblée avant la fusion, après vérification de la révision, de la préversion et de la sauvegarde. Consigner le résultat sur la PR et contrôler l’alias public selon [Exploitation](docs/EXPLOITATION.md).
+**Livraison A4 du 21 décembre 2026.** [PR nº 17](https://github.com/Yatomi6/Dofight/pull/17) fusionnée après validation des deux jobs et de la préversion. Migration ciblée appliquée à 03 h 50 (Paris), schéma rechargé, mode normal et déploiement automatique contrôlés. Voir [le compte rendu](docs/EXPLOITATION.md). Les confirmations personnelles de récupération (A2) et le suivi périodique des sauvegardes (A3) restent ouverts.
 
 <a name="b"></a>
 
