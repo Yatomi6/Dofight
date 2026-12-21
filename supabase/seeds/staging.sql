@@ -177,4 +177,6 @@ values
   ('staging-combat-fictif-un', 'staging-succes-fictif', 'staging-donjon-fictif'),
   ('staging-combat-fictif-deux', 'staging-succes-fictif-deux', 'staging-donjon-fictif-deux');
 
+\ir staging-class-images.sql
+
 commit;

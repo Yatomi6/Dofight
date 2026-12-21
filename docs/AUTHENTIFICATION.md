@@ -45,7 +45,7 @@ Dans les deux environnements :
 
 ### Diagnostic du 21 décembre 2026
 
-Le départ OAuth renvoie un 302 vers Discord pour le client de test avec le bon retour Supabase. Discord refuse ensuite la redirection. Dans le portail développeur Discord, sélectionner l’application dont le Client ID correspond à celui du projet de staging. Dans OAuth2 → Redirects, enregistrer exactement `https://wcdldapphstxvqbctgni.supabase.co/auth/v1/callback` sans barre finale. Ne pas y mettre le retour Vercel. Conserver les autres environnements séparés.
+Le refus de redirection du 21 décembre a été résolu. La connexion et la reconnexion ont abouti sur le staging avec un profil et un combat publié. En cas de récidive, vérifier que le client de test dans Supabase correspond à l’application sélectionnée dans Discord. Dans OAuth2 → Redirects, enregistrer exactement `https://wcdldapphstxvqbctgni.supabase.co/auth/v1/callback` sans barre finale. Le retour vers Vercel se règle dans Supabase.
 
 Ouvrir une nouvelle connexion depuis la préproduction protégée, autoriser Discord puis vérifier le retour Supabase → Vercel → page demandée, la persistance après rechargement et la déconnexion. En cas de refus persistant, comparer le client dans la requête et dans le portail. Ne jamais copier le lien OAuth complet, les codes ou les cookies dans un ticket.
 
