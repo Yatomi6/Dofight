@@ -33,7 +33,7 @@ Chaque environnement (production et préproduction) utilise sa propre applicatio
 - **Staging** (`wcdldapphstxvqbctgni`, configuré le 20 décembre 2026) :
   - Site URL : `https://dofight-git-staging-yatomis-projects.vercel.app`
   - Redirect URLs : `https://dofight-git-staging-yatomis-projects.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` (le développement local pointe vers le staging).
-  - Provider e-mail désactivé. Provider Discord : à activer avec les identifiants de l’application Discord de test.
+  - Provider Discord : à activer avec les identifiants de l’application Discord de test (le provider e-mail est désactivé ci-dessous).
 
 Dans les deux environnements :
 
@@ -45,7 +45,7 @@ Dans les deux environnements :
 
 ## Administrateur
 
-Le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail et ses deux combats ont été supprimés. Pour ajouter ou retirer un administrateur, utiliser l’onglet « Administrateurs » de `/administration` (ou `public.admin_users` en SQL).
+En production, le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail et ses deux combats ont été supprimés. Pour ajouter ou retirer un administrateur, utiliser l’onglet « Administrateurs » de `/administration` (ou `public.admin_users` en SQL). En préproduction, l’administrateur est le compte fictif `[TEST] Administrateur` (`33333333-3333-4333-8333-333333333333`) créé par `supabase/seeds/staging.sql`.
 
 ## Vérification locale
 

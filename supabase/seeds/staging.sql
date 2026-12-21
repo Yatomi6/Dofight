@@ -1,9 +1,25 @@
 -- Données fictives de préproduction Dofight.
 -- À exécuter UNIQUEMENT sur le projet Supabase de préproduction (jamais en production) :
---   psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seeds/staging.sql
+--   set -a; . ./.env.staging.local; set +a
+--   PGPASSWORD="$STAGING_POSTGRES_PASSWORD" psql "postgresql://postgres.wcdldapphstxvqbctgni@aws-0-eu-west-3.pooler.supabase.com:5432/postgres" -v ON_ERROR_STOP=1 -f supabase/seeds/staging.sql
 -- Les comptes fictifs n'ont aucune identité Discord et ne permettent pas de se connecter.
 
 begin;
+
+-- Garde-fou : refuse la base si elle contient des comptes, profils ou donjons non fictifs.
+do $$
+begin
+  if exists (select 1 from auth.users where coalesce(email, '') not like '%@exemple.test') then
+    raise exception 'SEED_REFUSE : comptes réels détectés, ce script est réservé à la préproduction.';
+  end if;
+  if exists (select 1 from public.profiles where display_name not like '[TEST]%') then
+    raise exception 'SEED_REFUSE : profils non fictifs détectés, ce script est réservé à la préproduction.';
+  end if;
+  if exists (select 1 from public.encounters where id not like 'staging-%') then
+    raise exception 'SEED_REFUSE : catalogue non fictif détecté, ce script est réservé à la préproduction.';
+  end if;
+end
+$$;
 
 -- Deux auteurs fictifs et un administrateur fictif, clairement identifiables.
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
