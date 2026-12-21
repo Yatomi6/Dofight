@@ -71,6 +71,11 @@
 		</div>
 	</div>
 </header>
+{#if data.siteNotices.length}
+	<div class="site-banner" role="status">
+		{#each data.siteNotices as notice (notice)}<p>{notice}</p>{/each}
+	</div>
+{/if}
 <main data-sveltekit-reload={supportPage || undefined} id="contenu" class="container" tabindex="-1">
 	{@render children()}
 </main>

@@ -6,7 +6,12 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const next = safeNextPath(url.searchParams.get('next'));
 	if (await locals.getUser()) redirect(303, next);
-	return { callbackFailed: url.searchParams.has('erreur'), next };
+	return {
+		callbackFailed: url.searchParams.has('erreur'),
+		signupsSuspended: Boolean(locals.siteSettings?.suspendSignups),
+		signupBlocked: url.searchParams.has('inscriptions'),
+		next
+	};
 };
 
 export const actions: Actions = {

@@ -50,7 +50,8 @@
 	<p>
 		Les données du compte et les publications sont conservées jusqu’à leur suppression par l’utilisateur ou leur suppression pour modération. La suppression du compte efface le profil, les publications et les fichiers de captures de l’utilisateur. Les signalements qu’il a rédigés sont anonymisés (le lien avec le compte est supprimé) et conservés pour la modération ; ils sont supprimés avec le
 		combat concerné ou par un administrateur. Les timecodes qu’il a proposés ou validés sur les combats d’autres auteurs sont aussi anonymisés. Les journaux d’administration sont conservés <strong>{LEGAL_LOG_RETENTION}</strong> et peuvent contenir, pour les actions de modération antérieures, des copies de données te concernant (par exemple l’identifiant du compte auteur d’un signalement) ; la suppression
-		du compte n’y ajoute aucune entrée. Les entrées plus anciennes sont supprimées automatiquement chaque jour.
+		du compte n’y ajoute aucune entrée. Les entrées plus anciennes sont supprimées automatiquement chaque jour. Les copies de sauvegarde de la base et des fichiers de captures sont chiffrées et conservées dans un stockage indépendant à accès restreint : copies quotidiennes pendant 30 jours et copies hebdomadaires pendant trois mois (environ 14 copies). Une donnée supprimée du service peut donc subsister
+		dans ces copies chiffrées jusqu’à l’expiration de la durée applicable ; elle n’est pas utilisée pour le service courant et n’est restaurée qu’en cas d’incident technique, après réapplication des suppressions intervenues depuis la copie.
 	</p>
 	<h2>Cookies</h2>
 	<p>

@@ -17,7 +17,8 @@ const TABLE_LABELS: Record<string, string> = {
 	admin_users: 'Administrateurs',
 	guide_entries: 'Contributions aux guides',
 	fight_timestamps: 'Timecodes',
-	saved_filters: 'Filtres enregistrés'
+	saved_filters: 'Filtres enregistrés',
+	site_settings: 'Réglages du site'
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -64,7 +65,14 @@ const FIELD_LABELS: Record<string, string> = {
 	read_at: 'Lu le',
 	follower_id: 'Abonné',
 	user_id: 'Compte',
-	ban_reason: 'Motif de suspension'
+	ban_reason: 'Motif de suspension',
+	global_message: 'Message global',
+	maintenance_mode: 'Mode de maintenance',
+	suspend_signups: 'Inscriptions suspendues',
+	suspend_publications: 'Publications suspendues',
+	suspend_screenshots: 'Captures suspendues',
+	suspend_ads: 'Annonces suspendues',
+	updated_by: 'Modifié par'
 };
 
 const HIDDEN_FIELDS = new Set(['id', 'created_at', 'updated_at']);

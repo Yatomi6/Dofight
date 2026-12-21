@@ -27,6 +27,7 @@ Dofight est une bibliothèque communautaire de combats de donjon de DOFUS. Utili
 | Recherche, publication, guides, compte          | [Fonctionnalités](docs/FONCTIONNALITES.md), [API](docs/API.md)                 |
 | Discord, administration et signalements         | [Authentification](docs/AUTHENTIFICATION.md), [modération](docs/MODERATION.md) |
 | Données personnelles, publicités et déploiement | [Légal](docs/LEGAL.md), [exploitation](docs/EXPLOITATION.md)                   |
+| Accès, récupération et protection de `main`     | [Accès](docs/ACCES.md), [sauvegardes](docs/SAUVEGARDES.md)                     |
 | Tests, accessibilité et mobile                  | [Qualité](docs/QUALITE.md), [CI](.github/workflows/ci.yml)                     |
 
 ## Conventions d’implémentation
@@ -44,5 +45,6 @@ Dofight est une bibliothèque communautaire de combats de donjon de DOFUS. Utili
 - Couvrir les changements de logique et les actions serveur avec Vitest, les parcours critiques avec Playwright. Vérifier la page ou l’API modifiée. Inspecter les écarts visuels avant de mettre à jour les captures de référence.
 - Après modification applicative, exécuter `npm run check` (zéro erreur et avertissement), `npm test` puis `npm run build`. Vérifier `npm run lint` et `npm run format:check`. La CI contrôle aussi `npm run test:coverage`, `npm run audit:deps` et `npm run test:db`.
 - Actualiser les documents concernés et le suivi dans `TODO.md`. Réserver ce fichier aux consignes durables. Garder les détails techniques dans les références du tableau.
-- Examiner le diff et exécuter `git diff --check`. Résoudre les échecs avant publication. Une fois le travail vérifié, committer uniquement les changements concernés et pousser immédiatement sur la branche de travail ou `main`, sans attendre de demande séparée. Ne jamais forcer le push.
-- Sur `main`, vérifier le déploiement automatique avant d’en lancer un autre. Si un déploiement manuel est nécessaire, utiliser `npx --no-install vercel deploy --prod --yes`. Contrôler [la santé en production](https://dofight.vercel.app/api/health) avec `ok: true` et `database: "ok"`, puis les pages modifiées. Signaler les limites des vérifications et tout blocage restant.
+- Examiner le diff et exécuter `git diff --check`. Résoudre les échecs avant publication. Une fois le travail vérifié, committer uniquement les changements concernés et pousser immédiatement sur la branche de travail, sans attendre de demande séparée. Ne jamais forcer le push.
+- La branche `main` est protégée depuis le 21 décembre 2026 (ruleset « Protéger main ») : ne jamais pousser directement, forcer ou supprimer `main`. Pour intégrer un changement, ouvrir une pull request, attendre les jobs `check` et `database` verts, relire la préversion Vercel, puis fusionner le seul commit validé (squash ou rebase). En cas de contrôle en échec, corriger la branche avant toute fusion.
+- Sur `main`, vérifier le déploiement automatique du commit fusionné avant d’en lancer un autre. Si un déploiement manuel est nécessaire, utiliser `npx --no-install vercel deploy --prod --yes`. Contrôler [la santé en production](https://dofight.vercel.app/api/health) avec `ok: true` et `database: "ok"`, puis les pages modifiées. Signaler les limites des vérifications et tout blocage restant.

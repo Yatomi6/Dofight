@@ -728,4 +728,139 @@ describe('contrat PostgreSQL réel', () => {
 		`);
 		expect(output).toBe('OK');
 	});
+
+	it('applique les modes de maintenance et les suspensions ciblées', () => {
+		expectOk(`
+			${usersAndCatalogue}
+			${fightFixture('combat-public', true)}
+			${asRole('anon')}
+			do $$
+			declare v_mode text;
+			begin
+				select maintenance_mode into v_mode from public.site_settings where id;
+				if v_mode is null then raise exception 'SETTINGS_NOT_READABLE'; end if;
+				begin
+					update public.site_settings set global_message = 'test';
+					raise exception 'ANON_SETTINGS_UPDATE';
+				exception when insufficient_privilege then null;
+				end;
+			end $$;
+			${asRole('authenticated', USER_A)}
+			do $$
+			declare v_rows integer;
+			begin
+				update public.site_settings set global_message = 'Usurpé';
+				get diagnostics v_rows = row_count;
+				if v_rows <> 0 then raise exception 'NON_ADMIN_SETTINGS_UPDATE'; end if;
+			end $$;
+			reset role;
+			update public.site_settings set maintenance_mode = 'read_only';
+			${asRole('authenticated', USER_A)}
+			do $$
+			begin
+				begin
+					insert into public.fight_favorites (user_id, fight_id) values ('${USER_A}', 'combat-public');
+					raise exception 'READ_ONLY_FAVORITE_ALLOWED';
+				exception when others then
+					if sqlerrm <> 'SERVICE_READ_ONLY' then raise; end if;
+				end;
+				begin
+					insert into public.saved_filters (user_id, name, query) values ('${USER_A}', 'Filtre', 'q=cra');
+					raise exception 'READ_ONLY_FILTER_ALLOWED';
+				exception when others then
+					if sqlerrm <> 'SERVICE_READ_ONLY' then raise; end if;
+				end;
+				begin
+					perform public.create_fight('donjon-test', 5, 120, 'https://example.test/video', 'Description du combat', '3.8.4.9', '[{"class_id":"cra","level":200}]'::jsonb, '{}'::text[]);
+					raise exception 'READ_ONLY_CREATE_ALLOWED';
+				exception when others then
+					if sqlerrm <> 'SERVICE_READ_ONLY' then raise; end if;
+				end;
+			end $$;
+			${asRole('authenticated', ADMIN)}
+			do $$
+			declare v_rows integer;
+			begin
+				update public.fights set published = false where id = 'combat-public';
+				get diagnostics v_rows = row_count;
+				if v_rows <> 1 then raise exception 'ADMIN_READ_ONLY_BLOCKED'; end if;
+				update public.site_settings set maintenance_mode = 'normal';
+				if (select maintenance_mode from public.site_settings where id) <> 'normal' then raise exception 'ADMIN_SETTINGS_UPDATE'; end if;
+			end $$;
+			reset role;
+			do $$
+			begin
+				if (select count(*) from public.admin_audit_log where table_name = 'site_settings' and action = 'UPDATE') < 1 then raise exception 'AUDIT_SETTINGS'; end if;
+				update public.site_settings set suspend_signups = true, suspend_publications = true, suspend_screenshots = true, suspend_ads = true;
+			end $$;
+			insert into auth.users (id, email) values ('44444444-4444-4444-8444-444444444444', 'nouveau@example.test');
+			${asRole('authenticated', '44444444-4444-4444-8444-444444444444')}
+			do $$
+			begin
+				begin
+					insert into public.profiles (id, display_name) values ('44444444-4444-4444-8444-444444444444', 'Nouveau');
+					raise exception 'SIGNUP_ALLOWED';
+				exception when others then
+					if sqlerrm <> 'SIGNUPS_SUSPENDED' then raise; end if;
+				end;
+			end $$;
+			${asRole('authenticated', USER_A)}
+			do $$
+			declare v_rows integer;
+			begin
+				update public.profiles set bio = 'Bio pendant suspension' where id = '${USER_A}';
+				get diagnostics v_rows = row_count;
+				if v_rows <> 1 then raise exception 'PROFILE_EDIT_BLOCKED'; end if;
+				begin
+					perform public.create_fight('donjon-test', 5, 120, 'https://example.test/video', 'Description du combat', '3.8.4.9', '[{"class_id":"cra","level":200}]'::jsonb, '{}'::text[]);
+					raise exception 'PUBLICATION_ALLOWED';
+				exception when others then
+					if sqlerrm <> 'PUBLICATIONS_SUSPENDED' then raise; end if;
+				end;
+				begin
+					insert into public.fight_screenshots (fight_id, storage_path, kind, caption, position) values ('combat-public', '${USER_A}/combat-public/x.png', 'autre', 'Capture', 0);
+					raise exception 'SCREENSHOT_ALLOWED';
+				exception when others then
+					if sqlerrm <> 'SCREENSHOTS_SUSPENDED' then raise; end if;
+				end;
+				begin
+					insert into storage.objects (bucket_id, name) values ('fight-screenshots', '${USER_A}/combat-public/x.png');
+					raise exception 'STORAGE_ALLOWED';
+				exception when others then
+					if sqlerrm <> 'SCREENSHOTS_SUSPENDED' then raise; end if;
+				end;
+			end $$;
+			reset role;
+			delete from public.support_entries;
+			insert into public.support_entries (kind, title, url) values ('link', 'Lien soutien', 'https://example.test/lien');
+			insert into public.support_entries (kind, title, url, image_url) values ('ad', 'Annonce', 'https://example.test/pub', 'https://example.test/pub.png');
+			${asRole('anon')}
+			do $$
+			begin
+				if (select count(*) from public.support_entries) <> 1 then raise exception 'ADS_POLICY'; end if;
+				if exists (select 1 from public.support_entries where kind = 'ad') then raise exception 'AD_VISIBLE_WHILE_SUSPENDED'; end if;
+			end $$;
+			reset role;
+			update public.site_settings set suspend_ads = false;
+			${asRole('anon')}
+			do $$
+			begin
+				if (select count(*) from public.support_entries where kind = 'ad') <> 1 then raise exception 'AD_HIDDEN_AFTER_RESUME'; end if;
+			end $$;
+			reset role;
+			update public.site_settings set suspend_signups = false, suspend_publications = false, suspend_screenshots = false, maintenance_mode = 'full';
+			${asRole('authenticated', USER_A)}
+			do $$
+			begin
+				begin
+					insert into public.fight_favorites (user_id, fight_id) values ('${USER_A}', 'combat-public');
+					raise exception 'FULL_WRITE_ALLOWED';
+				exception when others then
+					if sqlerrm <> 'SERVICE_MAINTENANCE' then raise; end if;
+				end;
+			end $$;
+			reset role;
+			update public.site_settings set maintenance_mode = 'normal';
+		`);
+	});
 });

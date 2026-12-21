@@ -7,6 +7,7 @@ import { listFavoriteFights } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
 import { countUnreadNotifications, listFollowedAuthors, listUserNotifications } from '#lib/server/follows.js';
 import { isAdmin } from '#lib/server/admin.js';
+import { scopeBlockMessage, writeBlockMessageFromError } from '#lib/server/siteSettings.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const profileRowSchema = z.object({
@@ -137,8 +138,10 @@ const fightIdSchema = z
 	.regex(/^[a-z0-9-]+$/)
 	.max(100);
 
-function profileSaveError(code: string | null | undefined) {
-	if (code === '23505') {
+function profileSaveError(failure: { code?: string | null; message?: string | null } | null | undefined) {
+	const blocked = writeBlockMessageFromError(failure?.message);
+	if (blocked) return fail(503, { message: blocked, error: true });
+	if (failure?.code === '23505') {
 		return fail(409, { message: 'Ce pseudo est déjà pris. Choisis-en un autre.', error: true });
 	}
 	return fail(503, { message: 'Impossible d’enregistrer le profil. Réessaie plus tard.', error: true });
@@ -161,10 +164,12 @@ export const actions: Actions = {
 			links: result.data.links
 		};
 		const updated = await locals.supabase.from('profiles').update(profileFields).eq('id', user.id).select('id');
-		if (updated.error) return profileSaveError(updated.error.code);
+		if (updated.error) return profileSaveError(updated.error);
 		if (!updated.data?.length) {
+			const signupBlock = scopeBlockMessage(locals.siteSettings, 'signups');
+			if (signupBlock) return fail(503, { message: signupBlock, error: true });
 			const inserted = await locals.supabase.from('profiles').insert({ id: user.id, ...profileFields });
-			if (inserted.error) return profileSaveError(inserted.error.code);
+			if (inserted.error) return profileSaveError(inserted.error);
 		}
 		return { message: 'Profil enregistré.' };
 	},
@@ -210,7 +215,7 @@ export const actions: Actions = {
 		const { data: owned } = await locals.supabase.from('fights').select('id').eq('id', parsed.data.id).eq('author_id', user.id).maybeSingle();
 		const paths = owned ? await listFightScreenshotPaths(locals.supabase, [parsed.data.id]) : [];
 		const { error } = await locals.supabase.from('fights').delete().eq('id', parsed.data.id).eq('author_id', user.id);
-		if (error) return fail(503, { message: 'Impossible de supprimer la publication. Réessaie plus tard.' });
+		if (error) return fail(503, { message: writeBlockMessageFromError(error.message) ?? 'Impossible de supprimer la publication. Réessaie plus tard.' });
 		resetAllDungeonBadgesCache();
 		await removeStoragePaths(locals.supabase, paths);
 		return { message: 'Publication supprimée.' };

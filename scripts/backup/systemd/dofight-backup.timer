@@ -1,0 +1,10 @@
+[Unit]
+Description=Copie quotidienne de Dofight avec rattrapage à la prochaine session
+
+[Timer]
+OnCalendar=*-*-* 18:15:00 Europe/Paris
+Persistent=true
+RandomizedDelaySec=180
+
+[Install]
+WantedBy=timers.target

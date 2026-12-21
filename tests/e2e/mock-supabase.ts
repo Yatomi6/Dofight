@@ -1200,6 +1200,10 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				await readTableRows(request, response, state.supportEntries, params);
 				return;
 			}
+			if (table === 'site_settings') {
+				send(response, 200, [{ id: true, global_message: '', maintenance_mode: 'normal', suspend_signups: false, suspend_publications: false, suspend_screenshots: false, suspend_ads: false }]);
+				return;
+			}
 			if (table === 'classes') {
 				await readTableRows(request, response, CLASSES, params);
 				return;

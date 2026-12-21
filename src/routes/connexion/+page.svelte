@@ -26,5 +26,7 @@
 		</form>
 		{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
 		{#if data.callbackFailed}<p class="notice" role="alert">La connexion avec Discord a échoué ou a été annulée. Réessaie.</p>{/if}
+		{#if data.signupBlocked}<p class="notice" role="alert">Les inscriptions sont temporairement suspendues : la création d’un nouveau compte est bloquée. Les comptes existants peuvent toujours se connecter.</p>{/if}
+		{#if data.signupsSuspended && !data.signupBlocked}<p class="notice" role="status">Les inscriptions sont temporairement suspendues. Les comptes existants peuvent toujours se connecter.</p>{/if}
 	{/if}
 </section>

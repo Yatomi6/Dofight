@@ -14,25 +14,44 @@ Dofight utilise uniquement Discord (OAuth 2.0 via Supabase Auth) pour créer les
 
 Le provider Discord de Supabase demande par défaut les scopes `identify` et `email` : Supabase Auth peut donc recevoir l’adresse e-mail associée au compte Discord pour l’authentification. Dofight ne l’affiche pas et ne l’utilise pas dans ses fonctionnalités.
 
-## Configuration Discord (une fois)
+## Configuration Discord (une fois par environnement)
 
-1. Créer une application sur <https://discord.com/developers/applications> (nom Dofight).
+Chaque environnement (production et préproduction) utilise sa propre application Discord : ne jamais réutiliser l’application de production pour le staging.
+
+- **Production** (projet Supabase `dofight-db`, `kxjwnauxlysevrqeozfv`) : application Discord « Dofight » ; URL de redirection Supabase `https://kxjwnauxlysevrqeozfv.supabase.co/auth/v1/callback`.
+- **Staging** (projet Supabase `dofight-staging`, `wcdldapphstxvqbctgni`) : application Discord de test distincte (par exemple « Dofight Staging ») ; URL de redirection Supabase `https://wcdldapphstxvqbctgni.supabase.co/auth/v1/callback`. Le Client ID et le Client Secret ne se mettent que dans le tableau de bord Supabase du staging, jamais dans le dépôt ni dans une variable publique.
+
+1. Créer l’application sur <https://discord.com/developers/applications>.
 2. Dans **OAuth2**, copier le **Client ID** et générer le **Client Secret**.
-3. Ajouter l’URL de redirection Supabase : `https://kxjwnauxlysevrqeozfv.supabase.co/auth/v1/callback` (adapter si le domaine du projet Supabase diffère).
+3. Ajouter l’URL de redirection Supabase de l’environnement (ci-dessus).
 
-## Configuration Supabase (une fois)
+## Configuration Supabase (une fois par environnement)
+
+- **Production** (`kxjwnauxlysevrqeozfv`) :
+  - Site URL : `https://dofight.vercel.app`
+  - Redirect URLs : `https://dofight.vercel.app/auth/callback` et `http://localhost:5173/auth/callback`.
+- **Staging** (`wcdldapphstxvqbctgni`, configuré le 20 décembre 2026) :
+  - Site URL : `https://dofight-git-staging-yatomis-projects.vercel.app`
+  - Redirect URLs : `https://dofight-git-staging-yatomis-projects.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` (le développement local pointe vers le staging).
+  - Provider Discord activé. Les identifiants clients des deux environnements sont distincts.
+
+Dans les deux environnements :
 
 1. **Authentication → Providers → Discord** : activer le provider, renseigner le Client ID et le Client Secret, puis enregistrer.
-2. **Authentication → URL Configuration** :
-   - Site URL : `https://dofight.vercel.app`
-   - Redirect URLs : `https://dofight.vercel.app/auth/callback` et `http://localhost:5173/auth/callback` pour le développement. Ces deux URL exactes suffisent : le chemin de retour `next` passe par le cookie court et non par `redirect_to`.
-3. **Authentication → Sign In / Providers** : désactiver le provider e-mail pour n’autoriser que Discord. Le code n’utilise plus ni mot de passe ni OTP e-mail.
+2. **Authentication → URL Configuration** : ces URL exactes suffisent, car le chemin de retour `next` passe par le cookie court et non par `redirect_to` ; le flux PKCE et la validation `safeNextPath` sont gérés par l’application.
+3. **Authentication → Sign In / Providers** : désactiver le provider e-mail pour n’autoriser que Discord. Le code n’utilise ni mot de passe ni OTP e-mail.
 4. Aucun SMTP personnalisé n’est nécessaire : Dofight n’envoie pas d’e-mails liés aux comptes.
-5. Vérifier le parcours réel avec un compte Discord de test : connexion → pseudo → publication → suppression de compte.
+5. Sur le staging uniquement, vérifier connexion, pseudo, publication et suppression selon D1.
+
+### Diagnostic du 21 décembre 2026
+
+Le refus de redirection du 21 décembre a été résolu. La connexion et la reconnexion ont abouti sur le staging avec un profil et un combat publié. En cas de récidive, vérifier que le client de test dans Supabase correspond à l’application sélectionnée dans Discord. Dans OAuth2 → Redirects, enregistrer exactement `https://wcdldapphstxvqbctgni.supabase.co/auth/v1/callback` sans barre finale. Le retour vers Vercel se règle dans Supabase.
+
+Ouvrir une nouvelle connexion depuis la préproduction protégée, autoriser Discord puis vérifier le retour Supabase → Vercel → page demandée, la persistance après rechargement et la déconnexion. En cas de refus persistant, comparer le client dans la requête et dans le portail. Ne jamais copier le lien OAuth complet, les codes ou les cookies dans un ticket.
 
 ## Administrateur
 
-Le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail et ses deux combats ont été supprimés. Pour ajouter ou retirer un administrateur, utiliser l’onglet « Administrateurs » de `/administration` (ou `public.admin_users` en SQL).
+En production, le compte Discord du propriétaire (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail et ses deux combats ont été supprimés. Pour ajouter ou retirer un administrateur, utiliser l’onglet « Administrateurs » de `/administration` (ou `public.admin_users` en SQL). En préproduction, l’administrateur est le compte fictif `[TEST] Administrateur` créé par `supabase/seeds/staging.sql`. La récupération d’accès et le relais de confiance sont décrits dans `docs/ACCES.md`.
 
 ## Vérification locale
 

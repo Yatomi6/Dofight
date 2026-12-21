@@ -2,12 +2,13 @@
 
 ## Accès administrateur
 
-Le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail a été supprimé avec ses deux combats. Pour ajouter un autre administrateur : se connecter via Discord, récupérer l’identifiant du compte dans l’onglet « Utilisateurs » de `/administration`, puis l’ajouter dans l’onglet « Administrateurs ». Un administrateur accède à `/administration` depuis le lien « Gérer le catalogue et la modération » de « Mon compte ».
+Le compte Discord du propriétaire (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail a été supprimé avec ses deux combats. Pour ajouter un autre administrateur : se connecter via Discord, récupérer l’identifiant du compte dans l’onglet « Utilisateurs » de `/administration`, puis l’ajouter dans l’onglet « Administrateurs ». Un administrateur accède à `/administration` depuis le lien « Gérer le catalogue et la modération » de « Mon compte ». La récupération d’accès et le relais de confiance sont décrits dans `docs/ACCES.md`.
 
 Un administrateur ne peut pas se retirer lui-même ni se suspendre lui-même (garde-fou dans l'interface).
 
 ## Onglets de `/administration`
 
+- **Site** : message global et modes de maintenance (`normal`, `lecture seule`, `maintenance complète`) et suspensions ciblées des inscriptions, publications, captures et annonces (publicités de `/soutenir`). Chaque enregistrement est inscrit au Journal ; procédure dans `docs/EXPLOITATION.md`.
 - **Publications** : liste paginée (100 par page) de toutes les publications (y compris masquées), auteur, date, nombre de signalements ouverts. Boutons : Voir, Masquer / Publier (modère la visibilité), Supprimer (définitif ; les captures du combat dans le bucket `fight-screenshots` sont supprimées aussi).
 - **Signalements** : liste paginée (100 par page) des signalements avec tous les motifs choisis (erreur de données, contenu inapproprié, hors sujet, harcèlement), message, auteur, état du combat. Les signalements d'un compte supprimé restent visibles avec la mention « Compte supprimé » (anonymisés). Boutons : Voir, Marquer traité, Rejeter.
 - **Utilisateurs** : profils, nombre de publications, statut admin/suspendu, identifiant. Boutons : Suspendre (avec motif), Réactiver.
