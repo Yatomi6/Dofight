@@ -1,0 +1,92 @@
+name: Sauvegardes
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sauvegardes
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BACKUP_LABEL: production
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      BACKUP_S3_URI: ${{ vars.BACKUP_S3_URI }}
+      BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
+      BACKUP_S3_REGION: ${{ vars.BACKUP_S3_REGION }}
+      BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+      SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
+      SUPABASE_STORAGE_S3_ENDPOINT: ${{ vars.SUPABASE_STORAGE_S3_ENDPOINT }}
+      SUPABASE_STORAGE_S3_REGION: ${{ vars.SUPABASE_STORAGE_S3_REGION }}
+      SUPABASE_STORAGE_S3_ACCESS_KEY_ID: ${{ secrets.SUPABASE_STORAGE_S3_ACCESS_KEY_ID }}
+      SUPABASE_STORAGE_S3_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_STORAGE_S3_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer les outils de sauvegarde
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends age jq postgresql-common ca-certificates curl
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          pg_dump --version
+          age --version
+          aws --version || { sudo apt-get install -y --no-install-recommends awscli; aws --version; }
+      - name: Sauvegarder la base et les fichiers chiffrés
+        run: bash scripts/backup/backup.sh
+
+  verify:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BACKUP_LOCAL_DIR: ''
+      BACKUP_S3_URI: ${{ vars.BACKUP_S3_URI }}
+      BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
+      BACKUP_S3_REGION: ${{ vars.BACKUP_S3_REGION }}
+      BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer les outils de vérification
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends jq ca-certificates curl
+          aws --version || { sudo apt-get install -y --no-install-recommends awscli; aws --version; }
+      - name: Vérifier la dernière sauvegarde quotidienne
+        run: bash scripts/backup/verify.sh
+
+  alert:
+    needs: [backup, verify]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Envoyer l'alerte facultative
+        env:
+          BACKUP_ALERT_WEBHOOK_URL: ${{ secrets.BACKUP_ALERT_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BACKUP_ALERT_WEBHOOK_URL" ]; then
+            echo "Aucun webhook BACKUP_ALERT_WEBHOOK_URL configuré : l'échec reste notifié par GitHub Actions."
+            exit 0
+          fi
+          case "$BACKUP_ALERT_WEBHOOK_URL" in
+            https://*) ;;
+            *) echo "URL de webhook invalide (https requis)." >&2; exit 1 ;;
+          esac
+          curl --fail --silent --show-error --max-time 15 \
+            -H 'Content-Type: application/json' \
+            -d '{"content":"[Dofight] Sauvegarde quotidienne absente, incomplète ou en échec. Vérifier le workflow Sauvegardes sur GitHub Actions.","allowed_mentions":{"parse":[]}}' \
+            "$BACKUP_ALERT_WEBHOOK_URL" >/dev/null

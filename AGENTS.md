@@ -27,6 +27,7 @@ Dofight est une bibliothèque communautaire de combats de donjon de DOFUS. Utili
 | Recherche, publication, guides, compte          | [Fonctionnalités](docs/FONCTIONNALITES.md), [API](docs/API.md)                 |
 | Discord, administration et signalements         | [Authentification](docs/AUTHENTIFICATION.md), [modération](docs/MODERATION.md) |
 | Données personnelles, publicités et déploiement | [Légal](docs/LEGAL.md), [exploitation](docs/EXPLOITATION.md)                   |
+| Accès, récupération et protection de `main`     | [Accès](docs/ACCES.md), [sauvegardes](docs/SAUVEGARDES.md)                     |
 | Tests, accessibilité et mobile                  | [Qualité](docs/QUALITE.md), [CI](.github/workflows/ci.yml)                     |
 
 ## Conventions d’implémentation

@@ -45,7 +45,7 @@ Dans les deux environnements :
 
 ## Administrateur
 
-En production, le compte Discord `4a1735ee-ae85-477e-8394-3c6ae8a9c3f8` (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail et ses deux combats ont été supprimés. Pour ajouter ou retirer un administrateur, utiliser l’onglet « Administrateurs » de `/administration` (ou `public.admin_users` en SQL). En préproduction, l’administrateur est le compte fictif `[TEST] Administrateur` (`33333333-3333-4333-8333-333333333333`) créé par `supabase/seeds/staging.sql`.
+En production, le compte Discord du propriétaire (profil `Yatomi6`) est l’unique membre de `public.admin_users`. L’ancien compte e-mail et ses deux combats ont été supprimés. Pour ajouter ou retirer un administrateur, utiliser l’onglet « Administrateurs » de `/administration` (ou `public.admin_users` en SQL). En préproduction, l’administrateur est le compte fictif `[TEST] Administrateur` créé par `supabase/seeds/staging.sql`. La récupération d’accès et le relais de confiance sont décrits dans `docs/ACCES.md`.
 
 ## Vérification locale
 
