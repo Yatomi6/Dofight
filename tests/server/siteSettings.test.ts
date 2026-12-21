@@ -72,6 +72,9 @@ describe('réglages du site et modes de maintenance', () => {
 		expect(isFullMaintenanceBlocked({ ...base, mode: 'full' }, '/administration', true)).toBe(false);
 		expect(isFullMaintenanceBlocked({ ...base, mode: 'full' }, '/api/health', false)).toBe(false);
 		expect(isFullMaintenanceBlocked({ ...base, mode: 'full' }, '/_app/immutable/app.js', false)).toBe(false);
+		expect(isFullMaintenanceBlocked({ ...base, mode: 'full' }, '/maintenance.css', false)).toBe(false);
+		expect(isFullMaintenanceBlocked({ ...base, mode: 'full' }, '/connexion', false)).toBe(false);
+		expect(isFullMaintenanceBlocked({ ...base, mode: 'full' }, '/auth/callback', false)).toBe(false);
 		expect(isFullMaintenanceBlocked({ ...base, mode: 'read_only' }, '/combats', false)).toBe(false);
 		expect(needsAdminCheckForRequest({ ...base, mode: 'full' }, 'GET', '/administration')).toBe(true);
 		expect(needsAdminCheckForRequest({ ...base, mode: 'read_only' }, 'POST', '/administration')).toBe(true);

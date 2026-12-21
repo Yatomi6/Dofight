@@ -1,17 +1,28 @@
 import { createServerClient } from '@supabase/ssr';
 import { dev } from '$app/env';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY, ERROR_WEBHOOK_URL } from '$app/env/private';
-import { error } from '@sveltejs/kit';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { hasAuthSessionCookie, isDiscordUser } from '#lib/auth.js';
 import { buildContentSecurityPolicy, extendContentSecurityPolicy, type CspExtraOptions } from '#lib/csp.js';
 import { isAdmin } from '#lib/server/admin.js';
 import { reportServerError, serverErrorSummary } from '#lib/server/monitoring.js';
 import { enforceFormRateLimit } from '#lib/server/rateLimit.js';
-import { DEFAULT_SITE_SETTINGS, isFullMaintenanceBlocked, loadSiteSettings, maintenancePageMessage, needsAdminCheckForRequest, writeBlockMessageForRequest } from '#lib/server/siteSettings.js';
+import { DEFAULT_SITE_SETTINGS, isFullMaintenanceBlocked, loadSiteSettings, maintenancePageMessage, needsAdminCheckForRequest, renderRestrictionPage, writeBlockMessageForRequest } from '#lib/server/siteSettings.js';
 
 function isLocalSupabase(supabaseUrl: string): boolean {
 	return /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(supabaseUrl);
+}
+
+function restrictionResponse(title: string, message: string, pathname: string, supabaseUrl: string, hasSupabase: boolean, secure: boolean): Response {
+	const response = new Response(renderRestrictionPage(title, message), {
+		status: 503,
+		headers: {
+			'content-type': 'text/html; charset=utf-8',
+			'cache-control': 'no-store',
+			'retry-after': '300'
+		}
+	});
+	return applySecurityHeaders(response, pathname, supabaseUrl, hasSupabase, secure);
 }
 
 function applySecurityHeaders(response: Response, pathname: string, supabaseUrl: string, hasSupabase: boolean, secure: boolean): Response {
@@ -79,21 +90,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const checkAdmin = () => (adminPromise ??= (async () => Boolean(supabase && (await event.locals.getUser()) && (await isAdmin(event.locals))))());
 	const isAdminUser = needsAdminCheckForRequest(settings, method, pathname) ? await checkAdmin() : false;
 	if (isFullMaintenanceBlocked(settings, pathname, isAdminUser)) {
-		const message = maintenancePageMessage(settings);
-		event.locals.suppressErrorAlert = true;
-		throw error(503, message);
+		return restrictionResponse('Maintenance en cours', maintenancePageMessage(settings), pathname, url ?? '', Boolean(supabase), secure);
 	}
 	const writeBlock = writeBlockMessageForRequest({ settings, method, pathname, search: event.url.searchParams, isAdminUser });
 	if (writeBlock) {
-		event.locals.suppressErrorAlert = true;
-		throw error(503, writeBlock);
+		return restrictionResponse('Modification temporairement indisponible', writeBlock, pathname, url ?? '', Boolean(supabase), secure);
 	}
 	const response = await resolve(event);
 	return applySecurityHeaders(response, pathname, url ?? '', Boolean(supabase), secure);
 };
 
 export const handleError: HandleServerError = async ({ kind, error, event }) => {
-	if (event.locals.suppressErrorAlert) return;
 	const summary = serverErrorSummary(kind, error);
 	if (!summary) return;
 	try {

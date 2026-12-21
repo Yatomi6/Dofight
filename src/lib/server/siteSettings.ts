@@ -99,14 +99,44 @@ export function scopeBlockMessage(settings: SiteSettings | undefined, scope: 'si
 }
 
 export function isAssetPath(pathname: string): boolean {
-	return pathname.startsWith('/_app/') || pathname === '/favicon.ico' || pathname === '/favicon.svg' || pathname.startsWith('/.well-known/');
+	return pathname.startsWith('/_app/') || pathname === '/favicon.ico' || pathname === '/favicon.svg' || pathname === '/maintenance.css' || pathname.startsWith('/.well-known/');
 }
 
 export function isFullMaintenanceBlocked(settings: SiteSettings, pathname: string, isAdminUser: boolean): boolean {
 	if (settings.mode !== 'full') return false;
 	if (pathname === '/api/health' || isAssetPath(pathname)) return false;
+	// La connexion reste ouverte pour que l’administrateur puisse se reconnecter et rétablir le service.
+	if (pathname === '/connexion' || pathname.startsWith('/auth/')) return false;
 	if (isAdminUser && (pathname === '/administration' || pathname.startsWith('/administration/'))) return false;
 	return true;
+}
+
+export function escapeHtml(value: string): string {
+	return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// Page HTML autonome renvoyée en 503 (maintenance complète ou écriture bloquée).
+// Aucun script ; seule la feuille de style statique /maintenance.css est chargée.
+export function renderRestrictionPage(title: string, message: string): string {
+	return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${escapeHtml(title)} — Dofight</title>
+<link rel="stylesheet" href="/maintenance.css">
+</head>
+<body>
+<main class="maintenance-card">
+<p class="maintenance-brand">Dofight<span>.</span></p>
+<h1>${escapeHtml(title)}</h1>
+<p>${escapeHtml(message)}</p>
+<p class="maintenance-actions"><a href="/">Réessayer</a><a href="/combats">Voir les combats</a></p>
+</main>
+</body>
+</html>
+`;
 }
 
 export function needsAdminCheckForRequest(settings: SiteSettings, method: string, pathname: string): boolean {

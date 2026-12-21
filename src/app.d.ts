@@ -7,7 +7,6 @@ declare global {
 			supabase: SupabaseClient | null;
 			getUser: () => Promise<User | null>;
 			siteSettings?: SiteSettings;
-			suppressErrorAlert?: boolean;
 		}
 	}
 }
