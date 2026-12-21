@@ -1,0 +1,6 @@
+[Unit]
+Description=Signaler un échec de sauvegarde Dofight
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send --urgency=critical "Dofight" "Échec de la sauvegarde. Vérifier la connexion Vercel, le réseau, le stockage et la date de la dernière copie."

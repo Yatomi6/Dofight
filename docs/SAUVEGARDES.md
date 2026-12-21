@@ -1,6 +1,36 @@
 # Sauvegardes et restauration
 
-Étape A3 de la [feuille de route](../roadmap.md). Objectifs validés par cette procédure : moins de 4 h d’indisponibilité (RTO) et 24 h de perte maximale (RPO). Les sauvegardes sont chiffrées avant de quitter le serveur d’exécution et déposées vers un stockage indépendant à accès limité. Aucun secret n’est présent dans le dépôt.
+Étape A3 de la [feuille de route](../roadmap.md). Objectifs à mesurer à chaque exercice : moins de 4 h d’indisponibilité (RTO) et 24 h de perte maximale (RPO). Les archives sont chiffrées sur le poste avant stockage. Le résumé technique reste en clair dans le répertoire privé. Aucun secret n’est présent dans le dépôt.
+
+## Mode actif — copie sur le poste sans abonnement
+
+Le poste conserve une copie indépendante de Supabase et Vercel. Il ne faut ni carte bancaire ni serveur public. Le compte utilisateur doit pouvoir ouvrir sa session, accéder au réseau et renouveler si nécessaire sa connexion Vercel. L’objectif de 24 h dépend de la disponibilité du poste. Le disque et la clé locale peuvent être perdus ensemble. Conserver une copie protégée de la clé et des archives sur un autre support hors ligne.
+
+- Le minuteur utilisateur lance `dofight-backup.service` chaque jour vers 18 h 15 (Europe/Paris, décalage aléatoire de trois minutes). Une échéance manquée est rattrapée au prochain démarrage du minuteur. Aucun réveil de la machine. En cas d’échec, une notification de bureau est tentée. Pas d’alerte sur machine éteinte.
+- Les unités se trouvent dans `~/.config/systemd/user/`. La copie relue des scripts et des outils se trouve dans `~/.local/share/dofight-backup/`. Les mises à jour du dépôt ne modifient pas automatiquement cette installation. Le service utilise uniquement la clé publique age, le lien du projet Vercel, la session du propriétaire et les outils installés sur le poste.
+- `poste.sh --production` vérifie la destination PostgreSQL et demande une session en lecture seule. La lecture S3 utilise la clé anonyme du projet et la politique de lecture publique des captures. Si le bucket devient privé, remplacer cet accès par une identité limitée en lecture avant de modifier les politiques. Les incohérences entre inventaire et fichiers arrêtent la copie.
+- [rclone serve s3](https://rclone.org/commands/rclone_serve_s3/) écoute sur la boucle locale avec une authentification éphémère. Le script contrôle le refus d’accès anonyme puis ferme le serveur à la sortie. Les objets persistent dans `store/dofight/production/`. Aucun identifiant local à envoyer à GitHub. Le démarrage est refusé sous 3 Gio libres. Contrôler aussi le volume des archives et l’espace temporaire nécessaire.
+- La destination GitHub distante décrite plus bas est une option séparée. Le job est conditionné à la variable `BACKUP_CLOUD_ENABLED=true`. La laisser absente tant qu’un stockage indépendant distant et ses accès dédiés ne sont pas validés. Le secret de base déjà enregistré dans GitHub n’est pas utilisé par le poste. Revoir son utilité avec le propriétaire avant tout retrait.
+
+### Contrôles sur le poste
+
+```bash
+systemctl --user list-timers dofight-backup.timer
+systemctl --user show dofight-backup.service -p Result -p ExecMainStatus -p ExecMainStartTimestamp
+cd "$HOME/.local/share/dofight-backup"
+export PATH="$PWD/tools/node_modules/.bin:$PWD/aws:$PWD/bin:$HOME/go/bin:/usr/bin"
+BACKUP_LOCAL_DIR="$PWD/store/dofight/production" bash verify.sh
+df -h store
+```
+
+Vérifier ensemble l’heure de démarrage et le dernier résumé. En cas d’échec, rétablir l’espace, le réseau ou la session Vercel et relancer par `systemctl --user start dofight-backup.service`. Une nouvelle copie le même jour remplace la copie quotidienne du jour. Suspendre avec `systemctl --user disable --now dofight-backup.timer` et réactiver avec `systemctl --user enable --now dofight-backup.timer`. Ne pas supprimer la dernière copie valide.
+
+### Réinstallation ou changement de poste
+
+1. Créer le répertoire privé ci-dessus et `store/dofight` avec permissions 700. Depuis une révision relue, copier les scripts `scripts/backup/*.sh` à sa racine, la liaison Vercel dans `.vercel/project.json` et les unités de `scripts/backup/systemd/` dans le répertoire systemd utilisateur.
+2. Prévoir dans ce répertoire les exécutables `bin/rclone`, `aws/aws` (distribution AWS CLI v2 complète), `tools/node_modules/.bin/node` (24) et `tools/node_modules/.bin/vercel`. Prévoir aussi age dans le PATH du script, PostgreSQL client et serveur, Python 3, OpenSSL, jq, curl, tar, flock et notify-send. Vérifier la connexion Vercel avec le compte propriétaire.
+3. Placer uniquement la clé publique age dans `recipient`. Vérifier sa correspondance avec la clé de restauration hors dépôt avant toute première copie. Ne pas régénérer une clé déjà utilisée.
+4. Exécuter `bash poste.sh --exercice <répertoire-de-copie-fictive>` avec une sauvegarde locale de staging comportant `daily/AAAA-MM-JJ/`. Contrôler la restauration, puis recharger systemd avec `systemctl --user daemon-reload` et activer le minuteur. Conserver les preuves d’exécution et recommencer le mois suivant.
 
 ## Ce que Supabase couvre selon le plan
 
@@ -19,7 +49,7 @@ Précisions utiles :
 - Le **PITR** est facturé à l’heure (toute heure entamée est due), n’est pas couvert par le plafond de dépenses Supabase, et remplace les sauvegardes quotidiennes lorsqu’il est activé. Sa granularité est de quelques secondes pour viser un RPO d’au plus deux minutes ; le dernier point de restauration peut reculer si la base n’a eu aucune activité. La restauration rend le projet inaccessible pendant l’opération, dont la durée augmente avec la taille de la base.
 - La suppression d’un projet Supabase supprime définitivement ses données **et ses sauvegardes**.
 - Les sauvegardes Supabase quotidiennes ne contiennent pas les mots de passe des rôles personnalisés.
-- Le plan réel du projet de production (`kxjwnauxlysevrqeozfv`) doit être confirmé dans le tableau de bord Supabase (offre de l’organisation et page **Database → Backups**) ; il n’est pas lisible depuis le dépôt.
+- Le 21 décembre 2026, la ressource de production Vercel `dofight-db` indique **Supabase Free Plan**. La commande de gestion Supabase `backups list` retourne une liste nulle, PITR désactivé et WAL-G actif. Ne pas compter sur une restauration fournisseur disponible.
 
 ### Couverture par type de donnée
 
@@ -39,7 +69,7 @@ Fichiers versionnés, sans aucun secret :
 - `scripts/backup/backup.sh` : sauvegarde quotidienne.
 - `scripts/backup/verify.sh` : contrôle de la dernière sauvegarde quotidienne.
 - `scripts/backup/restore-local.sh` : restauration dans un cluster PostgreSQL local jetable.
-- `.github/workflows/backup.yml` : exécution quotidienne à 02:17 UTC et lancement manuel (`workflow_dispatch`).
+- `.github/workflows/backup.yml` : option distante sur activation explicite à 02:17 UTC et lancement manuel (`workflow_dispatch`).
 
 Chaque sauvegarde quotidienne est déposée dans `daily/AAAA-MM-JJ/` (date UTC) :
 
@@ -177,10 +207,17 @@ Résultats mesurés :
 - **Seed** : `supabase/seeds/staging.sql` réappliqué avec succès sur la base restaurée ; compteurs inchangés (3 comptes, 3 profils, 2 combats, 2 donjons, 5 participants).
 - **Nettoyage** : fichiers temporaires `/tmp` et cluster supprimés, clé de test supprimée ; rien n’a été commité ni déployé par l’exercice.
 
-Limites de l’exercice :
+Limites du premier exercice, avant le contrôle complémentaire ci-dessous :
 
 - **Aucun stockage S3 réel testé** : faute de compte de destination et de clés S3, le mode test local (`BACKUP_LOCAL_DIR`, `BACKUP_STORAGE_TEST_DIR`) a été utilisé ; l’envoi/listage/suppression S3-compatible et le webhook d’alerte restent à valider par le propriétaire lors de la première exécution du workflow.
 - **Copie S3 du Storage Supabase non exercée** : le bucket `fight-screenshots` du staging contient 0 objet et aucune clé S3 Supabase n’est disponible ; la copie réelle des fichiers et le contrôle `storage.objects` ↔ fichiers restent à vérifier sur un bucket contenant au moins une capture.
-- **Production non testée** (interdiction de la toucher dans cet exercice) : la durée réelle de sauvegarde et de restauration dépendra du volume de production ; le plan Supabase de production reste à confirmer dans le tableau de bord.
+- **Production non testée** (interdiction de la toucher dans cet exercice) : la durée réelle de sauvegarde et de restauration dépendra du volume de production ; le plan a été confirmé lors du contrôle complémentaire.
 - **Différences plateforme** : la restauration locale dans PostgreSQL standard écarte `pg_cron`, `supabase_vault` et les jobs planifiés (dont la purge du journal d’audit) ; une restauration sur un vrai projet Supabase doit conserver ces extensions et reconfigurer Auth (provider Discord, URL) et les secrets.
 - **Politique de suppression** : la mention de la conservation résiduelle dans les sauvegardes (30 jours / 3 mois) a été ajoutée dans `/confidentialite` et `docs/LEGAL.md` le 21 décembre 2026 (relecture juridique éventuelle par le propriétaire).
+
+## Contrôle complémentaire du 21 décembre 2026
+
+- Clé age existante en permissions 600 hors dépôt, destinataire identique à la variable GitHub. La copie de secours sur un autre support reste à confirmer.
+- Préproduction uniquement — dépôt d’un PNG de 20 594 octets par S3 dans `fight-screenshots`, récupération et comparaison binaire, sauvegarde complète en 10 s avec `consistency_checked=true`, restauration PostgreSQL jetable et contrôle d’empreinte réussis. Objet temporaire supprimé, bucket revenu à zéro objet.
+- Second passage sur le serveur S3 local du poste, y compris via systemd. Déchiffrement, restauration et empreinte du PNG validés. 21 tables publiques sous RLS et 65 politiques. Les essais sont isolés sous le préfixe `exercice`.
+- Production — première sauvegarde opérationnelle en lecture seule, quatre fichiers chiffrés vérifiés, deux objets Storage concordants. Durée de sauvegarde 16 s. Aucune restauration de production ni écriture de test. Reste à observer la première échéance automatique et à mesurer la reprise complète après sinistre.

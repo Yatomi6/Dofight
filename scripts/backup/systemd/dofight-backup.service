@@ -1,0 +1,13 @@
+[Unit]
+Description=Sauvegarde chiffrée de Dofight sur le poste
+OnFailure=dofight-backup-alert.service
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=30min
+NoNewPrivileges=yes
+WorkingDirectory=%h/.local/share/dofight-backup
+ExecStart=/usr/bin/bash ./poste.sh --production
+StandardOutput=null
+StandardError=null
