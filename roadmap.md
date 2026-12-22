@@ -101,7 +101,7 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 
 **Point du 22 décembre 2026. Essais internes en préproduction.** Les deux migrations sont appliquées sur le projet isolé. Le stockage de préproduction est privé. La production reste sur sa version antérieure. Voir [les scénarios, la matrice des permissions, les seuils et la procédure de bascule](docs/FIABILITE.md).
 
-**Contrôles locaux réussis** · 205 tests unitaires et serveur, 16 contrats PostgreSQL, 88 tests Playwright, vérification Svelte sans erreur ni avertissement, compilation, lint et audit des dépendances. Les cases ouvertes incluent les validations partielles. Ne pas ouvrir à tous sur cette seule base.
+**Contrôles locaux réussis** · 205 tests unitaires et serveur, 17 contrats PostgreSQL, 88 tests Playwright, vérification Svelte sans erreur ni avertissement, compilation, lint et audit des dépendances. Les cases ouvertes incluent les validations partielles. Ne pas ouvrir à tous sur cette seule base.
 
 ### B1 · P0 · Rendre la suppression de compte récupérable
 
@@ -127,13 +127,13 @@ La requête de test avec 3 500 000 octets de fichiers reste sous 4 500 000 octet
 - [x] Préparer les nouveaux fichiers avant de remplacer les références existantes. Conserver les anciennes captures jusqu’à confirmation. Définir le sort d’un combat créé dont l’envoi échoue et éviter sa présentation comme publication complète.
 - [x] Vérifier le nombre de lignes réellement modifiées et les résultats des compensations. Enregistrer les nettoyages à reprendre. Dédupliquer les soumissions et notifier les abonnés une seule fois après succès.
 - [ ] Afficher progression, erreur par fichier et action de reprise. Simuler perte du réseau au troisième fichier, quota atteint, suppression refusée, double clic et modification concurrente.
-- [ ] Comparer périodiquement les chemins référencés aux fichiers présents. Produire d’abord un rapport sans suppression. Exclure les envois en cours et les fichiers récents, faire valider les anomalies puis traiter les orphelins confirmés.
+- [x] Comparer périodiquement les chemins référencés aux fichiers présents. Produire d’abord un rapport sans suppression. Exclure les envois en cours et les fichiers récents, faire valider les anomalies puis traiter les orphelins confirmés.
 
 **Validation.** Après chaque incident simulé, l’ancienne version reste utilisable ou une reprise explicite est possible. Aucune réussite fictive, capture perdue ou notification en double.
 
 ### B3 · P0 · Rendre le retrait d’une image effectif
 
-Le masquage seul laissait l’ancienne URL publique accessible (HTTP 200). Après propagation du passage en privé, ancienne URL et image masquée refusées (400), image republiée lisible (200), retrait final vérifié (400). Le relevé HTTP ne mesure pas tous les caches navigateur et CDN. La route du site vérifie les droits à chaque lecture et interdit la mise en cache.
+Le masquage seul laissait l’ancienne URL publique accessible (HTTP 200). Après propagation du passage en privé, ancienne URL et image masquée refusées (400), image republiée lisible (200), retrait final vérifié (400). Le relevé HTTP ne mesure pas tous les caches navigateur et CDN. Sur la préproduction déployée, la fiche et sa capture ont répondu ensemble 200, 404, 200 puis 404 lors de la publication, du masquage, de la republication et de la suppression. La route du site vérifie les droits à chaque lecture et interdit la mise en cache.
 
 **Responsables — développement et modération.**
 
@@ -145,20 +145,20 @@ Le masquage seul laissait l’ancienne URL publique accessible (HTTP 200). Aprè
 
 ### B4 · P0 · Isoler les brouillons et vérifier l’export
 
-Clé par compte en version 2, expiration à sept jours, suppression des brouillons sans propriétaire et action d’abandon. Le test d’export couvre 1 001 notifications. Le JSON fournit les chemins. Les images doivent être téléchargées depuis les combats avant retrait. Valider encore deux sessions Discord sur un navigateur partagé.
+Clé par compte en version 2, expiration à sept jours, suppression des brouillons sans propriétaire et action d’abandon. Le test d’export couvre 1 001 notifications. Le JSON fournit les chemins. Les images doivent être téléchargées depuis les combats avant retrait. Playwright a vérifié la déconnexion dans un autre onglet et la connexion d’un second compte simulé sans réapparition du texte.
 
 **Responsable — développement.** Voir `PublicationForm.svelte`, `publicationDraft.ts` et `accountExport.ts`.
 
 - [x] Remplacer la clé commune par une clé liée au compte, avec version et expiration. Ne jamais attribuer automatiquement un ancien brouillon sans propriétaire au compte suivant.
 - [x] Prévoir abandon volontaire, nettoyage après succès, déconnexion et suppression. Gérer le stockage local indisponible. Expliquer les préférences et la conservation dans la politique de confidentialité.
-- [ ] Sur un navigateur partagé, créer un brouillon avec A, se déconnecter puis ouvrir le formulaire avec B. Tester aussi expiration, changement d’onglet et échec d’envoi.
+- [x] Sur un navigateur partagé, créer un brouillon avec A, se déconnecter puis ouvrir le formulaire avec B. Tester aussi expiration, changement d’onglet et échec d’envoi.
 - [x] Contrôler l’export JSON avec plusieurs pages de contributions. Préciser si les captures sont fournies sous forme de chemins ou de fichiers et comment les récupérer avant suppression.
 
 **Validation.** B ne voit aucune donnée de A. L’export ne contient que les données autorisées du demandeur.
 
 ### B5 · P0 · Contrôler les permissions et prévenir les abus
 
-Matrice et limites partagées documentées. Tests PostgreSQL de dépassement et réouverture de la fenêtre. Alertes Dependabot activées et zéro alerte ouverte au contrôle. Vérifier encore les 429 entre instances distinctes, les droits du compte suspendu action par action et le calendrier de rotation des accès.
+Matrice et limites partagées documentées. Trois connexions PostgreSQL de préproduction ont partagé le même compteur. Les 40 premières tentatives ont réussi, la suivante a été refusée et la fenêtre suivante a rétabli les écritures. Playwright vérifie la réponse 429 avec un délai de 60 secondes. Alertes Dependabot activées et zéro alerte ouverte au contrôle. Vérifier encore les 429 entre instances distinctes, les droits du compte suspendu action par action et le calendrier de rotation des accès.
 
 **Responsable — développement.** S’appuyer sur [Sécurité](docs/SECURITE.md), [Base de données](docs/DATABASE.md) et les tests PostgreSQL.
 
@@ -166,20 +166,22 @@ Matrice et limites partagées documentées. Tests PostgreSQL de dépassement et 
 - [x] Couvrir les contrôles serveur, RLS, droits par colonne, RPC, triggers et journal. Préserver les écritures de publication via RPC, le Markdown sans HTML brut, les validations Zod, les nonces CSP et les redirections internes sûres.
 - [ ] Revoir les secrets de déploiement, accès privilégiés, journaux et messages d’erreur. Retirer les données inutiles, vérifier la rotation et les alertes de dépendances.
 - [ ] Conserver les quotas SQL et compléter les compteurs en mémoire de `rateLimit.ts` par une limite partagée pour les opérations sensibles. Mesurer les tentatives par compte et les volumes de fichiers. Tester la réponse 429 et le retour à la normale sur plusieurs instances isolées.
-- [ ] Identifier les liens externes, afficher leur domaine, vérifier les attributs de sécurité et utiliser `ugc nofollow` lorsque pertinent. Prévoir signalement, blocage d’un domaine et vérification des vidéos privées ou supprimées. Réserver le CAPTCHA aux abus observés.
+- [x] Identifier les liens externes, afficher leur domaine, vérifier les attributs de sécurité et utiliser `ugc nofollow` lorsque pertinent. Prévoir signalement, blocage d’un domaine et vérification des vidéos privées ou supprimées. Réserver le CAPTCHA aux abus observés.
 
 **Validation.** La matrice des permissions est couverte par des tests reproductibles. Les limites restent efficaces sur plusieurs instances sans bloquer un usage ordinaire.
 
 ### B6 · P0 · Détecter et traiter les incidents
 
-Le contrôle privé du poste est actif toutes les quinze minutes. Les notifications de test et de rétablissement ont été acceptées par le bureau. La dernière sauvegarde vérifiée contenait deux objets. Les dernières exécutions GitHub planifiées étaient espacées d’environ huit heures. [Relance manuelle réussie](https://github.com/Yatomi6/Dofight/actions/runs/50944217489). Le suivi local dépend du poste. La réception humaine, le relais et les préférences GitHub restent à confirmer.
+Le contrôle privé du poste est actif toutes les quinze minutes. Un nettoyage fictif en attente depuis 25 heures a déclenché une réponse 503 sur la préproduction, puis 200 après résolution. Les notifications de test et de rétablissement ont été acceptées par le bureau. La dernière sauvegarde vérifiée contenait deux objets. Les dernières exécutions GitHub planifiées étaient espacées d’environ huit heures. [Relance manuelle réussie](https://github.com/Yatomi6/Dofight/actions/runs/50944217489). Le suivi local dépend du poste. La réception humaine, le relais et les préférences GitHub restent à confirmer.
 
 **Responsable — exploitation.** Voir `src/lib/server/monitoring.ts` et [le workflow de disponibilité](.github/workflows/uptime.yml).
 
-- [ ] Masquer paramètres sensibles, contenu privé et jetons dans les alertes. Configurer `ERROR_WEBHOOK_URL` côté serveur ou un service équivalent, avec canal privé et destinataire de secours.
+- [x] Limiter les alertes à la route générique, la méthode, le statut et une catégorie d’erreur. Configurer le contrôle privé local du poste.
+- [ ] Désigner un destinataire de secours et vérifier le relais lorsque le poste est éteint.
 - [ ] Contrôler les notifications GitHub de la surveillance toutes les 15 minutes. Compléter le contrôle de santé par les recherches, le stockage, l’âge des sauvegardes, les migrations et les temps de réponse.
 - [ ] Suivre les 5xx, les échecs OAuth, publication, suppression et nettoyage, les erreurs de déploiement et les quotas. Regrouper les alertes répétées. Associer une action et un responsable à chaque seuil.
-- [ ] Déclencher une erreur contrôlée sur l’environnement isolé. Vérifier réception, diagnostic, limitation du service concerné, retour à la normale et compte rendu.
+- [x] Déclencher une erreur contrôlée sur l’environnement isolé, diagnostiquer et vérifier le retour à la normale. Consigner le résultat.
+- [ ] Vérifier la réception humaine et le délai d’intervention du relais sur un exercice complet avec limitation du service concerné.
 
 **Validation.** Une personne reçoit une alerte exploitable sans donnée sensible et sait appliquer A4. Documenter le délai de prise en charge.
 

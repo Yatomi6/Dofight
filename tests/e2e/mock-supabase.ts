@@ -287,6 +287,8 @@ const USER = {
 
 export type MockSupabase = {
 	state: {
+		sessionUserId?: string;
+		rejectWrites?: boolean;
 		fight: MockFight | null;
 		admin: boolean;
 		screenshots: MockScreenshot[];
@@ -894,7 +896,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		}
 		if (path === '/auth/v1/user' && method === 'GET') {
 			if (request.headers.authorization === `Bearer ${ACCESS_TOKEN}`) {
-				send(response, 200, USER);
+				send(response, 200, { ...USER, id: state.sessionUserId ?? USER.id });
 				return;
 			}
 			send(response, 401, { code: 401, error_code: 'bad_jwt', msg: 'Invalid JWT' });
@@ -932,7 +934,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			let fn = path.slice('/rest/v1/rpc/'.length);
 			const body = await readJson(request);
 			if (fn === 'consume_write_budget' || fn === 'capture_health') {
-				send(response, 200, true);
+				send(response, 200, fn === 'capture_health' || !state.rejectWrites);
 				return;
 			}
 			const saving = fn === 'save_publication';

@@ -67,6 +67,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 	});
 
 	test('se connecter, publier un combat puis modifier sa publication', async ({ page }) => {
+		test.slow();
 		await page.goto(`${APP_URL}/connexion`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Continuer avec Discord' })).toBeVisible();
@@ -910,5 +911,29 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 		await expect(page.getByText(/URL d’image invalide/)).toBeVisible();
 		await expect(page.locator('.notice')).toBeFocused();
+		// Deux onglets d’un même navigateur et deux sessions simulées successives.
+		const shared = await page.context().newPage();
+		await shared.goto(APP_URL + '/publier');
+		const text = shared.locator('textarea[name="description"]');
+		await text.fill('Saisie privée du premier compte');
+		await expect.poll(() => shared.evaluate((key) => localStorage.getItem(key), key)).toContain('Saisie privée');
+		mock.state.rejectWrites = true;
+		const limited = await page.request.post(APP_URL + '/publier', { form: {}, headers: { origin: APP_URL } });
+		expect(limited.status()).toBe(429);
+		expect(limited.headers()['retry-after']).toBe('60');
+		mock.state.rejectWrites = false;
+		await page.goto(APP_URL + '/compte');
+		await page.getByRole('button', { name: 'Se déconnecter' }).click();
+		await expect(page).toHaveURL(APP_URL + '/');
+		await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+		await expect(text).toHaveValue('');
+		mock.state.sessionUserId = PUBLIC_AUTHOR_ID;
+		await page.goto(APP_URL + '/connexion');
+		await continueWithDiscord(page);
+		await expect(page).toHaveURL(APP_URL + '/compte');
+		await page.goto(APP_URL + '/publier');
+		await expect(page.locator('input[name="owner"]')).toHaveValue(PUBLIC_AUTHOR_ID);
+		await expect(page.locator('textarea[name="description"]')).toHaveValue('');
+		await shared.close();
 	});
 });

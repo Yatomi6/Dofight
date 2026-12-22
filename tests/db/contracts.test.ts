@@ -951,3 +951,37 @@ it('masque aussi le fichier, permet la republication et réserve le retrait moti
  do $$ begin if exists(select from storage.objects) then raise exception 'FUITE_APRES_RETRAIT'; end if; end $$;
  `);
 });
+
+it('regroupe les notifications et refuse l’envoi de captures après suspension', () => {
+	expectOk(`
+ ${usersAndCatalogue}
+ ${fightFixture('edition')}
+ insert into public.author_follows (follower_id,author_id) values ('${USER_B}','${USER_A}');
+ ${asRole('authenticated', USER_A)}
+ do $$ declare
+   token uuid:=gen_random_uuid(); path text:=auth.uid()::text||'/pending/'||gen_random_uuid()::text||'.png';
+   fields jsonb:='{"p_fight_id":"edition","p_encounter_id":"donjon-test","p_turns":6,"p_duration_seconds":120,"p_video_url":"https://example.test/video","p_description":"Description du combat","p_game_version":"3.8.4.9","p_participants":[{"class_id":"cra","level":200}],"p_achievement_ids":[]}';
+   images jsonb:=jsonb_build_array(jsonb_build_object('path',path,'caption','Fin','kind','fin_combat','position',0));
+   rev uuid;
+ begin
+   select revision into rev from public.fights where id='edition';
+   insert into storage.objects(bucket_id,name,owner) values('fight-screenshots',path,auth.uid());
+   perform public.save_publication(fields,token,rev,images);
+   perform public.save_publication(fields,token,rev,images);
+ end $$;
+ ${asRole('authenticated', USER_B)}
+ do $$ begin
+ if (select count(*) from public.user_notifications where fight_id='edition')<>1 or
+ not exists(select from public.user_notifications where fight_id='edition' and 'screenshots'=any(changes) and 'turns'=any(changes)) then raise exception 'NOTIFICATION'; end if;
+ end $$;
+ reset role;
+ insert into public.banned_users(user_id,reason,banned_by) values('${USER_A}','Suspension','${ADMIN}');
+ ${asRole('authenticated', USER_A)}
+ do $$ begin
+ begin
+ insert into storage.objects(bucket_id,name,owner) values('fight-screenshots',auth.uid()::text||'/pending/'||gen_random_uuid()::text||'.png',auth.uid());
+ raise exception 'ENVOI_SUSPENDU';
+ exception when insufficient_privilege then null;end;
+ end $$;
+ `);
+});
