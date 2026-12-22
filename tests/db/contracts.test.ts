@@ -581,7 +581,9 @@ describe('contrat PostgreSQL réel', () => {
 			${fightFixture('combat-public', true)}
 			${fightFixture('combat-brouillon', false)}
 			${asRole('authenticated', USER_A)}
-			insert into public.fight_screenshots (fight_id, storage_path, kind, caption, position)
+			-- Tester les contraintes internes sous le rôle de la RPC, en gardant auth.uid().
+ reset role;
+ insert into public.fight_screenshots (fight_id, storage_path, kind, caption, position)
 			values ('combat-public', '${USER_A}/combat-public/1.png', 'autre', 'Capture 1', 0),
 			       ('combat-public', '${USER_A}/combat-public/2.png', 'fin_combat', 'Fin', 1),
 			       ('combat-brouillon', '${USER_A}/combat-brouillon/1.png', 'autre', 'Brouillon', 0);
@@ -625,19 +627,19 @@ describe('contrat PostgreSQL réel', () => {
 				if v_count <> 6 then raise exception 'PUBLIC_SCREENSHOT_COUNT'; end if;
 				select count(*) into v_count from public.fight_screenshots where fight_id = 'combat-brouillon';
 				if v_count <> 1 then raise exception 'OWNER_DRAFT_SCREENSHOT_READ'; end if;
-				v_result := public.can_upload_fight_screenshot('${USER_A}/combat-public/nouveau.png');
-				if not v_result then raise exception 'UPLOAD_SHOULD_BE_ALLOWED'; end if;
-				for i in 1..6 loop
-					insert into storage.objects (bucket_id, name) values ('fight-screenshots', '${USER_A}/combat-public/objet-' || i || '.png');
-				end loop;
-				v_result := public.can_upload_fight_screenshot('${USER_A}/combat-public/nouveau.png');
-				if v_result then raise exception 'UPLOAD_LIMIT_NOT_ENFORCED'; end if;
-				begin
-					insert into storage.objects (bucket_id, name) values ('fight-screenshots', '${USER_A}/combat-public/objet-7.png');
-					raise exception 'STORAGE_LIMIT_NOT_ENFORCED';
-				exception when insufficient_privilege then null;
-				end;
-				insert into public.fight_timestamps (fight_id, author_id, title, label, seconds, status)
+				end $$;
+ ${asRole('authenticated', USER_A)}
+ do $$ begin
+ if has_table_privilege(current_user,'public.fight_screenshots','insert') or has_table_privilege(current_user,'public.fight_screenshots','update') then raise exception 'DIRECT_METADATA';end if;
+ for i in 1..12 loop
+   insert into storage.objects(bucket_id,name) values('fight-screenshots',auth.uid()::text||'/pending/'||gen_random_uuid()::text||'.png');
+ end loop;
+ begin
+   insert into storage.objects(bucket_id,name) values('fight-screenshots',auth.uid()::text||'/pending/'||gen_random_uuid()::text||'.png');
+   raise exception 'STORAGE_LIMIT_NOT_ENFORCED';
+ exception when insufficient_privilege then null;
+ end;
+ insert into public.fight_timestamps (fight_id, author_id, title, label, seconds, status)
 				values ('combat-public', '${USER_A}', 'Tours', 'Tour 1', 30, 'approved');
 			end $$;
 			${asRole('authenticated', USER_B)}
@@ -821,7 +823,7 @@ describe('contrat PostgreSQL réel', () => {
 					insert into public.fight_screenshots (fight_id, storage_path, kind, caption, position) values ('combat-public', '${USER_A}/combat-public/x.png', 'autre', 'Capture', 0);
 					raise exception 'SCREENSHOT_ALLOWED';
 				exception when others then
-					if sqlerrm <> 'SCREENSHOTS_SUSPENDED' then raise; end if;
+					if sqlstate <> '42501' then raise; end if;
 				end;
 				begin
 					insert into storage.objects (bucket_id, name) values ('fight-screenshots', '${USER_A}/combat-public/x.png');
@@ -924,7 +926,7 @@ it('masque aussi le fichier, permet la republication et réserve le retrait moti
  ${usersAndCatalogue}
  ${fightFixture('visible')}
  ${asRole('authenticated', USER_A)}
- insert into storage.objects(bucket_id,name,owner) values('fight-screenshots','${USER_A}/visible/test.png',auth.uid());
+ reset role; insert into storage.objects(bucket_id,name,owner) values('fight-screenshots','${USER_A}/visible/test.png',auth.uid());
  insert into public.fight_screenshots(id,fight_id,storage_path,kind,caption,position)
  values ('56789012-3456-4567-8123-456789012345','visible','${USER_A}/visible/test.png','autre','Test',0);
  ${asRole('anon')}
@@ -982,6 +984,59 @@ it('regroupe les notifications et refuse l’envoi de captures après suspension
  insert into storage.objects(bucket_id,name,owner) values('fight-screenshots',auth.uid()::text||'/pending/'||gen_random_uuid()::text||'.png',auth.uid());
  raise exception 'ENVOI_SUSPENDU';
  exception when insufficient_privilege then null;end;
+ end $$;
+ `);
+});
+
+it('sépare les droits privés et publics pendant une suspension et après effacement', () => {
+	expectOk(`
+ ${usersAndCatalogue}
+ ${fightFixture('tiers', true, USER_B)}
+ ${fightFixture('personnel')}
+ ${asRole('authenticated', USER_A)}
+ insert into public.fight_timestamps(fight_id,author_id,title,label,seconds,status)
+ values('tiers',auth.uid(),'Tours','Tour 1',10,'pending');
+ insert into public.fight_favorites(fight_id,user_id) values('tiers',auth.uid());
+ insert into public.author_follows(follower_id,author_id) values(auth.uid(),'${USER_B}');
+ reset role;
+ insert into public.banned_users(user_id,reason,banned_by) values('${USER_A}','Suspension','${ADMIN}');
+ ${asRole('authenticated', USER_A)}
+ do $$ begin
+ if public.can_contribute() or public.is_admin() then raise exception 'DROITS_SUSPENDU';end if;
+ update public.profiles set bio='test' where id=auth.uid();
+ if found then raise exception 'PROFIL_SUSPENDU';end if;
+ begin
+   insert into public.fight_reports(fight_id,reporter_id,reason,reasons,message) values('tiers',auth.uid(),'spam',array['spam'],'message');
+   raise exception 'SIGNALEMENT_SUSPENDU';
+ exception when insufficient_privilege then null; when others then if sqlerrm<>'BANNED' then raise;end if;end;
+ begin
+   insert into public.fight_timestamps(fight_id,author_id,title,label,seconds,status) values('tiers',auth.uid(),'Tours','Tour 2',20,'pending');
+   raise exception 'TIMECODE_SUSPENDU';
+ exception when insufficient_privilege then null; when others then if sqlerrm<>'BANNED' then raise;end if;end;
+ begin
+   insert into public.guide_entries(target_type,target_id,kind,title,body,author_id) values('dungeon','donjon-test','tip','Titre','Contenu assez long',auth.uid());
+   raise exception 'GUIDE_SUSPENDU';
+ exception when insufficient_privilege then null; when others then if sqlerrm<>'BANNED' then raise;end if;end;
+ begin
+   perform public.create_fight('donjon-test',5,120,'https://example.test/video','Description du combat','3.8.4.9','[{"class_id":"cra","level":200}]','{}');
+   raise exception 'PUBLICATION_SUSPENDUE';
+ exception when others then if sqlerrm<>'BANNED' then raise;end if;end;
+ delete from public.fight_favorites where user_id=auth.uid();
+ if not found then raise exception 'RETRAIT_FAVORI';end if;
+ delete from public.author_follows where follower_id=auth.uid();
+ if not found then raise exception 'RETRAIT_SUIVI';end if;
+ perform public.begin_account_deletion();
+ perform public.delete_own_account();
+ if public.can_contribute() or exists(select from public.account_removals) then raise exception 'JETON_RESIDUEL';end if;
+ begin
+   insert into public.fight_favorites(fight_id,user_id) values('tiers',auth.uid());
+   raise exception 'ANCIEN_JETON';
+ exception when others then if sqlerrm<>'ACCOUNT_PENDING' then raise;end if;end;
+ end $$;
+ reset role;
+ do $$ begin
+ if not exists(select from public.fight_timestamps where fight_id='tiers' and author_id is null) then raise exception 'ANONYMISATION';end if;
+ if exists(select from auth.users where id='${USER_A}') then raise exception 'COMPTE_RESIDUEL';end if;
  end $$;
  `);
 });

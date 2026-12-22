@@ -99,9 +99,9 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 
 ## B — Fiabilité des données
 
-**Point du 22 décembre 2026. Essais internes en préproduction.** Les deux migrations sont appliquées sur le projet isolé. Le stockage de préproduction est privé. La production reste sur sa version antérieure. Voir [les scénarios, la matrice des permissions, les seuils et la procédure de bascule](docs/FIABILITE.md).
+**Point du 22 décembre 2026. Essais internes en préproduction.** Les trois migrations sont appliquées sur le projet isolé. Les contrôles techniques sont détaillés ci-dessous. Restent la validation sur deux appareils Discord réels, la confirmation des rotations et la réception humaine des alertes. Le stockage de préproduction est privé. La production reste sur sa version antérieure. Voir [les scénarios, la matrice des permissions, les seuils et la procédure de bascule](docs/FIABILITE.md).
 
-**Contrôles locaux réussis** · 205 tests unitaires et serveur, 17 contrats PostgreSQL, 88 tests Playwright, vérification Svelte sans erreur ni avertissement, compilation, lint et audit des dépendances. Les cases ouvertes incluent les validations partielles. Ne pas ouvrir à tous sur cette seule base.
+**Contrôles locaux réussis** · 206 tests unitaires et serveur, 18 contrats PostgreSQL, 88 tests Playwright, vérification Svelte sans erreur ni avertissement, compilation, lint et audit des dépendances. Les cases ouvertes incluent les validations partielles. Ne pas ouvrir à tous sur cette seule base.
 
 ### B1 · P0 · Rendre la suppression de compte récupérable
 
@@ -112,21 +112,22 @@ En préproduction, le retrait des combats précède le nettoyage Storage et la s
 - [x] Reproduire sur la préproduction avec un compte sans capture, puis plusieurs combats, plusieurs captures et un fichier sans ligne métier. Distinguer une liste réellement vide d’une erreur de lecture.
 - [x] Enregistrer une demande de suppression confirmée, limiter les nouvelles écritures et inventorier les objets possédés ainsi que les chemins référencés. Conserver un suivi minimal et protégé permettant la reprise.
 - [x] Définir les étapes de retrait des contenus, de traitement des objets via Storage et de suppression Auth. Vérifier chaque résultat. Ne finaliser la suppression du propriétaire qu’après résolution de la propriété de ses fichiers. Éviter de perdre les références nécessaires si un service échoue.
-- [ ] Préserver l’anonymisation prévue des signalements et des contributions aux combats d’autrui. Vérifier la révocation des sessions sur deux appareils et le traitement des jetons encore valides. Contrôler la réinscription.
+- [x] Vérifier l’anonymisation sur les combats d’autrui et le refus d’écriture avec l’ancienne identité après suppression. Tester deux sessions simulées, la révocation de l’accès à l’export et la réinscription avec un nouvel identifiant.
+- [ ] Confirmer le résultat avec Discord sur deux appareils physiques en utilisant uniquement un compte de test dédié. Sur le second, vérifier que l’export est refusé avant et après réinscription.
 - [x] Tester refus Storage, interruption, relance et double demande. Afficher un statut en attente ou un échec explicite tant que la procédure reste incomplète.
 
 **Validation.** Après reprise, aucun fichier oublié, compte actif, accès résiduel aux données privées ou suppression chez un autre auteur. Une seconde exécution ne cause aucun dommage.
 
 ### B2 · P0 · Fiabiliser la publication et les captures
 
-La requête de test avec 3 500 000 octets de fichiers reste sous 4 500 000 octets avec le manifeste et une description accentuée. Un octet supplémentaire de fichiers est refusé. Les tests couvrent la panne au troisième envoi, le nettoyage refusé, la relance de la RPC, la révision périmée et le 413. Reste à éprouver le quota du fournisseur et le double clic en conditions réelles. Le rapport automatique signale les anomalies sans suppression.
+La requête multipart de test avec 3 500 000 octets de fichiers reste sous 4 500 000 octets. Un octet supplémentaire de fichiers est refusé. Playwright simule un refus 413, un quota de stockage atteint puis un double clic sur la reprise. La saisie et les fichiers sont conservés et une seule transaction aboutit. PostgreSQL refuse aussi le treizième objet en attente. L’inventaire détecte les anomalies sans suppression automatique.
 
 **Responsable — développement.** Examiner les actions de publication et d’édition, `community.ts`, `imageCompression.ts` et `ScreenshotManager.svelte`.
 
 - [x] Vérifier signatures, formats, nombre de fichiers, poids unitaire et taille totale côté serveur. Mesurer la requête multipart complète autour du budget de 3,5 Mo et de la [limite de l’hébergement](https://vercel.com/docs/functions/limitations). Traiter les erreurs 413 sans perdre la saisie.
 - [x] Préparer les nouveaux fichiers avant de remplacer les références existantes. Conserver les anciennes captures jusqu’à confirmation. Définir le sort d’un combat créé dont l’envoi échoue et éviter sa présentation comme publication complète.
 - [x] Vérifier le nombre de lignes réellement modifiées et les résultats des compensations. Enregistrer les nettoyages à reprendre. Dédupliquer les soumissions et notifier les abonnés une seule fois après succès.
-- [ ] Afficher progression, erreur par fichier et action de reprise. Simuler perte du réseau au troisième fichier, quota atteint, suppression refusée, double clic et modification concurrente.
+- [x] Afficher progression, erreur par fichier et action de reprise. Simuler perte du réseau au troisième fichier, quota atteint, suppression refusée, double clic et modification concurrente.
 - [x] Comparer périodiquement les chemins référencés aux fichiers présents. Produire d’abord un rapport sans suppression. Exclure les envois en cours et les fichiers récents, faire valider les anomalies puis traiter les orphelins confirmés.
 
 **Validation.** Après chaque incident simulé, l’ancienne version reste utilisable ou une reprise explicite est possible. Aucune réussite fictive, capture perdue ou notification en double.
@@ -137,7 +138,7 @@ Le masquage seul laissait l’ancienne URL publique accessible (HTTP 200). Aprè
 
 **Responsables — développement et modération.**
 
-- [ ] Sur le bucket public de test, relever l’URL d’une capture. Masquer le combat et vérifier depuis un navigateur déconnecté l’ancienne URL, la fiche, les miniatures et les caches. Refaire après suppression.
+- [x] Reproduire la fuite sur le stockage public de test. Vérifier en Chromium déconnecté, avec le stockage privé de préproduction, le refus de l’ancienne URL, la fiche, le décodage de la miniature et l’en-tête `private, no-store` avant et après masquage, republication et suppression. Refaire le contrôle lors de la bascule pour les URL de production.
 - [x] Choisir une stratégie garantissant le délai de retrait annoncé. Étudier un bucket privé avec contrôle d’accès et liens temporaires, ou une mise en quarantaine des fichiers retirés. Prévoir la migration des anciennes URL et l’expiration des caches.
 - [x] Ajouter le retrait d’une capture isolée par un responsable habilité, avec motif et historique. Vérifier la republication autorisée et la suppression définitive.
 
@@ -158,14 +159,15 @@ Clé par compte en version 2, expiration à sept jours, suppression des brouillo
 
 ### B5 · P0 · Contrôler les permissions et prévenir les abus
 
-Matrice et limites partagées documentées. Trois connexions PostgreSQL de préproduction ont partagé le même compteur. Les 40 premières tentatives ont réussi, la suivante a été refusée et la fenêtre suivante a rétabli les écritures. Playwright vérifie la réponse 429 avec un délai de 60 secondes. Alertes Dependabot activées et zéro alerte ouverte au contrôle. Vérifier encore les 429 entre instances distinctes, les droits du compte suspendu action par action et le calendrier de rotation des accès.
+Les 40 premières tentatives ont réussi et la suivante a été refusée dans trois connexions PostgreSQL de préproduction partageant la même fenêtre. Deux instances SvelteKit avec serveur Supabase simulé ont vérifié le 429 puis le retour à la normale. Les profils, repères vidéo, signalements et contributions des comptes suspendus sont contrôlés par la base. Les alertes Dependabot sont actives sans alerte ouverte au contrôle.
 
 **Responsable — développement.** S’appuyer sur [Sécurité](docs/SECURITE.md), [Base de données](docs/DATABASE.md) et les tests PostgreSQL.
 
-- [ ] Construire une matrice visiteur, auteur, autre membre, membre suspendu, modérateur éventuel et administrateur. Vérifier lecture, écriture et suppression pour combats, captures, profils, favoris, suivis, guides, timecodes, signalements et administration.
+- [x] Construire une matrice visiteur, auteur, autre membre, membre suspendu, modérateur éventuel et administrateur. Vérifier lecture, écriture et suppression pour combats, captures, profils, favoris, suivis, guides, timecodes, signalements et administration.
 - [x] Couvrir les contrôles serveur, RLS, droits par colonne, RPC, triggers et journal. Préserver les écritures de publication via RPC, le Markdown sans HTML brut, les validations Zod, les nonces CSP et les redirections internes sûres.
-- [ ] Revoir les secrets de déploiement, accès privilégiés, journaux et messages d’erreur. Retirer les données inutiles, vérifier la rotation et les alertes de dépendances.
-- [ ] Conserver les quotas SQL et compléter les compteurs en mémoire de `rateLimit.ts` par une limite partagée pour les opérations sensibles. Mesurer les tentatives par compte et les volumes de fichiers. Tester la réponse 429 et le retour à la normale sur plusieurs instances isolées.
+- [x] Vérifier les noms et la portée des variables Vercel et GitHub, les privilèges SQL, les journaux et les alertes de dépendances. Retirer les textes bruts des erreurs Supabase.
+- [ ] Confirmer les dernières rotations des accès opérateur, Discord et base de données. Les dates de mise à jour des variables ne prouvent pas la révocation des anciennes clés.
+- [x] Conserver les quotas SQL et compléter les compteurs en mémoire de `rateLimit.ts` par une limite partagée pour les opérations sensibles. Mesurer les tentatives par compte et les volumes de fichiers. Tester la réponse 429 et le retour à la normale sur plusieurs instances isolées.
 - [x] Identifier les liens externes, afficher leur domaine, vérifier les attributs de sécurité et utiliser `ugc nofollow` lorsque pertinent. Prévoir signalement, blocage d’un domaine et vérification des vidéos privées ou supprimées. Réserver le CAPTCHA aux abus observés.
 
 **Validation.** La matrice des permissions est couverte par des tests reproductibles. Les limites restent efficaces sur plusieurs instances sans bloquer un usage ordinaire.
@@ -178,8 +180,9 @@ Le contrôle privé du poste est actif toutes les quinze minutes. Un nettoyage f
 
 - [x] Limiter les alertes à la route générique, la méthode, le statut et une catégorie d’erreur. Configurer le contrôle privé local du poste.
 - [ ] Désigner un destinataire de secours et vérifier le relais lorsque le poste est éteint.
-- [ ] Contrôler les notifications GitHub de la surveillance toutes les 15 minutes. Compléter le contrôle de santé par les recherches, le stockage, l’âge des sauvegardes, les migrations et les temps de réponse.
-- [ ] Suivre les 5xx, les échecs OAuth, publication, suppression et nettoyage, les erreurs de déploiement et les quotas. Regrouper les alertes répétées. Associer une action et un responsable à chaque seuil.
+- [x] Surveiller la santé, le déploiement, la recherche, la version des RPC, le caractère privé du stockage et le temps de réponse. Le poste contrôle l’âge et l’intégrité des sauvegardes.
+- [ ] Confirmer les préférences et la réception des notifications GitHub. La cadence planifiée n’a pas été respectée et l’accès actuel ne permet pas de lire les préférences de notification.
+- [x] Suivre les 5xx, les échecs OAuth, publication, suppression et nettoyage, les erreurs de déploiement et les quotas. Regrouper les alertes répétées. Associer une action et un responsable à chaque seuil.
 - [x] Déclencher une erreur contrôlée sur l’environnement isolé, diagnostiquer et vérifier le retour à la normale. Consigner le résultat.
 - [ ] Vérifier la réception humaine et le délai d’intervention du relais sur un exercice complet avec limitation du service concerné.
 

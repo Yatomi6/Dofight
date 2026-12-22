@@ -43,7 +43,7 @@ export const actions: Actions = {
 		if (form.has('owner') && form.get('owner') !== user.id) return fail(409, { message: 'Compte modifié. Recharge la page.' });
 		if (screenshotForm.manifestProvided && !token.success) return fail(409, { message: 'Recharge le formulaire avant de continuer.' });
 		const prepared = await uploadFightScreenshots(supabase, user.id, screenshotForm.uploads);
-		if (prepared.error) return fail(400, { message: prepared.error });
+		if (prepared.error) return fail('status' in prepared ? prepared.status : 400, { message: prepared.error });
 		const images = [...screenshotForm.updates, ...screenshotForm.uploads.map(({ kind, caption, position }, index) => ({ kind, caption, position, path: prepared.uploaded[index] }))];
 		const { data: result, error: rpcError } = token.success ? await supabase.rpc('save_publication', { p_fields: fields, p_token: token.data, p_revision: null, p_images: images.length ? images : null }) : await supabase.rpc('create_fight', fields);
 		if (rpcError || !result) {

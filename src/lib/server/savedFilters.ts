@@ -9,7 +9,7 @@ export async function listSavedFilters(supabase: App.Locals['supabase'], userId:
 	if (!supabase) return { filters: [], unavailable: false };
 	const { data, error: failure } = await supabase.from('saved_filters').select('id,name,query,summary,created_at').eq('user_id', userId).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(30);
 	if (failure) {
-		console.warn('Filtres enregistrés indisponibles :', failure.message);
+		console.warn('Filtres enregistrés indisponibles.');
 		return { filters: [], unavailable: true };
 	}
 	return { filters: z.array(savedFilterSchema).parse(data ?? []), unavailable: false };

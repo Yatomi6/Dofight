@@ -9,6 +9,7 @@ export type ServerErrorInput = {
 	status: number;
 	method: string;
 	path: string;
+	operation?: 'suppression' | 'publication' | 'connexion' | 'quota' | 'stockage';
 	routeId: string | null;
 	error: unknown;
 };
@@ -24,7 +25,15 @@ export type ServerErrorOptions = {
 };
 
 const ALERT_WINDOW_MS = 60_000;
-const defaultThrottle: AlertThrottle = { lastAlertAt: 0 };
+const defaultThrottles = new Map<string, AlertThrottle>();
+export function incidentOperation(route: string | null, params: URLSearchParams, status: number): ServerErrorInput['operation'] {
+	if (status === 429) return 'quota';
+	if (route === '/auth/callback') return 'connexion';
+	if (route === '/publier' || route === '/compte/combats/[id]') return 'publication';
+	if (route === '/api/captures/[id]' || params.has('/moderateCapture') || params.has('/removeScreenshot')) return 'stockage';
+	if (params.has('/deleteAccount') || params.has('/deletePublication') || params.has('/deleteFight')) return 'suppression';
+	return undefined;
+}
 
 export function serverErrorMessage(error: unknown): string {
 	return error instanceof TypeError ? 'Erreur de type' : 'Erreur serveur';
@@ -54,16 +63,19 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 			status: input.status,
 			method,
 			routeId: input.routeId,
+			operation: input.operation,
 			message
 		})
 	);
 	const webhookUrl = (options.webhookUrl ?? '').trim();
 	if (!/^https:\/\//i.test(webhookUrl)) return;
-	const throttle = options.throttle ?? defaultThrottle;
+	const group = input.operation ?? 'serveur';
+	const throttle = options.throttle ?? defaultThrottles.get(group) ?? { lastAlertAt: 0 };
+	if (!options.throttle) defaultThrottles.set(group, throttle);
 	const nowMs = current.getTime();
 	if (nowMs - throttle.lastAlertAt < (options.alertWindowMs ?? ALERT_WINDOW_MS)) return;
 	throttle.lastAlertAt = nowMs;
-	const content = `[Dofight] ${input.status} ${method} ${input.routeId ?? 'route inconnue'} — ${message}`.slice(0, 1900);
+	const content = `[Dofight] ${input.status} ${method} ${input.routeId ?? 'route inconnue'} — ${input.operation ?? message}`.slice(0, 1900);
 	try {
 		const response = await (options.fetchImpl ?? fetch)(webhookUrl, {
 			method: 'POST',

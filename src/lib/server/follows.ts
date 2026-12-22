@@ -119,7 +119,7 @@ export async function listUserNotifications(supabase: Supabase, userId: string, 
 export async function countUnreadNotifications(supabase: Supabase, userId: string): Promise<number> {
 	const { count, error: failure } = await supabase.from('user_notifications').select('id', { count: 'exact', head: true }).eq('user_id', userId).is('read_at', null);
 	if (failure) {
-		console.warn('Notifications non lues indisponibles :', failure.message);
+		console.warn('Notifications non lues indisponibles.');
 		return 0;
 	}
 	return count ?? 0;

@@ -289,6 +289,9 @@ export type MockSupabase = {
 	state: {
 		sessionUserId?: string;
 		rejectWrites?: boolean;
+		remainingWrites?: number;
+		quota?: boolean;
+		publicationCount?: number;
 		fight: MockFight | null;
 		admin: boolean;
 		screenshots: MockScreenshot[];
@@ -637,9 +640,9 @@ function achievementIdsFrom(value: unknown): string[] {
 	return (Array.isArray(value) ? value : []).map(String);
 }
 
-function sessionPayload() {
+function sessionPayload(access: string) {
 	return {
-		access_token: ACCESS_TOKEN,
+		access_token: access,
 		token_type: 'bearer',
 		expires_in: 3600,
 		expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -660,6 +663,12 @@ function applyFixtureOrigin() {
 export async function startMockSupabase(port = MOCK_PORT, options: { extraPublicFights?: number } = {}): Promise<MockSupabase> {
 	mockOrigin = `http://127.0.0.1:${port}`;
 	applyFixtureOrigin();
+	const sessions = new Set<string>();
+	const startSession = () => {
+		const token = ACCESS_TOKEN + randomUUID();
+		sessions.add('Bearer ' + token);
+		return sessionPayload(token);
+	};
 	const publicFights: MockFight[] = [...PUBLIC_FIGHTS];
 	for (let index = 1; index <= (options.extraPublicFights ?? 0); index += 1) {
 		publicFights.push({
@@ -884,18 +893,18 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					send(response, 400, { code: 400, error_code: 'invalid_grant', msg: 'Invalid PKCE code exchange' });
 					return;
 				}
-				send(response, 200, sessionPayload());
+				send(response, 200, startSession());
 				return;
 			}
 			if (grantType === 'refresh_token') {
-				send(response, 200, sessionPayload());
+				send(response, 200, startSession());
 				return;
 			}
 			send(response, 400, { code: 400, error_code: 'unsupported_grant_type', msg: 'Unsupported grant type' });
 			return;
 		}
 		if (path === '/auth/v1/user' && method === 'GET') {
-			if (request.headers.authorization === `Bearer ${ACCESS_TOKEN}`) {
+			if (sessions.has(request.headers.authorization ?? '')) {
 				send(response, 200, { ...USER, id: state.sessionUserId ?? USER.id });
 				return;
 			}
@@ -903,6 +912,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			return;
 		}
 		if (path === '/auth/v1/logout' && method === 'POST') {
+			if (url.searchParams.get('scope') === 'global') sessions.clear();
+			else sessions.delete(request.headers.authorization ?? '');
 			send(response, 204);
 			return;
 		}
@@ -915,6 +926,10 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		if (path.startsWith('/storage/v1/object/fight-screenshots/') && (method === 'POST' || method === 'PUT')) {
 			for await (const _chunk of request) {
 				/* corps ignoré */
+			}
+			if (state.quota) {
+				send(response, 507, { message: 'Storage quota exceeded', statusCode: '507' });
+				return;
 			}
 			const key = decodeURIComponent(path.slice('/storage/v1/object/fight-screenshots/'.length));
 			send(response, 200, { Key: 'fight-screenshots/' + key, Id: randomUUID() });
@@ -933,12 +948,23 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		if (path.startsWith('/rest/v1/rpc/') && method === 'POST') {
 			let fn = path.slice('/rest/v1/rpc/'.length);
 			const body = await readJson(request);
-			if (fn === 'consume_write_budget' || fn === 'capture_health') {
-				send(response, 200, fn === 'capture_health' || !state.rejectWrites);
+			if (fn === 'consume_write_budget' || fn === 'phase_b_health') {
+				send(response, 200, fn === 'phase_b_health' || (!state.rejectWrites && (state.remainingWrites === undefined || state.remainingWrites-- > 0)));
+				return;
+			}
+			if (fn === 'begin_account_deletion') {
+				send(response, 200, []);
+				return;
+			}
+			if (fn === 'delete_own_account') {
+				sessions.clear();
+				state.sessionUserId = randomUUID();
+				send(response, 200, null);
 				return;
 			}
 			const saving = fn === 'save_publication';
 			if (saving) {
+				state.publicationCount = (state.publicationCount ?? 0) + 1;
 				Object.assign(body, body.p_fields);
 				fn = body.p_fight_id ? 'update_fight' : 'create_fight';
 				if (Array.isArray(body.p_images)) {

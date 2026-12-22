@@ -28,7 +28,7 @@ Les conseils et ressources des pages guides sont modérés directement depuis la
    - **Supprimer** la publication si elle est clairement illicite ou spam ;
    - l'auteur peut toujours supprimer sa propre publication depuis « Mon compte ».
 4. Marquer le signalement **traité** ou **rejeté**.
-5. En cas de récidive ou de spam ciblé : **Suspendre** le compte avec un motif. Un compte suspendu ne peut plus publier ni signaler ; il peut toujours se connecter et supprimer son compte.
+5. En cas de récidive ou de spam ciblé : **Suspendre** le compte avec un motif. Un compte suspendu ne peut plus administrer, publier, signaler, modifier son profil public ni ajouter ou valider des repères vidéo. Il peut toujours se connecter, exporter ses données et supprimer son compte.
 6. Toutes ces actions sont inscrites automatiquement dans le **Journal**.
 
 ## Limites anti-spam en vigueur

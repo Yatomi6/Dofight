@@ -158,7 +158,7 @@ describe('suivis et notifications côté serveur', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 		const failing = createSupabaseMock({ table: () => ({ data: null, error: { message: 'base indisponible' } }) });
 		await expect(countUnreadNotifications(failing.supabase, USER)).resolves.toBe(0);
-		expect(warn).toHaveBeenCalledWith('Notifications non lues indisponibles :', 'base indisponible');
+		expect(warn).toHaveBeenCalledWith('Notifications non lues indisponibles.');
 		warn.mockRestore();
 	});
 });

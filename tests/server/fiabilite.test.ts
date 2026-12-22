@@ -22,6 +22,7 @@ it('ne termine pas la suppression en cas d’inventaire illisible ou de retrait 
 		const supabase = { rpc, storage: { from: () => ({ remove: async () => ({ data: [], error: null }) }) } };
 		const confirmation = new FormData();
 		confirmation.set('confirmation', 'SUPPRIMER');
+		confirmation.set('owner', 'a');
 		const result = await actions.deleteAccount({ locals: { supabase, getUser: async () => ({ id: 'a' }) }, request: { formData: async () => confirmation } } as never);
 		expect(result).toMatchObject({ status: 503 });
 		expect(rpc).toHaveBeenCalledTimes(1);

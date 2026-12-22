@@ -319,7 +319,7 @@ export async function listDungeonOptions(supabase: App.Locals['supabase']): Prom
 			.range(offset, offset + pageSize - 1);
 		if (failure) {
 			// Préchargement facultatif : le formulaire garde son repli via /api/dungeons.
-			console.warn('Préchargement des donjons indisponible :', failure.message);
+			console.warn('Préchargement des donjons indisponible.');
 			return [];
 		}
 		const rows = z.array(rowSchema).parse(data ?? []);
