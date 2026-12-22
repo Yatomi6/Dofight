@@ -1,7 +1,8 @@
+import { z } from 'zod';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { resetAllDungeonBadgesCache } from '#lib/server/badges.js';
 import { getDungeonDetails, listClasses, listDungeonOptions } from '#lib/server/catalogue.js';
-import { listFightScreenshots, removeFightScreenshotRows, uploadFightScreenshots } from '#lib/server/community.js';
+import { listFightScreenshots, removeStoragePaths, uploadFightScreenshots } from '#lib/server/community.js';
 import { publicationFormMessage, publicationRpcError, readPublicationForm, readScreenshotForm, totalDurationSeconds } from '#lib/server/publication.js';
 import { scopeBlockMessage } from '#lib/server/siteSettings.js';
 import type { ScreenshotKind } from '#lib/community.js';
@@ -11,7 +12,7 @@ async function requireOwnFight(locals: App.Locals, id: string) {
 	const user = await locals.getUser();
 	const supabase = locals.supabase;
 	if (!user || !supabase) redirect(303, '/connexion');
-	const [fightResult, adminResult] = await Promise.all([supabase.from('fights').select('id,encounter_id,author_id,turns,duration_seconds,video_url,description,game_version').eq('id', id).maybeSingle(), supabase.from('admin_users').select('id').eq('id', user.id).maybeSingle()]);
+	const [fightResult, adminResult] = await Promise.all([supabase.from('fights').select('id,revision,encounter_id,author_id,turns,duration_seconds,video_url,description,game_version').eq('id', id).maybeSingle(), supabase.from('admin_users').select('id').eq('id', user.id).maybeSingle()]);
 	if (fightResult.error) error(503, 'La publication est temporairement indisponible.');
 	const isAdmin = Boolean(adminResult.data);
 	const data = fightResult.data;
@@ -39,6 +40,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		initialDungeon: dungeon,
 		initialScreenshots: screenshots,
 		current: {
+			revision: fight.revision,
 			id: fight.id,
 			encounterId: fight.encounter_id,
 			description: fight.description,
@@ -63,6 +65,7 @@ export const actions: Actions = {
 		if (publicationBlock && !isAdmin) return fail(503, { message: publicationBlock });
 		const form = await request.formData();
 		let screenshotForm: ReturnType<typeof readScreenshotForm>;
+		let captureChange = false;
 		let existingRows: { id: string; storage_path: string; kind: ScreenshotKind; caption: string; position: number }[] = [];
 		if (form.get('screenshotManifest') === null) {
 			// Ancien formulaire sans captures : on ne touche pas aux captures existantes.
@@ -85,7 +88,7 @@ export const actions: Actions = {
 			if (screenshotForm.error) return fail(400, { message: screenshotForm.error });
 			const keptIdsPreview = new Set(screenshotForm.updates.map((update) => update.id));
 			const oldByIdPreview = new Map(existingRows.map((row) => [row.id, row]));
-			const captureChange =
+			captureChange =
 				screenshotForm.uploads.length > 0 ||
 				existingRows.some((row) => !keptIdsPreview.has(row.id)) ||
 				screenshotForm.updates.some((update) => {
@@ -101,68 +104,28 @@ export const actions: Actions = {
 		if (!parsed.success) {
 			return fail(400, { message: publicationFormMessage(parsed.error) });
 		}
-		const { error: rpcError } = await supabase.rpc('update_fight', {
-			p_fight_id: fight.id,
-			p_encounter_id: parsed.data.encounterId,
-			p_turns: parsed.data.turns,
-			p_duration_seconds: totalDurationSeconds(parsed.data),
-			p_video_url: parsed.data.videoUrl,
-			p_description: parsed.data.description,
-			p_game_version: parsed.data.gameVersion,
-			p_participants: parsed.data.participants,
-			p_achievement_ids: parsed.data.achievements
-		});
-		if (rpcError) {
-			const mapped = publicationRpcError(rpcError.message);
-			return fail(mapped.status, { message: mapped.message });
+		const fields = { p_fight_id: fight.id, p_encounter_id: parsed.data.encounterId, p_turns: parsed.data.turns, p_duration_seconds: totalDurationSeconds(parsed.data), p_video_url: parsed.data.videoUrl, p_description: parsed.data.description, p_game_version: parsed.data.gameVersion, p_participants: parsed.data.participants, p_achievement_ids: parsed.data.achievements };
+		const token = z.uuid().safeParse(form.get('requestId'));
+		if (form.has('owner') && form.get('owner') !== user.id) return fail(409, { message: 'Compte modifié. Recharge la page.' });
+		if (screenshotForm.manifestProvided && !token.success) return fail(409, { message: 'Recharge le formulaire avant de continuer.' });
+		const prepared = await uploadFightScreenshots(supabase, user.id, screenshotForm.uploads);
+		if (prepared.error) return fail(400, { message: prepared.error });
+		const images = [...screenshotForm.updates, ...screenshotForm.uploads.map(({ kind, caption, position }, index) => ({ kind, caption, position, path: prepared.uploaded[index] }))];
+		const { data: result, error: rpcError } = token.success ? await supabase.rpc('save_publication', { p_fields: fields, p_token: token.data, p_revision: z.uuid().safeParse(form.get('revision')).data ?? null, p_images: captureChange ? images : null }) : await supabase.rpc('update_fight', fields);
+		if (rpcError || (token.success && !result)) {
+			const mapped = publicationRpcError(rpcError?.message);
+			const cleaned = await removeStoragePaths(supabase, prepared.uploaded);
+			return fail(mapped.status, { message: mapped.message + (cleaned ? '' : ' Nettoyage en attente.') });
 		}
 		resetAllDungeonBadgesCache();
-		if (screenshotForm.manifestProvided) {
-			// Retirer les captures supprimées, puis libérer l’unique place d’écran de fin si nécessaire.
-			const keptIds = new Set(screenshotForm.updates.map((update) => update.id));
-			const removedIds = existingRows.filter((row) => !keptIds.has(row.id)).map((row) => row.id);
-			if (removedIds.length) {
-				const removal = await removeFightScreenshotRows(supabase, fight.id, removedIds);
-				if (removal.error)
-					return fail(503, {
-						message: 'Combat enregistré, mais ' + removal.error.charAt(0).toLowerCase() + removal.error.slice(1)
-					});
-			}
-			const oldById = new Map(existingRows.map((row) => [row.id, row]));
-			const finRowsToFree = screenshotForm.updates.filter((update) => oldById.get(update.id)?.kind === 'fin_combat' && update.kind !== 'fin_combat').map((update) => update.id);
-			if (finRowsToFree.length) {
-				const { error: freeError } = await supabase.from('fight_screenshots').update({ kind: 'autre' }).eq('fight_id', fight.id).in('id', finRowsToFree);
-				if (freeError)
-					return fail(503, {
-						message: 'Combat enregistré, mais impossible de mettre à jour les captures. Réessaie plus tard.'
-					});
-			}
-			if (screenshotForm.uploads.length) {
-				const uploadResult = await uploadFightScreenshots(supabase, fight.id, user.id, screenshotForm.uploads);
-				if (uploadResult.error)
-					return fail(400, {
-						message: 'Combat enregistré, mais ' + uploadResult.error.charAt(0).toLowerCase() + uploadResult.error.slice(1)
-					});
-			}
-			for (const update of screenshotForm.updates) {
-				const { error: updateError } = await supabase.from('fight_screenshots').update({ kind: update.kind, caption: update.caption, position: update.position }).eq('id', update.id).eq('fight_id', fight.id);
-				if (updateError)
-					return fail(503, {
-						message: 'Combat enregistré, mais impossible de mettre à jour les captures. Réessaie plus tard.'
-					});
-			}
-			const metadataChanged = screenshotForm.updates.some((update) => {
-				const old = oldById.get(update.id);
-				return !old || old.kind !== update.kind || old.caption !== update.caption || old.position !== update.position;
-			});
-			if (removedIds.length || screenshotForm.uploads.length || metadataChanged) {
-				const { error: notifyError } = await supabase.rpc('notify_fight_screenshots', { p_fight_id: fight.id });
-				if (notifyError)
-					return fail(503, {
-						message: 'Combat enregistré, mais impossible de prévenir tes abonnés. Réessaie plus tard.'
-					});
-			}
-		}
+		const kept = new Set(screenshotForm.updates.map((item) => item.id));
+		if (
+			!(await removeStoragePaths(
+				supabase,
+				existingRows.filter((row) => !kept.has(row.id)).map((row) => row.storage_path)
+			))
+		)
+			return fail(503, { message: 'Modifications enregistrées. Nettoyage en attente.' });
 		redirect(303, isAdmin ? '/administration' : '/compte');
 	}
 };

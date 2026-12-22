@@ -905,7 +905,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			return;
 		}
 
-		if (path.startsWith('/storage/v1/object/public/fight-screenshots/') && method === 'GET') {
+		if ((path.startsWith('/storage/v1/object/public/fight-screenshots/') || path.startsWith('/storage/v1/object/fight-screenshots/')) && method === 'GET') {
 			response.writeHead(200, { 'content-type': 'image/png', 'content-length': TINY_PNG.length, 'cache-control': 'public, max-age=60' });
 			response.end(TINY_PNG);
 			return;
@@ -919,14 +919,31 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			return;
 		}
 		if (path === '/storage/v1/object/fight-screenshots' && method === 'DELETE') {
-			await readJson(request);
-			send(response, 200, []);
+			const { prefixes } = await readJson(request);
+			send(
+				response,
+				200,
+				(prefixes as string[]).map((name) => ({ name }))
+			);
 			return;
 		}
 
 		if (path.startsWith('/rest/v1/rpc/') && method === 'POST') {
-			const fn = path.slice('/rest/v1/rpc/'.length);
+			let fn = path.slice('/rest/v1/rpc/'.length);
 			const body = await readJson(request);
+			if (fn === 'consume_write_budget' || fn === 'capture_health') {
+				send(response, 200, true);
+				return;
+			}
+			const saving = fn === 'save_publication';
+			if (saving) {
+				Object.assign(body, body.p_fields);
+				fn = body.p_fight_id ? 'update_fight' : 'create_fight';
+				if (Array.isArray(body.p_images)) {
+					const old = state.screenshots;
+					state.screenshots = [...old.filter((row) => row.fight_id !== TEST_FIGHT_ID), ...body.p_images.map((item) => ({ ...old.find((row) => row.id === item.id), id: item.id ?? randomUUID(), storage_path: item.path ?? old.find((row) => row.id === item.id)?.storage_path, fight_id: TEST_FIGHT_ID, kind: item.kind, position: item.position, caption: item.caption, created_at: CREATED_AT }))];
+				}
+			}
 			if (fn === 'search_dungeons') {
 				const needle = normalize(String(body.p_query ?? '').trim());
 				const matches = ENCOUNTERS.filter((encounter) => encounter.kind === 'Donjon' && (!needle || normalize(`${encounter.title} ${encounter.bosses.map((boss) => boss.name).join(' ')}`).includes(needle))).sort((left, right) => left.title.localeCompare(right.title, 'fr') || left.id.localeCompare(right.id));
@@ -1098,7 +1115,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					participants: participantsFrom(body.p_participants),
 					achievement_ids: achievementIdsFrom(body.p_achievement_ids)
 				};
-				send(response, 200, null);
+				send(response, 200, saving ? TEST_FIGHT_ID : null);
 				return;
 			}
 			if (fn === 'notify_fight_screenshots') {
@@ -1176,6 +1193,10 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			const table = path.slice('/rest/v1/'.length);
 			const params = url.searchParams;
 			const fight = state.fight;
+			if (table === 'account_removals') {
+				await readTableRows(request, response, [], params);
+				return;
+			}
 			if (table === 'profiles') {
 				await readTableRows(request, response, profiles, params);
 				return;

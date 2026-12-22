@@ -1,5 +1,7 @@
 # Authentification Discord
 
+**[Phase B en préproduction](FIABILITE.md)** · La demande de suppression persiste jusqu’au nettoyage complet. La dernière étape retire l’identité Auth et demande la déconnexion globale.
+
 Dofight utilise uniquement Discord (OAuth 2.0 via Supabase Auth) pour créer les comptes et se connecter. Il n’y a ni inscription par e-mail, ni mot de passe Dofight, ni e-mail transactionnel (SMTP) à configurer. Les visiteurs consultent tout le contenu public sans compte ; publier, modifier, signaler, favoriser, suivre un auteur, enregistrer un filtre, proposer un conseil ou une ressource et supprimer son compte exigent une session Discord.
 
 ## Fonctionnement dans l’application

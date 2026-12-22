@@ -1,3 +1,4 @@
+import { externalDomain } from './externalLink.js';
 // Rendu Markdown complet et sûr (markdown-it, HTML brut désactivé) et timecodes cliquables.
 import MarkdownIt, { type StateCore, type StateInline, type Token } from 'markdown-it';
 import taskLists from 'markdown-it-task-lists';
@@ -173,21 +174,33 @@ const defaultLinkOpen = markdown.renderer.rules.link_open;
 markdown.renderer.rules.link_open = (tokens, idx, options, env, self) => {
 	const token = tokens[idx];
 	const href = token ? String(token.attrGet('href') ?? '') : '';
-	if (token && /^(https?:|mailto:)/i.test(href)) {
+	if (token && !href.startsWith('#') && !/^\/(?![/\\])/.test(href) && !externalDomain(href)) {
+		token.attrs = [];
+		return '<a>';
+	}
+	if (token && externalDomain(href)) {
+		const domain = externalDomain(href);
+		for (let i = idx + 1; i < tokens.length; i++) {
+			if (tokens[i].type === 'link_close') {
+				tokens[i].meta = { domain };
+				break;
+			}
+		}
 		token.attrSet('target', '_blank');
-		token.attrSet('rel', 'noopener noreferrer');
+		token.attrSet('rel', 'noopener noreferrer ugc nofollow');
 	}
 	return defaultLinkOpen ? defaultLinkOpen(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
 };
 
+markdown.renderer.rules.link_close = (tokens, idx) => '</a>' + (tokens[idx].meta?.domain ? ' (' + markdown.utils.escapeHtml(String(tokens[idx].meta.domain)) + ')' : '');
 const defaultImage = markdown.renderer.rules.image;
 markdown.renderer.rules.image = (tokens, idx, options, env, self) => {
 	const token = tokens[idx];
 	const src = token ? String(token.attrGet('src') ?? '') : '';
 	if (!token || !ALLOWED_IMAGE_SOURCE.test(src)) {
 		const label = token?.children?.length ? self.renderInlineAsText(token.children, options, env) : (token?.content ?? '');
-		if (/^https?:\/\//i.test(src)) {
-			return `<a class="markdown-image-link" href="${markdown.utils.escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${markdown.utils.escapeHtml(label || src)} ↗</a>`;
+		if (externalDomain(src)) {
+			return `<a class="markdown-image-link" href="${markdown.utils.escapeHtml(src)}" target="_blank" rel="noopener noreferrer ugc nofollow">${markdown.utils.escapeHtml(label || src)} ↗</a> (${markdown.utils.escapeHtml(externalDomain(src))})`;
 		}
 		return label ? markdown.utils.escapeHtml(label) : '';
 	}

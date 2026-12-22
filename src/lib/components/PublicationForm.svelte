@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SCREENSHOT_MAX_TOTAL_BYTES } from '#lib/imageCompression.js';
 	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -11,13 +12,14 @@
 	import { debounce } from '#lib/debounce.js';
 	import { renderMarkdown } from '#lib/markdown.js';
 	import { loginHref } from '#lib/navigation.js';
-	import { parseStoredDraft, serializeDraft } from '#lib/publicationDraft.js';
+	import { draftKey, draftSession, readOwnedDraft, parseStoredDraft, serializeDraft } from '#lib/publicationDraft.js';
 	import { createSearchCache } from '#lib/searchCache.js';
 
 	type Slot = { key: number; classId: string; level: string; stuff: string };
 
 	type InitialPublication = {
 		id?: string;
+		revision?: string;
 		encounterId: string;
 		description: string;
 		turns: number;
@@ -383,9 +385,20 @@
 		if (!suggestions.length) loadSuggestions(selectedDungeon ? '' : search, { immediate: true });
 	}
 
+	const owner = untrack(() => page.data.user?.id ?? '');
+	let requestId = $state('');
+	function abandon() {
+		skipDraftSave = true;
+		try {
+			localStorage.removeItem(draftKey(owner));
+		} catch {
+			/* Stockage désactivé. */
+		}
+		window.location.reload();
+	}
 	async function restoreDraft() {
 		try {
-			const draft = parseStoredDraft(localStorage.getItem('dofight-draft'), classes);
+			const draft = parseStoredDraft(readOwnedDraft(localStorage, owner), classes);
 			if (!draft) return;
 			description = draft.description;
 			turns = draft.turns;
@@ -430,6 +443,14 @@
 	}
 
 	onMount(() => {
+		requestId = crypto.randomUUID();
+		function changed(event: StorageEvent) {
+			if (event.key === draftSession && event.newValue !== owner) {
+				skipDraftSave = true;
+				window.location.reload();
+			}
+		}
+		window.addEventListener('storage', changed);
 		let cancelled = false;
 		if (!initialDungeons?.length) loadSuggestions('', { immediate: true });
 		const restore = initial ? Promise.resolve() : restoreDraft();
@@ -437,28 +458,21 @@
 			if (!cancelled) mounted = true;
 		});
 		return () => {
+			window.removeEventListener('storage', changed);
 			cancelled = true;
 		};
 	});
 
 	$effect(() => {
-		if (!mounted || initial || skipDraftSave) return;
+		if (!mounted || initial || skipDraftSave || !owner) return;
 		try {
-			localStorage.setItem(
-				'dofight-draft',
-				serializeDraft({
-					encounterId,
-					description,
-					turns,
-					hours,
-					minutes,
-					seconds,
-					videoUrl,
-					gameVersion,
-					slots,
-					achievements
-				})
-			);
+			if (localStorage.getItem(draftSession) !== owner) return;
+			if (!encounterId && !description && !videoUrl && !slots.length) {
+				localStorage.removeItem(draftKey(owner));
+				return;
+			}
+			const payload = serializeDraft({ encounterId, description, turns, hours, minutes, seconds, videoUrl, gameVersion, slots, achievements });
+			if (readOwnedDraft(localStorage, owner) !== payload) localStorage.setItem(draftKey(owner), JSON.stringify({ expires: Date.now() + 7 * 86400000, payload }));
 		} catch {
 			// Stockage local indisponible : le brouillon reste en mémoire.
 		}
@@ -469,19 +483,29 @@
 	class="publish-form"
 	method="POST"
 	enctype="multipart/form-data"
-	use:enhance={() => {
+	use:enhance={({ cancel, formData }) => {
+		if (saving) {
+			cancel();
+			return;
+		}
+		if (Number(formData.getAll('screenshots').reduce<number>((n, f) => n + (typeof f === 'string' ? 0 : f.size), 0)) > SCREENSHOT_MAX_TOTAL_BYTES) {
+			cancel();
+			message = 'Réduis les captures à 3,5 Mo au total puis réessaie.';
+			return;
+		}
 		saving = true;
 		message = '';
 		return async ({ result, update }) => {
 			saving = false;
 			if (result.type === 'error') {
-				message = 'L’enregistrement a échoué. Réessaie plus tard.';
+				const status = result.status ?? (result.error as { status?: number } | undefined)?.status;
+				message = status === 413 ? 'Envoi trop volumineux. Réduis les captures puis réessaie.' : status === 429 ? 'Trop de tentatives. Réessaie dans une minute.' : 'Enregistrement non confirmé. Si l’envoi est trop volumineux, réduis les captures puis réessaie sans quitter la page.';
 				return;
 			}
 			if (!initial && (result.type === 'success' || result.type === 'redirect')) {
 				skipDraftSave = true;
 				try {
-					localStorage.removeItem('dofight-draft');
+					localStorage.removeItem(draftKey(owner));
 				} catch {
 					// Stockage local indisponible : aucun brouillon à effacer.
 				}
@@ -490,6 +514,9 @@
 		};
 	}}
 >
+	<input type="hidden" name="requestId" value={requestId} />
+	<input type="hidden" name="revision" value={initial?.revision ?? ''} />
+	<input type="hidden" name="owner" value={owner} />
 	<section class="panel publish-form">
 		<h2><GameIcon name="key" size={28} />Choisir le donjon</h2>
 		<div class="encounter-filters">
@@ -673,6 +700,7 @@
 		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || screenshotProcessing || !description.trim() || !gameVersion.trim() || !videoUrl.trim() || !slots.length || !levelsValid || !data.loggedIn || data.hasPseudo === false || saving}>
 			{saving ? savingLabel : submitLabel}
 		</button>
+		{#if saving}<progress aria-label="Enregistrement en cours"></progress>{:else if !initial && owner}<button type="button" class="secondary" onclick={abandon}>Abandonner le brouillon</button>{/if}
 		{#if message || formMessage}<p role="status">{message || formMessage}</p>{/if}
 	</section>
 </form>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { externalDomain } from '#lib/externalLink.js';
 	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { page } from '$app/state';
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
@@ -42,7 +43,9 @@
 			{#if data.author.links.length}
 				<ul class="profile-links" aria-label="Liens du profil">
 					{#each data.author.links as link, index (index)}
-						<li><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a></li>
+						<li>
+							{#if externalDomain(link.url)}<a href={link.url} target="_blank" rel="noopener noreferrer ugc nofollow">{link.label} · {externalDomain(link.url)} ↗</a>{:else}Lien indisponible{/if}
+						</li>
 					{/each}
 				</ul>
 			{/if}

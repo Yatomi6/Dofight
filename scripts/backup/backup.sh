@@ -148,9 +148,16 @@ jq -e 'type == "array"' "$WORK/db-storage.json" >/dev/null || die "Liste storage
 # 3. Copie des fichiers du bucket Storage.
 mkdir -p -- "$WORK/storage"
 storage_aws() {
+	local session="${SUPABASE_STORAGE_S3_SESSION_TOKEN:-}"
+	if [[ -n "${BACKUP_STORAGE_OPERATOR_REF:-}" ]]; then
+		local ref="$BACKUP_STORAGE_OPERATOR_REF"
+		[[ "$ref" =~ ^[a-z0-9]{20}$ && "$SUPABASE_STORAGE_S3_ENDPOINT" == "https://$ref.storage.supabase.co/storage/v1/s3" ]] || die 'Destination Storage incohérente.'
+		session=$(supabase projects api-keys --remote="$ref" -o json 2>/dev/null | jq -er '.[]|select(.name=="service_role")|.api_key') || die 'Session de sauvegarde indisponible.'
+		[[ "$session" == eyJ* ]] || die 'Session Storage invalide.'
+	fi
 	AWS_ACCESS_KEY_ID="$SUPABASE_STORAGE_S3_ACCESS_KEY_ID" \
 		AWS_SECRET_ACCESS_KEY="$SUPABASE_STORAGE_S3_SECRET_ACCESS_KEY" \
-		AWS_SESSION_TOKEN="${SUPABASE_STORAGE_S3_SESSION_TOKEN:-}" \
+		AWS_SESSION_TOKEN="$session" \
 		AWS_DEFAULT_REGION="${SUPABASE_STORAGE_S3_REGION:-eu-west-3}" \
 		AWS_REGION="${SUPABASE_STORAGE_S3_REGION:-eu-west-3}" \
 		AWS_S3_ADDRESSING_STYLE=path \

@@ -46,9 +46,8 @@ describe('supervision des erreurs serveur', () => {
 				timestamp: '2026-12-20T12:00:00.000Z',
 				status: 500,
 				method: 'GET',
-				path: '/combats',
 				routeId: '/combats',
-				message: 'boom @everyone'
+				message: 'Erreur serveur'
 			})
 		);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -57,7 +56,7 @@ describe('supervision des erreurs serveur', () => {
 		expect(init?.method).toBe('POST');
 		expect(init?.headers).toEqual({ 'content-type': 'application/json' });
 		expect(JSON.parse(String(init?.body))).toEqual({
-			content: '[Dofight] 500 GET /combats (/combats) — boom @everyone',
+			content: '[Dofight] 500 GET /combats — Erreur serveur',
 			allowed_mentions: { parse: [] }
 		});
 	});
@@ -85,10 +84,10 @@ describe('supervision des erreurs serveur', () => {
 			throw new Error('hors ligne');
 		});
 		await expect(reportServerError({ status: 500, method: 'POST', path: '/publier', routeId: '/publier', error: new Error('x'.repeat(900)) }, freshOptions({ fetchImpl: fetchMock as unknown as typeof fetch }) as never)).resolves.toBeUndefined();
-		expect(serverErrorMessage(new Error('x'.repeat(900)))).toHaveLength(500);
+		expect(serverErrorMessage(new Error('x'.repeat(900)))).toBe('Erreur serveur');
 		const [, init] = fetchMock.mock.calls[0];
 		expect(JSON.parse(String(init?.body)).content.length).toBeLessThanOrEqual(1900);
-		expect(warn).toHaveBeenCalledWith('Alerte d’erreur non envoyée :', 'hors ligne');
+		expect(warn).toHaveBeenCalledWith('Alerte d’erreur non envoyée :', 'échec réseau');
 	});
 
 	it('signale une réponse webhook non 2xx sans lever', async () => {

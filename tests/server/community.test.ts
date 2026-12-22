@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getFavoriteState, getFightManagementAccess, listFightScreenshotPaths, listFightScreenshots, listFightTimestamps, listUserFavoriteRows, removeFightScreenshotRows, removeFightStorageFiles, removeStoragePaths, uploadFightScreenshots } from '../../src/lib/server/community.js';
+import { getFavoriteState, getFightManagementAccess, listFightScreenshotPaths, listFightScreenshots, listFightTimestamps, listUserFavoriteRows, removeFightScreenshotRows, removeStoragePaths, uploadFightScreenshots } from '../../src/lib/server/community.js';
 import { createSupabaseMock, PNG_BYTES, type FakeQuery } from './testSupabase.js';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const FIGHT = 'combat-test';
 
-function upload(overrides: Partial<Parameters<typeof uploadFightScreenshots>[3][number]> = {}) {
+function upload(overrides: Partial<Parameters<typeof uploadFightScreenshots>[2][number]> = {}) {
 	return {
 		file: new File([PNG_BYTES], 'capture.png', { type: 'image/png' }),
 		kind: 'autre' as const,
@@ -42,7 +42,7 @@ describe('communauté côté serveur — accès et lecture', () => {
 		await expect(getFightManagementAccess(supabase, FIGHT, USER)).resolves.toEqual({ fight: null, canManage: false });
 	});
 
-	it('lit les captures ordonnées avec leur URL publique et signale une panne en 503', async () => {
+	it('lit les captures ordonnées avec leur URL contrôlée et signale une panne en 503', async () => {
 		await expect(listFightScreenshots(null, FIGHT)).resolves.toEqual([]);
 		const { supabase, queries } = createSupabaseMock({
 			table: () => ({
@@ -56,7 +56,7 @@ describe('communauté côté serveur — accès et lecture', () => {
 				id: 's1',
 				kind: 'fin_combat',
 				caption: 'Fin',
-				url: 'https://storage.example.test/fight-screenshots/user/fight/a.png',
+				url: '/api/captures/s1',
 				position: 0,
 				created_at: '2026-01-01T00:00:00Z'
 			}
@@ -134,74 +134,32 @@ describe('communauté côté serveur — accès et lecture', () => {
 describe('communauté côté serveur — captures et stockage', () => {
 	it('refuse les envois invalides avant tout stockage', async () => {
 		const mock = createSupabaseMock();
-		await expect(uploadFightScreenshots(mock.supabase, FIGHT, USER, [])).resolves.toEqual({ uploaded: [], error: '' });
+		await expect(uploadFightScreenshots(mock.supabase, USER, [])).resolves.toEqual({ uploaded: [], error: '' });
 		const tooMany = Array.from({ length: 7 }, (_, index) => upload({ position: index }));
-		expect((await uploadFightScreenshots(mock.supabase, FIGHT, USER, tooMany)).error).toContain('6');
+		expect((await uploadFightScreenshots(mock.supabase, USER, tooMany)).error).toContain('6');
 		const badType = upload({ file: new File(['texte'], 'note.txt', { type: 'text/plain' }) });
-		expect((await uploadFightScreenshots(mock.supabase, FIGHT, USER, [badType])).error).toContain('PNG');
+		expect((await uploadFightScreenshots(mock.supabase, USER, [badType])).error).toContain('PNG');
 		const empty = upload({ file: new File([], 'vide.png', { type: 'image/png' }) });
-		expect((await uploadFightScreenshots(mock.supabase, FIGHT, USER, [empty])).error).toContain('5 Mo');
+		expect((await uploadFightScreenshots(mock.supabase, USER, [empty])).error).toContain('5 Mo');
 		const longCaption = upload({ caption: 'x'.repeat(201) });
-		expect((await uploadFightScreenshots(mock.supabase, FIGHT, USER, [longCaption])).error).toContain('200');
+		expect((await uploadFightScreenshots(mock.supabase, USER, [longCaption])).error).toContain('200');
 		const fakeSignature = upload({ file: new File(['not png'], 'faux.png', { type: 'image/png' }) });
-		expect((await uploadFightScreenshots(mock.supabase, FIGHT, USER, [fakeSignature])).error).toContain('image valide');
+		expect((await uploadFightScreenshots(mock.supabase, USER, [fakeSignature])).error).toContain('image valide');
 	});
 
-	it('vérifie les limites existantes et l’unicité de l’écran de fin avant l’envoi', async () => {
-		const existing = createSupabaseMock({ table: () => ({ data: [{ kind: 'fin_combat' }], error: null }) });
-		expect((await uploadFightScreenshots(existing.supabase, FIGHT, USER, [upload({ kind: 'fin_combat' })])).error).toContain('écran de fin');
-		const limited = createSupabaseMock({ table: () => ({ data: Array.from({ length: 5 }, () => ({ kind: 'autre' })), error: null }) });
-		expect((await uploadFightScreenshots(limited.supabase, FIGHT, USER, [upload(), upload({ position: 1 })])).error).toContain('6');
-		const failure = createSupabaseMock({ table: () => ({ data: null, error: { message: 'boom' } }) });
-		expect((await uploadFightScreenshots(failure.supabase, FIGHT, USER, [upload()])).error).toContain('vérifier les captures');
+	it('annule les deux premiers envois si le troisième échoue sans toucher aux références', async () => {
+		let n = 0;
+		const mock = createSupabaseMock({ storage: { upload: () => (++n === 3 ? Promise.reject(new Error()) : { data: {}, error: null }), remove: () => ({ data: null, error: { message: 'refus' } }) } });
+		const result = await uploadFightScreenshots(mock.supabase, USER, [upload(), upload({ position: 1 }), upload({ position: 2 })]);
+		expect(result.error).toContain('Capture 3');
+		expect(result.error).toContain('Nettoyage en attente');
+		expect(mock.removes[0].paths).toHaveLength(2);
+		expect(mock.from).not.toHaveBeenCalled();
 	});
-
-	it('envoie les captures valides, journalise les chemins et annule tout en cas d’échec', async () => {
-		const ok = createSupabaseMock({ table: () => ({ data: [], error: null }) });
-		const result = await uploadFightScreenshots(ok.supabase, FIGHT, USER, [upload({ position: 2 }), upload({ kind: 'fin_combat', position: 3 })]);
-		expect(result.error).toBe('');
-		expect(result.uploaded).toHaveLength(2);
-		expect(result.uploaded[0]).toMatch(new RegExp(`^${USER}/${FIGHT}/[0-9a-f-]+\\.png$`));
-		expect(ok.queries.filter((query) => query.inserted.length > 0)).toHaveLength(2);
-
-		const uploadFailure = createSupabaseMock({
-			table: () => ({ data: [], error: null }),
-			storage: { upload: () => ({ error: { message: 'boom' } }) }
-		});
-		const failedUpload = await uploadFightScreenshots(uploadFailure.supabase, FIGHT, USER, [upload()]);
-		expect(failedUpload).toEqual({ uploaded: [], error: 'Impossible d’envoyer une capture. Réessaie plus tard.' });
-
-		const insertFailures: Record<string, string> = {
-			SCREENSHOT_LIMIT: 'Limite de 6 captures par combat.',
-			one_end_screen: 'Un seul écran de fin de combat est autorisé par combat.',
-			INVALID_SCREENSHOT_PATH: 'Capture invalide.'
-		};
-		for (const [message, expected] of Object.entries(insertFailures)) {
-			let insertCount = 0;
-			const failingInsert = createSupabaseMock({
-				table: (_table, query) => {
-					if (query.inserted.length) {
-						insertCount += 1;
-						return { data: null, error: { message, code: message === 'one_end_screen' ? '23505' : '23514' } };
-					}
-					return { data: [], error: null };
-				}
-			});
-			const response = await uploadFightScreenshots(failingInsert.supabase, FIGHT, USER, [upload()]);
-			expect(insertCount).toBe(1);
-			expect(response).toEqual({ uploaded: [], error: expected });
-			expect(failingInsert.removes).toHaveLength(1);
-		}
-		const codeFailure = createSupabaseMock({
-			table: (_table, query) => (query.inserted.length ? { data: null, error: { code: '23505', message: 'duplicate' } } : { data: [], error: null })
-		});
-		expect((await uploadFightScreenshots(codeFailure.supabase, FIGHT, USER, [upload({ kind: 'fin_combat' })])).error).toContain('écran de fin');
-	});
-
 	it('supprime les lignes de captures et les fichiers du stockage sans échouer sur les erreurs de nettoyage', async () => {
 		await expect(removeFightScreenshotRows(createSupabaseMock().supabase, FIGHT, [])).resolves.toEqual({ error: '' });
 		const mock = createSupabaseMock({
-			table: (_table, query) => (query.deleted ? { data: null, error: null } : { data: [{ id: 's1', storage_path: 'user/fight/a.png' }], error: null })
+			table: (_table, query) => (query.deleted ? { data: [{ id: 's1' }], error: null } : { data: [{ id: 's1', storage_path: 'user/fight/a.png' }], error: null })
 		});
 		await expect(removeFightScreenshotRows(mock.supabase, FIGHT, ['s1'])).resolves.toEqual({ error: '' });
 		expect(mock.removes).toEqual([{ bucket: 'fight-screenshots', paths: ['user/fight/a.png'] }]);
@@ -215,35 +173,14 @@ describe('communauté côté serveur — captures et stockage', () => {
 		await expect(listFightScreenshotPaths(pathsMock.supabase, [FIGHT])).resolves.toEqual(['a.png', 'b.png']);
 		await removeStoragePaths(createSupabaseMock().supabase, []);
 		const storageFailure = createSupabaseMock({ storage: { remove: () => Promise.reject(new Error('boom')) } });
-		await expect(removeStoragePaths(storageFailure.supabase, ['a.png'])).resolves.toBeUndefined();
-		const filesMock = createSupabaseMock({ table: () => ({ data: [{ storage_path: 'user/fight/a.png' }], error: null }) });
-		await removeFightStorageFiles(filesMock.supabase, [FIGHT]);
-		expect(filesMock.removes[0].paths).toEqual(['user/fight/a.png']);
+		await expect(removeStoragePaths(storageFailure.supabase, ['a.png'])).resolves.toBe(false);
+		await expect(listFightScreenshotPaths(fetchFailure.supabase, [FIGHT])).rejects.toMatchObject({ status: 503 });
 	});
-
-	it('nettoie les fichiers déjà envoyés quand une insertion échoue après un premier succès', async () => {
-		let insertCalls = 0;
-		const mock = createSupabaseMock({
-			table: (_table, query) => {
-				if (query.inserted.length) {
-					insertCalls += 1;
-					return insertCalls === 1 ? { data: null, error: null } : { data: null, error: { message: 'boom', code: 'XX000' } };
-				}
-				return { data: [], error: null };
-			}
-		});
-		const result = await uploadFightScreenshots(mock.supabase, FIGHT, USER, [upload(), upload({ position: 1 })]);
-		expect(result.error).toContain('enregistrer une capture');
-		expect(mock.queries.some((query) => query.deleted)).toBe(true);
-		expect(mock.removes).toHaveLength(1);
-		expect(mock.removes[0].paths).toHaveLength(2);
-	});
-
 	it('accepte les signatures JPEG et WebP valides', async () => {
 		const jpeg = new File([Uint8Array.from([0xff, 0xd8, 0xff, 0xe0])], 'capture.jpg', { type: 'image/jpeg' });
 		const webp = new File([Uint8Array.from(Buffer.from('RIFF1234WEBP', 'ascii'))], 'capture.webp', { type: 'image/webp' });
 		const mock = createSupabaseMock({ table: () => ({ data: [], error: null }) });
-		const result = await uploadFightScreenshots(mock.supabase, FIGHT, USER, [upload({ file: jpeg }), upload({ file: webp, position: 1 })]);
+		const result = await uploadFightScreenshots(mock.supabase, USER, [upload({ file: jpeg }), upload({ file: webp, position: 1 })]);
 		expect(result.error).toBe('');
 		expect(result.uploaded[0]).toMatch(/\.jpg$/);
 		expect(result.uploaded[1]).toMatch(/\.webp$/);

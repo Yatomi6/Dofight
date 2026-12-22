@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { externalDomain } from '#lib/externalLink.js';
 	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { page } from '$app/state';
 	import AuthorLink from '#lib/components/AuthorLink.svelte';
@@ -17,9 +18,9 @@
 	let seekSeconds = $state<number | undefined>(undefined);
 	let seekNonce = $state(0);
 	let loginUrl = $derived(loginHref(page.url.pathname, page.url.search));
-	let baseEmbedUrl = $derived(videoEmbedUrl(data.fight.video_url));
-	let embedUrl = $derived(videoEmbedUrl(data.fight.video_url, seekSeconds));
-	let videoFile = $derived(directVideoUrl(data.fight.video_url));
+	let baseEmbedUrl = $derived(videoEmbedUrl(externalDomain(data.fight.video_url) ? data.fight.video_url : ''));
+	let embedUrl = $derived(videoEmbedUrl(externalDomain(data.fight.video_url) ? data.fight.video_url : '', seekSeconds));
+	let videoFile = $derived(directVideoUrl(externalDomain(data.fight.video_url) ? data.fight.video_url : ''));
 	let achievementDetails = $derived(
 		(data.fight.achievement_details ?? data.fight.achievements.map((name) => ({ name, image: null }))) as {
 			id?: string;
@@ -119,7 +120,9 @@
 			<dt>Publication</dt>
 			<dd>{formatPublicationDate(data.fight.created_at)}</dd>
 			<dt>Vidéo</dt>
-			<dd><a class="muted-link" href={data.fight.video_url} target="_blank" rel="noreferrer">Ouvrir ↗</a></dd>
+			<dd>
+				{#if externalDomain(data.fight.video_url)}<a class="muted-link" href={data.fight.video_url} target="_blank" rel="noopener noreferrer ugc nofollow">Ouvrir · {externalDomain(data.fight.video_url)} ↗</a>{:else}Lien indisponible{/if}
+			</dd>
 		</dl>
 		{#if data.fight.boss_details.length}
 			<h2><GameIcon name="minotoror" size={28} />Boss</h2>
@@ -180,7 +183,9 @@
 				<!-- svelte-ignore a11y_media_has_caption -->
 				<video class="video-frame" bind:this={videoElement} src={videoFile} controls preload="metadata"></video>
 			{:else}
-				<p><a class="muted-link" href={data.fight.video_url} target="_blank" rel="noreferrer">Ouvrir la vidéo ↗</a></p>
+				<p>
+					{#if externalDomain(data.fight.video_url)}<a class="muted-link" href={data.fight.video_url} target="_blank" rel="noopener noreferrer ugc nofollow">Ouvrir la vidéo · {externalDomain(data.fight.video_url)} ↗</a>{:else}Lien indisponible{/if}
+				</p>
 			{/if}
 		</div>
 		{#if descriptionHtml}
@@ -309,6 +314,7 @@
 					<figcaption>
 						{#if screenshot.kind === 'fin_combat'}<span class="status-pill online">Écran de fin de combat</span>{/if}
 						{#if screenshot.caption}<span>{screenshot.caption}</span>{/if}
+						{#if data.admin}<form method="POST" action="?/moderateCapture"><input type="hidden" name="id" value={screenshot.id} /><label>Motif du retrait<input name="reason" minlength="3" maxlength="300" required /></label><button class="secondary" type="submit">Retirer définitivement cette capture</button></form>{/if}
 					</figcaption>
 				</figure>
 			{/each}

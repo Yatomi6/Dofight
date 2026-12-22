@@ -6,6 +6,9 @@ Pour les étapes, les critères de validation et la décision d’ouverture, sui
 
 ## Fait récemment
 
+- [x] Phase B en préproduction le 22 décembre 2026. Suppression récupérable, publication transactionnelle, captures privées, brouillons isolés, limites partagées et supervision locale. Voir [les résultats et le protocole](docs/FIABILITE.md).
+- [ ] Avant bascule, terminer les essais Discord multiappareils, caches, quotas et alertes de secours suivis dans la [phase B](roadmap.md#b).
+
 - [x] A4 — migration, contrôles et mise en production le 21 décembre 2026 après répétition sur la préproduction. Voir [le rapport de livraison](docs/EXPLOITATION.md).
 - [x] A3 — copie chiffrée sur le poste, sauvegarde vérifiée et restauration sur base jetable avec un fichier réel du staging. Voir [les modalités de suivi](docs/SAUVEGARDES.md).
 - [x] A2 — récupération administrative répétée, protection de `main` validée par les PR nº 16 et 17. Les confirmations personnelles restent suivies ci-dessous.

@@ -1,0 +1,8 @@
+[Unit]
+Description=Contrôler la disponibilité et les sauvegardes Dofight
+[Service]
+Type=oneshot
+TimeoutStartSec=3min
+NoNewPrivileges=yes
+UMask=0077
+ExecStart=/usr/bin/bash %h/.local/share/dofight-backup/surveiller.sh

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { externalDomain } from '#lib/externalLink.js';
 	import GameIcon from '#lib/components/GameIcon.svelte';
 	import AuthorLink from './AuthorLink.svelte';
 	import { formatDateTime } from '#lib/catalogue.js';
@@ -90,7 +91,7 @@
 					<div class="guide-entry-head">
 						{#if entry.url}
 							<h3>
-								<a class="muted-link" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.title} ↗</a>
+								{#if externalDomain(entry.url)}<a class="muted-link" href={entry.url} target="_blank" rel="noopener noreferrer ugc nofollow">{entry.title} · {externalDomain(entry.url)} ↗</a>{:else}Lien indisponible{/if}
 							</h3>
 						{:else}
 							<strong>{entry.title}</strong>

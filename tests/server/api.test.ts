@@ -200,7 +200,7 @@ describe('routes API publiques', () => {
 		expect(disabled.status).toBe(200);
 		expect(disabled.body).toMatchObject({ ok: true, database: 'disabled' });
 		expect(disabled.headers.get('cache-control')).toBe('no-store');
-		const okMock = createSupabaseMock({ table: () => ({ data: [{ id: 'cra' }], error: null }) });
+		const okMock = createSupabaseMock({ rpc: () => ({ data: true, error: null }), table: () => ({ data: [{ id: 'cra' }], error: null }) });
 		const ok = await json(await (healthGet as Handler)(event('/api/health', { supabase: okMock.supabase })));
 		expect(ok.status).toBe(200);
 		expect(ok.body.database).toBe('ok');

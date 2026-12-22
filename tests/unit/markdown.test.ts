@@ -56,9 +56,9 @@ describe('rendu Markdown complet et sûr', () => {
 		expect(html).toContain('<s>barré</s>');
 		expect(html).toContain('<code>code</code>');
 		expect(html).toContain('<pre><code class="language-js">&lt;script&gt;alert(1)&lt;/script&gt;');
-		expect(html).toContain('<a href="https://www.dofus.com" target="_blank" rel="noopener noreferrer">Dofus</a>');
-		expect(html).toContain('<a href="https://exemple.test" target="_blank" rel="noopener noreferrer">https://exemple.test</a>');
-		expect(html).toContain('<a class="markdown-image-link" href="https://exemple.test/logo.png" target="_blank" rel="noopener noreferrer">Logo ↗</a>');
+		expect(html).toContain('<a href="https://www.dofus.com" target="_blank" rel="noopener noreferrer ugc nofollow">Dofus</a>');
+		expect(html).toContain('<a href="https://exemple.test" target="_blank" rel="noopener noreferrer ugc nofollow">https://exemple.test</a>');
+		expect(html).toContain('<a class="markdown-image-link" href="https://exemple.test/logo.png" target="_blank" rel="noopener noreferrer ugc nofollow">Logo ↗</a>');
 	});
 
 	it('affiche les images des hôtes autorisés et rend les autres comme des liens', () => {
@@ -68,7 +68,7 @@ describe('rendu Markdown complet et sûr', () => {
 		expect(allowed).toContain('<img src="/logo.png" alt="Local" loading="lazy" decoding="async" referrerpolicy="no-referrer">');
 		const external = renderMarkdown('![Logo](https://exemple.test/logo.png)');
 		expect(external).not.toContain('<img');
-		expect(external).toContain('<a class="markdown-image-link" href="https://exemple.test/logo.png" target="_blank" rel="noopener noreferrer">Logo ↗</a>');
+		expect(external).toContain('<a class="markdown-image-link" href="https://exemple.test/logo.png" target="_blank" rel="noopener noreferrer ugc nofollow">Logo ↗</a>');
 	});
 
 	it('refuse les liens dangereux et transforme les timecodes en boutons', () => {
@@ -102,4 +102,11 @@ describe('motifs de signalement', () => {
 		expect(legacyReportReason('spam')).toBe('spam');
 		expect(legacyReportReason('hors_sujet')).toBe('autre');
 	});
+});
+
+it('montre le domaine effectif et neutralise les sous-domaines interdits', async () => {
+	const { externalDomain } = await import('../../src/lib/externalLink.js');
+	expect(externalDomain('https://x.interdit.test./', ['interdit.test'])).toBe('');
+	expect(externalDomain('https://ok.test@interdit.test')).toBe('');
+	expect(renderMarkdown('[texte](https://site.test/lien)')).toContain('</a> (site.test)');
 });
