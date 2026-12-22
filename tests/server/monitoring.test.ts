@@ -125,3 +125,21 @@ describe('supervision des erreurs serveur', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 });
+
+it('regroupe les incidents par opération sans exposer de paramètre ni masquer une panne distincte', async () => {
+	const { incidentOperation } = await import('../../src/lib/server/monitoring.js');
+	const search = new URLSearchParams('/deleteAccount&secret=valeur-privee');
+	const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+	try {
+		const hook = vi.fn(async (_url: unknown, _init: RequestInit) => new Response(null, { status: 204 }));
+		for (const routeId of ['/compte', '/compte', '/publier']) {
+			await reportServerError({ status: 503, method: 'POST', routeId, path: '/prive/valeur-privee', error: new Error('valeur-privee'), operation: incidentOperation(routeId, search, 503) }, { webhookUrl: 'https://test.invalid/', fetchImpl: hook as unknown as typeof fetch });
+		}
+		expect(hook).toHaveBeenCalledTimes(2);
+		expect(JSON.stringify([log.mock.calls, hook.mock.calls])).not.toContain('valeur-privee');
+		expect(incidentOperation('/publier', search, 429)).toBe('quota');
+		expect(incidentOperation('/auth/callback', search, 401)).toBe('connexion');
+	} finally {
+		log.mockRestore();
+	}
+});

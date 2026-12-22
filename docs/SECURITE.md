@@ -53,3 +53,13 @@
 6. Vérifier que `/soutenir` fonctionne sans charger de publicité avant le clic sur « Afficher les publicités », que la CSP ne contient ni `'unsafe-inline'` ni `https:` générique dans `frame-src`/`img-src`, que les scripts ont un nonce, que `/ads.txt` répond en texte et que les autres pages n’autorisent pas les domaines publicitaires.
 7. Lancer l’audit SQL `psql "$POSTGRES_URL_NON_POOLING" -v ON_ERROR_STOP=1 -f supabase/audits/security.sql` après toute migration et vérifier que les requêtes d’anomalies (sans RLS, sans `security_invoker`, sans `search_path`, grants d’écriture `anon`) sont vides.
 8. Vérifier que la protection de branche `main` est active sur GitHub (PR et check CI obligatoires, force push et suppression interdits).
+
+## Revue des accès du 22 décembre 2026
+
+La préproduction utilise une URL Supabase et une clé publiable distinctes. Les paramètres PostgreSQL de Vercel restent limités à la production. Le secret GitHub de sauvegarde a été mis à jour le 21 décembre. Une date de configuration ne prouve pas une rotation. Ne jamais copier les valeurs dans le journal d’exploitation.
+
+1. Identifier les consommateurs avant toute rotation, notamment le poste de sauvegarde, Vercel et le fournisseur OAuth de chaque projet.
+2. Préparer les nouveaux accès dans les gestionnaires concernés. Valider sur le projet isolé la connexion, la lecture et la sauvegarde, puis planifier la bascule selon A4.
+3. Révoquer les anciens accès après vérification des consommateurs. Consigner uniquement la date, le service, le rôle et la confirmation de révocation. En cas de compromission, appliquer immédiatement la procédure d’incident.
+
+La supervision classe les erreurs par opération et regroupe les alertes répétées pendant une minute par catégorie et par instance. Elle ignore les valeurs des paramètres, les contenus des exceptions et les URL brutes. Les erreurs de préchargement, de soutien, de filtres et de notifications utilisent des messages fixes.

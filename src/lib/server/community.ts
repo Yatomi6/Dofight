@@ -133,29 +133,26 @@ export async function uploadFightScreenshots(supabase: Supabase, userId: string,
 		return { uploaded: [] as string[], error: `Limite de ${MAX_SCREENSHOTS_PER_FIGHT} captures par combat.` };
 	}
 	const savedPaths: string[] = [];
-	async function rollback() {
-		return removeStoragePaths(supabase, savedPaths);
+	async function failed(position: number, reason: string, status = 400) {
+		const cleaned = await removeStoragePaths(supabase, savedPaths);
+		return { status, uploaded: [] as string[], error: 'Capture ' + (position + 1) + ' non envoyée. ' + reason + (cleaned ? '' : ' Nettoyage en attente.') };
 	}
 	for (const upload of uploads) {
 		const file = upload.file;
 		const extension = screenshotExtensions[file.type as keyof typeof screenshotExtensions];
 		if (!extension || !upload.kind || !screenshotKinds.includes(upload.kind)) {
-			await rollback();
-			return { uploaded: [], error: 'Les captures doivent être des images PNG, JPEG ou WebP.' };
+			return failed(upload.position, 'Les captures doivent être des images PNG, JPEG ou WebP.');
 		}
 		if (file.size <= 0 || file.size > MAX_SCREENSHOT_BYTES) {
-			await rollback();
-			return { uploaded: [], error: 'Chaque capture doit faire moins de 5 Mo.' };
+			return failed(upload.position, 'Chaque capture doit faire moins de 5 Mo.');
 		}
 		const caption = upload.caption.trim();
 		if (caption.length > 200) {
-			await rollback();
-			return { uploaded: [], error: 'La légende d’une capture est limitée à 200 caractères.' };
+			return failed(upload.position, 'La légende d’une capture est limitée à 200 caractères.');
 		}
 		const bytes = new Uint8Array(await file.arrayBuffer());
 		if (bytes.byteLength > MAX_SCREENSHOT_BYTES || !hasImageSignature(bytes, file.type)) {
-			await rollback();
-			return { uploaded: [], error: 'Le fichier envoyé n’est pas une image valide.' };
+			return failed(upload.position, 'Le fichier envoyé n’est pas une image valide.');
 		}
 		const path = `${userId}/pending/${crypto.randomUUID()}.${extension}`;
 		const { error: uploadError } = await supabase.storage
@@ -163,8 +160,8 @@ export async function uploadFightScreenshots(supabase: Supabase, userId: string,
 			.upload(path, bytes, { contentType: file.type, upsert: false, cacheControl: '0' })
 			.catch(() => ({ error: { message: '' } }));
 		if (uploadError) {
-			const cleaned = await rollback();
-			return { uploaded: [], error: writeBlockMessageFromError(uploadError.message) ?? 'Capture ' + (upload.position + 1) + ' non envoyée. Réessaie avec les mêmes fichiers.' + (cleaned ? '' : ' Nettoyage en attente.') };
+			const quota = /quota|insufficient storage|storage limit/i.test(uploadError.message) || ('statusCode' in uploadError && String(uploadError.statusCode) === '507');
+			return failed(upload.position, writeBlockMessageFromError(uploadError.message) ?? (quota ? 'Quota de stockage atteint. Réessaie plus tard ou retire la capture.' : 'Réessaie avec les mêmes fichiers.'), 503);
 		}
 		savedPaths.push(path);
 	}

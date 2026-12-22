@@ -29,7 +29,7 @@
 {#if data.deletionPending}<p class="notice notice-error" role="alert">La suppression est en attente. Confirme à nouveau la suppression en bas de page pour reprendre le nettoyage.</p>{/if}
 {#if data.banned !== null}
 	<p class="notice" role="alert">
-		Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu ne peux pas publier ni signaler de combat.
+		Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu peux consulter et retirer tes contenus, exporter tes données et supprimer ton compte. Les publications, les modifications du profil public, les contributions et les signalements sont suspendus.
 	</p>
 {/if}
 {#if form?.message}<p class="notice" class:notice-error={formIsError} role={formIsError ? 'alert' : 'status'}>
@@ -271,7 +271,7 @@
 				}}
 			>
 				<label>
-					Écris SUPPRIMER pour confirmer<input name="confirmation" type="text" pattern="SUPPRIMER" autocomplete="off" required />
+					<input type="hidden" name="owner" value={data.userId} /> Écris SUPPRIMER pour confirmer<input name="confirmation" type="text" pattern="SUPPRIMER" autocomplete="off" required />
 				</label>
 				<button class="button danger" type="submit">Supprimer définitivement mon compte</button>
 			</form>

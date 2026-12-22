@@ -2,7 +2,7 @@
 
 ## Périmètre au 22 décembre 2026
 
-Les migrations `20261222000000_fiabilite.sql` et `20261222000100_reprise.sql` sont appliquées en préproduction. Le stockage de préproduction est privé. Le passage en production est une opération distincte.
+Les migrations `20261222000000_fiabilite.sql`, `20261222000100_reprise.sql` et `20261222000200_garanties_phase_b.sql` sont appliquées en préproduction. Le stockage de préproduction est privé. Le passage en production est une opération distincte.
 
 ## Publication et reprise
 
@@ -35,7 +35,13 @@ En préproduction, deux essais avec identités techniques jetables ont couvert l
 | Signalements                 | Aucun envoi                  | Ses signalements                                        | Ses signalements                                    | Traitement                          |
 | Administration et historique | Aucun                        | Aucun                                                   | Aucun                                               | Rôle vérifié côté serveur et SQL    |
 
-Le projet ne définit pas de rôle de modérateur distinct. Contrôler séparément le membre suspendu pour chaque action. La suspension interdit les RPC de publication et les nouvelles captures. Ne pas supposer que toutes les interactions privées sont interdites. Exécuter `npm run test:db`, `npm run test:coverage` et `npm test`. La matrice décrit les attentes et ne constitue pas à elle seule une preuve de couverture.
+Le projet ne définit pas de rôle de modérateur distinct. La suspension bloque les droits d’administration, la publication, la modification du profil public, les captures, les guides, les signalements et l’ajout ou la validation des timecodes. Le membre conserve les lectures permises, ses favoris, ses suivis, l’export et la suppression du compte. Les tests de contrat contrôlent notamment le retrait de favoris et suivis, l’anonymisation et le refus de réutiliser l’ancienne identité. Exécuter `npm run test:db`, `npm run test:coverage` et `npm test`.
+
+Le formulaire de suppression vérifie le compte affiché lors de la confirmation pour éviter de supprimer une autre session après un changement d’onglet. Deux contextes Chromium indépendants, chacun connecté à une instance SvelteKit, exercent la révocation et la réinscription contre le simulateur OAuth. Celui-ci simule l’invalidation des sessions. Le contrôle final du fournisseur Discord et de Supabase Auth sur appareils physiques reste nécessaire.
+
+## Exercice de retrait des images
+
+Chromium sans session, connecté au serveur de prévisualisation local et au projet Supabase de préproduction, a reçu les réponses 200, 404, 200 et 404 pour la fiche et sa capture. La miniature se décodait avant masquage et après republication. L’ancienne URL publique a renvoyé 400 à chaque étape. Les réponses de la route de capture interdisaient le stockage en cache. Ces mesures concernent ce navigateur et ce projet. Une sauvegarde chiffrée d’un PNG privé a aussi été restaurée sur PostgreSQL jetable avec empreinte conforme.
 
 Les liens communautaires affichent le domaine et utilisent `noopener noreferrer ugc nofollow`. Après signalement, ouvrir la vidéo en navigation privée, vérifier son accessibilité et le domaine final, puis masquer le combat si nécessaire. Pour un domaine dangereux confirmé, ajouter son nom ASCII sans protocole dans `src/lib/externalLink.ts`, tester les sous-domaines et déployer par PR. Ne pas charger une URL arbitraire depuis le serveur.
 
@@ -47,7 +53,7 @@ Le poste Linux utilise `scripts/exploitation/surveiller.sh` et les unités `dofi
 | -------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Santé, recherche, déploiement                      | Échec ou délai supérieur à 10 s sur la sonde locale             | Exploitation, contrôler Vercel et Supabase puis appliquer A4                   |
 | Erreurs serveur, OAuth et actions en échec serveur | Erreur dans les 20 dernières minutes                            | Exploitation, vérifier la route et les codes sans recopier de contenu privé    |
-| Requêtes authentifiées                             | 40 tentatives ou 24 Mo déclarés par minute et par compte        | Exploitation, contrôler les 429 et les quotas des fournisseurs avant d’ajuster |
+| Requêtes authentifiées                             | 40 tentatives ou 24 Mo de requêtes par minute et par compte     | Exploitation, contrôler les 429 et les quotas des fournisseurs avant d’ajuster |
 | Fichier manquant, nettoyage ou compte bloqué       | Référence absente immédiatement, orphelin ou attente après 24 h | Exploitation et modération, exécuter l’inventaire                              |
 | GitHub Actions                                     | Dernier contrôle en échec ou vieux de plus d’une heure          | Exploitation, relancer Supervision et vérifier les contrôles locaux            |
 | Sauvegarde                                         | Empreinte incorrecte ou âge supérieur à 26 h                    | Exploitation, relancer la copie et vérifier avant toute migration              |
@@ -57,6 +63,6 @@ Objectif de prise en charge proposé de 30 minutes pendant les périodes surveil
 ## Ordre de bascule
 
 1. Vérifier la copie récente et sa restauration. Installer les scripts de sauvegarde revus avec la CLI Supabase sur le poste opérateur. Confirmer que la session S3 peut lister aussi les fichiers masqués. Ne transférer aucun accès privilégié au site.
-2. Passer en maintenance A4. Appliquer les deux migrations dans l’ordre et recharger PostgREST. Vérifier que le rapport est vide. Déployer la version validée avec la route de lecture des captures.
-3. Désactiver le mode public du bucket via l’API Storage ou le tableau de bord Supabase en préservant les restrictions MIME et taille. Attendre la propagation. Vérifier l’ancienne URL sans session et le chargement via le site. Ne pas annoncer de délai de purge CDN avant mesure. Les copies déjà téléchargées ne sont pas révocables.
+2. Passer en maintenance A4. Appliquer les trois migrations dans l’ordre et recharger PostgREST. Vérifier que le rapport est vide. Déployer la version validée avec la route de lecture des captures.
+3. La sonde de santé renverra 503 tant que le bucket reste public. Désactiver le mode public du bucket via l’API Storage ou le tableau de bord Supabase en préservant les restrictions MIME et taille. Attendre la propagation. Vérifier l’ancienne URL sans session et le chargement via le site. Ne pas annoncer de délai de purge CDN avant mesure. Les copies déjà téléchargées ne sont pas révocables.
 4. Vérifier la santé, la recherche et la sauvegarde complète, puis lever la maintenance. En cas d’incident maintenir le stockage privé, suspendre les captures et corriger en avant. Une ancienne version utilisant les URL publiques ne peut pas afficher le bucket privé.

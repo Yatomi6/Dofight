@@ -9,7 +9,8 @@ const APP_PORT = 4174;
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
 
 let mock: MockSupabase;
-let preview: ChildProcess;
+const servers: ChildProcess[] = [];
+const SECOND_URL = 'http://127.0.0.1:4189';
 
 test.describe('parcours authentifiés avec Supabase simulé', () => {
 	test.beforeAll(async () => {
@@ -20,53 +21,60 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		env.SUPABASE_PUBLISHABLE_KEY = 'test-anon-key';
 		env.ADSENSE_CMP_CERTIFIED = 'true';
 		let output = '';
-		preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--bypass-lock'], {
-			cwd: process.cwd(),
-			env,
-			stdio: ['ignore', 'pipe', 'pipe']
-		});
-		preview.stdout?.on('data', (chunk) => {
-			output += String(chunk);
-		});
-		preview.stderr?.on('data', (chunk) => {
-			output += String(chunk);
-		});
-		preview.on('exit', (code) => {
-			output += `\n[preview exit ${code}]`;
-		});
-		const deadline = Date.now() + 30_000;
-		let detail = '';
-		while (Date.now() < deadline && preview.exitCode === null) {
-			try {
-				const response = await fetch(`${APP_URL}/api/health`);
-				if (response.ok) return;
-				detail = `HTTP ${response.status} ${await response.text()}`;
-			} catch (error) {
-				detail = String(error);
-			}
-			await new Promise((resolve) => setTimeout(resolve, 200));
-		}
-		throw new Error(`Le serveur de prévisualisation authentifié n’a pas démarré (${detail}). ${output}`);
+		await Promise.all(
+			[APP_PORT, 4189].map(async (port) => {
+				const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--bypass-lock'], {
+					cwd: process.cwd(),
+					env,
+					stdio: ['ignore', 'pipe', 'pipe']
+				});
+				servers.push(preview);
+				preview.stdout?.on('data', (chunk) => {
+					output += String(chunk);
+				});
+				preview.stderr?.on('data', (chunk) => {
+					output += String(chunk);
+				});
+				preview.on('exit', (code) => {
+					output += `\n[preview exit ${code}]`;
+				});
+				const deadline = Date.now() + 30_000;
+				let detail = '';
+				while (Date.now() < deadline && preview.exitCode === null) {
+					try {
+						const response = await fetch(`http://127.0.0.1:${port}/api/health`);
+						if (response.ok) return;
+						detail = `HTTP ${response.status} ${await response.text()}`;
+					} catch (error) {
+						detail = String(error);
+					}
+					await new Promise((resolve) => setTimeout(resolve, 200));
+				}
+				throw new Error(`Le serveur de prévisualisation authentifié n’a pas démarré (${detail}). ${output}`);
+			})
+		);
 	});
 
 	test.afterAll(async () => {
-		if (preview && preview.exitCode === null) {
-			preview.kill('SIGTERM');
-			await new Promise<void>((resolve) => {
-				const timer = setTimeout(() => {
-					preview.kill('SIGKILL');
-					resolve();
-				}, 3000);
-				preview.once('exit', () => {
-					clearTimeout(timer);
-					resolve();
+		for (const preview of servers)
+			if (preview.exitCode === null) {
+				preview.kill('SIGTERM');
+				await new Promise<void>((resolve) => {
+					const timer = setTimeout(() => {
+						preview.kill('SIGKILL');
+						resolve();
+					}, 3000);
+					preview.once('exit', () => {
+						clearTimeout(timer);
+						resolve();
+					});
 				});
-			});
-		}
+			}
 		await mock?.close();
 	});
 
-	test('se connecter, publier un combat puis modifier sa publication', async ({ page }) => {
+	test('se connecter, publier un combat puis modifier sa publication', async ({ page, browser }) => {
+		test.slow();
 		await page.goto(`${APP_URL}/connexion`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Continuer avec Discord' })).toBeVisible();
@@ -470,10 +478,21 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByText(/trop volumineux/i)).toBeVisible();
 		await expect(page.locator('textarea[name="description"]')).toHaveValue(descriptionBefore);
 		await expect(screenshotRows).toHaveCount(2);
-		await publishButton.click();
+		const retry = page.getByRole('button', { name: 'Réessayer l’enregistrement' });
+		mock.state.quota = true;
+		await retry.click();
+		await expect(page.getByText(/Capture 1 non envoyée.*Quota/)).toBeVisible();
+		await expect(screenshotRows).toHaveCount(2);
+		expect(mock.state.publicationCount ?? 0).toBe(0);
+		mock.state.quota = false;
+		await retry.evaluate((button: HTMLButtonElement) => {
+			button.click();
+			button.click();
+		});
 
 		await expect(page).toHaveURL(`${APP_URL}/combats/${TEST_FIGHT_ID}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
+		expect(mock.state.publicationCount).toBe(1);
 		// Le brouillon local est effacé après une publication réussie.
 		expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
 		await page.goto(`${APP_URL}/publier`);
@@ -910,5 +929,57 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 		await expect(page.getByText(/URL d’image invalide/)).toBeVisible();
 		await expect(page.locator('.notice')).toBeFocused();
+		// Deux onglets d’un même navigateur et deux sessions simulées successives.
+		const shared = await page.context().newPage();
+		await shared.goto(APP_URL + '/publier');
+		const text = shared.locator('textarea[name="description"]');
+		await text.fill('Saisie privée du premier compte');
+		await expect.poll(() => shared.evaluate((key) => localStorage.getItem(key), key)).toContain('Saisie privée');
+		mock.state.rejectWrites = true;
+		const limited = await page.request.post(APP_URL + '/publier', { form: {}, headers: { origin: APP_URL } });
+		expect(limited.status()).toBe(429);
+		expect(limited.headers()['retry-after']).toBe('60');
+		mock.state.rejectWrites = false;
+		await page.goto(APP_URL + '/compte');
+		await page.getByRole('button', { name: 'Se déconnecter' }).click();
+		await expect(page).toHaveURL(APP_URL + '/');
+		await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+		await expect(text).toHaveValue('');
+		mock.state.sessionUserId = PUBLIC_AUTHOR_ID;
+		await page.goto(APP_URL + '/connexion');
+		await continueWithDiscord(page);
+		await expect(page).toHaveURL(APP_URL + '/compte');
+		await page.goto(APP_URL + '/publier');
+		await expect(page.locator('input[name="owner"]')).toHaveValue(PUBLIC_AUTHOR_ID);
+		await expect(page.locator('textarea[name="description"]')).toHaveValue('');
+		await shared.close();
+		// Deux contextes indépendants, deux serveurs et un seul budget partagé.
+		const second = await browser.newPage();
+		await second.goto(SECOND_URL + '/connexion');
+		await continueWithDiscord(second);
+		await expect(second).toHaveURL(SECOND_URL + '/compte');
+		const write = (client: typeof page, origin: string) => client.request.post(origin + '/publier', { form: {}, headers: { origin } });
+		mock.state.remainingWrites = 1;
+		expect((await write(page, APP_URL)).status()).toBe(400);
+		expect((await write(second, SECOND_URL)).status()).toBe(429);
+		mock.state.remainingWrites = 1;
+		expect((await write(second, SECOND_URL)).status()).toBe(400);
+		mock.state.remainingWrites = undefined;
+		await page.goto(APP_URL + '/compte');
+		await page.locator('input[name="confirmation"]').fill('SUPPRIMER');
+		page.once('dialog', (dialog) => dialog.accept());
+		await page.getByRole('button', { name: 'Supprimer définitivement mon compte' }).click();
+		await expect(page).toHaveURL(APP_URL + '/');
+		expect((await second.request.get(SECOND_URL + '/compte/export')).status()).toBe(401);
+		await second.goto(SECOND_URL + '/compte');
+		await expect(second).toHaveURL(SECOND_URL + '/connexion');
+		await page.goto(APP_URL + '/connexion');
+		await continueWithDiscord(page);
+		await expect(page).toHaveURL(APP_URL + '/compte');
+		const newExport = await (await page.request.get(APP_URL + '/compte/export')).json();
+		expect(newExport.account.id).not.toBe(PUBLIC_AUTHOR_ID);
+		expect(newExport.publications).toHaveLength(0);
+		expect((await second.request.get(SECOND_URL + '/compte/export')).status()).toBe(401);
+		await second.close();
 	});
 });

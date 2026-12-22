@@ -5,7 +5,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 	let database = 'disabled';
 	if (locals.supabase) {
 		const { error } = await locals.supabase.from('classes').select('id').limit(1);
-		const check = await locals.supabase.rpc('capture_health');
+		const check = await locals.supabase.rpc('phase_b_health');
 		database = error || check.error || check.data !== true ? 'error' : 'ok';
 	}
 	const ok = database !== 'error';

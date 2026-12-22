@@ -13,7 +13,7 @@ export async function listActiveSupportEntries(supabase: App.Locals['supabase'])
 	if (!supabase) return { links: [], ads: [], unavailable: false };
 	const { data, error: failure } = await supabase.from('support_entries').select(SUPPORT_ENTRY_SELECT).eq('active', true).order('sort_order', { ascending: true }).order('created_at', { ascending: true }).limit(SUPPORT_ENTRY_LIMIT);
 	if (failure) {
-		console.warn('Entrées de soutien indisponibles :', failure.message);
+		console.warn('Entrées de soutien indisponibles.');
 		return { links: [], ads: [], unavailable: true };
 	}
 	const entries = parseSupportEntries(data);

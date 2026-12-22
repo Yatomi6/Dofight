@@ -237,10 +237,12 @@ export const actions: Actions = {
 	deleteAccount: async ({ locals, request }) => {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) redirect(303, '/connexion');
-		const parsed = z.object({ confirmation: z.literal('SUPPRIMER') }).safeParse(Object.fromEntries(await request.formData()));
+		const values = Object.fromEntries(await request.formData());
+		const parsed = z.object({ confirmation: z.literal('SUPPRIMER') }).safeParse(values);
 		if (!parsed.success) {
 			return fail(400, { message: 'Écris SUPPRIMER pour confirmer la suppression du compte.' });
 		}
+		if (!z.literal(user.id).safeParse(values.owner).success) return fail(409, { message: 'Session modifiée. Recharge la page et vérifie le compte à supprimer.', error: true });
 		const inventory = await locals.supabase.rpc('begin_account_deletion');
 		const paths = z.array(z.string()).safeParse(inventory.data);
 		const pending = () => fail(503, { message: 'Suppression non terminée. Confirme à nouveau pour reprendre le nettoyage.', error: true });

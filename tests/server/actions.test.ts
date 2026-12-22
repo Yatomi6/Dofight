@@ -261,7 +261,7 @@ describe('suppression du compte Discord', () => {
 	it('refuse un visiteur non connecté', async () => {
 		const { redirect, status } = await capture(() =>
 			accountActions.deleteAccount({
-				request: formRequest({ confirmation: 'SUPPRIMER' }),
+				request: formRequest({ owner: 'user-1', confirmation: 'SUPPRIMER' }),
 				locals: localsWith(null, null)
 			} as never)
 		);
@@ -282,9 +282,12 @@ describe('suppression du compte Discord', () => {
 		);
 		expect(refused.result).toMatchObject({ status: 400, data: { message: expect.stringContaining('SUPPRIMER') } });
 		expect(rpc).not.toHaveBeenCalled();
+		const changed = await capture(() => accountActions.deleteAccount({ request: formRequest({ owner: 'autre', confirmation: 'SUPPRIMER' }), locals } as never));
+		expect(changed.result).toMatchObject({ status: 409 });
+		expect(rpc).not.toHaveBeenCalled();
 		const deleted = await capture(() =>
 			accountActions.deleteAccount({
-				request: formRequest({ confirmation: 'SUPPRIMER' }),
+				request: formRequest({ owner: 'user-1', confirmation: 'SUPPRIMER' }),
 				locals
 			} as never)
 		);

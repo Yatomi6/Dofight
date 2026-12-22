@@ -87,6 +87,8 @@
 	let message = $state('');
 	let loginUrl = $derived(loginHref(page.url.pathname, page.url.search));
 	let saving = $state(false);
+	let retry = $state(false);
+	let sending = $state(0);
 	let mounted = $state(false);
 	let skipDraftSave = false;
 	let restoredDraftEncounterId = '';
@@ -493,10 +495,18 @@
 			message = 'Réduis les captures à 3,5 Mo au total puis réessaie.';
 			return;
 		}
+		sending = formData.getAll('screenshots').filter((file) => typeof file !== 'string' && file.size > 0).length;
 		saving = true;
+		retry = false;
 		message = '';
 		return async ({ result, update }) => {
 			saving = false;
+			retry = result.type === 'error' || (result.type === 'failure' && typeof result.data?.message === 'string' && result.data.message.includes('non envoyée'));
+			if (result.type === 'redirect' && new URL(result.location, page.url.href).pathname === '/connexion') {
+				message = 'Ta session a expiré. Reconnecte-toi dans un autre onglet et réessaie.';
+				retry = true;
+				return;
+			}
 			if (result.type === 'error') {
 				const status = result.status ?? (result.error as { status?: number } | undefined)?.status;
 				message = status === 413 ? 'Envoi trop volumineux. Réduis les captures puis réessaie.' : status === 429 ? 'Trop de tentatives. Réessaie dans une minute.' : 'Enregistrement non confirmé. Si l’envoi est trop volumineux, réduis les captures puis réessaie sans quitter la page.';
@@ -698,9 +708,9 @@
 			</div>
 		{/if}
 		<button class="button" type="submit" disabled={!selected || loadingDungeon || checkingVideo || screenshotProcessing || !description.trim() || !gameVersion.trim() || !videoUrl.trim() || !slots.length || !levelsValid || !data.loggedIn || data.hasPseudo === false || saving}>
-			{saving ? savingLabel : submitLabel}
+			{saving ? savingLabel : retry ? 'Réessayer l’enregistrement' : submitLabel}
 		</button>
-		{#if saving}<progress aria-label="Enregistrement en cours"></progress>{:else if !initial && owner}<button type="button" class="secondary" onclick={abandon}>Abandonner le brouillon</button>{/if}
+		{#if saving}<progress aria-label="Enregistrement en cours"></progress><span role="status">{sending ? 'Envoi et vérification des captures (' + sending + ')…' : 'Enregistrement du combat…'}</span>{:else if !initial && owner}<button type="button" class="secondary" onclick={abandon}>Abandonner le brouillon</button>{/if}
 		{#if message || formMessage}<p role="status">{message || formMessage}</p>{/if}
 	</section>
 </form>
