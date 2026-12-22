@@ -1001,6 +1001,12 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			let fn = path.slice('/rest/v1/rpc/'.length);
 			const body = await readJson(request);
 			const isStaff = state.admin || state.moderatorUsers.includes(state.sessionUserId ?? TEST_USER.id);
+			if (fn === 'current_staff_role') {
+				const currentUserId = state.sessionUserId ?? TEST_USER.id;
+				const banned = state.bannedUsers.some((entry) => entry.user_id === currentUserId && (!entry.expires_at || Date.parse(entry.expires_at) > Date.now()));
+				send(response, 200, banned ? null : state.admin ? 'admin' : state.moderatorUsers.includes(currentUserId) ? 'moderator' : null);
+				return;
+			}
 			if (fn === 'consume_write_budget' || fn === 'phase_b_health') {
 				send(response, 200, fn === 'phase_b_health' || (!state.rejectWrites && (state.remainingWrites === undefined || state.remainingWrites-- > 0)));
 				return;
@@ -1292,6 +1298,23 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				const row: MockRemovalRequest = { id: randomUUID(), requester_name: name, requester_email: email, target_type: targetType, target_url: targetUrl, target_label: targetLabel, message, status: 'open', created_at: new Date().toISOString(), handled_at: null, handled_by: null, handling_note: '' };
 				state.removals.unshift(row);
 				send(response, 200, row.id);
+				return;
+			}
+			if (fn === 'moderate_profile') {
+				if (!isStaff) return rpcError('FORBIDDEN');
+				const userId = String(body.p_user_id ?? '');
+				const currentUserId = state.sessionUserId ?? TEST_USER.id;
+				if (userId === currentUserId) return rpcError('SELF_MODERATION');
+				const target = profiles.find((entry) => entry.id === userId);
+				if (!target) return rpcError('NOT_FOUND');
+				const reason = String(body.p_reason ?? '').trim();
+				if (reason.length < 3 || reason.length > 500) return rpcError('INVALID_REASON');
+				target.bio = '';
+				target.links = [];
+				target.avatar_url = null;
+				target.display_name = 'Compte modéré ' + userId.slice(0, 8);
+				audit('MODERATE_PROFILE', 'profiles', userId, { user_id: userId, reason });
+				send(response, 200, null);
 				return;
 			}
 			if (fn === 'moderate_fight') {
@@ -1913,13 +1936,19 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (table === 'fight_timestamps') {
+				const removed = state.timestamps.filter((marker) => matches(marker as unknown as Record<string, unknown>));
 				state.timestamps = state.timestamps.filter((marker) => !matches(marker as unknown as Record<string, unknown>));
-				send(response, 204);
+				const prefer = new Headers(request.headers).get('prefer') ?? '';
+				if (prefer.includes('return=representation') || params.has('select')) send(response, 200, removed);
+				else send(response, 204);
 				return;
 			}
 			if (table === 'fight_screenshots') {
+				const removed = state.screenshots.filter((shot) => matches(shot as unknown as Record<string, unknown>));
 				state.screenshots = state.screenshots.filter((shot) => !matches(shot as unknown as Record<string, unknown>));
-				send(response, 204);
+				const prefer = new Headers(request.headers).get('prefer') ?? '';
+				if (prefer.includes('return=representation') || params.has('select')) send(response, 200, removed);
+				else send(response, 204);
 				return;
 			}
 			if (table === 'moderator_users') {

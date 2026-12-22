@@ -12,25 +12,26 @@
 	</p>
 	<h2>Ce qui est comparé</h2>
 	<ul>
-		<li>Seuls les combats <strong>publiés</strong> et rattachés à un donjon du catalogue sont pris en compte. Les brouillons et les combats masqués ou en cours de suppression sont exclus.</li>
-		<li>La performance est comparée pour un même donjon, une même version de jeu, un même niveau de donjon et le même mode (normal ou difficile) lorsque ces informations existent.</li>
-		<li>La durée est exprimée en secondes, les tours en nombre de tours, l’ancienneté par la date de publication. L’identifiant du combat départage les égalités strictes.</li>
-		<li>Les combats publiés avant l’ouverture de la fonctionnalité de badges sont comptabilisés de la même façon.</li>
+		<li>Seuls les combats <strong>publiés</strong> et rattachés à un donjon du catalogue sont pris en compte. Les brouillons, les combats masqués et les combats en cours de suppression sont exclus.</li>
+		<li>Tous les combats publiés d’un même donjon sont comparés entre eux, quelle que soit la version du jeu ou le niveau des personnages. La version du jeu et le niveau restent affichés sur chaque badge pour situer la performance ; ils ne créent pas de classement séparé.</li>
+		<li>La durée est exprimée en secondes et les tours en nombre de tours. L’ancienneté est la date de publication du combat ; l’identifiant du combat départage les égalités strictes.</li>
+		<li>Les combats publiés avant l’ouverture des badges sont comptabilisés de la même façon.</li>
 	</ul>
 	<h2>Badges décernés</h2>
 	<ul>
-		<li><strong>Meilleure durée</strong> : durée la plus courte du donjon (à nombre de tours égal, la durée la plus courte ; puis l’ancienneté ; puis l’identifiant).</li>
-		<li><strong>Meilleur tour</strong> : plus petit nombre de tours (à durée égale, la durée la plus courte ; puis l’ancienneté).</li>
-		<li><strong>Performance par classe</strong> : pour chaque classe de la composition, le meilleur donjon réalisé avec cette classe, selon le nombre de tours puis la durée.</li>
-		<li><strong>Record solo</strong> : meilleure performance réalisée avec un seul participant, sans partenaire ni multi-compte.</li>
-		<li><strong>Premier donjon</strong> : ancienneté de la première publication du donjon, sans critère de performance.</li>
+		<li><strong>Meilleure durée</strong> (tous groupes) : plus petite durée, puis moins de tours, puis ancienneté, puis identifiant.</li>
+		<li><strong>Meilleure durée solo</strong> : même ordre, parmi les combats à un seul participant.</li>
+		<li><strong>Niveau le plus bas solo</strong> : plus bas niveau parmi les participants, puis moins de tours, puis ancienneté, puis identifiant.</li>
+		<li><strong>Moins de tours solo</strong> : moins de tours, puis durée la plus courte, puis ancienneté, puis identifiant.</li>
+		<li><strong>Moins de tours en groupe</strong> : même ordre, parmi les combats à plus d’un participant.</li>
+		<li><strong>Badges par classe (solo uniquement)</strong> : pour chaque classe ayant terminé le donjon en solo, trois badges distincts : <em>durée</em> (durée, tours, ancienneté, identifiant), <em>niveau le plus bas</em> (niveau, tours, ancienneté, identifiant) et <em>moins de tours</em> (tours, durée, ancienneté, identifiant).</li>
 	</ul>
-	<p>Un même combat peut cumuler plusieurs badges. Un badge peut être perdu lorsqu’un autre combat publié fait mieux, lorsque le combat est supprimé ou masqué, ou lorsque son auteur supprime son compte. Le calcul est identique pour les pages donjon, les profils et le palmarès.</p>
+	<p>Un même combat peut cumuler plusieurs badges. Un badge peut être perdu lorsqu’un autre combat publié fait mieux, lorsque le combat est supprimé ou masqué, ou lorsque son auteur supprime son compte. Le calcul est identique pour les pages donjon, les profils, la bibliothèque et le palmarès. Un badge n’est jamais présenté comme « vérifié ».</p>
 	<h2>Contester un record ou signaler une performance invérifiable</h2>
 	<ul>
 		<li>Depuis une fiche combat (y compris sur ton propre combat), connecte-toi et utilise le formulaire de signalement en choisissant « Record contesté ou performance invérifiable », « Erreur dans les données » ou « Contenu obsolète, vidéo supprimée ou privée ».</li>
 		<li>Un signalement unique par contenu et par compte est enregistré. La modération vérifie la vidéo, les données et la cohérence de la performance.</li>
-		<li>Si le contenu est retiré ou masqué, le badge est recalculé automatiquement. Pour demander le retrait d’un contenu sans compte, utilise <a class="muted-link" href="/retrait-contenu">Retrait de contenu</a>.</li>
+		<li>Si le contenu est retiré ou masqué, le badge est recalculé automatiquement après expiration du cache (30 secondes). Pour demander le retrait d’un contenu sans compte, utilise <a class="muted-link" href="/retrait-contenu">Retrait de contenu</a>.</li>
 		<li>Une contestation abusive ou répétée peut elle-même être sanctionnée (voir les <a class="muted-link" href="/cgu">conditions générales</a>).</li>
 	</ul>
 	<h2>Vidéos et preuves</h2>

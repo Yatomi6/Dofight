@@ -643,27 +643,24 @@ describe('publication d’un combat', () => {
 
 	it('bloque la publication pendant une suspension sauf pour un administrateur', async () => {
 		const siteSettings = { ...DEFAULT_SITE_SETTINGS, suspendPublications: true };
-		const rpc = vi.fn(async () => ({ data: 'nouveau-combat', error: null }));
-		const adminBuilder = (admin: boolean) => {
-			const builder = { select: () => builder, eq: () => builder, maybeSingle: async () => ({ data: admin ? { id: 'admin-1' } : null, error: null }) };
-			return builder;
-		};
+		const blockedRpc = vi.fn(async (name: string) => ({ data: name === 'current_staff_role' ? null : 'nouveau-combat', error: null }));
 		const blocked = await capture(() =>
 			publishActions.default({
 				request: formRequest(publicationFields),
-				locals: localsWith({ rpc, from: vi.fn(() => adminBuilder(false)) }, { id: 'user-1' }, { siteSettings })
+				locals: localsWith({ rpc: blockedRpc, from: vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) })) }, { id: 'user-1' }, { siteSettings })
 			} as never)
 		);
 		expect(blocked.result).toMatchObject({ status: 503, data: { message: expect.stringContaining('publications') } });
-		expect(rpc).not.toHaveBeenCalled();
+		expect(blockedRpc.mock.calls.map(([name]) => name)).toEqual(['current_staff_role']);
+		const allowedRpc = vi.fn(async (name: string) => ({ data: name === 'current_staff_role' ? 'admin' : 'nouveau-combat', error: null }));
 		const allowed = await capture(() =>
 			publishActions.default({
 				request: formRequest(publicationFields),
-				locals: localsWith({ rpc, from: vi.fn(() => adminBuilder(true)) }, { id: 'admin-1' }, { siteSettings })
+				locals: localsWith({ rpc: allowedRpc }, { id: 'admin-1' }, { siteSettings })
 			} as never)
 		);
 		expect(allowed).toMatchObject({ status: 303, redirect: '/combats/nouveau-combat' });
-		expect(rpc).toHaveBeenCalled();
+		expect(allowedRpc).toHaveBeenCalledWith('create_fight', expect.any(Object));
 	});
 });
 

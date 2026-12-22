@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
-import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
+import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_SOLO_AUTHOR_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
 import { continueWithDiscord, expectAccessible } from './support';
 
 const MOCK_PORT = 54323;
@@ -108,9 +108,9 @@ test.describe('confiance et modération', () => {
 	});
 
 	test('la vidéo reste une façade locale avant le clic puis se charge', async ({ page }) => {
-		await page.goto(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
 		const requests: string[] = [];
 		page.on('request', (request) => requests.push(request.url()));
+		await page.goto(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
 		await expect(page.locator('.video-facade')).toBeVisible();
 		await expect(page.locator('.video-facade')).toContainText('n’est chargée qu’après ton clic');
 		await expect(page.locator('iframe')).toHaveCount(0);
@@ -170,13 +170,22 @@ test.describe('confiance et modération', () => {
 		await expect(page.locator('.notice').filter({ hasText: 'déjà signalé' })).toBeVisible();
 		expect(mock.state.reports).toHaveLength(1);
 
-		await page.goto(`${APP_URL}/auteurs/${PUBLIC_AUTHOR_ID}`);
+		await page.goto(`${APP_URL}/auteurs/${PUBLIC_SOLO_AUTHOR_ID}`);
 		await page.locator('.report-panel summary').click();
 		await page.locator('.report-panel input[name="reasons"][value="usurpation"]').check();
 		await page.locator('.report-panel textarea[name="message"]').fill('Profil suspect.');
 		await page.locator('.report-panel').getByRole('button', { name: 'Envoyer le signalement' }).click();
 		await expect(page.locator('.notice').filter({ hasText: 'Signalement envoyé' })).toBeVisible();
-		expect(mock.state.reports.some((report) => report.target_type === 'profile' && report.target_id === PUBLIC_AUTHOR_ID)).toBe(true);
+		expect(mock.state.reports.some((report) => report.target_type === 'profile' && report.target_id === PUBLIC_SOLO_AUTHOR_ID)).toBe(true);
+
+		await page.goto(`${APP_URL}/donjons/grange-du-tournesol`);
+		const guideEntry = page.locator('li.guide-entry', { hasText: 'Astuce boss' });
+		await guideEntry.locator('details.guide-report summary').click();
+		await guideEntry.locator('input[name="reasons"][value="spam"]').check();
+		await guideEntry.locator('textarea[name="message"]').fill('Conseil promotionnel sans rapport.');
+		await guideEntry.getByRole('button', { name: 'Envoyer le signalement' }).click();
+		await expect(page.locator('.notice').filter({ hasText: 'Signalement envoyé' })).toBeVisible();
+		expect(mock.state.reports.some((report) => report.target_type === 'guide_entry' && report.target_id === '55555555-5555-4555-8555-555555555551')).toBe(true);
 
 		mock.state.moderatorUsers = [TEST_USER.id];
 		await page.goto(`${APP_URL}/administration?tab=audit`);
@@ -193,6 +202,45 @@ test.describe('confiance et modération', () => {
 		await recordReport.getByRole('button', { name: 'Marquer traité' }).click();
 		await expect(page.locator('.notice').filter({ hasText: 'Signalement marqué comme traité' })).toBeVisible();
 		expect(mock.state.reports.find((report) => report.target_type === 'record')?.status).toBe('resolved');
+
+		const profileReport = page.locator('article.admin-row', { hasText: 'Cible : Profil' });
+		await profileReport.getByRole('button', { name: 'Retirer le contenu' }).click();
+		await expect(page.locator('.notice').filter({ hasText: 'Contenu retiré et signalements associés traités' })).toBeVisible();
+		expect(mock.state.reports.find((report) => report.target_type === 'profile')?.status).toBe('resolved');
+		expect(mock.state.adminAudit.some((entry) => entry.action === 'MODERATE_PROFILE' && entry.row_id === PUBLIC_SOLO_AUTHOR_ID)).toBe(true);
+		await page.goto(`${APP_URL}/auteurs/${PUBLIC_SOLO_AUTHOR_ID}`);
+		await expect(page.locator('main')).toContainText('Compte modéré');
+
+		await page.goto(`${APP_URL}/administration?tab=reports`);
+		const guideReport = page.locator('article.admin-row', { hasText: 'Cible : Contribution de guide' });
+		await guideReport.getByRole('button', { name: 'Retirer le contenu' }).click();
+		await expect(page.locator('.notice').filter({ hasText: 'Contenu retiré et signalements associés traités' })).toBeVisible();
+		expect(mock.state.guideEntries.some((entry) => entry.title === 'Astuce boss')).toBe(false);
+		expect(mock.state.reports.find((report) => report.target_type === 'guide_entry')?.status).toBe('resolved');
+
+		mock.state.reports.unshift({
+			id: '44444444-4444-4444-8444-444444444442',
+			fight_id: PUBLIC_FIGHT_GRANGE_ID,
+			target_type: 'timestamp',
+			target_id: '33333333-3333-4333-8333-333333333332',
+			target_label: 'Timecode 00:45 — Tour 1',
+			reporter_id: TEST_USER.id,
+			reason: 'erreur_donnees',
+			reasons: ['erreur_donnees'],
+			message: 'Timecode erroné.',
+			status: 'open',
+			created_at: new Date().toISOString(),
+			resolved_at: null
+		});
+		await page.goto(`${APP_URL}/administration?tab=reports`);
+		const timestampReport = page.locator('article.admin-row', { hasText: 'Cible : Timecode' });
+		await timestampReport.getByRole('button', { name: 'Retirer le contenu' }).click();
+		await expect(page.locator('.notice').filter({ hasText: 'Contenu retiré et signalements associés traités' })).toBeVisible();
+		expect(mock.state.timestamps.some((timecode) => timecode.id === '33333333-3333-4333-8333-333333333332')).toBe(false);
+		expect(mock.state.reports.find((report) => report.id === '44444444-4444-4444-8444-444444444442')?.status).toBe('resolved');
+
+		const refused = await page.request.post(`${APP_URL}/administration?/deleteFight`, { form: { id: PUBLIC_FIGHT_GRANGE_ID }, headers: { origin: APP_URL } });
+		expect(refused.status()).toBe(403);
 
 		await page.goto(`${APP_URL}/administration?tab=users`);
 		const authorRow = page.locator('article.admin-row', { hasText: PUBLIC_AUTHOR_ID });
@@ -222,6 +270,26 @@ test.describe('confiance et modération', () => {
 
 		await page.goto(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
 		await expect(page.getByRole('button', { name: 'Retirer définitivement cette capture' })).toBeVisible();
+		mock.state.reports.unshift({
+			id: '44444444-4444-4444-8444-444444444441',
+			fight_id: PUBLIC_FIGHT_GRANGE_ID,
+			target_type: 'screenshot',
+			target_id: '33333333-3333-4333-8333-333333333331',
+			target_label: 'Capture d’écran — Écran de fin de combat',
+			reporter_id: TEST_USER.id,
+			reason: 'vie_privee',
+			reasons: ['vie_privee'],
+			message: 'Données privées visibles.',
+			status: 'open',
+			created_at: new Date().toISOString(),
+			resolved_at: null
+		});
+		await page.goto(`${APP_URL}/administration?tab=reports`);
+		const captureReport = page.locator('article.admin-row', { hasText: 'Cible : Capture d’écran' });
+		await captureReport.getByRole('button', { name: 'Retirer le contenu' }).click();
+		await expect(page.locator('.notice').filter({ hasText: 'Contenu retiré et signalements associés traités' })).toBeVisible();
+		expect(mock.state.screenshots.some((shot) => shot.id === '33333333-3333-4333-8333-333333333331')).toBe(false);
+		expect(mock.state.reports.find((report) => report.id === '44444444-4444-4444-8444-444444444441')?.status).toBe('resolved');
 
 		mock.state.sanctions.unshift({
 			id: 'sanction-compte-e2e',

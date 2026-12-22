@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REPORT_REASONS, REPORT_TARGET_TYPES, legacyReportReason, reportReasonLabel, reportReasonValues, reportTargetLabel } from '../../src/lib/reports.js';
-import { REMOVAL_TARGET_TYPES, isReportRemovable, readRemovalRequestForm, removalStatusLabel, removalTargetLabel, sanctionDurationLabel, sanctionKindLabel } from '../../src/lib/moderation.js';
+import { REMOVAL_TARGET_TYPES, isReportRemovable, readRemovalRequestForm, removalStatusLabel, removalTargetLabel, sanctionKindLabel } from '../../src/lib/moderation.js';
 import { externalDomain, isSafeExternalUrl } from '../../src/lib/externalLink.js';
 import { RECORD_RULES_VERSION, TERMS_REMOVAL_RETENTION, TERMS_UPDATED_LABEL, TERMS_VERSION } from '../../src/lib/legal.js';
 
@@ -60,10 +61,7 @@ describe('modération : demandes de retrait et signalements', () => {
 		expect(removalStatusLabel('dismissed')).toBe('Rejetée');
 		expect(sanctionKindLabel('warning')).toBe('Avertissement');
 		expect(sanctionKindLabel('suspension')).toBe('Suspension');
-		expect(sanctionDurationLabel(null, null)).toBe('Définitive');
-		expect(sanctionDurationLabel('2026-12-29T00:00:00.000Z', null)).toBe('Temporaire');
-		expect(sanctionDurationLabel('2026-12-29T00:00:00.000Z', '2026-12-23T00:00:00.000Z')).toBe('Levée');
-		expect(isReportRemovable('profile')).toBe(false);
+		expect(isReportRemovable('profile')).toBe(true);
 		expect(isReportRemovable('fight')).toBe(true);
 		expect(isReportRemovable('guide_entry')).toBe(true);
 		expect(isReportRemovable('timestamp')).toBe(true);
@@ -105,5 +103,15 @@ describe('liens externes et versions juridiques', () => {
 		expect(TERMS_UPDATED_LABEL).toContain('2026');
 		expect(TERMS_REMOVAL_RETENTION).toContain('6 mois');
 		expect(TERMS_REMOVAL_RETENTION).toContain('12 mois');
+	});
+
+	it('aligne la page des règles des records sur les RPC de badges', () => {
+		const page = readFileSync(new URL('../../src/routes/regles-records/+page.svelte', import.meta.url), 'utf8');
+		expect(page).toContain('Badges par classe (solo uniquement)');
+		expect(page).toContain('Niveau le plus bas solo');
+		expect(page).toContain('Moins de tours en groupe');
+		expect(page).toContain('quelle que soit la version du jeu');
+		expect(page).not.toContain('Premier donjon');
+		expect(page).not.toContain('même version de jeu');
 	});
 });

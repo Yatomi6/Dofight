@@ -170,7 +170,10 @@ export const actions: Actions = {
 			if (failure) return fail(503, { message: 'Retrait impossible. Réessaie plus tard.' });
 			if (!deleted?.length) return fail(404, { message: 'Timecode introuvable.' });
 		} else if (targetType === 'profile') {
-			return fail(400, { message: 'Un profil ne se retire pas depuis un signalement : applique un avertissement ou une suspension.' });
+			if (!targetId) return fail(404, { message: 'Profil introuvable.' });
+			const { error: failure } = await supabase.rpc('moderate_profile', { p_user_id: targetId, p_reason: reason });
+			if (failure) return fail(failure.message?.includes('NOT_FOUND') ? 404 : failure.message?.includes('SELF_MODERATION') ? 400 : 503, { message: moderationErrorMessage(failure, 'Retrait impossible. Réessaie plus tard.') });
+			resetAllDungeonBadgesCache();
 		} else {
 			return fail(400, { message: 'Ce type de contenu ne peut pas être retiré automatiquement.' });
 		}
@@ -187,14 +190,6 @@ export const actions: Actions = {
 		const { error: failure } = await supabase.rpc('moderate_ban_user', { p_user_id: parsed.data.user_id, p_reason: parsed.data.reason });
 		if (failure) return fail(failure.message?.includes('SELF_MODERATION') ? 400 : 503, { message: moderationErrorMessage(failure, 'Suspension impossible. Vérifie que le compte existe.') });
 		return { message: 'Compte banni définitivement.' };
-	},
-	unbanUser: async ({ locals, request }) => {
-		const supabase = await requireAdmin(locals);
-		const parsed = z.object({ user_id: z.uuid() }).safeParse(Object.fromEntries(await request.formData()));
-		if (!parsed.success) return fail(400, { message: 'Demande invalide.' });
-		const { error: failure } = await supabase.rpc('moderate_lift_user', { p_user_id: parsed.data.user_id, p_reason: 'Levée par l’administration.' });
-		if (failure) return fail(failure.message?.includes('NOT_SUSPENDED') ? 404 : 503, { message: moderationErrorMessage(failure, 'Réactivation impossible. Réessaie plus tard.') });
-		return { message: 'Compte réactivé.' };
 	},
 	warnUser: async ({ locals, request }) => {
 		const supabase = await requireModerator(locals);

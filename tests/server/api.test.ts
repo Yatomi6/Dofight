@@ -246,6 +246,20 @@ describe('routes API publiques', () => {
 		}
 	});
 
+	it('GET /api/combats/video-status limite le débit par adresse et renvoie 429', async () => {
+		const fetchMock = vi.fn(async () => new Response('', { status: 404 }));
+		vi.stubGlobal('fetch', fetchMock);
+		try {
+			let last: Response | null = null;
+			for (let index = 0; index < 121; index += 1) last = await (videoStatusGet as Handler)(event(`/api/combats/video-status?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Dlimite${index}`, { ip: '203.0.113.88' }));
+			expect(last?.status).toBe(429);
+			expect(last?.headers.get('retry-after')).toBeTruthy();
+			expect(fetchMock).toHaveBeenCalledTimes(120);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('retourne 429 avec Retry-After quand une route dépasse sa limite de débit', async () => {
 		let last: Response | null = null;
 		for (let index = 0; index < 121; index += 1) last = await (catalogueGet as Handler)(event('/api/catalogue?limit=1', { ip: '203.0.113.9' }));

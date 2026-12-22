@@ -3,20 +3,15 @@ import { error, redirect } from '@sveltejs/kit';
 export type StaffRole = 'admin' | 'moderator';
 
 export async function isAdmin(locals: App.Locals) {
-	const user = await locals.getUser();
-	if (!locals.supabase || !user) return false;
-	const { data, error: failure } = await locals.supabase.from('admin_users').select('id').eq('id', user.id).maybeSingle();
-	return !failure && Boolean(data);
+	return (await getStaffRole(locals)) === 'admin';
 }
 
 export async function getStaffRole(locals: App.Locals): Promise<StaffRole | null> {
 	const user = await locals.getUser();
 	if (!locals.supabase || !user) return null;
-	const [adminResult, moderatorResult] = await Promise.all([locals.supabase.from('admin_users').select('id').eq('id', user.id).maybeSingle(), locals.supabase.from('moderator_users').select('id').eq('id', user.id).maybeSingle()]);
-	if (adminResult.error && moderatorResult.error) return null;
-	if (adminResult.data) return 'admin';
-	if (moderatorResult.data) return 'moderator';
-	return null;
+	const { data, error: failure } = await locals.supabase.rpc('current_staff_role');
+	if (failure) return null;
+	return data === 'admin' || data === 'moderator' ? data : null;
 }
 
 export async function isModerator(locals: App.Locals) {

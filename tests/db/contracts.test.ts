@@ -1397,4 +1397,71 @@ describe('confiance et modération (phase C)', () => {
 			end $$;
 		`);
 	});
+
+	it('corrige les écarts d’audit : journal expurgé, levée de sanction encadrée, rôles et modération de profil', () => {
+		expectOk(`
+			${moderationSetup}
+			update public.profiles set bio = 'Bio à effacer', links = '[{"label":"Site","url":"https://exemple.test"}]'::jsonb where id = '${USER_A}';
+			${asRole('anon')}
+			select public.submit_removal_request('Alice Martin', 'alice@example.test', 'other', 'https://dofight.test/x', 'Contenu', 'Message privé suffisamment long pour être accepté.');
+			${asRole('authenticated', MODERATOR)}
+			do $$ begin
+				update public.removal_requests set status = 'resolved', handled_at = now(), handled_by = auth.uid(), handling_note = 'Note interne confidentielle' where requester_email = 'alice@example.test';
+				if current_setting('request.jwt.claim.sub', true) is null then raise exception 'SESSION'; end if;
+				if public.current_staff_role() <> 'moderator' then raise exception 'ROLE_MODERATEUR'; end if;
+				if (select moderator from public.admin_list_users() where id = '${MODERATOR}') is distinct from true then raise exception 'COLONNE_MODERATEUR'; end if;
+				if (select moderator from public.admin_list_users() where id = '${USER_A}') is distinct from false then raise exception 'COLONNE_MEMBRE'; end if;
+				perform public.moderate_profile('${USER_A}', 'Profil contraire aux règles');
+				if exists (select 1 from public.profiles where id = '${USER_A}' and (bio <> '' or links <> '[]'::jsonb or avatar_url is not null or display_name <> 'Compte modéré ' || left('${USER_A}', 8))) then raise exception 'PROFIL_NON_NETTOYE'; end if;
+				begin
+					perform public.moderate_profile('${MODERATOR}', 'Auto-modération');
+					raise exception 'AUTO_MODERATION';
+				exception when others then
+					if sqlerrm <> 'SELF_MODERATION' then raise; end if;
+				end;
+				begin
+					perform public.moderate_profile('${USER_A}', 'ab');
+					raise exception 'MOTIF_INVALIDE';
+				exception when others then
+					if sqlerrm <> 'INVALID_REASON' then raise; end if;
+				end;
+			end $$;
+			reset role;
+			do $$ begin
+				if exists (
+					select 1 from public.admin_audit_log
+					where table_name = 'removal_requests'
+					and (details::text like '%Alice Martin%' or details::text like '%alice@example.test%' or details::text like '%Message privé%' or details::text like '%Note interne%')
+				) then raise exception 'AUDIT_NON_EXPURGE'; end if;
+				if not exists (select 1 from public.admin_audit_log where action = 'MODERATE_PROFILE' and row_id = '${USER_A}' and admin_id = '${MODERATOR}') then raise exception 'AUDIT_PROFIL'; end if;
+			end $$;
+			${asRole('authenticated', ADMIN)}
+			do $$ begin
+				if public.current_staff_role() <> 'admin' then raise exception 'ROLE_ADMIN'; end if;
+				perform public.moderate_suspend_user('${USER_A}', 'Suspension admin', 7);
+			end $$;
+			${asRole('authenticated', MODERATOR)}
+			do $$ begin
+				begin
+					perform public.moderate_lift_user('${USER_A}', 'Tentative modérateur');
+					raise exception 'LEVEE_ADMIN_AUTORISEE';
+				exception when others then
+					if sqlerrm <> 'FORBIDDEN' then raise; end if;
+				end;
+			end $$;
+			${asRole('authenticated', ADMIN)}
+			do $$ begin
+				perform public.moderate_lift_user('${USER_A}', 'Levée admin');
+			end $$;
+			${asRole('authenticated', MODERATOR)}
+			do $$ begin
+				perform public.moderate_suspend_user('${USER_B}', 'Suspension modérateur', 7);
+				perform public.moderate_lift_user('${USER_B}', 'Levée modérateur');
+			end $$;
+			reset role;
+			do $$ begin
+				if exists (select 1 from public.banned_users where user_id = '${USER_B}') then raise exception 'LEVEE_MODERATEUR'; end if;
+			end $$;
+		`);
+	});
 });

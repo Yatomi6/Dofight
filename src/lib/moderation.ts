@@ -63,13 +63,7 @@ export function sanctionKindLabel(kind: string) {
 	return kind === 'warning' ? 'Avertissement' : 'Suspension';
 }
 
-export function sanctionDurationLabel(expiresAt: string | null, liftedAt: string | null) {
-	if (liftedAt) return 'Levée';
-	if (!expiresAt) return 'Définitive';
-	return 'Temporaire';
-}
-
-export const REPORT_REMOVABLE_TARGETS = ['fight', 'record', 'screenshot', 'guide_entry', 'timestamp'] as const;
+export const REPORT_REMOVABLE_TARGETS = ['fight', 'record', 'screenshot', 'guide_entry', 'timestamp', 'profile'] as const;
 
 export function isReportRemovable(targetType: string): boolean {
 	return (REPORT_REMOVABLE_TARGETS as readonly string[]).includes(targetType);

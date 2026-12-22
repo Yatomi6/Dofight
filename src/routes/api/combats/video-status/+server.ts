@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { videoSource } from '#lib/catalogue.js';
+import { enforceRateLimit } from '#lib/server/rateLimit.js';
 import type { RequestHandler } from './$types';
 
 type CachedStatus = { expiresAt: number; available: boolean | null };
@@ -30,7 +31,10 @@ async function checkOEmbed(provider: 'youtube' | 'dailymotion', id: string): Pro
 
 const NO_STORE = { 'cache-control': 'private, no-store' };
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async (event) => {
+	const limited = enforceRateLimit(event, 'catalogue');
+	if (limited) return limited;
+	const { url } = event;
 	const rawUrl = url.searchParams.get('url') ?? '';
 	if (!rawUrl || rawUrl.length > 500) return json({ message: 'URL vidéo invalide.' }, { status: 400, headers: NO_STORE });
 	const source = videoSource(rawUrl);

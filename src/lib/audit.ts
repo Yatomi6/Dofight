@@ -8,7 +8,8 @@ const ACTION_LABELS: Record<string, string> = {
 	MODERATE_LIFT: 'Levée de sanction',
 	MODERATE_HIDE: 'Masquage de publication',
 	MODERATE_RESTORE: 'Restauration de publication',
-	MODERATE_CAPTURE: 'Retrait de capture'
+	MODERATE_CAPTURE: 'Retrait de capture',
+	MODERATE_PROFILE: 'Modération de profil'
 };
 
 const TABLE_LABELS: Record<string, string> = {
