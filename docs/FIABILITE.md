@@ -2,7 +2,7 @@
 
 ## Périmètre au 22 décembre 2026
 
-Les migrations `20261222000000_fiabilite.sql`, `20261222000100_reprise.sql` et `20261222000200_garanties_phase_b.sql` sont appliquées en préproduction. Le stockage de préproduction est privé. Le passage en production est une opération distincte.
+Les migrations `20261222000000_fiabilite.sql`, `20261222000100_reprise.sql` et `20261222000200_garanties_phase_b.sql` sont appliquées en préproduction. La migration de phase C `20261222000300_confiance_moderation.sql` y a été appliquée le 22 décembre 2026 (audit SQL sans anomalie), sans déploiement en production. Le stockage de préproduction est privé. Le passage en production est une opération distincte : appliquer les migrations B puis C dans l’ordre avant de déployer le code correspondant.
 
 ## Publication et reprise
 

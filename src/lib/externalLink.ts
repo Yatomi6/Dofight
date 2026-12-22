@@ -1,5 +1,6 @@
 // Ajouter un domaine confirmé ici pour neutraliser aussi ses sous-domaines.
-const blockedDomains: readonly string[] = [];
+// Les raccourcisseurs masquent la destination réelle et ne sont pas acceptés.
+const blockedDomains: readonly string[] = ['bit.ly', 'buff.ly', 'cutt.ly', 'goo.gl', 'is.gd', 'ow.ly', 'rb.gy', 't.co', 'tinyurl.com', 'localhost'];
 export function externalDomain(value: string, blocked = blockedDomains) {
 	try {
 		const url = new URL(value);
@@ -9,4 +10,8 @@ export function externalDomain(value: string, blocked = blockedDomains) {
 	} catch {
 		return '';
 	}
+}
+
+export function isSafeExternalUrl(value: string) {
+	return externalDomain(value.trim()) !== '';
 }

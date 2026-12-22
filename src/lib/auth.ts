@@ -1,4 +1,5 @@
 export const OAUTH_NEXT_COOKIE = 'dofight_oauth_next';
+export const OAUTH_TERMS_COOKIE = 'dofight_oauth_terms';
 export const OAUTH_NEXT_COOKIE_PATH = '/auth/callback';
 export const OAUTH_NEXT_COOKIE_MAX_AGE = 600;
 

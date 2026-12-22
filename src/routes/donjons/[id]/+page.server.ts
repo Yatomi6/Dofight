@@ -7,6 +7,7 @@ import { getDungeonDetails } from '#lib/server/catalogue.js';
 import { getDungeonArt } from '#lib/server/gameArt.js';
 import { listBestFights } from '#lib/server/explore.js';
 import { deleteGuideEntry, listGuideEntries, submitGuideEntry } from '#lib/server/guides.js';
+import { submitReport } from '#lib/server/moderation.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const idSchema = z
@@ -62,5 +63,19 @@ export const actions: Actions = {
 		const parsedId = idSchema.safeParse(params.id);
 		if (!parsedId.success) return fail(404, { message: 'Donjon introuvable.' });
 		return deleteGuideEntry(locals, 'dungeon', parsedId.data, request);
+	},
+	reportGuide: async ({ locals, params, request }) => {
+		const parsedId = idSchema.safeParse(params.id);
+		if (!parsedId.success) return fail(404, { message: 'Donjon introuvable.' });
+		const form = await request.formData();
+		const result = await submitReport(locals, {
+			targetType: 'guide_entry',
+			targetId: String(form.get('entryId') ?? ''),
+			reasons: [...new Set(form.getAll('reasons').map((value) => String(value)))],
+			message: String(form.get('message') ?? ''),
+			expectedGuideTarget: { type: 'dungeon', id: parsedId.data }
+		});
+		if (!result.ok) return fail(result.status, { message: result.message });
+		return { message: result.message };
 	}
 };

@@ -7,6 +7,7 @@ import { GET as suggestionsGet } from '../../src/routes/api/combats/suggestions/
 import { GET as dungeonsGet } from '../../src/routes/api/dungeons/+server.js';
 import { GET as dungeonDetailGet } from '../../src/routes/api/dungeons/[id]/+server.js';
 import { GET as healthGet } from '../../src/routes/api/health/+server.js';
+import { GET as videoStatusGet } from '../../src/routes/api/combats/video-status/+server.js';
 import { clearRateLimits } from '../../src/lib/server/rateLimit.js';
 import { createSupabaseMock } from './testSupabase.js';
 
@@ -210,6 +211,39 @@ describe('routes API publiques', () => {
 		expect(failure.status).toBe(503);
 		expect(failure.body).toMatchObject({ ok: false, database: 'error' });
 		expect(typeof failure.body.timestamp).toBe('string');
+	});
+
+	it('GET /api/combats/video-status vérifie YouTube et Dailymotion via oEmbed, avec cache et erreurs tolérées', async () => {
+		const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+		vi.stubGlobal('fetch', fetchMock);
+		try {
+			const youtube = await json(await (videoStatusGet as Handler)(event('/api/combats/video-status?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Dabc12345xyz')));
+			expect(youtube.status).toBe(200);
+			expect(youtube.body).toMatchObject({ provider: 'youtube', id: 'abc12345xyz', available: true });
+			expect(String(fetchMock.mock.calls[0]?.[0])).toContain('youtube.com/oembed');
+			expect(youtube.headers.get('cache-control')).toBe('private, no-store');
+			await (videoStatusGet as Handler)(event('/api/combats/video-status?url=https%3A%2F%2Fyoutu.be%2Fabc12345xyz'));
+			expect(fetchMock).toHaveBeenCalledTimes(1);
+
+			fetchMock.mockResolvedValueOnce(new Response('', { status: 404 }));
+			const unavailable = await json(await (videoStatusGet as Handler)(event('/api/combats/video-status?url=https%3A%2F%2Fwww.dailymotion.com%2Fvideo%2Fx7abcd')));
+			expect(unavailable.body).toMatchObject({ provider: 'dailymotion', available: false });
+			expect(String(fetchMock.mock.calls[1]?.[0])).toContain('dailymotion.com/services/oembed');
+
+			fetchMock.mockRejectedValueOnce(new Error('timeout'));
+			const unknown = await json(await (videoStatusGet as Handler)(event('/api/combats/video-status?url=https%3A%2F%2Fwww.youtube.com%2Fshorts%2Fshort12345')));
+			expect(unknown.body).toMatchObject({ provider: 'youtube', available: null });
+
+			const invalid = await json(await (videoStatusGet as Handler)(event('/api/combats/video-status?url=javascript%3Aalert(1)')));
+			expect(invalid.status).toBe(400);
+			const direct = await json(await (videoStatusGet as Handler)(event('/api/combats/video-status?url=https%3A%2F%2Fexemple.test%2Fvideo.mp4')));
+			expect(direct.status).toBe(400);
+			expect(direct.body.message).toContain('YouTube et Dailymotion');
+			const missing = await json(await (videoStatusGet as Handler)(event('/api/combats/video-status')));
+			expect(missing.status).toBe(400);
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it('retourne 429 avec Retry-After quand une route dépasse sa limite de débit', async () => {

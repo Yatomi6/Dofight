@@ -696,8 +696,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await page.getByRole('checkbox', { name: /Contenu inapproprié/ }).check();
 		await page.getByLabel(/Message \(facultatif\)/).fill('Deux problèmes à vérifier.');
 		await page.getByRole('button', { name: 'Envoyer le signalement' }).click();
-		await expect(page.getByText('Signalement envoyé. Merci, un administrateur va le vérifier.')).toBeVisible();
+		await expect(page.getByText('Signalement envoyé. Merci, la modération va le vérifier.')).toBeVisible();
 		expect(mock.state.reports[0]).toMatchObject({
+			target_type: 'fight',
+			target_id: TEST_FIGHT_ID,
 			fight_id: TEST_FIGHT_ID,
 			reporter_id: TEST_USER.id,
 			reasons: ['erreur_donnees', 'contenu_inapproprie']
@@ -819,9 +821,10 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.getByRole('tabpanel').locator('.fight-row').first().locator('.fight-version')).toHaveText('Version 3.8.3.6');
 		await expectAccessible(page, '/administration');
 		await page.getByRole('tab', { name: /Utilisateurs/ }).click();
+		const ownUserRow = page.locator('article.admin-row', { hasText: TEST_USER.displayName });
 		await expect(page.getByRole('tabpanel')).toContainText(TEST_USER.displayName);
-		await expect(page.getByRole('tabpanel').locator('.author-avatar img')).toBeVisible();
-		await expect(page.getByRole('tabpanel').locator('.author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
+		await expect(ownUserRow.locator('.author-avatar img')).toBeVisible();
+		await expect(ownUserRow.locator('.author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expect(page.getByRole('tabpanel')).not.toContainText('E-mail indisponible');
 		await expect(page.getByRole('tabpanel')).not.toContainText('@');
 		const publicationsTab = page.getByRole('tab', { name: /Publications/ });

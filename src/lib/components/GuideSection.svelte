@@ -6,6 +6,7 @@
 	import { GUIDE_BODY_MAX, GUIDE_TITLE_MAX, GUIDE_URL_MAX, type GuideEntry, type GuideTargetType } from '#lib/guides.js';
 	import { renderMarkdown } from '#lib/markdown.js';
 	import { loginHref } from '#lib/navigation.js';
+	import { REPORT_REASONS } from '#lib/reports.js';
 	import { page } from '$app/state';
 
 	let {
@@ -47,12 +48,30 @@
 						</span>
 					</div>
 					<div class="markdown-body">{@html renderMarkdown(entry.body)}</div>
-					{#if userId && (entry.author_id === userId || admin)}
-						<form method="POST" action="?/removeGuide" class="guide-delete">
-							<input type="hidden" name="id" value={entry.id} />
-							<button class="secondary" type="submit" aria-label={`Supprimer ${entry.title}`}>Supprimer</button>
-						</form>
-					{/if}
+					<div class="guide-entry-actions">
+						{#if userId && (entry.author_id === userId || admin)}
+							<form method="POST" action="?/removeGuide" class="guide-delete">
+								<input type="hidden" name="id" value={entry.id} />
+								<button class="secondary" type="submit" aria-label={`Supprimer ${entry.title}`}>Supprimer</button>
+							</form>
+						{/if}
+						{#if loggedIn}
+							<details class="guide-report">
+								<summary>Signaler</summary>
+								<form method="POST" action="?/reportGuide">
+									<input type="hidden" name="entryId" value={entry.id} />
+									<fieldset class="report-reasons">
+										<legend>Motifs (plusieurs possibles)</legend>
+										{#each REPORT_REASONS as option (option.value)}
+											<label class="checkbox-row"><input type="checkbox" name="reasons" value={option.value} />{option.label}</label>
+										{/each}
+									</fieldset>
+									<label>Message (facultatif)<textarea name="message" rows="2" maxlength="1000"></textarea></label>
+									<button class="secondary" type="submit">Envoyer le signalement</button>
+								</form>
+							</details>
+						{/if}
+					</div>
 				</li>
 			{/each}
 		</ul>
@@ -101,12 +120,30 @@
 						</span>
 					</div>
 					{#if entry.body}<div class="markdown-body">{@html renderMarkdown(entry.body)}</div>{/if}
-					{#if userId && (entry.author_id === userId || admin)}
-						<form method="POST" action="?/removeGuide" class="guide-delete">
-							<input type="hidden" name="id" value={entry.id} />
-							<button class="secondary" type="submit" aria-label={`Supprimer ${entry.title}`}>Supprimer</button>
-						</form>
-					{/if}
+					<div class="guide-entry-actions">
+						{#if userId && (entry.author_id === userId || admin)}
+							<form method="POST" action="?/removeGuide" class="guide-delete">
+								<input type="hidden" name="id" value={entry.id} />
+								<button class="secondary" type="submit" aria-label={`Supprimer ${entry.title}`}>Supprimer</button>
+							</form>
+						{/if}
+						{#if loggedIn}
+							<details class="guide-report">
+								<summary>Signaler</summary>
+								<form method="POST" action="?/reportGuide">
+									<input type="hidden" name="entryId" value={entry.id} />
+									<fieldset class="report-reasons">
+										<legend>Motifs (plusieurs possibles)</legend>
+										{#each REPORT_REASONS as option (option.value)}
+											<label class="checkbox-row"><input type="checkbox" name="reasons" value={option.value} />{option.label}</label>
+										{/each}
+									</fieldset>
+									<label>Message (facultatif)<textarea name="message" rows="2" maxlength="1000"></textarea></label>
+									<button class="secondary" type="submit">Envoyer le signalement</button>
+								</form>
+							</details>
+						{/if}
+					</div>
 				</li>
 			{/each}
 		</ul>

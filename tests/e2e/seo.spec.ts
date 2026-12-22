@@ -94,6 +94,8 @@ test.describe('SEO et partage', () => {
 			'/mentions-legales',
 			'/confidentialite',
 			'/cgu',
+			'/regles-records',
+			'/retrait-contenu',
 			'/combats/' + PUBLIC_FIGHT_GRANGE_ID,
 			'/combats/' + PUBLIC_FIGHT_KOULOSSE_ID,
 			'/auteurs/' + PUBLIC_AUTHOR_ID,

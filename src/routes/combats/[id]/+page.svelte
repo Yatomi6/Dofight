@@ -6,8 +6,9 @@
 	import FightBadges from '#lib/components/FightBadges.svelte';
 	import FightVersion from '#lib/components/FightVersion.svelte';
 	import Seo from '#lib/components/Seo.svelte';
+	import VideoPlayer from '#lib/components/VideoPlayer.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { directVideoUrl, formatDuration, formatPublicationDate, videoEmbedUrl } from '#lib/catalogue.js';
+	import { formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import { groupApprovedTimestamps, lastTimestampTitle, TIMESTAMP_LABEL_PRESETS, TIMESTAMP_TITLE_PRESETS } from '#lib/community.js';
 	import { formatTimecode, renderMarkdown } from '#lib/markdown.js';
 	import { REPORT_REASONS } from '#lib/reports.js';
@@ -16,11 +17,10 @@
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let seekSeconds = $state<number | undefined>(undefined);
-	let seekNonce = $state(0);
 	let loginUrl = $derived(loginHref(page.url.pathname, page.url.search));
-	let baseEmbedUrl = $derived(videoEmbedUrl(externalDomain(data.fight.video_url) ? data.fight.video_url : ''));
-	let embedUrl = $derived(videoEmbedUrl(externalDomain(data.fight.video_url) ? data.fight.video_url : '', seekSeconds));
-	let videoFile = $derived(directVideoUrl(externalDomain(data.fight.video_url) ? data.fight.video_url : ''));
+	let baseVideoUrl = $derived(externalDomain(data.fight.video_url) ? data.fight.video_url : '');
+	let reportTarget = $state('fight');
+	let reportDetails: HTMLDetailsElement | undefined = $state();
 	let achievementDetails = $derived(
 		(data.fight.achievement_details ?? data.fight.achievements.map((name) => ({ name, image: null }))) as {
 			id?: string;
@@ -55,11 +55,18 @@
 			} catch {
 				// Lecture directe non prête : le timecode reste affiché.
 			}
-		} else if (baseEmbedUrl) {
+		} else {
 			seekSeconds = safe;
-			seekNonce += 1;
 		}
 		document.getElementById('video-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+
+	function openReport(target: string) {
+		reportTarget = target;
+		if (reportDetails) {
+			reportDetails.open = true;
+			document.getElementById('signaler')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
 	}
 
 	$effect(() => {
@@ -173,19 +180,10 @@
 	</aside>
 	<article class="panel">
 		<div id="video-section">
-			{#if baseEmbedUrl}
-				{#key seekNonce}
-					<div class="video-frame">
-						<iframe src={embedUrl} title="Vidéo du combat" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-					</div>
-				{/key}
-			{:else if videoFile}
-				<!-- svelte-ignore a11y_media_has_caption -->
-				<video class="video-frame" bind:this={videoElement} src={videoFile} controls preload="metadata"></video>
+			{#if baseVideoUrl}
+				<VideoPlayer videoUrl={baseVideoUrl} title={data.fight.title} {loginUrl} {seekSeconds} bind:videoElement />
 			{:else}
-				<p>
-					{#if externalDomain(data.fight.video_url)}<a class="muted-link" href={data.fight.video_url} target="_blank" rel="noopener noreferrer ugc nofollow">Ouvrir la vidéo · {externalDomain(data.fight.video_url)} ↗</a>{:else}Lien indisponible{/if}
-				</p>
+				<p class="field-hint">Aucune vidéo n’est associée à ce combat.</p>
 			{/if}
 		</div>
 		{#if descriptionHtml}
@@ -314,18 +312,32 @@
 					<figcaption>
 						{#if screenshot.kind === 'fin_combat'}<span class="status-pill online">Écran de fin de combat</span>{/if}
 						{#if screenshot.caption}<span>{screenshot.caption}</span>{/if}
-						{#if data.admin}<form method="POST" action="?/moderateCapture"><input type="hidden" name="id" value={screenshot.id} /><label>Motif du retrait<input name="reason" minlength="3" maxlength="300" required /></label><button class="secondary" type="submit">Retirer définitivement cette capture</button></form>{/if}
+						{#if data.loggedIn}<button type="button" class="secondary" onclick={() => openReport('screenshot:' + screenshot.id)}>Signaler cette capture</button>{/if}
+						{#if data.canModerate}<form method="POST" action="?/moderateCapture"><input type="hidden" name="id" value={screenshot.id} /><label>Motif du retrait<input name="reason" minlength="3" maxlength="300" required /></label><button class="secondary" type="submit">Retirer définitivement cette capture</button></form>{/if}
 					</figcaption>
 				</figure>
 			{/each}
 		</div>
 	</section>
 {/if}
-<section class="panel report-panel">
-	<details>
-		<summary>Signaler ce combat</summary>
+<section class="panel report-panel" id="signaler">
+	<details bind:this={reportDetails}>
+		<summary>Signaler ce combat ou un contenu</summary>
 		{#if data.loggedIn}
 			<form class="publish-form" method="POST" action="?/report">
+				<label>
+					Que veux-tu signaler ?
+					<select name="target" bind:value={reportTarget}>
+						<option value="fight">Ce combat</option>
+						<option value="record">Le record ou la performance de ce combat</option>
+						{#each data.screenshots as screenshot (screenshot.id)}
+							<option value={'screenshot:' + screenshot.id}>Capture d’écran{screenshot.caption ? ' — ' + screenshot.caption : ''}</option>
+						{/each}
+						{#each data.timestamps as marker (marker.id)}
+							<option value={'timestamp:' + marker.id}>Timecode {formatTimecode(marker.seconds)} — {marker.label}</option>
+						{/each}
+					</select>
+				</label>
 				<fieldset class="report-reasons">
 					<legend>Motifs (plusieurs possibles)</legend>
 					{#each REPORT_REASONS as option (option.value)}
@@ -339,8 +351,9 @@
 				</label>
 				<button class="secondary" type="submit">Envoyer le signalement</button>
 			</form>
+			<p class="field-hint">Un seul signalement par contenu et par compte. Pour un contenu qui te concerne ou une atteinte à tes droits, tu peux aussi utiliser <a class="muted-link" href="/retrait-contenu">Retrait de contenu</a>.</p>
 		{:else}
-			<p><a class="muted-link" href={loginUrl}>Connecte-toi</a> pour signaler ce combat.</p>
+			<p><a class="muted-link" href={loginUrl}>Connecte-toi</a> pour signaler ce combat, un record, une capture ou un timecode.</p>
 		{/if}
 	</details>
 </section>

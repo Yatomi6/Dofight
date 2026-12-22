@@ -120,7 +120,8 @@
 			<aside class="project-aside">
 				<h2><GameIcon name="kamas" size={28} />À quoi servent les dons ?</h2>
 				<p>Les dons peuvent contribuer aux frais d’hébergement du site, au stockage des captures d’écran et au temps consacré au développement et à la maintenance.</p>
-				<p>Le site reste gratuit. Un don ne modifie ni les badges, ni les classements, ni la visibilité d’une publication.</p>
+				<p>Le site reste gratuit et sans abonnement. Un don ne modifie ni les badges, ni les classements, ni la visibilité d’une publication.</p>
+				<p>La cagnotte est hébergée sur la page publique Ko-fi « Dofight » (ko-fi.com/dofight). Vérifie le destinataire et le montant affichés sur Ko-fi avant de confirmer : Dofight ne collecte aucune coordonnée bancaire et ne perçoit aucun paiement directement.</p>
 				<a href="/a-propos">Découvrir le projet et ses auteurs</a>
 			</aside>
 		</div>
@@ -130,7 +131,7 @@
 		<section class="support-links" aria-labelledby="support-links-title">
 			<div class="support-section-heading">
 				<h2 id="support-links-title"><GameIcon name="gift" size={28} />Faire un don</h2>
-				<p>Le paiement se fait sur le service choisi. Vérifie le montant et la fréquence du don avant de confirmer. Dofight ne collecte pas tes coordonnées bancaires.</p>
+				<p>Le paiement se fait uniquement sur le service choisi. Vérifie le destinataire, le montant et la fréquence du don avant de confirmer. Dofight ne collecte pas tes coordonnées bancaires et ne propose aucun abonnement payant.</p>
 			</div>
 			{#if data.links.length}
 				<ul class="support-link-list">

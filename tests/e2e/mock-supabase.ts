@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { GUIDE_LIMIT_DAILY, GUIDE_LIMIT_PER_TARGET } from '../../src/lib/limits.ts';
+import { TERMS_VERSION } from '../../src/lib/legal.ts';
 import { filterRows, parseInList, readJson, readTableRows, send } from './mock-http.ts';
 
 export const MOCK_PORT = 54321;
@@ -194,7 +195,48 @@ type MockTimestamp = {
 	created_at: string;
 };
 type MockFavorite = { user_id: string; fight_id: string; created_at: string };
-type MockReport = { id: string; fight_id: string; reporter_id: string; reason: string; reasons: string[]; message: string; status: string; created_at: string; resolved_at: string | null };
+type MockReport = {
+	id: string;
+	fight_id: string | null;
+	target_type?: string;
+	target_id?: string;
+	target_label?: string;
+	reporter_id: string;
+	reason: string;
+	reasons: string[];
+	message: string;
+	status: string;
+	created_at: string;
+	resolved_at: string | null;
+	resolved_by?: string | null;
+};
+type MockRemovalRequest = {
+	id: string;
+	requester_name: string;
+	requester_email: string;
+	target_type: string;
+	target_url: string;
+	target_label: string;
+	message: string;
+	status: 'open' | 'resolved' | 'dismissed';
+	created_at: string;
+	handled_at: string | null;
+	handled_by: string | null;
+	handling_note: string;
+};
+type MockSanction = {
+	id: string;
+	user_id: string;
+	kind: 'warning' | 'suspension';
+	reason: string;
+	issued_by: string | null;
+	issued_at: string;
+	expires_at: string | null;
+	lifted_at: string | null;
+	lifted_by: string | null;
+	lift_reason: string;
+};
+type MockBan = { user_id: string; reason: string; banned_by: string | null; created_at: string; expires_at: string | null };
 type MockFollow = { follower_id: string; author_id: string; created_at: string };
 type MockNotification = { id: string; user_id: string; author_id: string | null; fight_id: string; type: 'new_fight' | 'fight_updated'; changes: string[]; created_at: string; read_at: string | null };
 type MockGuideEntry = { id: string; target_type: 'dungeon' | 'class' | 'achievement'; target_id: string; kind: 'tip' | 'resource'; title: string; body: string; url: string | null; author_id: string; created_at: string };
@@ -304,6 +346,11 @@ export type MockSupabase = {
 		savedFilters: MockSavedFilter[];
 		supportEntries: MockSupportEntry[];
 		adminAudit: MockAudit[];
+		termsAcceptedVersion: string | null;
+		moderatorUsers: string[];
+		removals: MockRemovalRequest[];
+		sanctions: MockSanction[];
+		bannedUsers: MockBan[];
 	};
 	close: () => Promise<void>;
 };
@@ -826,6 +873,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				updated_at: GRANGE_AT
 			}
 		],
+		termsAcceptedVersion: TERMS_VERSION,
+		moderatorUsers: [],
+		removals: [],
+		sanctions: [],
+		bannedUsers: [],
 		adminAudit: [
 			{
 				id: 2,
@@ -948,6 +1000,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		if (path.startsWith('/rest/v1/rpc/') && method === 'POST') {
 			let fn = path.slice('/rest/v1/rpc/'.length);
 			const body = await readJson(request);
+			const isStaff = state.admin || state.moderatorUsers.includes(state.sessionUserId ?? TEST_USER.id);
 			if (fn === 'consume_write_budget' || fn === 'phase_b_health') {
 				send(response, 200, fn === 'phase_b_health' || (!state.rejectWrites && (state.remainingWrites === undefined || state.remainingWrites-- > 0)));
 				return;
@@ -1178,24 +1231,134 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (fn === 'admin_list_users') {
+				if (!isStaff) {
+					send(response, 200, []);
+					return;
+				}
+				const currentUserId = state.sessionUserId ?? TEST_USER.id;
+				const userIds = [...new Set([TEST_USER.id, ...profiles.map((profile) => profile.id)])];
 				send(
 					response,
 					200,
-					state.admin
-						? [
-								{
-									id: TEST_USER.id,
-									display_name: TEST_USER.displayName,
-									avatar_url: profileAvatar(TEST_USER.id),
-									created_at: CREATED_AT,
-									publications: state.fight ? 1 : 0,
-									banned: false,
-									ban_reason: null,
-									admin: true
-								}
-							]
-						: []
+					userIds.map((id) => {
+						const profile = profiles.find((entry) => entry.id === id);
+						const ban = state.bannedUsers.find((entry) => entry.user_id === id && (!entry.expires_at || Date.parse(entry.expires_at) > Date.now()));
+						return {
+							id,
+							display_name: id === TEST_USER.id ? (profile?.display_name ?? TEST_USER.displayName) : (profile?.display_name ?? 'Membre'),
+							avatar_url: profile?.avatar_url ?? profileAvatar(id),
+							created_at: profile?.created_at ?? CREATED_AT,
+							publications: [...publicFights, ...(state.fight?.published ? [state.fight] : [])].filter((entry) => entry.author_id === id).length,
+							banned: Boolean(ban),
+							ban_reason: ban?.reason ?? null,
+							admin: state.admin && id === currentUserId,
+							moderator: state.moderatorUsers.includes(id)
+						};
+					})
 				);
+				return;
+			}
+			const audit = (action: string, tableName: string, rowId: string, details: Record<string, unknown>) => {
+				state.adminAudit.unshift({ id: Math.max(0, ...state.adminAudit.map((entry) => entry.id)) + 1, admin_id: state.sessionUserId ?? TEST_USER.id, action, table_name: tableName, row_id: rowId, details, created_at: new Date().toISOString() });
+			};
+			const rpcError = (message: string) => send(response, 400, { code: 'P0001', message });
+			if (fn === 'accept_terms') {
+				const version = String(body.p_version ?? '').trim();
+				if (!version) {
+					rpcError('INVALID_VERSION');
+					return;
+				}
+				state.termsAcceptedVersion = version;
+				send(response, 200, true);
+				return;
+			}
+			if (fn === 'submit_removal_request') {
+				const name = String(body.p_requester_name ?? '').trim();
+				const email = String(body.p_requester_email ?? '')
+					.trim()
+					.toLowerCase();
+				const targetType = String(body.p_target_type ?? '').trim();
+				const targetUrl = String(body.p_target_url ?? '').trim();
+				const targetLabel = String(body.p_target_label ?? '').trim();
+				const message = String(body.p_message ?? '').trim();
+				if (name.length < 2 || name.length > 80) return rpcError('INVALID_NAME');
+				if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) return rpcError('INVALID_EMAIL');
+				if (!['fight', 'screenshot', 'profile', 'guide_entry', 'timestamp', 'record', 'other'].includes(targetType)) return rpcError('INVALID_TARGET');
+				if (targetUrl.length > 500 || targetLabel.length > 200) return rpcError('INVALID_TARGET');
+				if (targetUrl && !/^https?:\/\//i.test(targetUrl)) return rpcError('INVALID_URL');
+				if (message.length < 20 || message.length > 2000) return rpcError('INVALID_MESSAGE');
+				const recent = state.removals.filter((entry) => entry.requester_email === email && Date.parse(entry.created_at) > Date.now() - 86400000).length;
+				if (recent >= 5) return rpcError('RATE_DAILY');
+				const row: MockRemovalRequest = { id: randomUUID(), requester_name: name, requester_email: email, target_type: targetType, target_url: targetUrl, target_label: targetLabel, message, status: 'open', created_at: new Date().toISOString(), handled_at: null, handled_by: null, handling_note: '' };
+				state.removals.unshift(row);
+				send(response, 200, row.id);
+				return;
+			}
+			if (fn === 'moderate_fight') {
+				if (!isStaff) return rpcError('FORBIDDEN');
+				const fightId = String(body.p_fight_id ?? '');
+				const published = Boolean(body.p_published);
+				const target = state.fight?.id === fightId ? state.fight : publicFights.find((entry) => entry.id === fightId);
+				if (!target) return rpcError('NOT_FOUND');
+				target.published = published;
+				audit(published ? 'MODERATE_RESTORE' : 'MODERATE_HIDE', 'fights', fightId, { published, reason: String(body.p_reason ?? '') });
+				send(response, 200, null);
+				return;
+			}
+			if (fn === 'moderate_capture') {
+				if (!isStaff) return rpcError('FORBIDDEN');
+				const captureId = String(body.p_capture ?? '');
+				const fightId = String(body.p_fight ?? '');
+				const index = state.screenshots.findIndex((shot) => shot.id === captureId && shot.fight_id === fightId);
+				if (index === -1) return rpcError('NOT_FOUND');
+				const [removed] = state.screenshots.splice(index, 1);
+				audit('MODERATE_CAPTURE', 'fight_screenshots', captureId, { fight_id: fightId, reason: String(body.p_reason ?? '') });
+				send(response, 200, removed?.storage_path ?? '');
+				return;
+			}
+			if (fn === 'moderate_warn_user' || fn === 'moderate_suspend_user' || fn === 'moderate_ban_user' || fn === 'moderate_lift_user') {
+				if (!isStaff) return rpcError('FORBIDDEN');
+				if (fn === 'moderate_ban_user' && !state.admin) return rpcError('FORBIDDEN');
+				const userId = String(body.p_user_id ?? '');
+				const currentUserId = state.sessionUserId ?? TEST_USER.id;
+				if (userId === currentUserId && fn !== 'moderate_lift_user') return rpcError('SELF_MODERATION');
+				const targetExists = userId === TEST_USER.id || profiles.some((profile) => profile.id === userId);
+				if (!targetExists) return rpcError('NOT_FOUND');
+				const reason = String(body.p_reason ?? '').trim();
+				if (fn !== 'moderate_lift_user' && (reason.length < 3 || reason.length > 500)) return rpcError('INVALID_REASON');
+				const nowIso = new Date().toISOString();
+				if (fn === 'moderate_warn_user') {
+					const id = randomUUID();
+					state.sanctions.unshift({ id, user_id: userId, kind: 'warning', reason, issued_by: currentUserId, issued_at: nowIso, expires_at: null, lifted_at: null, lifted_by: null, lift_reason: '' });
+					audit('MODERATE_WARNING', 'user_sanctions', id, { user_id: userId, reason });
+					send(response, 200, id);
+					return;
+				}
+				if (fn === 'moderate_suspend_user') {
+					const days = Number(body.p_days);
+					if (!Number.isInteger(days) || days < 1 || days > 365) return rpcError('INVALID_DURATION');
+					const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+					state.bannedUsers = [...state.bannedUsers.filter((entry) => entry.user_id !== userId), { user_id: userId, reason, banned_by: currentUserId, created_at: nowIso, expires_at: expiresAt }];
+					const id = randomUUID();
+					state.sanctions.unshift({ id, user_id: userId, kind: 'suspension', reason, issued_by: currentUserId, issued_at: nowIso, expires_at: expiresAt, lifted_at: null, lifted_by: null, lift_reason: '' });
+					audit('MODERATE_SUSPEND', 'user_sanctions', id, { user_id: userId, reason, expires_at: expiresAt });
+					send(response, 200, id);
+					return;
+				}
+				if (fn === 'moderate_ban_user') {
+					state.bannedUsers = [...state.bannedUsers.filter((entry) => entry.user_id !== userId), { user_id: userId, reason, banned_by: currentUserId, created_at: nowIso, expires_at: null }];
+					const id = randomUUID();
+					state.sanctions.unshift({ id, user_id: userId, kind: 'suspension', reason, issued_by: currentUserId, issued_at: nowIso, expires_at: null, lifted_at: null, lifted_by: null, lift_reason: '' });
+					audit('BAN_USER', 'user_sanctions', id, { user_id: userId, reason, permanent: true });
+					send(response, 200, id);
+					return;
+				}
+				const hasBan = state.bannedUsers.some((entry) => entry.user_id === userId);
+				if (!hasBan) return rpcError('NOT_SUSPENDED');
+				state.bannedUsers = state.bannedUsers.filter((entry) => entry.user_id !== userId);
+				state.sanctions = state.sanctions.map((entry) => (entry.user_id === userId && entry.kind === 'suspension' && !entry.lifted_at ? { ...entry, lifted_at: nowIso, lifted_by: currentUserId, lift_reason: reason } : entry));
+				audit('MODERATE_LIFT', 'user_sanctions', userId, { user_id: userId, reason });
+				send(response, 200, null);
 				return;
 			}
 			send(response, 404, { message: `RPC inconnue dans le mock : ${fn}` });
@@ -1284,7 +1447,29 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (table === 'banned_users') {
-				send(response, 200, []);
+				await readTableRows(request, response, state.bannedUsers as unknown as Record<string, unknown>[], params);
+				return;
+			}
+			if (table === 'moderator_users') {
+				await readTableRows(
+					request,
+					response,
+					state.moderatorUsers.map((id) => ({ id, created_at: CREATED_AT })),
+					params
+				);
+				return;
+			}
+			if (table === 'user_sanctions') {
+				await readTableRows(request, response, state.sanctions as unknown as Record<string, unknown>[], params);
+				return;
+			}
+			if (table === 'removal_requests') {
+				await readTableRows(request, response, state.removals as unknown as Record<string, unknown>[], params);
+				return;
+			}
+			if (table === 'terms_acceptances') {
+				const rows = state.termsAcceptedVersion ? [{ user_id: state.sessionUserId ?? TEST_USER.id, version: state.termsAcceptedVersion, accepted_at: CREATED_AT }] : [];
+				await readTableRows(request, response, rows, params);
 				return;
 			}
 			if (table === 'admin_audit_log') {
@@ -1293,9 +1478,16 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (table === 'fight_reports') {
 				const rows = state.reports.map((report) => {
-					const reported = [...publicFights, ...(fight ? [fight] : [])].find((entry) => entry.id === report.fight_id);
+					const reported = report.fight_id ? [...publicFights, ...(fight ? [fight] : [])].find((entry) => entry.id === report.fight_id) : null;
 					const encounter = reported ? encounterFor(reported.encounter_id) : null;
-					return { ...report, fights: reported ? { published: reported.published, encounters: encounter ? { title: encounter.title } : null } : null };
+					const targetType = report.target_type ?? (report.fight_id ? 'fight' : 'other');
+					return {
+						...report,
+						target_type: targetType,
+						target_id: report.target_id ?? report.fight_id ?? '',
+						target_label: report.target_label ?? '',
+						fights: reported ? { published: reported.published, encounters: encounter ? { title: encounter.title } : null } : null
+					};
 				});
 				await readTableRows(request, response, rows, params);
 				return;
@@ -1405,6 +1597,30 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					state.screenshots = state.screenshots.map((shot) => {
 						if (!matches(shot as unknown as Record<string, unknown>)) return shot;
 						const next = { ...shot, ...body } as MockScreenshot;
+						updated.push(next);
+						return next;
+					});
+					if (params.has('select')) send(response, 200, updated);
+					else send(response, 204);
+					return;
+				}
+				if (table === 'removal_requests') {
+					const updated: MockRemovalRequest[] = [];
+					state.removals = state.removals.map((entry) => {
+						if (!matches(entry as unknown as Record<string, unknown>)) return entry;
+						const next = { ...entry, ...body } as MockRemovalRequest;
+						updated.push(next);
+						return next;
+					});
+					if (params.has('select')) send(response, 200, updated);
+					else send(response, 204);
+					return;
+				}
+				if (table === 'fight_reports') {
+					const updated: MockReport[] = [];
+					state.reports = state.reports.map((entry) => {
+						if (!matches(entry as unknown as Record<string, unknown>)) return entry;
+						const next = { ...entry, ...body } as MockReport;
 						updated.push(next);
 						return next;
 					});
@@ -1625,10 +1841,20 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				}
 				if (table === 'fight_reports') {
 					const item = input[0] ?? {};
+					const targetType = String(item.target_type ?? (item.fight_id ? 'fight' : 'other'));
+					const targetId = String(item.target_id ?? item.fight_id ?? '');
+					const reporterId = String(item.reporter_id ?? '');
+					if (state.reports.some((entry) => (entry.target_type ?? 'fight') === targetType && String(entry.target_id ?? entry.fight_id ?? '') === targetId && entry.reporter_id === reporterId)) {
+						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint "fight_reports_target_reporter_unique"' });
+						return;
+					}
 					const row: MockReport = {
 						id: randomUUID(),
-						fight_id: String(item.fight_id ?? ''),
-						reporter_id: String(item.reporter_id ?? ''),
+						fight_id: item.fight_id == null ? null : String(item.fight_id),
+						target_type: targetType,
+						target_id: targetId,
+						target_label: String(item.target_label ?? ''),
+						reporter_id: reporterId,
 						reason: String(item.reason ?? 'autre'),
 						reasons: Array.isArray(item.reasons) ? item.reasons.map(String) : [String(item.reason ?? 'autre')],
 						message: String(item.message ?? ''),
@@ -1638,6 +1864,21 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					};
 					state.reports.push(row);
 					send(response, 201, [row]);
+					return;
+				}
+				if (table === 'moderator_users') {
+					const item = input[0] ?? {};
+					const userId = String(item.id ?? '');
+					if (!userId) {
+						send(response, 400, { code: '23502', message: 'id required' });
+						return;
+					}
+					if (state.moderatorUsers.includes(userId)) {
+						send(response, 409, { code: '23505', message: 'duplicate key value violates unique constraint' });
+						return;
+					}
+					state.moderatorUsers.push(userId);
+					send(response, 201, [{ id: userId, created_at: now }]);
 					return;
 				}
 				send(response, 404, { message: `Insertion inconnue dans le mock : ${table}` });
@@ -1678,6 +1919,12 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (table === 'fight_screenshots') {
 				state.screenshots = state.screenshots.filter((shot) => !matches(shot as unknown as Record<string, unknown>));
+				send(response, 204);
+				return;
+			}
+			if (table === 'moderator_users') {
+				const removedIds = state.moderatorUsers.filter((id) => params.get('id') === `eq.${id}`);
+				state.moderatorUsers = state.moderatorUsers.filter((id) => !removedIds.includes(id));
 				send(response, 204);
 				return;
 			}

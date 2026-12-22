@@ -1,6 +1,6 @@
 # Visuels de DOFUS
 
-Les graphismes de DOFUS appartiennent à Ankama. Dofight est un projet indépendant. Les fichiers de `static/game/` proviennent de [l’API Dofindex](https://api.dofindex.com/), consultée le 21 décembre 2026. La sélection fixe reste locale pour que le menu et les illustrations ne dépendent pas du service distant à chaque visite. Les visuels propres aux combats et aux guides continuent de suivre les données du catalogue.
+Les graphismes de DOFUS appartiennent à Ankama. Dofight est un projet indépendant. Le registre des droits et des points à confirmer est tenu dans [DROITS.md](DROITS.md). Les fichiers de `static/game/` proviennent de [l’API Dofindex](https://api.dofindex.com/), consultée le 21 décembre 2026. La sélection fixe reste locale pour que le menu et les illustrations ne dépendent pas du service distant à chaque visite. Les visuels propres aux combats et aux guides continuent de suivre les données du catalogue.
 
 ## Origine des fichiers
 
