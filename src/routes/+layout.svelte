@@ -33,6 +33,14 @@
 		if (href === '/palmares') return path === '/palmares' || path.startsWith('/palmares/');
 		return path === href || path.startsWith(href + '/');
 	}
+	import { syncDraftOwner } from '#lib/publicationDraft.js';
+	$effect(() => {
+		try {
+			syncDraftOwner(localStorage, data.user?.id ?? '');
+		} catch {
+			/* Stockage désactivé. */
+		}
+	});
 </script>
 
 <svelte:head>

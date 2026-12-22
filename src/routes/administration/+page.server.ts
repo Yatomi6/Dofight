@@ -109,10 +109,11 @@ export const actions: Actions = {
 		const parsed = z.object({ id }).safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Publication invalide.' });
 		const paths = await listFightScreenshotPaths(supabase, [parsed.data.id]);
-		const { error: failure } = await supabase.from('fights').delete().eq('id', parsed.data.id);
+		const { data: deleted, error: failure } = await supabase.from('fights').delete().eq('id', parsed.data.id).select('id');
 		if (failure) return fail(503, { message: 'Suppression impossible. Réessaie plus tard.' });
+		if (!deleted?.length) return fail(404, { message: 'Publication introuvable.' });
 		resetAllDungeonBadgesCache();
-		await removeStoragePaths(supabase, paths);
+		if (!(await removeStoragePaths(supabase, paths))) return fail(503, { message: 'Publication retirée. Nettoyage en attente.' });
 		return { message: 'Publication supprimée.' };
 	},
 	resolveReport: async ({ locals, request }) => {

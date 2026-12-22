@@ -380,15 +380,16 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 			slots: [{ classId: 'cra', level: '200', stuff: '' }],
 			achievements: ['succes-tournesol']
 		});
-		await page.evaluate((raw) => localStorage.setItem('dofight-draft', raw), blockedDraft);
+		const key = 'dofight-draft:v2:' + TEST_USER.id;
+		await page.evaluate(({ key, raw }) => localStorage.setItem(key, JSON.stringify({ payload: raw, expires: Date.now() + 60000 })), { key, raw: blockedDraft });
 		await page.route('**/api/dungeons/grange-du-tournesol', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
 		await page.getByRole('link', { name: 'Publier un combat' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/publier`);
 		await expect(page.getByText('Ton ancien brouillon a été restauré. Choisis un combat du catalogue.')).toBeVisible();
 		await expect(page.locator('textarea[name="description"]')).toHaveValue('Brouillon bloqué E2E');
-		expect(await page.evaluate(() => localStorage.getItem('dofight-draft'))).toBe(blockedDraft);
+		expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).payload, key)).toBe(blockedDraft);
 		await page.unroute('**/api/dungeons/grange-du-tournesol');
-		await page.evaluate(() => localStorage.removeItem('dofight-draft'));
+		await page.evaluate((key) => localStorage.removeItem(key), key);
 		await page.reload();
 		await expect(page).toHaveURL(`${APP_URL}/publier`);
 		await expectAccessible(page, '/publier connecté');
@@ -463,12 +464,18 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(publishButton).toBeDisabled();
 		await versionInput.fill('3.8.4.9');
 		await expect(publishButton).toBeEnabled();
+		const descriptionBefore = await page.locator('textarea[name="description"]').inputValue();
+		await page.route(APP_URL + '/publier', (route) => route.fulfill({ status: 413, body: 'Payload Too Large' }), { times: 1 });
+		await publishButton.click();
+		await expect(page.getByText(/trop volumineux/i)).toBeVisible();
+		await expect(page.locator('textarea[name="description"]')).toHaveValue(descriptionBefore);
+		await expect(screenshotRows).toHaveCount(2);
 		await publishButton.click();
 
 		await expect(page).toHaveURL(`${APP_URL}/combats/${TEST_FIGHT_ID}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
 		// Le brouillon local est effacé après une publication réussie.
-		expect(await page.evaluate(() => localStorage.getItem('dofight-draft'))).toBeNull();
+		expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
 		await page.goto(`${APP_URL}/publier`);
 		await expect(page.getByRole('combobox', { name: /Rechercher un donjon/ })).toHaveValue('');
 		await expect(page.locator('textarea[name="description"]')).toHaveValue('');

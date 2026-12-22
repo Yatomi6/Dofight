@@ -1,5 +1,7 @@
 # Parcours et règles métier
 
+**[Phase B en préproduction](FIABILITE.md)** · Le brouillon est propre au compte et expire après sept jours. La publication prépare les fichiers avant la transaction SQL.
+
 ## Types de combats publics (feature flag)
 
 `PUBLIC_FIGHT_KINDS = ['Donjon']` et `isPublicFightKind()` dans `src/lib/catalogue.ts` sont la **source unique** côté application : requêtes sur `fight_catalogue`, `listEncounters`, API `/api/combats`, page compte, administration et `fightMarkImage` s'appuient dessus (aucune chaîne `'Donjon'` en dur hors de `catalogue.ts` et des filtres SQL). Les RPC `create_fight`/`update_fight`, `search_dungeons`, `count_dungeons` et `get_public_stats` n'acceptent que `Donjon` (filtre en dur en base). `fightKinds` accepte aussi `Quête`, `Défi` et `Expédition` comme types en stock : les quêtes et les expéditions restent en base mais sont masquées du site public (migration `20261220000500_hide_expeditions.sql`, qui passe les expéditions de `Donjon` à `Expédition`). Les actions favori, la gestion des timecodes/captures (`getFightManagementAccess`) et les titres de notifications vérifient aussi le type public pour qu’un futur combat en stock reste inaccessible. Pour réactiver un type, modifier `PUBLIC_FIGHT_KINDS`, le schéma `fightKinds` si besoin **et** créer une migration mettant à jour les fonctions SQL concernées.

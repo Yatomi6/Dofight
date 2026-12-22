@@ -80,3 +80,30 @@ describe('brouillon de publication', () => {
 		});
 	});
 });
+
+it('efface les anciens brouillons, expire et isole les sessions sur un navigateur partagé', async () => {
+	const { syncDraftOwner, draftKey, readOwnedDraft } = await import('../../src/lib/publicationDraft.js');
+	const rows = new Map<string, string>();
+	const store = {
+		get length() {
+			return rows.size;
+		},
+		key: (i: number) => Array.from(rows.keys())[i],
+		getItem: (k: string) => rows.get(k) ?? null,
+		setItem: (k: string, v: string) => rows.set(k, v),
+		removeItem: (k: string) => rows.delete(k)
+	} as unknown as Storage;
+	rows.set('dofight-draft', 'ancien');
+	syncDraftOwner(store, 'a');
+	expect(rows.has('dofight-draft')).toBe(false);
+	rows.set(draftKey('a'), JSON.stringify({ payload: 'privé', expires: Date.now() + 60000 }));
+	expect(readOwnedDraft(store, 'a')).toBe('privé');
+	syncDraftOwner(store, 'b');
+	expect(readOwnedDraft(store, 'a')).toBeNull();
+	expect(readOwnedDraft(store, 'b')).toBeNull();
+	rows.set(draftKey('b'), JSON.stringify({ payload: 'expiré', expires: Date.now() - 1 }));
+	expect(readOwnedDraft(store, 'b')).toBeNull();
+	rows.set(draftKey('b'), 'texte');
+	syncDraftOwner(store, '');
+	expect(rows.has(draftKey('b'))).toBe(false);
+});

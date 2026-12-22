@@ -1,5 +1,7 @@
 # Légalité et données personnelles
 
+**[Phase B en préproduction](FIABILITE.md)** · Le brouillon local expire après sept jours. Les demandes de retrait sont conservées jusqu’à finalisation et les motifs de retrait des captures suivent la purge des journaux administratifs.
+
 ## Pages en place
 
 - `/mentions-legales` : éditeur, contact, hébergement (Vercel, Supabase), propriété intellectuelle (Ankama, Dofindex), signalement, liens externes.

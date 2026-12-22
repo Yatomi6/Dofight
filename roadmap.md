@@ -9,7 +9,7 @@ Dofight est déjà accessible sur [dofight.vercel.app](https://dofight.vercel.ap
 | Jalon                                    | Quand                      | Résultat attendu                                                                | Décision                                      |
 | ---------------------------------------- | -------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
 | [A — Environnements et récupération](#a) | Semaine 1                  | Préproduction isolée, accès de secours, restauration et retour arrière éprouvés | Autoriser les essais réels isolés             |
-| [B — Données et sécurité](#b)            | Semaine 1                  | Comptes, captures et brouillons fiables, incidents détectables                  | Autoriser les essais internes complets        |
+| [B — Fiabilité des données](#b)          | Semaine 1                  | Comptes, captures et brouillons fiables, incidents détectables                  | Autoriser les essais internes complets        |
 | [C — Confiance et modération](#c)        | Semaines 1 et 2            | Règles claires, droits vérifiés, retrait effectif des contenus                  | Accepter les premières contributions externes |
 | [D — Bêta](#d)                           | Semaine 2                  | Parcours réels validés et retours traités                                       | Élargir progressivement le groupe             |
 | [E — Contenus et découverte](#e)         | Semaines 2 et 3            | Catalogue utile, recherche et publication compréhensibles                       | Préparer l’annonce                            |
@@ -64,7 +64,7 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 - [x] Désigner un relais de confiance ou documenter une récupération indépendante du compte Discord principal. Exercer la procédure en préproduction, vérifier le journal puis retirer les privilèges temporaires. _(21 décembre 2026 — la voie indépendante par le propriétaire Supabase est documentée et l’exercice de promotion, audit et retrait a réussi sur données fictives. Un relais humain reste facultatif si le propriétaire peut accéder à Supabase sans Discord. Voir [Accès](docs/ACCES.md).)_
 - [x] Sur GitHub, protéger `main` contre la suppression et les réécritures forcées. Exiger une demande de fusion et les jobs `check` et `database` de [la CI](.github/workflows/ci.yml). Adapter les règles de livraison d’AGENTS.md lorsque cette protection entre en vigueur. _(21 décembre 2026 : ruleset « Protéger main » actif, id `30081390` — suppression et force push interdits, historique linéaire, pull request obligatoire, contrôles `check` et `database` requis ; `AGENTS.md` adapté.)_
 - [x] Vérifier le refus de fusion en cas d’échec. [PR nº 16](https://github.com/Yatomi6/Dofight/pull/16) fermée sans fusion, contrôle `check` en échec et `database` réussi.
-- [ ] Relire la préversion avant fusion et vérifier que seul le commit validé est promu. Conserver l’identifiant du déploiement stable précédent. À contrôler lors de la première livraison A4.
+- [x] Préversion relue et révision contrôlée. Les arbres Git du commit validé `d588497` et du commit fusionné `2830a98` sont identiques. Déploiements de référence conservés dans [Exploitation](docs/EXPLOITATION.md).
 
 **Validation.** Un responsable peut récupérer l’administration après perte de son accès habituel et une version défaillante ne peut pas atteindre automatiquement le public.
 
@@ -93,33 +93,39 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 
 **Validation.** Un second lecteur peut suivre la procédure et retrouver les contributions créées entre les deux versions sans effacement aveugle.
 
-**Livraison A4.** La [PR nº 17](https://github.com/Yatomi6/Dofight/pull/17) regroupe la livraison. Appliquer la migration ciblée avant la fusion, après vérification de la révision, de la préversion et de la sauvegarde. Consigner le résultat sur la PR et contrôler l’alias public selon [Exploitation](docs/EXPLOITATION.md).
+**Livraison A4 du 21 décembre 2026.** [PR nº 17](https://github.com/Yatomi6/Dofight/pull/17) fusionnée après validation des deux jobs et de la préversion. Migration ciblée appliquée à 03 h 50 (Paris), schéma rechargé, mode normal et déploiement automatique contrôlés. Voir [le compte rendu](docs/EXPLOITATION.md). Les confirmations personnelles de récupération (A2) et le suivi périodique des sauvegardes (A3) restent ouverts.
 
 <a name="b"></a>
 
-## B — Données et sécurité
+## B — Fiabilité des données
+
+**Point du 22 décembre 2026. Essais internes en préproduction.** Les deux migrations sont appliquées sur le projet isolé. Le stockage de préproduction est privé. La production reste sur sa version antérieure. Voir [les scénarios, la matrice des permissions, les seuils et la procédure de bascule](docs/FIABILITE.md).
+
+**Contrôles locaux réussis** · 205 tests unitaires et serveur, 16 contrats PostgreSQL, 88 tests Playwright, vérification Svelte sans erreur ni avertissement, compilation, lint et audit des dépendances. Les cases ouvertes incluent les validations partielles. Ne pas ouvrir à tous sur cette seule base.
 
 ### B1 · P0 · Rendre la suppression de compte récupérable
 
 **Responsable — développement.** Dépend de A1 et A3. Examiner `src/routes/compte/+page.server.ts`, `src/lib/server/community.ts` et la RPC `delete_own_account`.
 
-L’action actuelle demande la suppression du compte avant le nettoyage des fichiers. [Supabase documente le blocage possible lorsqu’un utilisateur possède des objets Storage](https://supabase.com/docs/guides/auth/managing-user-data). Le test SQL local ne reproduit pas tout le service.
+En préproduction, le retrait des combats précède le nettoyage Storage et la suppression Auth intervient en dernier. Deux comptes techniques distincts par exercice ont permis de tester le cas vide et deux combats avec trois fichiers, dont un orphelin. La reprise a restitué le même inventaire après refus de finalisation. [Supabase documente le blocage possible lorsqu’un utilisateur possède des objets Storage](https://supabase.com/docs/guides/auth/managing-user-data). Le test SQL local ne reproduit pas tout le service.
 
-- [ ] Reproduire sur la préproduction avec un compte sans capture, puis plusieurs combats, plusieurs captures et un fichier sans ligne métier. Distinguer une liste réellement vide d’une erreur de lecture.
-- [ ] Enregistrer une demande de suppression confirmée, limiter les nouvelles écritures et inventorier les objets possédés ainsi que les chemins référencés. Conserver un suivi minimal et protégé permettant la reprise.
-- [ ] Définir les étapes de retrait des contenus, de traitement des objets via Storage et de suppression Auth. Vérifier chaque résultat. Ne finaliser la suppression du propriétaire qu’après résolution de la propriété de ses fichiers. Éviter de perdre les références nécessaires si un service échoue.
+- [x] Reproduire sur la préproduction avec un compte sans capture, puis plusieurs combats, plusieurs captures et un fichier sans ligne métier. Distinguer une liste réellement vide d’une erreur de lecture.
+- [x] Enregistrer une demande de suppression confirmée, limiter les nouvelles écritures et inventorier les objets possédés ainsi que les chemins référencés. Conserver un suivi minimal et protégé permettant la reprise.
+- [x] Définir les étapes de retrait des contenus, de traitement des objets via Storage et de suppression Auth. Vérifier chaque résultat. Ne finaliser la suppression du propriétaire qu’après résolution de la propriété de ses fichiers. Éviter de perdre les références nécessaires si un service échoue.
 - [ ] Préserver l’anonymisation prévue des signalements et des contributions aux combats d’autrui. Vérifier la révocation des sessions sur deux appareils et le traitement des jetons encore valides. Contrôler la réinscription.
-- [ ] Tester refus Storage, interruption, relance et double demande. Afficher un statut en attente ou un échec explicite tant que la procédure reste incomplète.
+- [x] Tester refus Storage, interruption, relance et double demande. Afficher un statut en attente ou un échec explicite tant que la procédure reste incomplète.
 
 **Validation.** Après reprise, aucun fichier oublié, compte actif, accès résiduel aux données privées ou suppression chez un autre auteur. Une seconde exécution ne cause aucun dommage.
 
 ### B2 · P0 · Fiabiliser la publication et les captures
 
+La requête de test avec 3 500 000 octets de fichiers reste sous 4 500 000 octets avec le manifeste et une description accentuée. Un octet supplémentaire de fichiers est refusé. Les tests couvrent la panne au troisième envoi, le nettoyage refusé, la relance de la RPC, la révision périmée et le 413. Reste à éprouver le quota du fournisseur et le double clic en conditions réelles. Le rapport automatique signale les anomalies sans suppression.
+
 **Responsable — développement.** Examiner les actions de publication et d’édition, `community.ts`, `imageCompression.ts` et `ScreenshotManager.svelte`.
 
-- [ ] Vérifier signatures, formats, nombre de fichiers, poids unitaire et taille totale côté serveur. Mesurer la requête multipart complète autour du budget de 3,5 Mo et de la [limite de l’hébergement](https://vercel.com/docs/functions/limitations). Traiter les erreurs 413 sans perdre la saisie.
-- [ ] Préparer les nouveaux fichiers avant de remplacer les références existantes. Conserver les anciennes captures jusqu’à confirmation. Définir le sort d’un combat créé dont l’envoi échoue et éviter sa présentation comme publication complète.
-- [ ] Vérifier le nombre de lignes réellement modifiées et les résultats des compensations. Enregistrer les nettoyages à reprendre. Dédupliquer les soumissions et notifier les abonnés une seule fois après succès.
+- [x] Vérifier signatures, formats, nombre de fichiers, poids unitaire et taille totale côté serveur. Mesurer la requête multipart complète autour du budget de 3,5 Mo et de la [limite de l’hébergement](https://vercel.com/docs/functions/limitations). Traiter les erreurs 413 sans perdre la saisie.
+- [x] Préparer les nouveaux fichiers avant de remplacer les références existantes. Conserver les anciennes captures jusqu’à confirmation. Définir le sort d’un combat créé dont l’envoi échoue et éviter sa présentation comme publication complète.
+- [x] Vérifier le nombre de lignes réellement modifiées et les résultats des compensations. Enregistrer les nettoyages à reprendre. Dédupliquer les soumissions et notifier les abonnés une seule fois après succès.
 - [ ] Afficher progression, erreur par fichier et action de reprise. Simuler perte du réseau au troisième fichier, quota atteint, suppression refusée, double clic et modification concurrente.
 - [ ] Comparer périodiquement les chemins référencés aux fichiers présents. Produire d’abord un rapport sans suppression. Exclure les envois en cours et les fichiers récents, faire valider les anomalies puis traiter les orphelins confirmés.
 
@@ -127,31 +133,37 @@ L’action actuelle demande la suppression du compte avant le nettoyage des fich
 
 ### B3 · P0 · Rendre le retrait d’une image effectif
 
+Le masquage seul laissait l’ancienne URL publique accessible (HTTP 200). Après propagation du passage en privé, ancienne URL et image masquée refusées (400), image republiée lisible (200), retrait final vérifié (400). Le relevé HTTP ne mesure pas tous les caches navigateur et CDN. La route du site vérifie les droits à chaque lecture et interdit la mise en cache.
+
 **Responsables — développement et modération.**
 
 - [ ] Sur le bucket public de test, relever l’URL d’une capture. Masquer le combat et vérifier depuis un navigateur déconnecté l’ancienne URL, la fiche, les miniatures et les caches. Refaire après suppression.
-- [ ] Choisir une stratégie garantissant le délai de retrait annoncé. Étudier un bucket privé avec contrôle d’accès et liens temporaires, ou une mise en quarantaine des fichiers retirés. Prévoir la migration des anciennes URL et l’expiration des caches.
-- [ ] Ajouter le retrait d’une capture isolée par un responsable habilité, avec motif et historique. Vérifier la republication autorisée et la suppression définitive.
+- [x] Choisir une stratégie garantissant le délai de retrait annoncé. Étudier un bucket privé avec contrôle d’accès et liens temporaires, ou une mise en quarantaine des fichiers retirés. Prévoir la migration des anciennes URL et l’expiration des caches.
+- [x] Ajouter le retrait d’une capture isolée par un responsable habilité, avec motif et historique. Vérifier la republication autorisée et la suppression définitive.
 
 **Validation.** Une ancienne URL ne donne plus accès à l’image après le délai défini. Les autres captures et les droits des auteurs restent intacts.
 
 ### B4 · P0 · Isoler les brouillons et vérifier l’export
 
+Clé par compte en version 2, expiration à sept jours, suppression des brouillons sans propriétaire et action d’abandon. Le test d’export couvre 1 001 notifications. Le JSON fournit les chemins. Les images doivent être téléchargées depuis les combats avant retrait. Valider encore deux sessions Discord sur un navigateur partagé.
+
 **Responsable — développement.** Voir `PublicationForm.svelte`, `publicationDraft.ts` et `accountExport.ts`.
 
-- [ ] Remplacer la clé commune par une clé liée au compte, avec version et expiration. Ne jamais attribuer automatiquement un ancien brouillon sans propriétaire au compte suivant.
-- [ ] Prévoir abandon volontaire, nettoyage après succès, déconnexion et suppression. Gérer le stockage local indisponible. Expliquer les préférences et la conservation dans la politique de confidentialité.
+- [x] Remplacer la clé commune par une clé liée au compte, avec version et expiration. Ne jamais attribuer automatiquement un ancien brouillon sans propriétaire au compte suivant.
+- [x] Prévoir abandon volontaire, nettoyage après succès, déconnexion et suppression. Gérer le stockage local indisponible. Expliquer les préférences et la conservation dans la politique de confidentialité.
 - [ ] Sur un navigateur partagé, créer un brouillon avec A, se déconnecter puis ouvrir le formulaire avec B. Tester aussi expiration, changement d’onglet et échec d’envoi.
-- [ ] Contrôler l’export JSON avec plusieurs pages de contributions. Préciser si les captures sont fournies sous forme de chemins ou de fichiers et comment les récupérer avant suppression.
+- [x] Contrôler l’export JSON avec plusieurs pages de contributions. Préciser si les captures sont fournies sous forme de chemins ou de fichiers et comment les récupérer avant suppression.
 
 **Validation.** B ne voit aucune donnée de A. L’export ne contient que les données autorisées du demandeur.
 
 ### B5 · P0 · Contrôler les permissions et prévenir les abus
 
+Matrice et limites partagées documentées. Tests PostgreSQL de dépassement et réouverture de la fenêtre. Alertes Dependabot activées et zéro alerte ouverte au contrôle. Vérifier encore les 429 entre instances distinctes, les droits du compte suspendu action par action et le calendrier de rotation des accès.
+
 **Responsable — développement.** S’appuyer sur [Sécurité](docs/SECURITE.md), [Base de données](docs/DATABASE.md) et les tests PostgreSQL.
 
 - [ ] Construire une matrice visiteur, auteur, autre membre, membre suspendu, modérateur éventuel et administrateur. Vérifier lecture, écriture et suppression pour combats, captures, profils, favoris, suivis, guides, timecodes, signalements et administration.
-- [ ] Couvrir les contrôles serveur, RLS, droits par colonne, RPC, triggers et journal. Préserver les écritures de publication via RPC, le Markdown sans HTML brut, les validations Zod, les nonces CSP et les redirections internes sûres.
+- [x] Couvrir les contrôles serveur, RLS, droits par colonne, RPC, triggers et journal. Préserver les écritures de publication via RPC, le Markdown sans HTML brut, les validations Zod, les nonces CSP et les redirections internes sûres.
 - [ ] Revoir les secrets de déploiement, accès privilégiés, journaux et messages d’erreur. Retirer les données inutiles, vérifier la rotation et les alertes de dépendances.
 - [ ] Conserver les quotas SQL et compléter les compteurs en mémoire de `rateLimit.ts` par une limite partagée pour les opérations sensibles. Mesurer les tentatives par compte et les volumes de fichiers. Tester la réponse 429 et le retour à la normale sur plusieurs instances isolées.
 - [ ] Identifier les liens externes, afficher leur domaine, vérifier les attributs de sécurité et utiliser `ugc nofollow` lorsque pertinent. Prévoir signalement, blocage d’un domaine et vérification des vidéos privées ou supprimées. Réserver le CAPTCHA aux abus observés.
@@ -159,6 +171,8 @@ L’action actuelle demande la suppression du compte avant le nettoyage des fich
 **Validation.** La matrice des permissions est couverte par des tests reproductibles. Les limites restent efficaces sur plusieurs instances sans bloquer un usage ordinaire.
 
 ### B6 · P0 · Détecter et traiter les incidents
+
+Le contrôle privé du poste est actif toutes les quinze minutes. Les notifications de test et de rétablissement ont été acceptées par le bureau. La dernière sauvegarde vérifiée contenait deux objets. Les dernières exécutions GitHub planifiées étaient espacées d’environ huit heures. [Relance manuelle réussie](https://github.com/Yatomi6/Dofight/actions/runs/50944217489). Le suivi local dépend du poste. La réception humaine, le relais et les préférences GitHub restent à confirmer.
 
 **Responsable — exploitation.** Voir `src/lib/server/monitoring.ts` et [le workflow de disponibilité](.github/workflows/uptime.yml).
 

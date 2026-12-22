@@ -26,6 +26,7 @@
 
 <Seo title="Mon compte — Dofight" description="Gère ton profil, tes publications et tes données Dofight." noindex />
 <h1 class="sr-only">Mon compte</h1>
+{#if data.deletionPending}<p class="notice notice-error" role="alert">La suppression est en attente. Confirme à nouveau la suppression en bas de page pour reprendre le nettoyage.</p>{/if}
 {#if data.banned !== null}
 	<p class="notice" role="alert">
 		Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu ne peux pas publier ni signaler de combat.
@@ -257,7 +258,10 @@
 		</section>
 		<section class="panel publish-form danger-zone">
 			<h2>Supprimer mon compte</h2>
-			<p>Cette action est définitive : ton profil et tes publications sont supprimés, et tes signalements ainsi que tes contributions sur les combats d’autres auteurs sont anonymisés puis conservés pour la modération. Ton compte Discord n’est pas supprimé.</p>
+			<p>
+				Enregistre tes captures avant de confirmer. Le retrait des combats est immédiat et définitif. Si le nettoyage reste en attente, confirme de nouveau pour le reprendre. Une fois la suppression terminée, ton profil et tes publications sont supprimés, et tes signalements ainsi que tes contributions sur les combats d’autres auteurs sont anonymisés puis conservés pour la modération. Ton compte
+				Discord n’est pas supprimé.
+			</p>
 			<form
 				class="publish-form"
 				method="POST"

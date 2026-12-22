@@ -864,3 +864,90 @@ describe('contrat PostgreSQL réel', () => {
 		`);
 	});
 });
+
+it('publie une seule fois, refuse une version périmée et reprend un retrait interrompu', () => {
+	expectOk(`
+ ${usersAndCatalogue}
+ ${fightFixture('autre', true, USER_B)}
+ ${asRole('authenticated', USER_A)}
+ do $$
+ declare
+   token uuid:=gen_random_uuid(); path text:=auth.uid()::text||'/pending/'||gen_random_uuid()::text||'.png';
+   fields jsonb:='{"p_encounter_id":"donjon-test","p_turns":5,"p_duration_seconds":120,"p_video_url":"https://example.test/video","p_description":"Description du combat","p_game_version":"3.8.4.9","p_participants":[{"class_id":"cra","level":200}],"p_achievement_ids":[]}';
+   images jsonb:=jsonb_build_array(jsonb_build_object('path',path,'caption','Fin','kind','fin_combat','position',0));
+   id1 text; rev uuid;
+ begin
+   insert into storage.objects(bucket_id,name,owner) values('fight-screenshots',path,auth.uid());
+   id1:=public.save_publication(fields,token,null,images);
+   if id1<>public.save_publication(fields,token,null,images) then raise exception 'DOUBLON';end if;
+   if public.removable_capture(path) then raise exception 'FICHIER_LIE'; end if;
+   select revision into rev from public.fights where id=id1;
+   fields:=fields||jsonb_build_object('p_fight_id',id1,'p_turns',6);
+   begin
+     perform public.save_publication(fields,gen_random_uuid(),rev,'[{"path":"invalide"}]');
+     raise exception 'FICHIER_INVALIDE_ACCEPTE';
+   exception when others then if sqlerrm<>'INVALID_SCREENSHOT_PATH' then raise; end if; end;
+   if not exists(select from public.fights where id=id1 and turns=5 and revision=rev) or not exists(select from public.fight_screenshots where storage_path=path) then raise exception 'PERTE'; end if;
+   perform public.save_publication(fields,gen_random_uuid(),rev,null);
+   begin
+     perform public.save_publication(fields,gen_random_uuid(),rev,null);
+     raise exception 'ECRASEMENT';
+   exception when others then if sqlerrm<>'STALE_PUBLICATION' then raise; end if; end;
+   if public.begin_account_deletion()<>jsonb_build_array(path) then raise exception 'INVENTAIRE';end if;
+   begin perform public.delete_own_account(); raise exception 'SUPPRESSION_PREMATUREE';
+   exception when others then if sqlerrm<>'STORAGE_PENDING' then raise;end if;end;
+   if public.begin_account_deletion()<>jsonb_build_array(path) then raise exception 'REPRISE';end if;
+   delete from storage.objects where name=path;
+   perform public.delete_own_account();
+   if not exists(select from public.fights where id='autre') then raise exception 'AUTRE_AUTEUR';end if;
+ end $$;
+ `);
+});
+
+it('partage le budget par compte et réouvre la fenêtre suivante', () => {
+	expectOk(`
+ ${usersAndCatalogue}
+ ${asRole('authenticated', USER_A)}
+ do $$ begin
+ for i in 1..40 loop if not public.consume_write_budget(100) then raise exception 'QUOTA'; end if; end loop;
+ if public.consume_write_budget(0) then raise exception 'LIMITE';end if;
+ end $$;
+ reset role;
+ update public.write_budget set started=now()-interval '61 seconds';
+ ${asRole('authenticated', USER_A)}
+ do $$ begin if not public.consume_write_budget(1) or public.consume_write_budget(24000000) then raise exception 'VOLUME'; end if; end $$;
+ `);
+});
+
+it('masque aussi le fichier, permet la republication et réserve le retrait motivé à l’administration', () => {
+	expectOk(`
+ ${usersAndCatalogue}
+ ${fightFixture('visible')}
+ ${asRole('authenticated', USER_A)}
+ insert into storage.objects(bucket_id,name,owner) values('fight-screenshots','${USER_A}/visible/test.png',auth.uid());
+ insert into public.fight_screenshots(id,fight_id,storage_path,kind,caption,position)
+ values ('56789012-3456-4567-8123-456789012345','visible','${USER_A}/visible/test.png','autre','Test',0);
+ ${asRole('anon')}
+ do $$ begin if not exists(select from storage.objects) then raise exception 'LECTURE'; end if; end $$;
+ reset role;
+ update public.fights set published=false where id='visible';
+ ${asRole('anon')}
+ do $$ begin if exists(select from storage.objects) then raise exception 'FUITE'; end if; end $$;
+ reset role;
+ update public.fights set published=true where id='visible';
+ ${asRole('authenticated', USER_B)}
+ do $$ begin
+ if not exists(select from storage.objects) then raise exception 'REPUBLICATION';end if;
+ begin perform public.moderate_capture('visible','56789012-3456-4567-8123-456789012345','Test');
+ raise exception 'RETRAIT_TIERS';
+ exception when others then if sqlerrm<>'FORBIDDEN' then raise; end if;end;
+ end $$;
+ ${asRole('authenticated', ADMIN)}
+ do $$ begin
+ perform public.moderate_capture('visible','56789012-3456-4567-8123-456789012345','Test');
+ if not exists(select from public.capture_moderation where reason='Test') then raise exception 'AUDIT';end if;
+ end $$;
+ ${asRole('anon')}
+ do $$ begin if exists(select from storage.objects) then raise exception 'FUITE_APRES_RETRAIT'; end if; end $$;
+ `);
+});

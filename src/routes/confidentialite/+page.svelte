@@ -65,6 +65,10 @@
 	</p>
 	<h2>Tes droits</h2>
 	<p>
+		Le navigateur conserve ton choix de thème. Le brouillon de publication est lié à ton compte et expire après sept jours sans modification. Il est effacé à la déconnexion, au changement de compte, après publication ou avec « Abandonner le brouillon ». Les fichiers ne sont pas inclus. L’export JSON indique les chemins des captures. Ouvre chaque image depuis ton combat pour l’enregistrer avant de
+		supprimer ton compte. Dès confirmation, les combats sont retirés. Si le nettoyage échoue, confirme à nouveau la suppression pour la terminer.
+	</p>
+	<p>
 		Tu peux modifier ton pseudo, ta bio et tes liens depuis « Mon compte », exporter toutes tes données au format JSON depuis « Mon compte » (lien « Exporter mes données (JSON) ») et supprimer définitivement ton compte Dofight depuis « Mon compte » (cette suppression ne supprime pas ton compte Discord). Pour les autres demandes (rectification, limitation, opposition, réclamation), écris à
 		l’adresse de contact. Tu peux aussi saisir la CNIL en France (cnil.fr).
 	</p>

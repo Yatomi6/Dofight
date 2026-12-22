@@ -84,6 +84,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 			const { data, error } = await supabase.auth.getUser();
 			return error || !isDiscordUser(data.user) ? null : data.user;
 		})());
+	if (isWrite && supabase && !(pathname === '/compte' && event.url.search === '?/logout') && (await event.locals.getUser())) {
+		const size = Number(event.request.headers.get('content-length') ?? 0);
+		const budget = await supabase.rpc('consume_write_budget', { p_bytes: Number.isSafeInteger(size) && size >= 0 ? Math.min(size, 2147483647) : 0 });
+		if (budget.error || budget.data !== true) return applySecurityHeaders(new Response(budget.error ? 'Service indisponible.' : 'Trop de requêtes. Réessaie dans une minute.', { status: budget.error ? 503 : 429, headers: { 'retry-after': '60', 'cache-control': 'no-store' } }), pathname, url ?? '', true, secure);
+	}
 	const settings = pathname === '/api/health' ? DEFAULT_SITE_SETTINGS : await loadSiteSettings(supabase);
 	event.locals.siteSettings = settings;
 	let adminPromise: Promise<boolean> | undefined;
@@ -97,6 +102,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return restrictionResponse('Modification temporairement indisponible', writeBlock, pathname, url ?? '', Boolean(supabase), secure);
 	}
 	const response = await resolve(event);
+	const oauthFailed = pathname === '/auth/callback' && response.headers.get('location')?.includes('erreur=discord');
+	if (response.status >= 500 || oauthFailed || response.status === 429) {
+		await reportServerError({ status: oauthFailed ? 401 : response.status, method, path: '', routeId: event.route.id, error: null }, { webhookUrl: ERROR_WEBHOOK_URL });
+	}
 	return applySecurityHeaders(response, pathname, url ?? '', Boolean(supabase), secure);
 };
 

@@ -1,5 +1,7 @@
 # Sauvegardes et restauration
 
+**[Phase B en préproduction](FIABILITE.md)** · Pour les objets privés, installer aussi la CLI Supabase authentifiée sur le poste, hors dépôt. Le script poste transmet la référence du projet. Seule la commande S3 reçoit la session privilégiée éphémère du processus. Cette clé opérateur est privilégiée et ne doit jamais être intégrée à l’application.
+
 Étape A3 de la [feuille de route](../roadmap.md). Objectifs à mesurer à chaque exercice : moins de 4 h d’indisponibilité (RTO) et 24 h de perte maximale (RPO). Les archives sont chiffrées sur le poste avant stockage. Le résumé technique reste en clair dans le répertoire privé. Aucun secret n’est présent dans le dépôt.
 
 ## Mode actif — copie sur le poste sans abonnement

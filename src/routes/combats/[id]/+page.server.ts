@@ -4,7 +4,8 @@ import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
 import { MAX_TIMESTAMPS_PER_DAY, MAX_TIMESTAMPS_PER_FIGHT } from '#lib/community.js';
 import { getFight } from '#lib/server/catalogue.js';
 import { getFavoriteState, getFightManagementAccess, listFightScreenshots, listFightTimestamps, removeFightScreenshotRows } from '#lib/server/community.js';
-import { isAdmin } from '#lib/server/admin.js';
+import { removeStoragePaths } from '#lib/server/community.js';
+import { requireAdmin, isAdmin } from '#lib/server/admin.js';
 import { scopeBlockMessage } from '#lib/server/siteSettings.js';
 import { parseMarkerTimecode } from '#lib/markdown.js';
 import { MAX_REPORTS_PER_DAY, REPORT_REASONS, legacyReportReason, reportReasonValues } from '#lib/reports.js';
@@ -188,6 +189,15 @@ export const actions: Actions = {
 		const message = access.canManage && marker.status === 'pending' && marker.author_id !== user.id ? 'Proposition refusée.' : ownPending ? 'Proposition retirée.' : 'Timecode supprimé.';
 		return { message };
 	},
+	moderateCapture: async ({ locals, request, params }) => {
+		const db = await requireAdmin(locals);
+		const parsed = z.object({ id: z.uuid(), reason: z.string().trim().min(3).max(300) }).safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { message: 'Indique un motif de 3 à 300 caractères.' });
+		const { data, error: failure } = await db.rpc('moderate_capture', { p_capture: parsed.data.id, p_reason: parsed.data.reason, p_fight: params.id });
+		if (failure || !data) return fail(409, { message: 'Retrait non confirmé.' });
+		if (!(await removeStoragePaths(db, [data]))) return fail(503, { message: 'Capture retirée. Nettoyage en attente.' });
+		return { message: 'Capture retirée et motif enregistré.' };
+	},
 	removeScreenshot: async ({ locals, params, request }) => {
 		const user = await locals.getUser();
 		const supabase = locals.supabase;
@@ -196,7 +206,7 @@ export const actions: Actions = {
 		if (!parsed.success) return fail(400, { message: 'Capture invalide.' });
 		const access = await getFightManagementAccess(supabase, params.id, user.id);
 		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
-		if (!access.canManage) return fail(403, { message: 'Tu ne peux pas modifier les captures de ce combat.' });
+		if (access.fight?.author_id !== user.id) return fail(403, { message: 'Tu ne peux pas modifier les captures de ce combat.' });
 		const screenshotBlock = scopeBlockMessage(locals.siteSettings, 'screenshots');
 		if (screenshotBlock && !(await isAdmin(locals))) return fail(503, { message: screenshotBlock });
 		const { error: failure } = await removeFightScreenshotRows(supabase, params.id, [parsed.data.id]);

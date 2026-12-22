@@ -23,13 +23,11 @@ export type ServerErrorOptions = {
 	alertWindowMs?: number;
 };
 
-const MAX_MESSAGE_LENGTH = 500;
 const ALERT_WINDOW_MS = 60_000;
 const defaultThrottle: AlertThrottle = { lastAlertAt: 0 };
 
 export function serverErrorMessage(error: unknown): string {
-	const message = error instanceof Error ? error.message || error.name : typeof error === 'string' ? error : '';
-	return (message || 'Erreur inconnue').slice(0, MAX_MESSAGE_LENGTH);
+	return error instanceof TypeError ? 'Erreur de type' : 'Erreur serveur';
 }
 
 export function serverErrorSummary(kind: ServerErrorKind, error: unknown): ServerErrorSummary | null {
@@ -47,7 +45,7 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 	const current = options.now?.() ?? new Date();
 	const timestamp = current.toISOString();
 	const message = serverErrorMessage(input.error);
-	const method = input.method.toUpperCase();
+	const method = /^(get|post|patch|put|delete|head|options)$/i.test(input.method) ? input.method.toUpperCase() : 'AUTRE';
 	console.error(
 		JSON.stringify({
 			source: 'dofight',
@@ -55,7 +53,6 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 			timestamp,
 			status: input.status,
 			method,
-			path: input.path,
 			routeId: input.routeId,
 			message
 		})
@@ -66,7 +63,7 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 	const nowMs = current.getTime();
 	if (nowMs - throttle.lastAlertAt < (options.alertWindowMs ?? ALERT_WINDOW_MS)) return;
 	throttle.lastAlertAt = nowMs;
-	const content = `[Dofight] ${input.status} ${method} ${input.path}${input.routeId ? ` (${input.routeId})` : ''} — ${message}`.slice(0, 1900);
+	const content = `[Dofight] ${input.status} ${method} ${input.routeId ?? 'route inconnue'} — ${message}`.slice(0, 1900);
 	try {
 		const response = await (options.fetchImpl ?? fetch)(webhookUrl, {
 			method: 'POST',
@@ -75,7 +72,7 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 			signal: AbortSignal.timeout(3000)
 		});
 		if (!response.ok) console.warn('Alerte d’erreur refusée :', response.status);
-	} catch (failure) {
-		console.warn('Alerte d’erreur non envoyée :', failure instanceof Error ? failure.message : 'échec réseau');
+	} catch {
+		console.warn('Alerte d’erreur non envoyée :', 'échec réseau');
 	}
 }

@@ -270,7 +270,7 @@ describe('suppression du compte Discord', () => {
 	});
 
 	it('exige seulement la confirmation SUPPRIMER et déconnecte le compte', async () => {
-		const rpc = vi.fn(async () => ({ data: null, error: null }));
+		const rpc = vi.fn(async () => ({ data: [], error: null }));
 		const signOut = vi.fn(async () => ({ error: null }));
 		const from = vi.fn(() => ({ select: () => ({ eq: async () => ({ data: [], error: null }) }) }));
 		const locals = localsWith({ from, rpc, auth: { signOut } }, { id: 'user-1' });
@@ -289,7 +289,7 @@ describe('suppression du compte Discord', () => {
 			} as never)
 		);
 		expect(rpc).toHaveBeenCalledWith('delete_own_account');
-		expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+		expect(signOut).toHaveBeenCalledWith({ scope: 'global' });
 		expect(deleted).toMatchObject({ status: 303, redirect: '/' });
 	});
 });
@@ -301,7 +301,7 @@ describe('suppression d’une publication', () => {
 			eq: () => builder,
 			maybeSingle: async () => ({ data: null, error: null })
 		};
-		const del = { eq: () => ({ eq: async () => ({ error: { message: 'PUBLICATIONS_SUSPENDED' } }) }) };
+		const del = { eq: () => ({ eq: () => ({ select: async () => ({ error: { message: 'PUBLICATIONS_SUSPENDED' } }) }) }) };
 		const from = vi.fn(() => ({ ...builder, delete: () => del }));
 		const { result } = await capture(() =>
 			accountActions.deletePublication({
