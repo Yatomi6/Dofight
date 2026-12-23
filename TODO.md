@@ -139,3 +139,4 @@ Pour les étapes, les critères de validation et la décision d’ouverture, sui
 - [ ] Mettre à jour `docs/` et ce `TODO.md` à chaque changement de règle métier, de limite ou de procédure.
 - [x] `docs/QUALITE.md` créé (tests, accessibilité, SEO/partage, checklist mobile réelle) ; `AGENTS.md`, `README.md` et `docs/TRAVAILLER.md` mis à jour.
 - [ ] Ne jamais committer de secrets ni de données personnelles (jetons, secrets Discord/OAuth, adresses e-mail).
+- [x] Rendre obligatoire dans `AGENTS.md` la fusion de chaque intervention dans `main` après validation de la PR et la vérification du déploiement après fusion.
