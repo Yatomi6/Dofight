@@ -600,6 +600,7 @@
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
+			event.preventDefault();
 			open = false;
 			activeIndex = -1;
 		} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

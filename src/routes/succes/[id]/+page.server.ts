@@ -4,6 +4,7 @@ import { parseBestFightCriterion } from '#lib/explore.js';
 import { isAdmin } from '#lib/server/admin.js';
 import { getAchievementDetails, listBestFights } from '#lib/server/explore.js';
 import { deleteGuideEntry, listGuideEntries, submitGuideEntry } from '#lib/server/guides.js';
+import { submitReport } from '#lib/server/moderation.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const idSchema = z
@@ -58,5 +59,19 @@ export const actions: Actions = {
 		const parsedId = idSchema.safeParse(params.id);
 		if (!parsedId.success) return fail(404, { message: 'Succès introuvable.' });
 		return deleteGuideEntry(locals, 'achievement', parsedId.data, request);
+	},
+	reportGuide: async ({ locals, params, request }) => {
+		const parsedId = idSchema.safeParse(params.id);
+		if (!parsedId.success) return fail(404, { message: 'Succès introuvable.' });
+		const form = await request.formData();
+		const result = await submitReport(locals, {
+			targetType: 'guide_entry',
+			targetId: String(form.get('entryId') ?? ''),
+			reasons: [...new Set(form.getAll('reasons').map((value) => String(value)))],
+			message: String(form.get('message') ?? ''),
+			expectedGuideTarget: { type: 'achievement', id: parsedId.data }
+		});
+		if (!result.ok) return fail(result.status, { message: result.message });
+		return { message: result.message };
 	}
 };

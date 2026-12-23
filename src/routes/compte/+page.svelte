@@ -8,6 +8,7 @@
 	import { hideOnError } from '#lib/actions.js';
 	import { formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
 	import { notificationSummary } from '#lib/follows.js';
+	import { LEGAL_CONTACT } from '#lib/legal.js';
 	import { MAX_PROFILE_BIO, MAX_PROFILE_LINKS } from '#lib/profile.js';
 	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
@@ -29,7 +30,10 @@
 {#if data.deletionPending}<p class="notice notice-error" role="alert">La suppression est en attente. Confirme à nouveau la suppression en bas de page pour reprendre le nettoyage.</p>{/if}
 {#if data.banned !== null}
 	<p class="notice" role="alert">
-		Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}. Tu peux consulter et retirer tes contenus, exporter tes données et supprimer ton compte. Les publications, les modifications du profil public, les contributions et les signalements sont suspendus.
+		Ton compte est suspendu par la modération{data.banned ? ' : ' + data.banned : ''}{#if data.banExpiresAt}
+			jusqu’au {formatDateTime(data.banExpiresAt)}{:else}
+			de façon permanente{/if}. Tu peux consulter et retirer tes contenus, exporter tes données et supprimer ton compte. Les publications, les modifications du profil public, les contributions et les signalements sont suspendus. Pour contester cette décision, écris à
+		<a class="muted-link" href={`mailto:${LEGAL_CONTACT}?subject=${encodeURIComponent('Recours modération — ' + data.displayName)}`}>{LEGAL_CONTACT}</a>.
 	</p>
 {/if}
 {#if form?.message}<p class="notice" class:notice-error={formIsError} role={formIsError ? 'alert' : 'status'}>
@@ -45,7 +49,7 @@
 					<p class="account-provider">Connecté via Discord</p>
 				</div>
 			</div>
-			{#if data.admin}<a class="muted-link" href="/administration">Gérer le catalogue et la modération →</a>{/if}
+			{#if data.staffRole}<a class="muted-link" href="/administration">{data.staffRole === 'admin' ? 'Administration et modération' : 'Espace modération'} →</a>{/if}
 			<form class="publish-form" method="POST" action="?/profile">
 				<label>
 					Pseudo public<input name="displayName" value={data.displayName} minlength="2" maxlength="40" required autocomplete="nickname" />
@@ -79,6 +83,7 @@
 				{#if data.hasProfile}<a class="muted-link" href={'/auteurs/' + data.userId}>Voir mon profil public</a>{/if}
 				<a class="muted-link" href="/publier">Publier un combat</a>
 				<a class="muted-link" href="/compte/export">Exporter mes données (JSON)</a>
+				<a class="muted-link" href="/cgu">Conditions générales</a>
 				<form method="POST" action="?/logout"><button class="secondary" type="submit">Se déconnecter</button></form>
 			</div>
 		</section>
@@ -255,6 +260,38 @@
 			{:else}
 				<p>Tu n’as pas encore publié de conseil ni de ressource.</p>
 			{/if}
+		</section>
+		<section class="panel publish-form" aria-labelledby="sanctions-title">
+			<h2 id="sanctions-title"><GameIcon name="shield" size={28} />Sanctions et recours <span class="sample">{data.sanctions.length}</span></h2>
+			{#if data.sanctions.length}
+				<ul class="sanction-list">
+					{#each data.sanctions as sanction (sanction.id)}
+						<li class="sanction-item" class:active={sanction.active}>
+							<strong>
+								{sanction.kindLabel}{#if sanction.active}
+									· En cours{/if}
+							</strong>
+							<span>
+								{formatDateTime(sanction.issuedAt)}{#if sanction.kind === 'suspension'}
+									{#if sanction.liftedAt}
+										· Levée le {formatDateTime(sanction.liftedAt)}
+									{:else if sanction.expiresAt}
+										· Jusqu’au {formatDateTime(sanction.expiresAt)}
+									{:else}
+										· Définitive{/if}{/if}
+							</span>
+							<span>Motif : {sanction.reason}</span>
+							{#if sanction.liftReason}<span>Levée : {sanction.liftReason}</span>{/if}
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="field-hint">Aucune sanction enregistrée sur ton compte. Les avertissements et suspensions sont conservés dans cet historique.</p>
+			{/if}
+			<p class="field-hint">
+				Pour contester une sanction, demande un réexamen en écrivant à <a class="muted-link" href={`mailto:${LEGAL_CONTACT}?subject=${encodeURIComponent('Recours modération — ' + data.displayName)}`}>{LEGAL_CONTACT}</a> avec ton pseudo et la décision concernée. Consulte aussi les <a class="muted-link" href="/cgu">conditions générales</a> et la
+				<a class="muted-link" href="/confidentialite">politique de confidentialité</a>.
+			</p>
 		</section>
 		<section class="panel publish-form danger-zone">
 			<h2>Supprimer mon compte</h2>

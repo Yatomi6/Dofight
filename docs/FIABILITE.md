@@ -1,8 +1,8 @@
 # Phase B · Fiabilité des données
 
-## Périmètre au 22 décembre 2026
+## Périmètre au 23 décembre 2026
 
-Les migrations `20261222000000_fiabilite.sql`, `20261222000100_reprise.sql` et `20261222000200_garanties_phase_b.sql` sont appliquées en préproduction. Le stockage de préproduction est privé. Le passage en production est une opération distincte.
+Les migrations `20261222000000_fiabilite.sql`, `20261222000100_reprise.sql` et `20261222000200_garanties_phase_b.sql` sont appliquées en préproduction. Les migrations de phase C `20261222000300_confiance_moderation.sql` et `20261222000400_confiance_corrections.sql` y ont été appliquées et auditées le 22 décembre 2026 (audit SQL sans anomalie), sans déploiement en production. Le stockage de préproduction est privé. Le passage en production est une opération distincte : appliquer les migrations B puis C dans l’ordre avant de déployer le code correspondant. Les contrats PostgreSQL locaux (`npm run test:db`) appliquent ces cinq migrations sur une base neuve et contrôlent les garanties décrites ci-dessous. La branche `feat/phase-d` a aligné ce document sur le rôle de modérateur de la phase C et ajouté les parcours automatisés de la bêta (voir `docs/BETA.md`).
 
 ## Publication et reprise
 
@@ -35,7 +35,7 @@ En préproduction, deux essais avec identités techniques jetables ont couvert l
 | Signalements                 | Aucun envoi                  | Ses signalements                                        | Ses signalements                                    | Traitement                          |
 | Administration et historique | Aucun                        | Aucun                                                   | Aucun                                               | Rôle vérifié côté serveur et SQL    |
 
-Le projet ne définit pas de rôle de modérateur distinct. La suspension bloque les droits d’administration, la publication, la modification du profil public, les captures, les guides, les signalements et l’ajout ou la validation des timecodes. Le membre conserve les lectures permises, ses favoris, ses suivis, l’export et la suppression du compte. Les tests de contrat contrôlent notamment le retrait de favoris et suivis, l’anonymisation et le refus de réutiliser l’ancienne identité. Exécuter `npm run test:db`, `npm run test:coverage` et `npm test`.
+Depuis la phase C, le projet distingue les administrateurs (`admin_users`, `is_admin()`) et les modérateurs restreints (`moderator_users`, `is_moderator()`, qui inclut les administrateurs) : un modérateur accède seulement aux publications, signalements, utilisateurs et demandes de retrait, sans accès au catalogue, au soutien, aux rôles, aux réglages du site, au journal ni au bannissement définitif. Les rôles sont calculés en base par `current_staff_role()` (compte banni, expiré ou en cours de suppression exclu) et vérifiés côté serveur par `requireAdmin`, `requireStaff` et `requireModerator`. Voir [MODERATION.md](MODERATION.md) et [SECURITE.md](SECURITE.md). La suspension bloque les droits d’administration, la publication, la modification du profil public, les captures, les guides, les signalements et l’ajout ou la validation des timecodes. Le membre conserve les lectures permises, ses favoris, ses suivis, l’export et la suppression du compte. Les tests de contrat contrôlent notamment le retrait de favoris et suivis, l’anonymisation et le refus de réutiliser l’ancienne identité. Exécuter `npm run test:db`, `npm run test:coverage` et `npm test`.
 
 Le formulaire de suppression vérifie le compte affiché lors de la confirmation pour éviter de supprimer une autre session après un changement d’onglet. Deux contextes Chromium indépendants, chacun connecté à une instance SvelteKit, exercent la révocation et la réinscription contre le simulateur OAuth. Celui-ci simule l’invalidation des sessions. Le contrôle final du fournisseur Discord et de Supabase Auth sur appareils physiques reste nécessaire.
 

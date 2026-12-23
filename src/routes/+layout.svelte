@@ -84,6 +84,11 @@
 		{#each data.siteNotices as notice (notice)}<p>{notice}</p>{/each}
 	</div>
 {/if}
+{#if data.user && data.termsOutdated && page.url.pathname !== '/cgu'}
+	<div class="site-banner" role="status">
+		<p>Les conditions générales d’utilisation ont été mises à jour. <a class="muted-link" href="/cgu">Les lire et les accepter</a>.</p>
+	</div>
+{/if}
 <main data-sveltekit-reload={supportPage || undefined} id="contenu" class="container" tabindex="-1">
 	{@render children()}
 </main>
@@ -95,6 +100,8 @@
 		<a href="/mentions-legales">Mentions légales</a>
 		<a href="/confidentialite">Confidentialité</a>
 		<a href="/cgu">CGU</a>
+		<a href="/regles-records">Règles des records</a>
+		<a href="/retrait-contenu">Retrait de contenu</a>
 	</div>
 	<span>Projet communautaire indépendant · Données Dofindex · Ankama</span>
 </footer>

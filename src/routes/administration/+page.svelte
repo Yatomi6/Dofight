@@ -7,12 +7,13 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { auditActionLabel, auditChangeSummary, auditChanges, auditTableLabel } from '#lib/audit.js';
 	import { formatDate, formatDateTime, formatDuration, formatPublicationDate } from '#lib/catalogue.js';
-	import { reportReasonLabel } from '#lib/reports.js';
+	import { removalStatusLabel, removalTargetLabel, sanctionKindLabel } from '#lib/moderation.js';
+	import { reportReasonLabel, reportTargetLabel } from '#lib/reports.js';
 	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	type Table = 'classes' | 'encounters' | 'bosses' | 'achievements';
-	type Tab = 'publications' | 'reports' | 'users' | 'catalogue' | 'support' | 'admins' | 'site' | 'audit';
+	type Tab = 'publications' | 'reports' | 'users' | 'removals' | 'catalogue' | 'support' | 'admins' | 'site' | 'audit';
 	const tables: { id: Table; label: string }[] = [
 		{ id: 'encounters', label: 'Donjons' },
 		{ id: 'bosses', label: 'Boss' },
@@ -32,16 +33,27 @@
 	let entries = $derived(data[selectedTable]);
 	let selected = $derived(entries.find((entry) => entry.id === selectedId));
 	let promotable = $derived(data.users.filter((user) => !user.admin));
-	let tabs = $derived([
-		{ id: 'publications' as const, label: `Publications (${data.publicationsTotal})` },
-		{ id: 'reports' as const, label: `Signalements (${data.openReports})` },
-		{ id: 'users' as const, label: `Utilisateurs (${data.users.length})` },
-		{ id: 'catalogue' as const, label: 'Catalogue' },
-		{ id: 'support' as const, label: `Soutenir (${data.supportEntries.length})` },
-		{ id: 'admins' as const, label: `Administrateurs (${data.admins.length})` },
-		{ id: 'site' as const, label: 'Site' },
-		{ id: 'audit' as const, label: `Journal (${data.auditTotal})` }
-	]);
+	let moderatable = $derived(data.users.filter((user) => !user.admin && !user.moderator));
+	let tabs = $derived(
+		data.isAdmin
+			? [
+					{ id: 'publications' as const, label: `Publications (${data.publicationsTotal})` },
+					{ id: 'reports' as const, label: `Signalements (${data.openReports})` },
+					{ id: 'users' as const, label: `Utilisateurs (${data.users.length})` },
+					{ id: 'removals' as const, label: `Retraits (${data.removalsTotal})` },
+					{ id: 'catalogue' as const, label: 'Catalogue' },
+					{ id: 'support' as const, label: `Soutenir (${data.supportEntries.length})` },
+					{ id: 'admins' as const, label: `Administrateurs (${data.admins.length})` },
+					{ id: 'site' as const, label: 'Site' },
+					{ id: 'audit' as const, label: `Journal (${data.auditTotal})` }
+				]
+			: [
+					{ id: 'publications' as const, label: `Publications (${data.publicationsTotal})` },
+					{ id: 'reports' as const, label: `Signalements (${data.openReports})` },
+					{ id: 'users' as const, label: `Utilisateurs (${data.users.length})` },
+					{ id: 'removals' as const, label: `Retraits (${data.removalsTotal})` }
+				]
+	);
 
 	function selectTab(next: Tab, focus = false) {
 		tab = next;
@@ -60,12 +72,14 @@
 	}
 </script>
 
-<Seo title="Administration — Dofight" description="Espace d’administration de Dofight." noindex />
+<Seo title="Administration — Dofight" description="Espace d’administration et de modération de Dofight." noindex />
 <div class="admin-page">
 	<div class="section-heading">
 		<div>
-			<h1 class="page-heading">Administration</h1>
-			<p>Gère le catalogue, les publications, les signalements, les comptes et consulte le journal des actions.</p>
+			<h1 class="page-heading">{data.isAdmin ? 'Administration' : 'Modération'}</h1>
+			<p>
+				{data.isAdmin ? 'Gère le catalogue, les publications, les signalements, les comptes et consulte le journal des actions.' : 'Traite les signalements, les demandes de retrait et les sanctions. Les autres réglages sont réservés à l’administration.'}
+			</p>
 		</div>
 	</div>
 	{#if form?.message}<p class="notice" role="status" tabindex="-1" bind:this={noticeElement}>{form.message}</p>{/if}
@@ -107,18 +121,20 @@
 										<input type="hidden" name="published" value={publication.published ? 'false' : 'true'} />
 										<button class="header-action" type="submit">{publication.published ? 'Masquer' : 'Publier'}</button>
 									</form>
-									<a class="muted-link" href={'/compte/combats/' + publication.id}>Modifier</a>
-									<form
-										method="POST"
-										action="?/deleteFight"
-										use:enhance
-										onsubmit={(event) => {
-											if (!confirm('Supprimer définitivement cette publication ?')) event.preventDefault();
-										}}
-									>
-										<input type="hidden" name="id" value={publication.id} />
-										<button class="secondary danger" type="submit">Supprimer</button>
-									</form>
+									{#if data.isAdmin}
+										<a class="muted-link" href={'/compte/combats/' + publication.id}>Modifier</a>
+										<form
+											method="POST"
+											action="?/deleteFight"
+											use:enhance
+											onsubmit={(event) => {
+												if (!confirm('Supprimer définitivement cette publication ?')) event.preventDefault();
+											}}
+										>
+											<input type="hidden" name="id" value={publication.id} />
+											<button class="secondary danger" type="submit">Supprimer</button>
+										</form>
+									{/if}
 								</div>
 							</div>
 						{/each}
@@ -151,16 +167,30 @@
 										</span>
 									</strong>
 									<span>
+										Cible : {reportTargetLabel(report.targetType)} · {report.targetLabel}{#if report.fightId}
+											· combat {report.fightId} {report.fightPublished ? '(en ligne)' : '(masqué)'}{/if}
+									</span>
+									<span>
 										{report.reasons.map((reason) => reportReasonLabel(reason)).join(' · ')} · par {#if report.reporterId}<AuthorLink name={report.reporterName} avatarUrl={report.reporterAvatarUrl} size="xs" />{:else}{report.reporterName}{/if} · {formatDateTime(report.createdAt)}
 									</span>
 									{#if report.message}<span>« {report.message} »</span>{/if}
-									<span class="admin-meta">
-										Combat : {report.fightId}{report.fightPublished ? ' (en ligne)' : ' (masqué)'}
-									</span>
 								</div>
 								<div class="admin-row-actions">
-									{#if report.fightPublished}<a class="muted-link" href={'/combats/' + report.fightId}>Voir</a>{/if}
+									{#if report.targetUrl}<a class="muted-link" href={report.targetUrl}>Voir la cible</a>{/if}
 									{#if report.status === 'open'}
+										{#if report.removable}
+											<form
+												method="POST"
+												action="?/removeReportedContent"
+												use:enhance
+												onsubmit={(event) => {
+													if (!confirm('Retirer ce contenu signalé et traiter les signalements associés ?')) event.preventDefault();
+												}}
+											>
+												<input type="hidden" name="id" value={report.id} />
+												<button class="secondary danger" type="submit">Retirer le contenu</button>
+											</form>
+										{/if}
 										<form method="POST" action="?/resolveReport" use:enhance>
 											<input type="hidden" name="id" value={report.id} />
 											<input type="hidden" name="status" value="resolved" />
@@ -192,6 +222,7 @@
 		{#if tab === 'users'}
 			<section class="panel">
 				<h2><GameIcon name="tofu" size={26} />Utilisateurs</h2>
+				<p class="field-hint">Les avertissements et suspensions temporaires sont journalisés. Les bannissements définitifs et les comptes de l’équipe sont réservés à l’administration. Chaque compte peut consulter son historique et contester via le contact public.</p>
 				{#if data.users.length}
 					<div class="admin-list">
 						{#each data.users as user (user.id)}
@@ -199,7 +230,8 @@
 								<div class="admin-row-main">
 									<strong>
 										<AuthorLink name={user.displayName || 'Sans pseudo'} avatarUrl={user.avatarUrl} size="sm" />{#if user.admin}
-											<span class="status-pill online">Admin</span>{/if}{#if user.banned}
+											<span class="status-pill online">Admin</span>{/if}{#if user.moderator}
+											<span class="status-pill online">Modérateur</span>{/if}{#if user.banned}
 											<span class="status-pill">Suspendu</span>{/if}
 									</strong>
 									<span>
@@ -207,19 +239,64 @@
 									</span>
 									<span class="admin-meta">{user.id}</span>
 									{#if user.banned}<span>Motif : {user.banned.reason || 'non précisé'}</span>{/if}
+									{#if user.sanctions.length}
+										<details class="audit-details">
+											<summary>Historique des sanctions ({user.sanctions.length})</summary>
+											<ul class="audit-changes">
+												{#each user.sanctions as sanction (sanction.id)}
+													<li>
+														<strong>{sanctionKindLabel(sanction.kind)}</strong> · {formatDateTime(sanction.issuedAt)} · {sanction.reason}
+														{#if sanction.expiresAt}
+															· fin {formatDateTime(sanction.expiresAt)}{/if}
+														{#if sanction.liftedAt}
+															· levée {formatDateTime(sanction.liftedAt)}{#if sanction.liftReason}
+																({sanction.liftReason}){/if}{/if}
+													</li>
+												{/each}
+											</ul>
+										</details>
+									{/if}
 								</div>
 								<div class="admin-row-actions">
 									{#if user.banned}
-										<form method="POST" action="?/unbanUser" use:enhance>
+										<form method="POST" action="?/liftSanction" use:enhance>
 											<input type="hidden" name="user_id" value={user.id} />
 											<button class="header-action" type="submit">Réactiver</button>
 										</form>
-									{:else}
-										<form method="POST" action="?/banUser" use:enhance>
+									{/if}
+									<details>
+										<summary>Avertir</summary>
+										<form class="admin-row-actions" method="POST" action="?/warnUser" use:enhance>
 											<input type="hidden" name="user_id" value={user.id} />
-											<input name="reason" maxlength="500" placeholder="Motif de la suspension" aria-label={'Motif de suspension de ' + (user.displayName || user.id)} />
-											<button class="secondary danger" type="submit">Suspendre</button>
+											<input name="reason" minlength="3" maxlength="500" required placeholder="Motif de l’avertissement" aria-label={'Motif de l’avertissement pour ' + (user.displayName || user.id)} />
+											<button class="secondary" type="submit">Envoyer l’avertissement</button>
 										</form>
+									</details>
+									<details>
+										<summary>Suspendre</summary>
+										<form class="admin-row-actions" method="POST" action="?/suspendUser" use:enhance>
+											<input type="hidden" name="user_id" value={user.id} />
+											<input name="reason" minlength="3" maxlength="500" required placeholder="Motif de la suspension" aria-label={'Motif de la suspension pour ' + (user.displayName || user.id)} />
+											<select name="days" aria-label={'Durée de la suspension pour ' + (user.displayName || user.id)}>
+												<option value="1">1 jour</option>
+												<option value="3">3 jours</option>
+												<option value="7" selected>7 jours</option>
+												<option value="14">14 jours</option>
+												<option value="30">30 jours</option>
+												<option value="90">90 jours</option>
+											</select>
+											<button class="secondary danger" type="submit">Suspendre temporairement</button>
+										</form>
+									</details>
+									{#if data.isAdmin}
+										<details>
+											<summary>Bannir définitivement</summary>
+											<form class="admin-row-actions" method="POST" action="?/banUser" use:enhance>
+												<input type="hidden" name="user_id" value={user.id} />
+												<input name="reason" minlength="3" maxlength="500" required placeholder="Motif du bannissement" aria-label={'Motif du bannissement pour ' + (user.displayName || user.id)} />
+												<button class="secondary danger" type="submit">Bannir définitivement</button>
+											</form>
+										</details>
 									{/if}
 								</div>
 							</article>
@@ -231,7 +308,59 @@
 			</section>
 		{/if}
 
-		{#if tab === 'catalogue'}
+		{#if tab === 'removals'}
+			<section class="panel">
+				<h2><GameIcon name="scroll" size={26} />Demandes de retrait</h2>
+				<p class="field-hint">Demandes envoyées sans compte depuis <a class="muted-link" href="/retrait-contenu">/retrait-contenu</a>. Les coordonnées sont visibles par l’équipe de modération uniquement et purgées après traitement.</p>
+				{#if data.removalRequests.length}
+					<div class="admin-list">
+						{#each data.removalRequests as request (request.id)}
+							<article class="admin-row">
+								<div class="admin-row-main">
+									<strong>
+										{request.targetLabel}
+										<span class="status-pill" class:online={request.status !== 'open'}>{removalStatusLabel(request.status)}</span>
+									</strong>
+									<span>
+										{request.requesterName} · <a class="muted-link" href={'mailto:' + request.requesterEmail}>{request.requesterEmail}</a> · {formatDateTime(request.createdAt)}
+									</span>
+									<span>Type : {removalTargetLabel(request.targetType)}</span>
+									<span>« {request.message} »</span>
+									{#if request.targetUrl}<span><a class="muted-link" href={request.targetUrl} target="_blank" rel="noopener noreferrer ugc nofollow">Ouvrir le contenu signalé ↗</a></span>{/if}
+									{#if request.handledAt}
+										<span class="admin-meta">
+											Traitée le {formatDateTime(request.handledAt)}{#if request.handledBy}
+												par {request.handledBy}{/if}{#if request.handlingNote}
+												· {request.handlingNote}{/if}
+										</span>
+									{/if}
+								</div>
+								{#if request.status === 'open'}
+									<form class="admin-row-actions" method="POST" action="?/resolveRemovalRequest" use:enhance>
+										<input type="hidden" name="id" value={request.id} />
+										<label class="sr-only" for={'removal-note-' + request.id}>Note interne</label>
+										<input id={'removal-note-' + request.id} name="note" maxlength="1000" placeholder="Note interne (facultative)" />
+										<button class="header-action" type="submit" name="status" value="resolved">Marquer traitée</button>
+										<button class="secondary" type="submit" name="status" value="dismissed">Rejeter</button>
+									</form>
+								{/if}
+							</article>
+						{/each}
+					</div>
+				{:else}
+					<p>Aucune demande de retrait.</p>
+				{/if}
+				{#if data.removalsTotalPages > 1}
+					<nav class="admin-pagination" aria-label="Pagination des demandes de retrait">
+						{#if data.removalsPage > 1}<a class="muted-link" href={'/administration?tab=removals&removalPage=' + (data.removalsPage - 1)}> ← Précédent </a>{/if}
+						<span>Page {data.removalsPage} sur {data.removalsTotalPages}</span>
+						{#if data.removalsPage < data.removalsTotalPages}<a class="muted-link" href={'/administration?tab=removals&removalPage=' + (data.removalsPage + 1)}> Suivant → </a>{/if}
+					</nav>
+				{/if}
+			</section>
+		{/if}
+
+		{#if data.isAdmin && tab === 'catalogue'}
 			<div class="detail-grid">
 				<section class="panel publish-form">
 					<div class="auth-tabs">
@@ -310,11 +439,11 @@
 			</div>
 		{/if}
 
-		{#if tab === 'support'}
+		{#if data.isAdmin && tab === 'support'}
 			<AdminSupportPanel status={data.adsenseStatus} entries={data.supportEntries} />
 		{/if}
 
-		{#if tab === 'admins'}
+		{#if data.isAdmin && tab === 'admins'}
 			<section class="panel publish-form">
 				<h2><GameIcon name="shield" size={26} />Administrateurs</h2>
 				<div class="admin-list">
@@ -350,10 +479,45 @@
 					</label>
 					<button class="button" type="submit">Ajouter comme administrateur</button>
 				</form>
+				<h3>Modérateurs</h3>
+				<p class="field-hint">Un modérateur peut traiter les signalements, retirer les contenus signalés, envoyer un avertissement, suspendre temporairement un compte jusqu’à 365 jours et traiter les demandes de retrait. Il ne peut pas modifier le catalogue, les administrateurs, les réglages du site, le soutien, ni consulter le journal.</p>
+				<div class="admin-list">
+					{#each data.moderators as moderator (moderator.id)}
+						<article class="admin-row">
+							<div class="admin-row-main">
+								<strong><AuthorLink name={moderator.name} avatarUrl={moderator.avatarUrl} size="sm" /></strong>
+								<span class="admin-meta">{moderator.id}</span>
+							</div>
+							<div class="admin-row-actions">
+								<form
+									method="POST"
+									action="?/removeModerator"
+									use:enhance
+									onsubmit={(event) => {
+										if (!confirm('Retirer ce rôle de modérateur ?')) event.preventDefault();
+									}}
+								>
+									<input type="hidden" name="user_id" value={moderator.id} />
+									<button class="secondary danger" type="submit">Retirer le rôle</button>
+								</form>
+							</div>
+						</article>
+					{/each}
+				</div>
+				<form class="publish-form" method="POST" action="?/addModerator" use:enhance>
+					<label>
+						Ajouter un modérateur<select name="user_id" required>
+							<option value="">Choisir un utilisateur</option>{#each moderatable as user (user.id)}<option value={user.id}>
+									{user.displayName || user.id} ({user.publications} publication{user.publications === 1 ? '' : 's'})
+								</option>{/each}
+						</select>
+					</label>
+					<button class="button" type="submit">Ajouter comme modérateur</button>
+				</form>
 			</section>
 		{/if}
 
-		{#if tab === 'site'}
+		{#if data.isAdmin && tab === 'site'}
 			<section class="panel publish-form">
 				<h2><GameIcon name="shield" size={26} />Site : message et maintenance</h2>
 				<p class="field-hint">
@@ -387,7 +551,7 @@
 			</section>
 		{/if}
 
-		{#if tab === 'audit'}
+		{#if data.isAdmin && tab === 'audit'}
 			<section class="panel">
 				<h2><GameIcon name="scroll" size={26} />Journal des modifications</h2>
 				{#if data.audit.length}

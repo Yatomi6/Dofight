@@ -3,7 +3,8 @@ import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { actions as loginActions } from '../../src/routes/connexion/+page.server.js';
 import { actions as accountActions } from '../../src/routes/compte/+page.server.js';
 import { GET as authCallback } from '../../src/routes/auth/callback/+server.js';
-import { OAUTH_NEXT_COOKIE } from '../../src/lib/auth.js';
+import { OAUTH_NEXT_COOKIE, OAUTH_TERMS_COOKIE } from '../../src/lib/auth.js';
+import { TERMS_VERSION } from '../../src/lib/legal.js';
 import { actions as publishActions } from '../../src/routes/publier/+page.server.js';
 import { actions as editActions } from '../../src/routes/compte/combats/[id]/+page.server.js';
 import { DEFAULT_SITE_SETTINGS } from '../../src/lib/server/siteSettings.js';
@@ -141,6 +142,7 @@ describe('connexion Discord', () => {
 			options: { redirectTo: 'https://dofight.test/auth/callback' }
 		});
 		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, '/compte', expect.objectContaining({ path: '/auth/callback' }));
+		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_TERMS_COOKIE, TERMS_VERSION, expect.objectContaining({ path: '/auth/callback', httpOnly: true, maxAge: 600 }));
 	});
 
 	it('signale un échec de démarrage OAuth Supabase et efface le cookie de retour', async () => {
@@ -162,10 +164,52 @@ describe('connexion Discord', () => {
 			data: { message: expect.stringContaining('Connexion Discord indisponible') }
 		});
 		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, { path: '/auth/callback' });
+		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_TERMS_COOKIE, { path: '/auth/callback' });
 	});
 });
 
 describe('retour OAuth Discord', () => {
+	it('enregistre l’acceptation des CGU versionnées après l’échange de code puis efface le cookie', async () => {
+		const rpc = vi.fn(async () => ({ data: true, error: null }));
+		const cookies = oauthCookies({ [OAUTH_NEXT_COOKIE]: '/compte', [OAUTH_TERMS_COOKIE]: TERMS_VERSION });
+		const exchangeCodeForSession = vi.fn(async () => ({ error: null }));
+		const { redirect, status } = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession }, rpc }),
+				cookies,
+				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+			} as never)
+		);
+		expect(exchangeCodeForSession).toHaveBeenCalledWith('code-discord');
+		expect(rpc).toHaveBeenCalledWith('accept_terms', { p_version: TERMS_VERSION });
+		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_TERMS_COOKIE, { path: '/auth/callback' });
+		expect(status).toBe(303);
+		expect(redirect).toBe('/compte');
+	});
+
+	it('tolère l’échec d’enregistrement des CGU ou l’absence de cookie sans bloquer la connexion', async () => {
+		const rpc = vi.fn(async () => Promise.reject(new Error('network')));
+		const cookies = oauthCookies({ [OAUTH_TERMS_COOKIE]: TERMS_VERSION });
+		const rejected = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ error: null })) }, rpc }),
+				cookies,
+				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+			} as never)
+		);
+		expect(rejected).toMatchObject({ status: 303, redirect: '/compte' });
+		const noCall = vi.fn();
+		const withoutCookie = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ error: null })) }, rpc: noCall }),
+				cookies: oauthCookies(),
+				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+			} as never)
+		);
+		expect(withoutCookie).toMatchObject({ status: 303, redirect: '/compte' });
+		expect(noCall).not.toHaveBeenCalled();
+	});
+
 	it('échange le code, lit le cookie de retour et revient sur la page demandée', async () => {
 		const exchangeCodeForSession = vi.fn(async () => ({ error: null }));
 		const verifyOtp = vi.fn();
@@ -599,27 +643,24 @@ describe('publication d’un combat', () => {
 
 	it('bloque la publication pendant une suspension sauf pour un administrateur', async () => {
 		const siteSettings = { ...DEFAULT_SITE_SETTINGS, suspendPublications: true };
-		const rpc = vi.fn(async () => ({ data: 'nouveau-combat', error: null }));
-		const adminBuilder = (admin: boolean) => {
-			const builder = { select: () => builder, eq: () => builder, maybeSingle: async () => ({ data: admin ? { id: 'admin-1' } : null, error: null }) };
-			return builder;
-		};
+		const blockedRpc = vi.fn(async (name: string) => ({ data: name === 'current_staff_role' ? null : 'nouveau-combat', error: null }));
 		const blocked = await capture(() =>
 			publishActions.default({
 				request: formRequest(publicationFields),
-				locals: localsWith({ rpc, from: vi.fn(() => adminBuilder(false)) }, { id: 'user-1' }, { siteSettings })
+				locals: localsWith({ rpc: blockedRpc, from: vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) })) }, { id: 'user-1' }, { siteSettings })
 			} as never)
 		);
 		expect(blocked.result).toMatchObject({ status: 503, data: { message: expect.stringContaining('publications') } });
-		expect(rpc).not.toHaveBeenCalled();
+		expect(blockedRpc.mock.calls.map(([name]) => name)).toEqual(['current_staff_role']);
+		const allowedRpc = vi.fn(async (name: string) => ({ data: name === 'current_staff_role' ? 'admin' : 'nouveau-combat', error: null }));
 		const allowed = await capture(() =>
 			publishActions.default({
 				request: formRequest(publicationFields),
-				locals: localsWith({ rpc, from: vi.fn(() => adminBuilder(true)) }, { id: 'admin-1' }, { siteSettings })
+				locals: localsWith({ rpc: allowedRpc }, { id: 'admin-1' }, { siteSettings })
 			} as never)
 		);
 		expect(allowed).toMatchObject({ status: 303, redirect: '/combats/nouveau-combat' });
-		expect(rpc).toHaveBeenCalled();
+		expect(allowedRpc).toHaveBeenCalledWith('create_fight', expect.any(Object));
 	});
 });
 

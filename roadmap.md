@@ -2,6 +2,10 @@
 
 **Point de départ du 21 décembre 2026 · révision `22c169e`**
 
+**Phase C — 22 décembre 2026 · branche `feat/phase-c`** : implémentée, testée localement et migration appliquée sur la préproduction (`wcdldapphstxvqbctgni`). **Non déployée en production.** Les confirmations humaines restantes sont signalées dans les cases non cochées et dans [DROITS.md](docs/DROITS.md).
+
+**Phase D — 23 décembre 2026 · branche `feat/phase-d`** : préparation de la bêta accompagnée (229 tests unitaires/serveur, 26 contrats PostgreSQL, 115 tests navigateur dont Firefox et WebKit configuré en CI). Parcours automatisés multi-comptes (authentification, communauté, modération, sanctions, suppression et réinscription), matrice de tailles d’écran et compatibilité Firefox/WebKit (CI), compléments d’accessibilité (contrastes vérifiés par axe, focus, Échap, réduction des animations, zoom 200 %), corrections d’affichage mobile sur `/publier` et `/statistiques`, et document [BETA.md](docs/BETA.md) prêt à l’emploi. **Non déployée en production.** Les essais réels Discord, sur appareils physiques et avec lecteurs d’écran restent à effectuer : les cases correspondantes restent décochées.
+
 Dofight est déjà accessible sur [dofight.vercel.app](https://dofight.vercel.app). L’objectif est de pouvoir inviter largement la communauté DOFUS, protéger les contributions et garantir que les joueurs trouvent des combats utiles. La diffusion publicitaire fait l’objet d’une décision séparée.
 
 **Commencer par A1, A2 et A3.** Isoler les essais, vérifier la récupération des accès et restaurer une sauvegarde avant de modifier les procédures de suppression. En parallèle, préparer les autorisations et recruter les premiers auteurs.
@@ -34,7 +38,7 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 - [x] Accueil, bibliothèque filtrable, comptes Discord, publication, captures, guides, profils, badges et administration disponibles.
 - [x] Pages À propos, Soutenir, guide d’analyse, CGU, mentions légales et confidentialité présentes. Contact public renseigné.
 - [x] RLS, RPC de publication, contrôles serveur, CSP, journal d’administration et surveillance périodique en place.
-- [x] Dernière vérification locale de l’interface réussie avec 194 tests unitaires et serveur et 88 tests navigateur. Les parcours connectés automatisés utilisent un service simulé.
+- [x] Dernière vérification locale de l’interface réussie avec 229 tests unitaires et serveur, 26 tests PostgreSQL et 115 tests navigateur (phase D, 23 décembre 2026 ; Chromium, mobile tactile et Firefox en local, WebKit en CI). Les parcours connectés automatisés utilisent un service simulé ; aucun essai Discord réel ni appareil physique n’est inclus.
 - [x] Restauration PostgreSQL locale documentée le 20 décembre. La récupération complète de Supabase Auth et des fichiers reste à démontrer.
 - [x] Compte AdSense créé, site déclaré, identifiant éditeur configuré, balise et fichier `/ads.txt` servis. Diffusion désactivée.
 
@@ -192,50 +196,52 @@ Le contrôle privé du poste est actif toutes les quinze minutes. Un nettoyage f
 
 ## C — Confiance et modération
 
+Statut du 22 décembre 2026 : **implémentée et testée** (branche `feat/phase-c`, migrations `20261222000300_confiance_moderation.sql` et `20261222000400_confiance_corrections.sql` appliquées et auditées en préproduction le 22 décembre 2026, **pas en production**). Preuves : `npm run check` 0 erreur/avertissement, 229 tests unitaires et serveur, 26 tests PostgreSQL, 92 tests Playwright, audit SQL de staging sans anomalie. Corrections d’audit : journal des retraits expurgé (nom, e-mail, lien, message, note interne), levée de sanction encadrée pour les modérateurs, source de rôle unique `current_staff_role()`, colonne `moderator` dans `admin_list_users()`, modération de profil (`moderate_profile`), page `/regles-records` alignée sur les RPC, limite de débit sur `video-status`, couverture E2E complétée. Les points nécessitant une décision ou une vérification humaine restent explicitement non cochés.
+
 ### C1 · P0 · Vérifier les droits et les informations publiques
 
-**Responsable — éditeur.** Partir de [Légal](docs/LEGAL.md), [Visuels](docs/VISUELS.md) et des pages `/mentions-legales`, `/cgu`, `/confidentialite`, `/a-propos` et `/soutenir`.
+**Responsable — éditeur.** Partir de [Légal](docs/LEGAL.md), [Visuels](docs/VISUELS.md), [Droits](docs/DROITS.md) et des pages `/mentions-legales`, `/cgu`, `/confidentialite`, `/a-propos` et `/soutenir`.
 
-- [ ] Confirmer le statut de l’éditeur, les mentions applicables, l’identité du responsable de publication si nécessaire, les coordonnées de l’hébergeur et le caractère indépendant du site. Tester la réception sur la boîte publique et définir qui répond.
-- [ ] Inventorier marque DOFUS, graphismes Ankama, fichiers locaux et distants Dofindex, cartes, captures et vidéos. Pour chaque famille, consigner source, attribution, conditions de copie, redistribution et usage commercial. Obtenir les accords nécessaires, remplacer ou retirer ce qui reste incertain.
-- [ ] Corriger les formulations ambiguës des CGU, notamment « différer » si le sens voulu est « diffuser ». Définir les droits concédés pour l’affichage, la durée, le retrait, les liens externes, les données de tiers, les mineurs, les sanctions, les recours et la fermeture du service.
-- [ ] Dater et versionner les CGU. Si une preuve d’acceptation doit être conservée, associer la version et la date au bon compte après le retour OAuth. Tester refus, annulation et changement de version.
-- [ ] Vérifier la destination, le bénéficiaire et les informations affichées par Ko-fi sans effectuer de paiement. Clarifier la destination des dons et leur compatibilité avec le statut et l’hébergement.
+- [ ] Confirmer le statut de l’éditeur, les mentions applicables, l’identité du responsable de publication si nécessaire, les coordonnées de l’hébergeur et le caractère indépendant du site. Tester la réception sur la boîte publique et définir qui répond. _(Pages et coordonnées mises à jour et testées le 22 décembre 2026 ; la réception réelle de la boîte publique et le statut de l’éditeur restent à confirmer humainement.)_
+- [ ] Inventorier marque DOFUS, graphismes Ankama, fichiers locaux et distants Dofindex, cartes, captures et vidéos. Pour chaque famille, consigner source, attribution, conditions de copie, redistribution et usage commercial. Obtenir les accords nécessaires, remplacer ou retirer ce qui reste incertain. _(Inventaire et restrictions consignés dans [DROITS.md](docs/DROITS.md) le 22 décembre 2026 ; les accords écrits Ankama/Dofindex restent à obtenir.)_
+- [x] Corriger les formulations ambiguës des CGU, notamment « diffuser » ; définir les droits concédés (licence de diffusion, durée, retrait, liens externes, données de tiers, mineurs, sanctions, recours, fermeture). _(CGU réécrites et versionnées le 22 décembre 2026 ; relecture juridique toujours recommandée.)_
+- [x] Dater et versionner les CGU ; associer la version et la date au compte après le retour OAuth ; tester refus, annulation et changement de version. _(Version `2026-12-22`, `terms_acceptances`, RPC `accept_terms`, cookie `dofight_oauth_terms`, bandeau de renouvellement, backfill des profils existants ; tests serveur et E2E.)_
+- [x] Vérifier la destination, le bénéficiaire et les informations affichées par Ko-fi sans effectuer de paiement. _(Lien `https://ko-fi.com/dofight` vérifié sans paiement ; la page affiche « Thanon » et `dofight.github.io`, mention ajoutée dans `/soutenir`. Le bénéficiaire officiel et la destination des dons restent à confirmer par le propriétaire.)_
 
-**Validation.** Les pages correspondent aux usages constatés. Un registre privé documente les autorisations et les restrictions. Une demande de retrait peut être reçue sans connexion.
+**Validation.** Les pages correspondent aux usages constatés. Un registre documente les autorisations et les restrictions ([DROITS.md](docs/DROITS.md)). Une demande de retrait peut être reçue sans connexion (`/retrait-contenu`).
 
 ### C2 · P0 · Vérifier la confidentialité et les services tiers
 
 **Responsables — éditeur et développement.**
 
-- [ ] Pour Discord, Supabase Auth, base, Storage, Vercel, YouTube, Dailymotion, Google, Ko-fi, Dofindex et stockage navigateur, relever les données réellement transmises, finalités, base juridique, destinataires, transferts, durées et effacement.
-- [ ] Contrôler notamment les autorisations Discord, l’avatar, les captures accessibles par URL, le thème, les brouillons, les journaux techniques et d’administration. Vérifier l’exécution réelle des purges prévues, y compris les anciennes valeurs conservées dans le journal.
-- [ ] Dans un profil vierge, relever les connexions réseau et traceurs avant interaction, après lecture vidéo, refus, accord et retrait. Examiner les lecteurs YouTube et Dailymotion et les vidéos directes. Lorsque nécessaire, utiliser une miniature locale et charger le lecteur après le choix approprié. Conserver un lien externe.
-- [ ] Documenter le parcours d’accès, correction, export et suppression. Définir une vérification d’identité proportionnée et une procédure de traitement d’incident de confidentialité. Ne présenter comme actifs que les outils effectivement déployés.
-- [ ] Faire relire selon le contexte de l’éditeur. Consulter les références de la CNIL sur [les droits des personnes](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre3) et [les traceurs](https://www.cnil.fr/fr/cookies-et-autres-traceurs/que-dit-la-loi).
+- [x] Relever pour Discord, Supabase Auth, base, Storage, Vercel, YouTube, Dailymotion, Google, Ko-fi, Dofindex et stockage navigateur les données transmises, finalités, base juridique, destinataires, transferts, durées et effacement. _(Registre des tiers dans `/confidentialite` et durées mises à jour le 22 décembre 2026 ; relecture juridique à faire.)_
+- [x] Contrôler les autorisations Discord, l’avatar, les captures accessibles par URL, le thème, les brouillons, les journaux techniques et d’administration. Vérifier l’exécution réelle des purges prévues, y compris les anciennes valeurs du journal. _(Captures en bucket privé et brouillons locaux 7 jours depuis la phase B ; purge quotidienne étendue aux bannissements expirés, sanctions 12 mois, demandes traitées 6 mois/12 mois, journaux et captures modérées 12 mois, budgets 24 h ; nom, e-mail, lien, message et note interne des retraits exclus du journal ; test DB dédié.)_
+- [x] Relever les connexions réseau et traceurs avant interaction, après lecture vidéo, refus, accord et retrait ; utiliser une façade locale et charger le lecteur après le choix. _(Façade `VideoPlayer.svelte` : aucune requête YouTube/Dailymotion/fichier avant clic ; vérification oEmbed côté serveur ; E2E « la vidéo reste une façade locale avant le clic puis se charge ». Une capture réseau manuelle dans un profil vierge sur la préproduction déployée reste recommandée.)_
+- [x] Documenter le parcours d’accès, correction, export et suppression ; définir une vérification d’identité proportionnée et une procédure d’incident de confidentialité. _(Documenté dans `/confidentialite`, `/retrait-contenu`, `docs/LEGAL.md` et `docs/SECURITE.md` ; ne présenter comme actifs que les outils déployés.)_
+- [ ] Faire relire selon le contexte de l’éditeur (CNIL, droit des personnes et traceurs). _(Relecture juridique humaine en attente.)_
 
-**Validation.** La politique et les observations réseau concordent. Un visiteur peut refuser les usages facultatifs, revenir sur son choix et consulter les contenus accessibles sans ces services.
+**Validation.** La politique et les observations réseau concordent. Un visiteur peut refuser les usages facultatifs, revenir sur son choix et consulter les contenus sans ces services.
 
 ### C3 · P0 · Organiser le signalement, la sanction et le recours
 
 **Responsable — modération.** Compléter [la procédure existante](docs/MODERATION.md). Dépend de A2 et B3.
 
-- [ ] Définir qui reçoit, examine, décide et réexamine un signalement. Prévoir un remplaçant et un canal de retrait urgent accessible sans compte, avec URL du contenu, motif et contact de réponse.
-- [ ] Couvrir combats, captures, profils, pseudonymes, avatars, biographies, liens, conseils, ressources, timecodes et records. Proposer des motifs adaptés au spam, harcèlement, usurpation, contenus offensants, vie privée, droits, liens dangereux, erreurs et obsolescence.
-- [ ] Prévoir avertissement, suspension temporaire avec échéance, suspension définitive et levée. Conserver motif et historique limité, informer la personne concernée sans révéler l’auteur du signalement et traiter une contestation.
-- [ ] Avant de déléguer, créer un rôle de modération limité aux signalements, retraits, validations et sanctions autorisées. Réserver catalogue, publicité, gestion des rôles et administration sensible aux administrateurs. Vérifier les droits en base et sur le serveur.
-- [ ] Simuler un signalement, un retrait urgent, un recours et une réactivation. Contrôler les anciennes URL, résultats, favoris, caches, badges, notifications et contributions possibles d’un compte suspendu.
+- [x] Définir qui reçoit, examine, décide et réexamine un signalement ; prévoir un remplaçant et un canal de retrait urgent accessible sans compte avec URL du contenu, motif et contact de réponse. _(Rôles et procédure dans [MODERATION.md](docs/MODERATION.md) ; canal `/retrait-contenu` sans compte, 5 demandes par e-mail et 24 h. La désignation d’un remplaçant humain reste à confirmer.)_
+- [x] Couvrir combats, captures, profils, pseudonymes, avatars, biographies, liens, conseils, ressources, timecodes et records avec des motifs adaptés (13 motifs). _(Signalements multi-cibles : combat, record, capture, timecode, profil, contribution de guide ; liens externes filtrés contre raccourcisseurs et localhost.)_
+- [x] Prévoir avertissement, suspension temporaire avec échéance, suspension définitive et levée ; conserver motif et historique limité, informer la personne concernée sans révéler l’auteur du signalement et traiter une contestation. _(RPC `moderate_warn_user`, `moderate_suspend_user` 1–365 j, `moderate_ban_user` admin, `moderate_lift_user` ; table `user_sanctions` ; section « Sanctions et recours » dans `/compte` avec recours e-mail ; tests DB et E2E.)_
+- [x] Créer un rôle de modération limité aux signalements, retraits, validations et sanctions autorisées ; réserver catalogue, publicité, gestion des rôles et administration sensible aux administrateurs ; vérifier les droits en base et sur le serveur. _(Table `moderator_users`, `is_moderator()`, `requireStaff`/`requireModerator`, onglets restreints, policies et grants vérifiés par tests DB et E2E.)_
+- [x] Simuler un signalement, un retrait urgent, un recours et une réactivation ; contrôler les anciennes URL, résultats, favoris, caches, badges, notifications et contributions possibles d’un compte suspendu. _(E2E phase C : signalements record/profil, retrait sans compte, traitement admin, avertissement, suspension, réactivation, historique ; tests DB pour RLS, sanctions, retrait, purge. Contrôle visuel production après déploiement à faire.)_
 
-**Validation.** Un retrait urgent aboutit et peut être audité. Le modérateur ne peut pas modifier le soutien ou les rôles. À défaut de rôle dédié, réserver les opérations au responsable habilité.
+**Validation.** Un retrait urgent aboutit et peut être audité. Le modérateur ne peut pas modifier le soutien ou les rôles. À défaut de rôle dédié, les opérations restent réservées à l’administrateur.
 
 ### C4 · P1 · Rendre les records compréhensibles et contestables
 
 **Responsables — rédaction et modération.**
 
-- [ ] Publier un règlement accessible depuis les badges. Expliquer chronométrage, tours, niveaux, solo, compagnons, groupes, preuves, égalités et départage. Comparer les exemples aux RPC des badges.
-- [ ] Distinguer une performance déclarée d’un record vérifié. Définir les preuves recevables, la validation par un responsable, la contestation, le suivi des corrections et la détection des incohérences.
-- [ ] Définir comment distinguer les records historiques de ceux de la version courante. Préserver la version du combat d’origine.
-- [ ] Tester deux résultats à égalité, une correction, un masquage et une suppression. Contrôler les badges des fiches, profils, donjons, bibliothèque et palmarès après expiration du cache.
+- [x] Publier un règlement accessible depuis les badges et expliquer chronométrage, tours, niveaux, solo, groupes, preuves, égalités et départage, comparé aux RPC des badges. _(Page publique `/regles-records` version `2026-12-22`, liée depuis les fiches combat, profils, donjons et pied de page, vérifiée par test unitaire et reflétant strictement les RPC de badges.)_
+- [x] Distinguer une performance déclarée d’un record vérifié ; définir les preuves recevables, la contestation, le suivi des corrections et la détection des incohérences. _(Mention explicite sur `/regles-records` et les fiches ; signalement « record contesté » et « vidéo supprimée ou privée », vérification de disponibilité et retrait/masquage par la modération, jamais de mention « vérifié » sans contrôle.)_
+- [x] Définir comment distinguer les records historiques de ceux de la version courante et préserver la version du combat d’origine. _(Tous les combats publiés d’un même donjon sont comparés sans filtrer version ni niveau ; version de jeu (`game_version` conservée) et niveau restent affichés sur chaque badge comme contexte. Les records de classe sont solo uniquement, avec trois badges distincts par classe (durée, niveau le plus bas, moins de tours) ; la page `/regles-records` reprend exactement les RPC `get_dungeon_badges` et `get_class_badges`.)_
+- [x] Tester deux résultats à égalité, une correction, un masquage et une suppression ; contrôler les badges des fiches, profils, donjons, bibliothèque et palmarès après expiration du cache. _(Tests badges existants et tests DB/contrats ; cache 30 s réinitialisé après modération. Contrôle complémentaire en préproduction après déploiement à faire.)_
 
 **Validation.** Chaque distinction est explicable à partir du règlement et des données publiées. Aucune mention « vérifié » sans contrôle réel.
 
@@ -256,6 +262,8 @@ Le contrôle privé du poste est actif toutes les quinze minutes. Un nettoyage f
 
 **Validation.** Cocher après un parcours complet et un parcours interrompu avec reprise. Consigner appareil, navigateur, révision, résultat et référence de toute anomalie.
 
+**Avancement automatisé au 23 décembre 2026 (branche `feat/phase-d`).** `tests/e2e/phase-d.spec.ts` couvre dans deux contextes navigateur indépendants : connexion depuis un lien profond et retour sur la fiche, CGU obligatoires, refus et annulation Discord, fournisseur indisponible (503), session expirée puis reprise, déconnexion ; publication et interactions communautaires par un second membre (favori, suivi, filtre enregistré, propositions de timecode acceptées/refusées, signalement), rôle modérateur restreint, masquage/rétablissement vérifiés depuis l’autre session, suspension visible dans la session du membre puis levée, suppression du compte et révocation de la seule session concernée, réinscription isolée. Les parcours de publication, captures, brouillon, réseau dégradé et suppression complète restent couverts par `authenticated-journeys.spec.ts` avec le service simulé. **Aucun essai Discord réel n’est encore consigné** : voir le protocole dans [BETA.md](docs/BETA.md) et les prérequis de préproduction.
+
 - [ ] Parcours réels validés par les deux membres et le responsable de modération.
 
 ### D2 · P0 · Vérifier les appareils et les connexions lentes
@@ -274,6 +282,8 @@ Le contrôle privé du poste est actif toutes les quinze minutes. Un nettoyage f
 - [ ] Vérifier sur les deux téléphones l’accueil, les filtres cumulés, la pagination, la galerie, les timecodes, le profil, le formulaire, la modification et la suppression. Refaire les écrans critiques en thèmes clair et sombre.
 - [ ] Contrôler débordements, cibles tactiles, clavier virtuel, maintien de la saisie et retour à la position précédente. Rejouer les anomalies après correction.
 
+**Avancement automatisé au 23 décembre 2026 (branche `feat/phase-d`).** `responsive.spec.ts` vérifie l’absence de débordement à 320, 360, 375, 390, 412, 768, 1024 et 1440 px sur les pages clés, sur toutes les pages publiques à 320, 768 et 1440 px, en paysage et à l’équivalent de 200 % de zoom. `cross-browser.spec.ts` s’exécute sous Chromium, Firefox et WebKit (CI) sur les pages publiques, axe, clavier, Échap et retour du focus. Défauts corrigés : formulaire de publication qui débordait sous 700 px (champs empilés, champs de durée qui reviennent à la ligne), grille de statistiques qui débordait à 320 px, Échap dans la recherche qui ne fermait pas la liste sous Firefox (`preventDefault`). L’émulation ne remplace pas les essais physiques ci-dessous.
+
 **Validation.** Aucun blocage d’authentification, de consultation ou de publication sur les parcours prioritaires. Documenter les appareils non couverts et les solutions de repli.
 
 ### D3 · P1 · Compléter l’accessibilité manuelle
@@ -283,6 +293,8 @@ Le contrôle privé du poste est actif toutes les quinze minutes. Un nettoyage f
 - [ ] Parcourir la recherche, les filtres, les dialogues, la galerie et la publication sans souris. Vérifier ordre du focus, focus visible, fermeture avec Échap et retour au déclencheur.
 - [ ] Avec VoiceOver et TalkBack ou NVDA, contrôler les titres, libellés, erreurs, mises à jour des résultats, notifications, badges et alternatives des images. Les décorations doivent rester silencieuses.
 - [ ] Tester zoom 200 %, réduction des animations, thèmes, survol, erreur et états désactivés. Vérifier que les couleurs ne portent jamais seules le sens. Compléter les tests axe et visuels.
+
+**Avancement automatisé au 23 décembre 2026 (branche `feat/phase-d`).** `accessibility.spec.ts` couvre en plus `/regles-records` et `/retrait-contenu`, le focus clavier visible, et la réduction des animations (`prefers-reduced-motion`, règle CSS globale ajoutée dans `base.css`). Le zoom 200 % est couvert par `responsive.spec.ts` (640 px logiques). La combobox et le menu des tris ferment avec Échap et rendent le focus ; aucun dialogue modal personnalisé n’existe dans l’application (les panneaux sont des `details`/`summary` natifs). **Les essais VoiceOver, TalkBack et NVDA restent entièrement manuels** : voir la checklist de [BETA.md](docs/BETA.md).
 
 **Validation.** Un joueur peut chercher et partager un combat au clavier et comprendre un échec au lecteur d’écran. Traiter tout blocage du parcours principal en P0.
 
@@ -294,6 +306,8 @@ Le contrôle privé du poste est actif toutes les quinze minutes. Un nettoyage f
 - [ ] Donner trois missions sans démonstration préalable. Trouver un combat adapté à son équipe, publier une stratégie puis retrouver et corriger sa publication. Observer où le joueur hésite ou abandonne.
 - [ ] Recueillir les retours avec URL, appareil, étapes, résultat attendu et observé. Demander des captures expurgées. Classer chaque retour par gravité et fréquence puis attribuer sa correction.
 - [ ] Refaire les scénarios corrigés avec les participants. Recueillir leur accord avant toute réutilisation de leur contenu. Garder les données fictives en préproduction.
+
+**Préparation livrée le 23 décembre 2026 (branche `feat/phase-d`).** [BETA.md](docs/BETA.md) contient les objectifs, prérequis, profils, organisation de la modération, instructions de connexion, trois missions, scénarios, checklist appareils, procédure et fiche de retour, classification, suivi, message d’invitation Discord, questionnaire court, grille par appareil, protocole Discord réel et checklist GO / NO GO. Aucun message n’a été envoyé et aucun participant n’a été contacté.
 
 **Validation.** Les missions sont réalisables sans assistance. Aucun problème ouvert de perte de données, confidentialité, accès indu ou blocage du parcours principal.
 

@@ -18,7 +18,7 @@
 			<input type="hidden" name="next" value={nextTarget} />
 			<label class="checkbox-row">
 				<input name="acceptTerms" type="checkbox" required /><span>
-					J’accepte les <a class="muted-link" href="/cgu" target="_blank">conditions générales</a> et la
+					J’accepte les <a class="muted-link" href="/cgu" target="_blank">conditions générales</a> (version du {data.termsUpdatedLabel}) et la
 					<a class="muted-link" href="/confidentialite" target="_blank">politique de confidentialité</a>.
 				</span>
 			</label>

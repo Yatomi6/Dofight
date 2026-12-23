@@ -4,6 +4,7 @@ import { PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN } from '../catalogue.js';
 import { gameVersionSchema } from '../gameVersion.js';
 import { MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES, screenshotKinds, type ScreenshotKind } from '../community.js';
 import { writeBlockMessageFromError } from './siteSettings.js';
+import { externalDomain } from '../externalLink.js';
 
 const idSchema = z
 	.string()
@@ -29,7 +30,7 @@ export const publicationSchema = z
 		videoUrl: z
 			.url()
 			.max(500)
-			.refine((value) => /^https?:\/\//i.test(value)),
+			.refine((value) => /^https?:\/\//i.test(value) && externalDomain(value) !== ''),
 		gameVersion: gameVersionSchema,
 		team: z.array(idSchema).min(1).max(8),
 		participants: z
