@@ -1,6 +1,6 @@
 # Sécurité de Dofight
 
-**[Phase C en préproduction](FIABILITE.md)** · Les migrations `20261222000300_confiance_moderation.sql` et `20261222000400_confiance_corrections.sql` sont appliquées sur la base de staging `wcdldapphstxvqbctgni` (audit SQL sans anomalie) et **pas en production** ; le code de la branche `feat/phase-c` n’est pas déployé en production. Le bucket est privé, la suppression des objets est vérifiée avant le retrait Auth.
+**[Phase C en production](FIABILITE.md)** · Les migrations `20261222000300_confiance_moderation.sql` et `20261222000400_confiance_corrections.sql` sont appliquées en préproduction et en production. Le bucket est privé, la suppression des objets est vérifiée avant le retrait Auth.
 
 ## Modèle de sécurité
 

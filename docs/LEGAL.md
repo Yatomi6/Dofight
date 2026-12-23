@@ -1,6 +1,6 @@
 # Légalité et données personnelles
 
-**[Phase C en préproduction](FIABILITE.md)** · Migration `20261222000300_confiance_moderation.sql` appliquée sur la base de staging `wcdldapphstxvqbctgni` (pas en production). Le brouillon local expire après sept jours. Les CGU sont versionnées (`TERMS_VERSION = 2026-12-22`). Les demandes de retrait sont conservées 6 mois après traitement (12 mois maximum si non traitées), les journaux et sanctions 12 mois. Le registre des contenus et droits est tenu dans [DROITS.md](DROITS.md).
+**[Phase C en production](FIABILITE.md)** · Migration `20261222000300_confiance_moderation.sql` appliquée en préproduction et en production. Le brouillon local expire après sept jours. Les CGU sont versionnées (`TERMS_VERSION = 2026-12-22`). Les demandes de retrait sont conservées 6 mois après traitement (12 mois maximum si non traitées), les journaux et sanctions 12 mois. Le registre des contenus et droits est tenu dans [DROITS.md](DROITS.md).
 
 ## Pages en place
 

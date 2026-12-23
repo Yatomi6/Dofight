@@ -1,6 +1,6 @@
 # Sauvegardes et restauration
 
-**[Phase B en préproduction](FIABILITE.md)** · Pour les objets privés, installer aussi la CLI Supabase authentifiée sur le poste, hors dépôt. Le script poste transmet la référence du projet. Seule la commande S3 reçoit la session privilégiée éphémère du processus. Cette clé opérateur est privilégiée et ne doit jamais être intégrée à l’application.
+**[Phase B en production](FIABILITE.md)** · Pour les objets privés, installer aussi la CLI Supabase authentifiée sur le poste, hors dépôt. Le script poste transmet la référence du projet. Seule la commande S3 reçoit la session privilégiée éphémère du processus. Cette clé opérateur est privilégiée et ne doit jamais être intégrée à l’application.
 
 Étape A3 de la [feuille de route](../roadmap.md). Objectifs à mesurer à chaque exercice : moins de 4 h d’indisponibilité (RTO) et 24 h de perte maximale (RPO). Les archives sont chiffrées sur le poste avant stockage. Le résumé technique reste en clair dans le répertoire privé. Aucun secret n’est présent dans le dépôt.
 
@@ -10,7 +10,7 @@ Le poste conserve une copie indépendante de Supabase et Vercel. Il ne faut ni c
 
 - Le minuteur utilisateur lance `dofight-backup.service` chaque jour vers 18 h 15 (Europe/Paris, décalage aléatoire de trois minutes). Une échéance manquée est rattrapée au prochain démarrage du minuteur. Aucun réveil de la machine. En cas d’échec, une notification de bureau est tentée. Pas d’alerte sur machine éteinte.
 - Les unités se trouvent dans `~/.config/systemd/user/`. La copie relue des scripts et des outils se trouve dans `~/.local/share/dofight-backup/`. Les mises à jour du dépôt ne modifient pas automatiquement cette installation. Le service utilise uniquement la clé publique age, le lien du projet Vercel, la session du propriétaire et les outils installés sur le poste.
-- `poste.sh --production` vérifie la destination PostgreSQL et demande une session en lecture seule. La lecture S3 utilise la clé anonyme du projet et la politique de lecture publique des captures. Si le bucket devient privé, remplacer cet accès par une identité limitée en lecture avant de modifier les politiques. Les incohérences entre inventaire et fichiers arrêtent la copie.
+- `poste.sh --production` vérifie la destination PostgreSQL et demande une session en lecture seule. La lecture S3 du stockage privé nécessite la CLI Supabase authentifiée sur le poste. Vérifier la concordance des objets, y compris les captures masquées, avec l’inventaire SQL. Les incohérences entre inventaire et fichiers arrêtent la copie.
 - [rclone serve s3](https://rclone.org/commands/rclone_serve_s3/) écoute sur la boucle locale avec une authentification éphémère. Le script contrôle le refus d’accès anonyme puis ferme le serveur à la sortie. Les objets persistent dans `store/dofight/production/`. Aucun identifiant local à envoyer à GitHub. Le démarrage est refusé sous 3 Gio libres. Contrôler aussi le volume des archives et l’espace temporaire nécessaire.
 - La destination GitHub distante décrite plus bas est une option séparée. Le job est conditionné à la variable `BACKUP_CLOUD_ENABLED=true`. La laisser absente tant qu’un stockage indépendant distant et ses accès dédiés ne sont pas validés. Le secret de base déjà enregistré dans GitHub n’est pas utilisé par le poste. Revoir son utilité avec le propriétaire avant tout retrait.
 
