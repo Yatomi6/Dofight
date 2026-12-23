@@ -330,6 +330,8 @@ const USER = {
 export type MockSupabase = {
 	state: {
 		sessionUserId?: string;
+		loginUserId?: string;
+		oauthError?: 'denied' | 'unavailable' | null;
 		rejectWrites?: boolean;
 		remainingWrites?: number;
 		quota?: boolean;
@@ -352,6 +354,7 @@ export type MockSupabase = {
 		sanctions: MockSanction[];
 		bannedUsers: MockBan[];
 	};
+	expireSessions: () => void;
 	close: () => Promise<void>;
 };
 
@@ -710,12 +713,13 @@ function applyFixtureOrigin() {
 export async function startMockSupabase(port = MOCK_PORT, options: { extraPublicFights?: number } = {}): Promise<MockSupabase> {
 	mockOrigin = `http://127.0.0.1:${port}`;
 	applyFixtureOrigin();
-	const sessions = new Set<string>();
-	const startSession = () => {
+	const sessions = new Map<string, string>();
+	const startSession = (userId?: string) => {
 		const token = ACCESS_TOKEN + randomUUID();
-		sessions.add('Bearer ' + token);
+		sessions.set('Bearer ' + token, userId ?? state.sessionUserId ?? TEST_USER.id);
 		return sessionPayload(token);
 	};
+	const currentUserId = (request: IncomingMessage) => sessions.get(request.headers.authorization ?? '') ?? state.sessionUserId ?? TEST_USER.id;
 	const publicFights: MockFight[] = [...PUBLIC_FIGHTS];
 	for (let index = 1; index <= (options.extraPublicFights ?? 0); index += 1) {
 		publicFights.push({
@@ -932,6 +936,17 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				send(response, 400, { error: 'invalid_request', error_description: 'URL de redirection invalide.' });
 				return;
 			}
+			if (state.oauthError === 'unavailable') {
+				send(response, 503, { error: 'server_error', error_description: 'Discord indisponible.' });
+				return;
+			}
+			if (state.oauthError === 'denied') {
+				target.searchParams.set('error', 'access_denied');
+				target.searchParams.set('error_description', 'The resource owner or authorization server denied the request');
+				response.writeHead(302, { location: target.toString() });
+				response.end();
+				return;
+			}
 			target.searchParams.set('code', 'e2e-discord-code');
 			response.writeHead(302, { location: target.toString() });
 			response.end();
@@ -945,7 +960,9 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					send(response, 400, { code: 400, error_code: 'invalid_grant', msg: 'Invalid PKCE code exchange' });
 					return;
 				}
-				send(response, 200, startSession());
+				const loginUserId = state.loginUserId;
+				state.loginUserId = undefined;
+				send(response, 200, startSession(loginUserId));
 				return;
 			}
 			if (grantType === 'refresh_token') {
@@ -957,15 +974,18 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		}
 		if (path === '/auth/v1/user' && method === 'GET') {
 			if (sessions.has(request.headers.authorization ?? '')) {
-				send(response, 200, { ...USER, id: state.sessionUserId ?? USER.id });
+				send(response, 200, { ...USER, id: sessions.get(request.headers.authorization ?? '') ?? state.sessionUserId ?? USER.id });
 				return;
 			}
 			send(response, 401, { code: 401, error_code: 'bad_jwt', msg: 'Invalid JWT' });
 			return;
 		}
 		if (path === '/auth/v1/logout' && method === 'POST') {
-			if (url.searchParams.get('scope') === 'global') sessions.clear();
-			else sessions.delete(request.headers.authorization ?? '');
+			const authorization = request.headers.authorization ?? '';
+			if (url.searchParams.get('scope') === 'global') {
+				const userId = sessions.get(authorization) ?? state.sessionUserId ?? TEST_USER.id;
+				for (const [token, owner] of sessions) if (owner === userId) sessions.delete(token);
+			} else sessions.delete(authorization);
 			send(response, 204);
 			return;
 		}
@@ -1000,11 +1020,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		if (path.startsWith('/rest/v1/rpc/') && method === 'POST') {
 			let fn = path.slice('/rest/v1/rpc/'.length);
 			const body = await readJson(request);
-			const isStaff = state.admin || state.moderatorUsers.includes(state.sessionUserId ?? TEST_USER.id);
+			const callerId = currentUserId(request);
+			const isStaff = state.admin || state.moderatorUsers.includes(callerId);
 			if (fn === 'current_staff_role') {
-				const currentUserId = state.sessionUserId ?? TEST_USER.id;
-				const banned = state.bannedUsers.some((entry) => entry.user_id === currentUserId && (!entry.expires_at || Date.parse(entry.expires_at) > Date.now()));
-				send(response, 200, banned ? null : state.admin ? 'admin' : state.moderatorUsers.includes(currentUserId) ? 'moderator' : null);
+				const banned = state.bannedUsers.some((entry) => entry.user_id === callerId && (!entry.expires_at || Date.parse(entry.expires_at) > Date.now()));
+				send(response, 200, banned ? null : state.admin ? 'admin' : state.moderatorUsers.includes(callerId) ? 'moderator' : null);
 				return;
 			}
 			if (fn === 'consume_write_budget' || fn === 'phase_b_health') {
@@ -1016,7 +1036,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (fn === 'delete_own_account') {
-				sessions.clear();
+				for (const [token, userId] of sessions) if (userId === callerId) sessions.delete(token);
 				state.sessionUserId = randomUUID();
 				send(response, 200, null);
 				return;
@@ -1169,10 +1189,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (fn === 'create_fight') {
+				if (state.bannedUsers.some((entry) => entry.user_id === callerId && (!entry.expires_at || Date.parse(entry.expires_at) > Date.now()))) return rpcError('BANNED');
 				state.fight = {
 					id: TEST_FIGHT_ID,
 					encounter_id: String(body.p_encounter_id ?? ''),
-					author_id: TEST_USER.id,
+					author_id: callerId,
 					turns: Number(body.p_turns),
 					duration_seconds: Number(body.p_duration_seconds),
 					video_url: String(body.p_video_url ?? ''),
@@ -1241,7 +1262,6 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 					send(response, 200, []);
 					return;
 				}
-				const currentUserId = state.sessionUserId ?? TEST_USER.id;
 				const userIds = [...new Set([TEST_USER.id, ...profiles.map((profile) => profile.id)])];
 				send(
 					response,
@@ -1257,7 +1277,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 							publications: [...publicFights, ...(state.fight?.published ? [state.fight] : [])].filter((entry) => entry.author_id === id).length,
 							banned: Boolean(ban),
 							ban_reason: ban?.reason ?? null,
-							admin: state.admin && id === currentUserId,
+							admin: state.admin && id === callerId,
 							moderator: state.moderatorUsers.includes(id)
 						};
 					})
@@ -1265,7 +1285,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			const audit = (action: string, tableName: string, rowId: string, details: Record<string, unknown>) => {
-				state.adminAudit.unshift({ id: Math.max(0, ...state.adminAudit.map((entry) => entry.id)) + 1, admin_id: state.sessionUserId ?? TEST_USER.id, action, table_name: tableName, row_id: rowId, details, created_at: new Date().toISOString() });
+				state.adminAudit.unshift({ id: Math.max(0, ...state.adminAudit.map((entry) => entry.id)) + 1, admin_id: callerId, action, table_name: tableName, row_id: rowId, details, created_at: new Date().toISOString() });
 			};
 			const rpcError = (message: string) => send(response, 400, { code: 'P0001', message });
 			if (fn === 'accept_terms') {
@@ -1303,8 +1323,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			if (fn === 'moderate_profile') {
 				if (!isStaff) return rpcError('FORBIDDEN');
 				const userId = String(body.p_user_id ?? '');
-				const currentUserId = state.sessionUserId ?? TEST_USER.id;
-				if (userId === currentUserId) return rpcError('SELF_MODERATION');
+				if (userId === callerId) return rpcError('SELF_MODERATION');
 				const target = profiles.find((entry) => entry.id === userId);
 				if (!target) return rpcError('NOT_FOUND');
 				const reason = String(body.p_reason ?? '').trim();
@@ -1343,7 +1362,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				if (!isStaff) return rpcError('FORBIDDEN');
 				if (fn === 'moderate_ban_user' && !state.admin) return rpcError('FORBIDDEN');
 				const userId = String(body.p_user_id ?? '');
-				const currentUserId = state.sessionUserId ?? TEST_USER.id;
+				const currentUserId = callerId;
 				if (userId === currentUserId && fn !== 'moderate_lift_user') return rpcError('SELF_MODERATION');
 				const targetExists = userId === TEST_USER.id || profiles.some((profile) => profile.id === userId);
 				if (!targetExists) return rpcError('NOT_FOUND');
@@ -1491,7 +1510,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (table === 'terms_acceptances') {
-				const rows = state.termsAcceptedVersion ? [{ user_id: state.sessionUserId ?? TEST_USER.id, version: state.termsAcceptedVersion, accepted_at: CREATED_AT }] : [];
+				const rows = state.termsAcceptedVersion ? [{ user_id: currentUserId(request), version: state.termsAcceptedVersion, accepted_at: CREATED_AT }] : [];
 				await readTableRows(request, response, rows, params);
 				return;
 			}
@@ -1544,7 +1563,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			}
 			if (table === 'fight_catalogue') {
 				const allFights = [...publicFights, ...(fight ? [fight] : [])];
-				const fights = allFights.map((entry) => fightCatalogueRow(entry, allFights));
+				const fights = allFights.filter((entry) => entry.published).map((entry) => fightCatalogueRow(entry, allFights));
 				await readTableRows(request, response, fights, params);
 				return;
 			}
@@ -1831,6 +1850,11 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				}
 				if (table === 'fight_timestamps') {
 					const item = input[0] ?? {};
+					const authorId = currentUserId(request);
+					if (String(item.author_id ?? '') === authorId && state.bannedUsers.some((entry) => entry.user_id === authorId && (!entry.expires_at || Date.parse(entry.expires_at) > Date.now()))) {
+						send(response, 400, { code: 'P0001', message: 'BANNED' });
+						return;
+					}
 					const row: MockTimestamp = {
 						id: randomUUID(),
 						fight_id: String(item.fight_id ?? ''),
@@ -1971,8 +1995,10 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 
 	return {
 		state,
+		expireSessions: () => sessions.clear(),
 		close: () =>
 			new Promise<void>((resolve, reject) => {
+				server.closeAllConnections?.();
 				server.close((error) => (error ? reject(error) : resolve()));
 			})
 	};

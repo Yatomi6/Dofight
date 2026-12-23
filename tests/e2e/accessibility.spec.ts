@@ -26,6 +26,8 @@ const pagesToAudit = [
 	'/cgu',
 	'/confidentialite',
 	'/mentions-legales',
+	'/regles-records',
+	'/retrait-contenu',
 	'/page-introuvable'
 ];
 
@@ -88,6 +90,33 @@ test.describe('audit d’accessibilité automatisé', () => {
 		await page.emulateMedia({ colorScheme: 'light' });
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 		await expect(page.locator('.theme-icon-moon')).toBeVisible();
+	});
+
+	test('le focus clavier reste visible sur les contrôles', async ({ page }) => {
+		await page.goto('/combats');
+		const search = page.getByRole('combobox', { name: 'Recherche' });
+		await search.focus();
+		const outline = await search.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) };
+		});
+		expect(outline.style).not.toBe('none');
+		expect(outline.width).toBeGreaterThanOrEqual(2);
+	});
+
+	test('la réduction des animations est respectée', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.goto('/guides');
+		expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+		const slow = await page.evaluate(
+			() =>
+				[...document.querySelectorAll('*')].filter((element) => {
+					const style = getComputedStyle(element);
+					const longest = (value: string) => Math.max(...value.split(',').map((entry) => Number.parseFloat(entry) || 0));
+					return longest(style.transitionDuration) > 0.05 || longest(style.animationDuration) > 0.05;
+				}).length
+		);
+		expect(slow).toBe(0);
 	});
 
 	test('la navigation principale est nommée et marque la page courante', async ({ page }) => {
