@@ -1,6 +1,6 @@
 # Parcours et règles métier
 
-**[Phase B en préproduction](FIABILITE.md)** · Le brouillon est propre au compte et expire après sept jours. La publication prépare les fichiers avant la transaction SQL.
+**[Phase B en production](FIABILITE.md)** · Le brouillon est propre au compte et expire après sept jours. La publication prépare les fichiers avant la transaction SQL.
 
 ## Types de combats publics (feature flag)
 

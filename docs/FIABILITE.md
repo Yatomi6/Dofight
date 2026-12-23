@@ -2,7 +2,14 @@
 
 ## Périmètre au 23 décembre 2026
 
-Les migrations `20261222000000_fiabilite.sql`, `20261222000100_reprise.sql` et `20261222000200_garanties_phase_b.sql` sont appliquées en préproduction. Les migrations de phase C `20261222000300_confiance_moderation.sql` et `20261222000400_confiance_corrections.sql` y ont été appliquées et auditées le 22 décembre 2026 (audit SQL sans anomalie), sans déploiement en production. Le stockage de préproduction est privé. Le passage en production est une opération distincte : appliquer les migrations B puis C dans l’ordre avant de déployer le code correspondant. Les contrats PostgreSQL locaux (`npm run test:db`) appliquent ces cinq migrations sur une base neuve et contrôlent les garanties décrites ci-dessous. La branche `feat/phase-d` a aligné ce document sur le rôle de modérateur de la phase C et ajouté les parcours automatisés de la bêta (voir `docs/BETA.md`).
+Le 23 décembre 2026, les cinq migrations `20261222000000` à `20261222000400` déjà présentes en préproduction ont été appliquées dans l’ordre en production sous maintenance, avec rechargement de PostgREST. Le déploiement `de0f909` de la PR nº 21 accompagne le passage des captures au stockage privé. Les contrats PostgreSQL locaux (`npm run test:db`) appliquent ces cinq migrations sur une base neuve et contrôlent les garanties décrites ci-dessous. La branche `feat/phase-d` a aligné ce document sur le rôle de modérateur de la phase C et ajouté les parcours automatisés de la bêta (voir `docs/BETA.md`).
+
+### Contrôles de livraison du 23 décembre 2026
+
+- La CI de la révision `2f980c2` a validé 229 tests unitaires et serveur, 26 contrats PostgreSQL et 119 tests Playwright. La préproduction `5b986ce` utilise le même code applicatif. La révision suivante a isolé les ports des tests et mis à jour les documents.
+- Les sauvegardes chiffrées avant et après intervention ont été vérifiées et restaurées sur des clusters locaux jetables. Le registre de production contient les cinq nouvelles versions et reste incomplet pour les versions antérieures. Les rapports de sécurité concordent avec la préproduction. L’inventaire des captures ne signale aucun écart.
+- Après propagation, les deux anciennes URL publiques ont renvoyé HTTP 400. Les deux lectures par Dofight ont renvoyé HTTP 200 avec `private, no-store`. Les limites de taille et les formats acceptés sont inchangés. La maintenance est levée. La santé de la base, la recherche et les pages publiques ont été vérifiées en lecture seule.
+- Avant la bêta, confirmer les sessions Discord sur deux appareils, la rotation des accès et le relais des alertes. Les validations humaines de confiance et d’accessibilité restent suivies dans la feuille de route.
 
 ## Publication et reprise
 
@@ -63,6 +70,6 @@ Objectif de prise en charge proposé de 30 minutes pendant les périodes surveil
 ## Ordre de bascule
 
 1. Vérifier la copie récente et sa restauration. Installer les scripts de sauvegarde revus avec la CLI Supabase sur le poste opérateur. Confirmer que la session S3 peut lister aussi les fichiers masqués. Ne transférer aucun accès privilégié au site.
-2. Passer en maintenance A4. Appliquer les trois migrations dans l’ordre et recharger PostgREST. Vérifier que le rapport est vide. Déployer la version validée avec la route de lecture des captures.
+2. Passer en maintenance A4. Appliquer les trois migrations B puis les deux migrations C dans l’ordre et recharger PostgREST. Vérifier que le rapport est vide. Déployer la version validée avec la route de lecture des captures.
 3. La sonde de santé renverra 503 tant que le bucket reste public. Désactiver le mode public du bucket via l’API Storage ou le tableau de bord Supabase en préservant les restrictions MIME et taille. Attendre la propagation. Vérifier l’ancienne URL sans session et le chargement via le site. Ne pas annoncer de délai de purge CDN avant mesure. Les copies déjà téléchargées ne sont pas révocables.
 4. Vérifier la santé, la recherche et la sauvegarde complète, puis lever la maintenance. En cas d’incident maintenir le stockage privé, suspendre les captures et corriger en avant. Une ancienne version utilisant les URL publiques ne peut pas afficher le bucket privé.
