@@ -4,6 +4,8 @@
 
 **Phase C — 22 décembre 2026 · branche `feat/phase-c`** : implémentée, testée localement et migration appliquée sur la préproduction (`wcdldapphstxvqbctgni`). **Non déployée en production.** Les confirmations humaines restantes sont signalées dans les cases non cochées et dans [DROITS.md](docs/DROITS.md).
 
+**Phase D — 23 décembre 2026 · branche `feat/phase-d`** : préparation de la bêta accompagnée (229 tests unitaires/serveur, 26 contrats PostgreSQL, 115 tests navigateur dont Firefox et WebKit configuré en CI). Parcours automatisés multi-comptes (authentification, communauté, modération, sanctions, suppression et réinscription), matrice de tailles d’écran et compatibilité Firefox/WebKit (CI), compléments d’accessibilité (contrastes vérifiés par axe, focus, Échap, réduction des animations, zoom 200 %), corrections d’affichage mobile sur `/publier` et `/statistiques`, et document [BETA.md](docs/BETA.md) prêt à l’emploi. **Non déployée en production.** Les essais réels Discord, sur appareils physiques et avec lecteurs d’écran restent à effectuer : les cases correspondantes restent décochées.
+
 Dofight est déjà accessible sur [dofight.vercel.app](https://dofight.vercel.app). L’objectif est de pouvoir inviter largement la communauté DOFUS, protéger les contributions et garantir que les joueurs trouvent des combats utiles. La diffusion publicitaire fait l’objet d’une décision séparée.
 
 **Commencer par A1, A2 et A3.** Isoler les essais, vérifier la récupération des accès et restaurer une sauvegarde avant de modifier les procédures de suppression. En parallèle, préparer les autorisations et recruter les premiers auteurs.
@@ -36,7 +38,7 @@ Le calendrier est indicatif. Prévoir environ 5 à 10 jours de travail technique
 - [x] Accueil, bibliothèque filtrable, comptes Discord, publication, captures, guides, profils, badges et administration disponibles.
 - [x] Pages À propos, Soutenir, guide d’analyse, CGU, mentions légales et confidentialité présentes. Contact public renseigné.
 - [x] RLS, RPC de publication, contrôles serveur, CSP, journal d’administration et surveillance périodique en place.
-- [x] Dernière vérification locale de l’interface réussie avec 227 tests unitaires et serveur, 25 tests PostgreSQL et 92 tests navigateur (phase C, 22 décembre 2026). Les parcours connectés automatisés utilisent un service simulé.
+- [x] Dernière vérification locale de l’interface réussie avec 229 tests unitaires et serveur, 26 tests PostgreSQL et 115 tests navigateur (phase D, 23 décembre 2026 ; Chromium, mobile tactile et Firefox en local, WebKit en CI). Les parcours connectés automatisés utilisent un service simulé ; aucun essai Discord réel ni appareil physique n’est inclus.
 - [x] Restauration PostgreSQL locale documentée le 20 décembre. La récupération complète de Supabase Auth et des fichiers reste à démontrer.
 - [x] Compte AdSense créé, site déclaré, identifiant éditeur configuré, balise et fichier `/ads.txt` servis. Diffusion désactivée.
 
@@ -260,6 +262,8 @@ Statut du 22 décembre 2026 : **implémentée et testée** (branche `feat/phase-
 
 **Validation.** Cocher après un parcours complet et un parcours interrompu avec reprise. Consigner appareil, navigateur, révision, résultat et référence de toute anomalie.
 
+**Avancement automatisé au 23 décembre 2026 (branche `feat/phase-d`).** `tests/e2e/phase-d.spec.ts` couvre dans deux contextes navigateur indépendants : connexion depuis un lien profond et retour sur la fiche, CGU obligatoires, refus et annulation Discord, fournisseur indisponible (503), session expirée puis reprise, déconnexion ; publication et interactions communautaires par un second membre (favori, suivi, filtre enregistré, propositions de timecode acceptées/refusées, signalement), rôle modérateur restreint, masquage/rétablissement vérifiés depuis l’autre session, suspension visible dans la session du membre puis levée, suppression du compte et révocation de la seule session concernée, réinscription isolée. Les parcours de publication, captures, brouillon, réseau dégradé et suppression complète restent couverts par `authenticated-journeys.spec.ts` avec le service simulé. **Aucun essai Discord réel n’est encore consigné** : voir le protocole dans [BETA.md](docs/BETA.md) et les prérequis de préproduction.
+
 - [ ] Parcours réels validés par les deux membres et le responsable de modération.
 
 ### D2 · P0 · Vérifier les appareils et les connexions lentes
@@ -278,6 +282,8 @@ Statut du 22 décembre 2026 : **implémentée et testée** (branche `feat/phase-
 - [ ] Vérifier sur les deux téléphones l’accueil, les filtres cumulés, la pagination, la galerie, les timecodes, le profil, le formulaire, la modification et la suppression. Refaire les écrans critiques en thèmes clair et sombre.
 - [ ] Contrôler débordements, cibles tactiles, clavier virtuel, maintien de la saisie et retour à la position précédente. Rejouer les anomalies après correction.
 
+**Avancement automatisé au 23 décembre 2026 (branche `feat/phase-d`).** `responsive.spec.ts` vérifie l’absence de débordement à 320, 360, 375, 390, 412, 768, 1024 et 1440 px sur les pages clés, sur toutes les pages publiques à 320, 768 et 1440 px, en paysage et à l’équivalent de 200 % de zoom. `cross-browser.spec.ts` s’exécute sous Chromium, Firefox et WebKit (CI) sur les pages publiques, axe, clavier, Échap et retour du focus. Défauts corrigés : formulaire de publication qui débordait sous 700 px (champs empilés, champs de durée qui reviennent à la ligne), grille de statistiques qui débordait à 320 px, Échap dans la recherche qui ne fermait pas la liste sous Firefox (`preventDefault`). L’émulation ne remplace pas les essais physiques ci-dessous.
+
 **Validation.** Aucun blocage d’authentification, de consultation ou de publication sur les parcours prioritaires. Documenter les appareils non couverts et les solutions de repli.
 
 ### D3 · P1 · Compléter l’accessibilité manuelle
@@ -287,6 +293,8 @@ Statut du 22 décembre 2026 : **implémentée et testée** (branche `feat/phase-
 - [ ] Parcourir la recherche, les filtres, les dialogues, la galerie et la publication sans souris. Vérifier ordre du focus, focus visible, fermeture avec Échap et retour au déclencheur.
 - [ ] Avec VoiceOver et TalkBack ou NVDA, contrôler les titres, libellés, erreurs, mises à jour des résultats, notifications, badges et alternatives des images. Les décorations doivent rester silencieuses.
 - [ ] Tester zoom 200 %, réduction des animations, thèmes, survol, erreur et états désactivés. Vérifier que les couleurs ne portent jamais seules le sens. Compléter les tests axe et visuels.
+
+**Avancement automatisé au 23 décembre 2026 (branche `feat/phase-d`).** `accessibility.spec.ts` couvre en plus `/regles-records` et `/retrait-contenu`, le focus clavier visible, et la réduction des animations (`prefers-reduced-motion`, règle CSS globale ajoutée dans `base.css`). Le zoom 200 % est couvert par `responsive.spec.ts` (640 px logiques). La combobox et le menu des tris ferment avec Échap et rendent le focus ; aucun dialogue modal personnalisé n’existe dans l’application (les panneaux sont des `details`/`summary` natifs). **Les essais VoiceOver, TalkBack et NVDA restent entièrement manuels** : voir la checklist de [BETA.md](docs/BETA.md).
 
 **Validation.** Un joueur peut chercher et partager un combat au clavier et comprendre un échec au lecteur d’écran. Traiter tout blocage du parcours principal en P0.
 
@@ -298,6 +306,8 @@ Statut du 22 décembre 2026 : **implémentée et testée** (branche `feat/phase-
 - [ ] Donner trois missions sans démonstration préalable. Trouver un combat adapté à son équipe, publier une stratégie puis retrouver et corriger sa publication. Observer où le joueur hésite ou abandonne.
 - [ ] Recueillir les retours avec URL, appareil, étapes, résultat attendu et observé. Demander des captures expurgées. Classer chaque retour par gravité et fréquence puis attribuer sa correction.
 - [ ] Refaire les scénarios corrigés avec les participants. Recueillir leur accord avant toute réutilisation de leur contenu. Garder les données fictives en préproduction.
+
+**Préparation livrée le 23 décembre 2026 (branche `feat/phase-d`).** [BETA.md](docs/BETA.md) contient les objectifs, prérequis, profils, organisation de la modération, instructions de connexion, trois missions, scénarios, checklist appareils, procédure et fiche de retour, classification, suivi, message d’invitation Discord, questionnaire court, grille par appareil, protocole Discord réel et checklist GO / NO GO. Aucun message n’a été envoyé et aucun participant n’a été contacté.
 
 **Validation.** Les missions sont réalisables sans assistance. Aucun problème ouvert de perte de données, confidentialité, accès indu ou blocage du parcours principal.
 

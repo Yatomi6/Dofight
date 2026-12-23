@@ -43,12 +43,12 @@ npm run build
 npm run test:unit
 npm run test:coverage
 npm run test:db    # contrat PostgreSQL réel (PostgreSQL requis, base jetable)
-npm run test:e2e   # installer Chromium une fois : npx playwright install chromium
+npm run test:e2e   # installer les navigateurs une fois : npx playwright install chromium firefox webkit
 npm run audit:deps
 npm test           # unit puis e2e
 ```
 
-`check` vérifie les types et les composants Svelte, `lint` lance ESLint et `format:check` vérifie le formatage Prettier, `build` génère l’application de production pour Vercel, `test:unit` et `test:coverage` lancent Vitest (avec couverture V8 et seuils bloquants), `test:db` applique les migrations et vérifie RLS, triggers et RPC sur PostgreSQL réel, `test:e2e` lance Playwright (parcours critiques, accessibilité axe, SEO, mobile tactile, tests visuels, performance/CLS) sans jamais toucher la base de production et `audit:deps` contrôle toutes les dépendances (production et développement). Détails et checklist des tests sur de vrais téléphones : [`docs/QUALITE.md`](docs/QUALITE.md).
+`check` vérifie les types et les composants Svelte, `lint` lance ESLint et `format:check` vérifie le formatage Prettier, `build` génère l’application de production pour Vercel, `test:unit` et `test:coverage` lancent Vitest (avec couverture V8 et seuils bloquants), `test:db` applique les migrations et vérifie RLS, triggers et RPC sur PostgreSQL réel, `test:e2e` lance Playwright sous Chromium et mobile tactile, avec des parcours dédiés sous Firefox et WebKit (compatibilité, accessibilité, clavier) (parcours critiques, accessibilité axe, SEO, mobile tactile, tests visuels, performance/CLS) sans jamais toucher la base de production et `audit:deps` contrôle toutes les dépendances (production et développement). Détails et checklist des tests sur de vrais téléphones : [`docs/QUALITE.md`](docs/QUALITE.md).
 
 ## Supabase et sécurité
 
@@ -76,6 +76,7 @@ La création de compte et la connexion passent uniquement par Discord OAuth (Sup
 - [`docs/LEGAL.md`](docs/LEGAL.md) — pages légales et données personnelles.
 - [`docs/DROITS.md`](docs/DROITS.md) — registre des contenus, sources, droits et confirmations humaines en attente.
 - [`docs/QUALITE.md`](docs/QUALITE.md) — tests automatisés, audit d'accessibilité, SEO/partage et checklist des tests sur de vrais téléphones.
+- [`docs/BETA.md`](docs/BETA.md) — préparation de la bêta accompagnée : missions, scénarios, checklist appareils, protocole Discord réel et décision GO / NO GO.
 - [`docs/TRAVAILLER.md`](docs/TRAVAILLER.md) — comment travailler : cycle, migrations, règles d'architecture, vérifications.
 - [`TODO.md`](TODO.md) — liste des travaux restants.
 
