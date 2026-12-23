@@ -22,11 +22,12 @@ jobs:
         run: |
           set -euo pipefail
           body="$(curl --fail --silent --show-error --max-time 20 https://dofight.vercel.app/api/health)"
-          echo "$body"
+          # Ne jamais journaliser le corps en cas de réponse inattendue.
           printf '%s' "$body" | grep -q '"ok":true'
           printf '%s' "$body" | grep -q '"database":"ok"'
+          curl --fail --silent --show-error --max-time 10 'https://dofight.vercel.app/api/combats/search?q=donjon' | jq -e '(.fights|type)=="array" and (.total|type)=="number"' >/dev/null
           for path in / /combats /soutenir; do
-            code="$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "https://dofight.vercel.app$path")"
+            code="$(curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code} %{time_total}' "https://dofight.vercel.app$path")"
             echo "$path -> $code"
-            test "$code" = "200"
+            test "${code%% *}" = "200"
           done

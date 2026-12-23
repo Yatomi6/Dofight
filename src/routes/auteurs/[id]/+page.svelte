@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { externalDomain } from '#lib/externalLink.js';
 	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { page } from '$app/state';
 	import AuthorAvatar from '#lib/components/AuthorAvatar.svelte';
@@ -10,6 +11,7 @@
 	import { badgeDescription, badgeKind, badgeLabel } from '#lib/badges.js';
 	import { formatDuration } from '#lib/catalogue.js';
 	import { loginHref } from '#lib/navigation.js';
+	import { REPORT_REASONS } from '#lib/reports.js';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let summary = $derived(data.summary);
@@ -42,7 +44,9 @@
 			{#if data.author.links.length}
 				<ul class="profile-links" aria-label="Liens du profil">
 					{#each data.author.links as link, index (index)}
-						<li><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a></li>
+						<li>
+							{#if externalDomain(link.url)}<a href={link.url} target="_blank" rel="noopener noreferrer ugc nofollow">{link.label} · {externalDomain(link.url)} ↗</a>{:else}Lien indisponible{/if}
+						</li>
 					{/each}
 				</ul>
 			{/if}
@@ -99,7 +103,7 @@
 		<div>
 			<h2 id="author-dungeon-badges-title"><GameIcon name="crown" size={28} />Badges de donjon</h2>
 			<p class="field-hint">
-				Records actuels des donjons remportés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />.
+				Records actuels des donjons remportés par <AuthorLink name={data.author.name} avatarUrl={data.author.avatarUrl} size="xs" />. <a class="muted-link" href="/regles-records">Règles des records</a>.
 			</p>
 		</div>
 		<span class="sample">{data.dungeonBadgeCount} badge{plural(data.dungeonBadgeCount)}</span>
@@ -147,4 +151,28 @@
 	{:else}
 		<div class="empty">Aucune publication pour cet auteur.</div>
 	{/if}
+</section>
+
+<section class="panel report-panel">
+	<details>
+		<summary>Signaler ce profil</summary>
+		{#if data.loggedIn}
+			<form class="publish-form" method="POST" action="?/report">
+				<fieldset class="report-reasons">
+					<legend>Motifs (plusieurs possibles)</legend>
+					{#each REPORT_REASONS as option (option.value)}
+						<label class="checkbox-row">
+							<input type="checkbox" name="reasons" value={option.value} />{option.label}
+						</label>
+					{/each}
+				</fieldset>
+				<label>
+					Message (facultatif)<textarea name="message" rows="3" maxlength="1000" placeholder="Explique brièvement le problème."></textarea>
+				</label>
+				<button class="secondary" type="submit">Envoyer le signalement</button>
+			</form>
+		{:else}
+			<p><a class="muted-link" href={loginUrl}>Connecte-toi</a> pour signaler ce profil.</p>
+		{/if}
+	</details>
 </section>

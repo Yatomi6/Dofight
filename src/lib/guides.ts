@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isSafeHttpUrl } from './profile.js';
+import { externalDomain } from './externalLink.js';
 
 export const GUIDE_TITLE_MAX = 120;
 export const GUIDE_BODY_MAX = 2000;
@@ -48,8 +49,8 @@ export const guideEntryFormSchema = z
 				});
 			}
 			if (data.url) ctx.addIssue({ code: 'custom', path: ['url'], message: 'Un conseil ne peut pas contenir de lien externe.' });
-		} else if (!data.url || !isSafeHttpUrl(data.url)) {
-			ctx.addIssue({ code: 'custom', path: ['url'], message: 'Indique une URL http(s) valide, sans espaces.' });
+		} else if (!data.url || !isSafeHttpUrl(data.url) || externalDomain(data.url) === '') {
+			ctx.addIssue({ code: 'custom', path: ['url'], message: 'Indique une URL http(s) valide, sans espace ni domaine raccourci.' });
 		}
 	});
 

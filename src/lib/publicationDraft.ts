@@ -89,3 +89,28 @@ export function serializeDraft(state: { encounterId: string; description: string
 		achievements: state.achievements
 	});
 }
+
+const draftPrefix = 'dofight-draft:v2:';
+export const draftKey = (owner: string) => draftPrefix + owner;
+export const draftSession = 'dofight-active-owner';
+export function readOwnedDraft(storage: Storage, owner: string) {
+	const key = draftKey(owner);
+	const raw = storage.getItem(key);
+	if (!raw) return null;
+	try {
+		const value = JSON.parse(raw);
+		if (typeof value?.expires === 'number' && value.expires > Date.now() && typeof value.payload === 'string') return value.payload;
+	} catch {
+		/* Brouillon illisible. */
+	}
+	storage.removeItem(key);
+	return null;
+}
+export function syncDraftOwner(storage: Storage, owner: string) {
+	storage.setItem(draftSession, owner);
+	for (let i = storage.length - 1; i >= 0; i--) {
+		const key = storage.key(i);
+		if (key?.startsWith('dofight-draft') && (!owner || key !== draftKey(owner))) storage.removeItem(key);
+	}
+	if (owner) readOwnedDraft(storage, owner);
+}

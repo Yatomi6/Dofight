@@ -119,7 +119,7 @@
 .admin-row { border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .admin-row-main { flex: 1 1 260px; min-width: 0; display: grid; gap: 4px; font-size: 13px; }
 .admin-row-main strong { font-size: 14px; }
-.admin-row-main span, .admin-meta { color: var(--muted); font-size: 12px; }
+.admin-row-main span:not(.status-pill), .admin-meta { color: var(--muted); font-size: 12px; }
 .admin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .admin-row-actions form { display: flex; gap: 6px; align-items: center; }
 .admin-row-actions input, .admin-row-actions select { width: auto; padding: 8px 10px; font-size: 12.5px; }
@@ -320,7 +320,8 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .stat-card { border: 1px solid var(--line); background: var(--surface); border-radius: 11px; padding: 18px 20px; display: grid; gap: 6px; }
 .stat-card span { color: var(--muted); font-size: 12px; }
 .stat-card strong { font-size: 26px; letter-spacing: -.6px; }
-.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; align-items: start; }
+.stats-grid > * { min-width: 0; }
 .stat-list { display: grid; gap: 4px; margin-top: 6px; }
 .stat-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(70px, .8fr) 86px 104px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .stat-row:last-child { border-bottom: 0; }
@@ -348,7 +349,7 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .stats-table .bar-label { gap: 8px; }
 .stats-table .bar-label img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
 @media (max-width: 900px) {
-	.stats-grid { grid-template-columns: 1fr; }
+	.stats-grid { grid-template-columns: minmax(0, 1fr); }
 	.author-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 650px) {
@@ -710,4 +711,31 @@ h2:not(.filter-label) > .game-icon, .stat-card .game-icon, .guide-reading .game-
 @media (max-width: 360px) {
  .header-action .game-icon { display: none; }
  nav .game-icon { width: 19px; height: 19px; }
+}
+
+/* Phase C : modération, CGU, lecteur vidéo à façade et retrait de contenu */
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.video-player { display: grid; gap: 8px; }
+.video-facade { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-subtle); }
+.video-facade-icon { display: flex; align-items: center; }
+.video-facade-copy { display: grid; gap: 6px; }
+.video-facade-copy p { margin: 0; }
+.video-facade-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.video-player-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.legal-acceptance { margin: 18px 0; }
+.legal-acceptance form { display: grid; gap: 10px; margin-top: 10px; justify-items: start; }
+.legal-panel table { display: block; width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; overflow-x: auto; }
+.legal-panel th, .legal-panel td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; color: var(--muted); line-height: 1.6; }
+.legal-panel th { color: var(--text); }
+.guide-entry-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.guide-report summary { cursor: pointer; color: var(--green); font-size: 12px; font-weight: 600; }
+.guide-report[open] { flex-basis: 100%; }
+.guide-report form { display: grid; gap: 8px; margin-top: 8px; }
+.sanction-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.sanction-item { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+.sanction-item strong { color: var(--text); }
+.sanction-item.active { border-color: var(--danger-line); background: var(--surface-subtle); }
+@media (max-width: 650px) {
+	.form-grid { grid-template-columns: 1fr; }
+	.video-facade { padding: 14px; }
 }

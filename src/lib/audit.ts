@@ -1,7 +1,15 @@
 const ACTION_LABELS: Record<string, string> = {
 	INSERT: 'Création',
 	UPDATE: 'Modification',
-	DELETE: 'Suppression'
+	DELETE: 'Suppression',
+	MODERATE_WARNING: 'Avertissement de modération',
+	MODERATE_SUSPEND: 'Suspension temporaire',
+	BAN_USER: 'Bannissement définitif',
+	MODERATE_LIFT: 'Levée de sanction',
+	MODERATE_HIDE: 'Masquage de publication',
+	MODERATE_RESTORE: 'Restauration de publication',
+	MODERATE_CAPTURE: 'Retrait de capture',
+	MODERATE_PROFILE: 'Modération de profil'
 };
 
 const TABLE_LABELS: Record<string, string> = {
@@ -15,6 +23,11 @@ const TABLE_LABELS: Record<string, string> = {
 	profiles: 'Profils',
 	banned_users: 'Suspensions',
 	admin_users: 'Administrateurs',
+	moderator_users: 'Modérateurs',
+	user_sanctions: 'Sanctions',
+	removal_requests: 'Demandes de retrait',
+	terms_acceptances: 'Acceptations des CGU',
+	capture_moderation: 'Captures retirées',
 	guide_entries: 'Contributions aux guides',
 	fight_timestamps: 'Timecodes',
 	saved_filters: 'Filtres enregistrés',
@@ -66,6 +79,21 @@ const FIELD_LABELS: Record<string, string> = {
 	follower_id: 'Abonné',
 	user_id: 'Compte',
 	ban_reason: 'Motif de suspension',
+	target_label: 'Libellé de la cible',
+	target_url: 'Lien de la cible',
+	requester_name: 'Demandeur',
+	requester_email: 'E-mail du demandeur',
+	handled_at: 'Traitée le',
+	handled_by: 'Traitée par',
+	handling_note: 'Note de traitement',
+	expires_at: 'Expire le',
+	issued_at: 'Émise le',
+	issued_by: 'Émise par',
+	lifted_at: 'Levée le',
+	lifted_by: 'Levée par',
+	lift_reason: 'Motif de levée',
+	version: 'Version acceptée',
+	accepted_at: 'Acceptée le',
 	global_message: 'Message global',
 	maintenance_mode: 'Mode de maintenance',
 	suspend_signups: 'Inscriptions suspendues',
@@ -141,7 +169,7 @@ export type AuditLookups = {
 
 export function auditRowLabel(tableName: string, rowId: string, lookups: AuditLookups): string {
 	if (!rowId) return '';
-	if (tableName === 'profiles' || tableName === 'banned_users' || tableName === 'admin_users') return lookups.users.get(rowId) ?? formatAuditReference(rowId);
+	if (tableName === 'profiles' || tableName === 'banned_users' || tableName === 'admin_users' || tableName === 'moderator_users' || tableName === 'user_sanctions') return lookups.users.get(rowId) ?? formatAuditReference(rowId);
 	if (tableName === 'fights') return lookups.publications.get(rowId) ?? formatAuditReference(rowId);
 	return lookups.references.get(tableName)?.get(rowId) ?? formatAuditReference(rowId);
 }

@@ -6,7 +6,8 @@ import { attachFightBadges, getAllDungeonBadges, resetAllDungeonBadgesCache } fr
 import { listFavoriteFights } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
 import { countUnreadNotifications, listFollowedAuthors, listUserNotifications } from '#lib/server/follows.js';
-import { isAdmin } from '#lib/server/admin.js';
+import { getStaffRole } from '#lib/server/admin.js';
+import { sanctionKindLabel } from '#lib/moderation.js';
 import { scopeBlockMessage, writeBlockMessageFromError } from '#lib/server/siteSettings.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -46,6 +47,15 @@ const guideContributionRowSchema = z.object({
 	url: z.string().nullable().optional(),
 	created_at: z.string()
 });
+const sanctionRowSchema = z.object({
+	id: z.string(),
+	kind: z.enum(['warning', 'suspension']),
+	reason: z.string(),
+	issued_at: z.string(),
+	expires_at: z.string().nullable().optional(),
+	lifted_at: z.string().nullable().optional(),
+	lift_reason: z.string().nullable().optional()
+});
 const guideTargetMeta = {
 	dungeon: { label: 'Donjon', path: '/donjons/' },
 	class: { label: 'Classe', path: '/classes/' },
@@ -55,17 +65,41 @@ const guideTargetMeta = {
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = await locals.getUser();
 	if (!user || !locals.supabase) redirect(303, '/connexion');
-	const [profile, publications, ban, favoriteRows, guideContributionRows] = await Promise.all([
+	const [pending, profile, publications, ban, favoriteRows, guideContributionRows, sanctionRows] = await Promise.all([
+		locals.supabase.from('account_removals').select('requested_at').eq('user_id', user.id).maybeSingle(),
 		locals.supabase.from('profiles').select('display_name,avatar_url,bio,links').eq('id', user.id).maybeSingle(),
 		locals.supabase.from('fights').select('id,turns,duration_seconds,game_version,created_at,published,encounters(title,kind,level,bosses(name,image))').eq('author_id', user.id).order('created_at', { ascending: false }),
-		locals.supabase.from('banned_users').select('reason').eq('user_id', user.id).maybeSingle(),
+		locals.supabase.from('banned_users').select('reason,expires_at').eq('user_id', user.id).maybeSingle(),
 		listUserFavoriteRows(locals.supabase, user.id),
-		locals.supabase.from('guide_entries').select('id,target_type,target_id,kind,title,url,created_at').eq('author_id', user.id).order('created_at', { ascending: false }).order('id', { ascending: true })
+		locals.supabase.from('guide_entries').select('id,target_type,target_id,kind,title,url,created_at').eq('author_id', user.id).order('created_at', { ascending: false }).order('id', { ascending: true }),
+		locals.supabase.from('user_sanctions').select('id,kind,reason,issued_at,expires_at,lifted_at,lift_reason').eq('user_id', user.id).order('issued_at', { ascending: false }).limit(50)
 	]);
-	if (profile.error) error(503, 'Le profil est temporairement indisponible.');
+	if (pending.error || profile.error) error(503, 'Le profil est temporairement indisponible.');
 	if (publications.error) error(503, 'Tes publications sont temporairement indisponibles.');
 	if (ban.error) error(503, 'Ton compte est temporairement indisponible.');
 	if (guideContributionRows.error) error(503, 'Tes contributions aux guides sont temporairement indisponibles.');
+	if (sanctionRows.error) error(503, 'Ton historique de modération est temporairement indisponible.');
+	const parsedSanctions = z.array(sanctionRowSchema).safeParse(sanctionRows.data ?? []);
+	if (!parsedSanctions.success) error(503, 'Ton historique de modération est temporairement indisponible.');
+	const now = Date.now();
+	const sanctionList = parsedSanctions.data.map((row) => {
+		const expiresAt = row.expires_at ?? null;
+		const liftedAt = row.lifted_at ?? null;
+		const active = row.kind === 'suspension' && !liftedAt && expiresAt !== null && Date.parse(expiresAt) > now;
+		return {
+			id: row.id,
+			kind: row.kind,
+			kindLabel: sanctionKindLabel(row.kind),
+			reason: row.reason,
+			issuedAt: row.issued_at,
+			expiresAt,
+			liftedAt,
+			liftReason: row.lift_reason ?? '',
+			active
+		};
+	});
+	const banRow = ban.data as { reason?: string | null; expires_at?: string | null } | null;
+	const banActive = Boolean(banRow && (!banRow.expires_at || Date.parse(banRow.expires_at) > now));
 	const parsedProfile = profileRowSchema.safeParse(profile.data ?? {});
 	const parsedPublications = z.array(accountFightRowSchema).safeParse(publications.data ?? []);
 	const parsedGuideContributions = z.array(guideContributionRowSchema).safeParse(guideContributionRows.data ?? []);
@@ -113,14 +147,18 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const publicationsWithBadges = attachFightBadges(fights, allBadges);
 	const favoriteFights = attachFightBadges(favorites, allBadges);
 	return {
+		deletionPending: Boolean(pending.data),
 		userId: user.id,
 		hasProfile: Boolean(profile.data),
 		displayName: profileData.display_name ?? suggestedDisplayNameFromDiscord(user),
 		avatarUrl: profileData.avatar_url ?? discordAvatarUrlFromUser(user),
 		bio: profileData.bio ?? '',
 		links: parseProfileLinks(profileData.links),
-		admin: await isAdmin(locals),
-		banned: ban.data ? String(ban.data.reason ?? '') : null,
+		staffRole: await getStaffRole(locals),
+		admin: (await getStaffRole(locals)) === 'admin',
+		banned: banActive ? String(banRow?.reason ?? '') : null,
+		banExpiresAt: banActive ? (banRow?.expires_at ?? null) : null,
+		sanctions: sanctionList,
 		publications: publicationsWithBadges,
 		favorites: favoriteFights,
 		favoriteCount: favoriteFights.length,
@@ -212,12 +250,14 @@ export const actions: Actions = {
 		if (!user || !locals.supabase) redirect(303, '/connexion');
 		const parsed = z.object({ id: fightIdSchema }).safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { message: 'Publication invalide.' });
-		const { data: owned } = await locals.supabase.from('fights').select('id').eq('id', parsed.data.id).eq('author_id', user.id).maybeSingle();
+		const { data: owned, error: lookupFailure } = await locals.supabase.from('fights').select('id').eq('id', parsed.data.id).eq('author_id', user.id).maybeSingle();
+		if (lookupFailure) return fail(503, { message: 'Impossible de vérifier la publication.' });
 		const paths = owned ? await listFightScreenshotPaths(locals.supabase, [parsed.data.id]) : [];
-		const { error } = await locals.supabase.from('fights').delete().eq('id', parsed.data.id).eq('author_id', user.id);
+		const { data: deleted, error } = await locals.supabase.from('fights').delete().eq('id', parsed.data.id).eq('author_id', user.id).select('id');
 		if (error) return fail(503, { message: writeBlockMessageFromError(error.message) ?? 'Impossible de supprimer la publication. Réessaie plus tard.' });
+		if (!deleted?.length) return fail(404, { message: 'Publication introuvable.' });
 		resetAllDungeonBadgesCache();
-		await removeStoragePaths(locals.supabase, paths);
+		if (!(await removeStoragePaths(locals.supabase, paths))) return fail(503, { message: 'Publication retirée. Nettoyage en attente.' });
 		return { message: 'Publication supprimée.' };
 	},
 	deleteGuideContribution: async ({ locals, request }) => {
@@ -233,20 +273,21 @@ export const actions: Actions = {
 	deleteAccount: async ({ locals, request }) => {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) redirect(303, '/connexion');
-		const parsed = z.object({ confirmation: z.literal('SUPPRIMER') }).safeParse(Object.fromEntries(await request.formData()));
+		const values = Object.fromEntries(await request.formData());
+		const parsed = z.object({ confirmation: z.literal('SUPPRIMER') }).safeParse(values);
 		if (!parsed.success) {
 			return fail(400, { message: 'Écris SUPPRIMER pour confirmer la suppression du compte.' });
 		}
-		const { data: ownedFights } = await locals.supabase.from('fights').select('id').eq('author_id', user.id);
-		const paths = await listFightScreenshotPaths(
-			locals.supabase,
-			(ownedFights ?? []).map((row) => String(row.id))
-		);
-		const { error } = await locals.supabase.rpc('delete_own_account');
-		if (error) return fail(503, { message: 'Impossible de supprimer le compte pour le moment. Réessaie plus tard.' });
+		if (!z.literal(user.id).safeParse(values.owner).success) return fail(409, { message: 'Session modifiée. Recharge la page et vérifie le compte à supprimer.', error: true });
+		const inventory = await locals.supabase.rpc('begin_account_deletion');
+		const paths = z.array(z.string()).safeParse(inventory.data);
+		const pending = () => fail(503, { message: 'Suppression non terminée. Confirme à nouveau pour reprendre le nettoyage.', error: true });
+		if (inventory.error || !paths.success) return pending();
 		resetAllDungeonBadgesCache();
-		await removeStoragePaths(locals.supabase, paths);
-		await locals.supabase.auth.signOut({ scope: 'local' });
+		if (!(await removeStoragePaths(locals.supabase, paths.data))) return pending();
+		const { error } = await locals.supabase.rpc('delete_own_account');
+		if (error) return pending();
+		await locals.supabase.auth.signOut({ scope: 'global' });
 		redirect(303, '/');
 	},
 	logout: async ({ locals }) => {

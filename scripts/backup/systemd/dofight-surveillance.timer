@@ -1,0 +1,7 @@
+[Unit]
+Description=Supervision privée de Dofight
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+[Install]
+WantedBy=timers.target

@@ -5,7 +5,7 @@ import { startMockSupabase, type MockSupabase } from './mock-supabase';
 
 const MOCK_PORT = 54325;
 const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`;
-const APP_PORT = 4175;
+const APP_PORT = 4177;
 const APP_URL = `http://127.0.0.1:${APP_PORT}`;
 
 let mock: MockSupabase;
@@ -20,7 +20,7 @@ test.describe('bibliothèque — bouton Charger plus', () => {
 		env.SUPABASE_PUBLISHABLE_KEY = 'test-anon-key';
 		env.ADSENSE_CMP_CERTIFIED = 'true';
 		let output = '';
-		preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--bypass-lock'], {
+		preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--strictPort', '--bypass-lock'], {
 			cwd: process.cwd(),
 			env,
 			stdio: ['ignore', 'pipe', 'pipe']

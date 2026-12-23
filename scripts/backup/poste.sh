@@ -76,7 +76,8 @@ case "${1:-}" in
 		export PGHOST PGPASSWORD PGPORT=5432 PGUSER="postgres.$ref" PGSSLMODE=require
 		export PGOPTIONS='-c default_transaction_read_only=on' BACKUP_DATABASE_URL=postgres
 		export SUPABASE_STORAGE_S3_ACCESS_KEY_ID="$ref" SUPABASE_STORAGE_S3_SECRET_ACCESS_KEY="$anon"
-		export SUPABASE_STORAGE_S3_SESSION_TOKEN="$anon" SUPABASE_STORAGE_S3_REGION=eu-west-3
+		# La CLI opérateur ne sera utilisée que par storage_aws sur ce poste.
+		export BACKUP_STORAGE_OPERATOR_REF="$ref" SUPABASE_STORAGE_S3_REGION=eu-west-3
 		export SUPABASE_STORAGE_S3_ENDPOINT="https://$ref.storage.supabase.co/storage/v1/s3"
 		bash backup.sh
 		unset PGPASSWORD

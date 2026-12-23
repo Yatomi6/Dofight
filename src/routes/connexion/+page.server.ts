@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_MAX_AGE, OAUTH_NEXT_COOKIE_PATH } from '#lib/auth.js';
+import { OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_MAX_AGE, OAUTH_NEXT_COOKIE_PATH, OAUTH_TERMS_COOKIE } from '#lib/auth.js';
+import { TERMS_UPDATED_LABEL, TERMS_VERSION } from '#lib/legal.js';
 import { safeNextPath } from '#lib/navigation.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -10,7 +11,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		callbackFailed: url.searchParams.has('erreur'),
 		signupsSuspended: Boolean(locals.siteSettings?.suspendSignups),
 		signupBlocked: url.searchParams.has('inscriptions'),
-		next
+		next,
+		termsVersion: TERMS_VERSION,
+		termsUpdatedLabel: TERMS_UPDATED_LABEL
 	};
 };
 
@@ -33,12 +36,14 @@ export const actions: Actions = {
 			maxAge: OAUTH_NEXT_COOKIE_MAX_AGE
 		};
 		cookies.set(OAUTH_NEXT_COOKIE, next, cookieOptions);
+		cookies.set(OAUTH_TERMS_COOKIE, TERMS_VERSION, cookieOptions);
 		const { data, error } = await locals.supabase.auth.signInWithOAuth({
 			provider: 'discord',
 			options: { redirectTo: new URL('/auth/callback', url.origin).href }
 		});
 		if (error || !data?.url) {
 			cookies.delete(OAUTH_NEXT_COOKIE, { path: OAUTH_NEXT_COOKIE_PATH });
+			cookies.delete(OAUTH_TERMS_COOKIE, { path: OAUTH_NEXT_COOKIE_PATH });
 			return fail(503, { message: 'Connexion Discord indisponible pour le moment. Réessaie plus tard.', next });
 		}
 		redirect(303, data.url, { external: true });

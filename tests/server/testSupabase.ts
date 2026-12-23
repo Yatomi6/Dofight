@@ -114,7 +114,7 @@ export function createSupabaseMock(config: FakeSupabaseConfig = {}) {
 		}),
 		remove: vi.fn((paths: string[]) => {
 			removes.push({ bucket, paths });
-			return Promise.resolve(config.storage?.remove ? config.storage.remove(bucket, paths) : { data: [], error: null });
+			return Promise.resolve(config.storage?.remove ? config.storage.remove(bucket, paths) : { data: paths.map((name) => ({ name })), error: null });
 		})
 	}));
 

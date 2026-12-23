@@ -6,6 +6,7 @@ import { attachFightBadges, getAllDungeonBadges } from '#lib/server/badges.js';
 import { listAuthorFights, listDungeonOptions } from '#lib/server/catalogue.js';
 import { firstBossImagesByDungeon } from '#lib/server/gameArt.js';
 import { getFollowState } from '#lib/server/follows.js';
+import { submitReport } from '#lib/server/moderation.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,6 +70,19 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 };
 
 export const actions: Actions = {
+	report: async ({ locals, params, request }) => {
+		if (!uuid.test(params.id)) return fail(404, { message: 'Auteur introuvable.' });
+		const form = await request.formData();
+		const result = await submitReport(locals, {
+			targetType: 'profile',
+			targetId: params.id,
+			reasons: [...new Set(form.getAll('reasons').map((value) => String(value)))],
+			message: String(form.get('message') ?? ''),
+			expectedProfileId: params.id
+		});
+		if (!result.ok) return fail(result.status, { message: result.message });
+		return { message: result.message };
+	},
 	follow: async ({ locals, params }) => {
 		const user = await locals.getUser();
 		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour suivre cet auteur.' });

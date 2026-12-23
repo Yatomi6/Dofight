@@ -46,9 +46,8 @@ describe('supervision des erreurs serveur', () => {
 				timestamp: '2026-12-20T12:00:00.000Z',
 				status: 500,
 				method: 'GET',
-				path: '/combats',
 				routeId: '/combats',
-				message: 'boom @everyone'
+				message: 'Erreur serveur'
 			})
 		);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -57,7 +56,7 @@ describe('supervision des erreurs serveur', () => {
 		expect(init?.method).toBe('POST');
 		expect(init?.headers).toEqual({ 'content-type': 'application/json' });
 		expect(JSON.parse(String(init?.body))).toEqual({
-			content: '[Dofight] 500 GET /combats (/combats) — boom @everyone',
+			content: '[Dofight] 500 GET /combats — Erreur serveur',
 			allowed_mentions: { parse: [] }
 		});
 	});
@@ -85,10 +84,10 @@ describe('supervision des erreurs serveur', () => {
 			throw new Error('hors ligne');
 		});
 		await expect(reportServerError({ status: 500, method: 'POST', path: '/publier', routeId: '/publier', error: new Error('x'.repeat(900)) }, freshOptions({ fetchImpl: fetchMock as unknown as typeof fetch }) as never)).resolves.toBeUndefined();
-		expect(serverErrorMessage(new Error('x'.repeat(900)))).toHaveLength(500);
+		expect(serverErrorMessage(new Error('x'.repeat(900)))).toBe('Erreur serveur');
 		const [, init] = fetchMock.mock.calls[0];
 		expect(JSON.parse(String(init?.body)).content.length).toBeLessThanOrEqual(1900);
-		expect(warn).toHaveBeenCalledWith('Alerte d’erreur non envoyée :', 'hors ligne');
+		expect(warn).toHaveBeenCalledWith('Alerte d’erreur non envoyée :', 'échec réseau');
 	});
 
 	it('signale une réponse webhook non 2xx sans lever', async () => {
@@ -125,4 +124,22 @@ describe('supervision des erreurs serveur', () => {
 		expect(log).toHaveBeenCalledTimes(3);
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
+});
+
+it('regroupe les incidents par opération sans exposer de paramètre ni masquer une panne distincte', async () => {
+	const { incidentOperation } = await import('../../src/lib/server/monitoring.js');
+	const search = new URLSearchParams('/deleteAccount&secret=valeur-privee');
+	const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+	try {
+		const hook = vi.fn(async (_url: unknown, _init: RequestInit) => new Response(null, { status: 204 }));
+		for (const routeId of ['/compte', '/compte', '/publier']) {
+			await reportServerError({ status: 503, method: 'POST', routeId, path: '/prive/valeur-privee', error: new Error('valeur-privee'), operation: incidentOperation(routeId, search, 503) }, { webhookUrl: 'https://test.invalid/', fetchImpl: hook as unknown as typeof fetch });
+		}
+		expect(hook).toHaveBeenCalledTimes(2);
+		expect(JSON.stringify([log.mock.calls, hook.mock.calls])).not.toContain('valeur-privee');
+		expect(incidentOperation('/publier', search, 429)).toBe('quota');
+		expect(incidentOperation('/auth/callback', search, 401)).toBe('connexion');
+	} finally {
+		log.mockRestore();
+	}
 });

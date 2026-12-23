@@ -4,16 +4,12 @@ import { PUBLIC_FIGHT_KINDS } from '#lib/catalogue.js';
 import { MAX_TIMESTAMPS_PER_DAY, MAX_TIMESTAMPS_PER_FIGHT } from '#lib/community.js';
 import { getFight } from '#lib/server/catalogue.js';
 import { getFavoriteState, getFightManagementAccess, listFightScreenshots, listFightTimestamps, removeFightScreenshotRows } from '#lib/server/community.js';
-import { isAdmin } from '#lib/server/admin.js';
+import { removeStoragePaths } from '#lib/server/community.js';
+import { requireStaff, isAdmin, isModerator } from '#lib/server/admin.js';
 import { scopeBlockMessage } from '#lib/server/siteSettings.js';
 import { parseMarkerTimecode } from '#lib/markdown.js';
-import { MAX_REPORTS_PER_DAY, REPORT_REASONS, legacyReportReason, reportReasonValues } from '#lib/reports.js';
+import { moderationErrorMessage, submitReport } from '#lib/server/moderation.js';
 import type { Actions, PageServerLoad } from './$types';
-
-const reportSchema = z.object({
-	reasons: z.array(z.enum(reportReasonValues)).min(1).max(REPORT_REASONS.length),
-	message: z.string().trim().max(1000).default('')
-});
 
 const timestampSchema = z.object({
 	title: z.string().trim().min(1).max(60),
@@ -29,14 +25,16 @@ const fightIdSchema = z
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const [fight, user] = await Promise.all([getFight(locals.supabase, params.id), locals.getUser()]);
 	if (!fight) error(404, 'Combat introuvable');
+	const staff = user && locals.supabase ? await isModerator(locals) : false;
 	const admin = user && locals.supabase ? await isAdmin(locals) : false;
-	const canManageTimestamps = Boolean(user && (admin || fight.author_id === user.id));
+	const canManageTimestamps = Boolean(user && (staff || fight.author_id === user.id));
 	const [screenshots, timestamps, favorite] = await Promise.all([listFightScreenshots(locals.supabase, fight.id), listFightTimestamps(locals.supabase, fight.id, { id: user?.id ?? null, canManage: canManageTimestamps }), getFavoriteState(locals.supabase, fight.id, user?.id ?? null)]);
 	return {
 		fight,
 		loggedIn: Boolean(user),
 		userId: user?.id ?? null,
 		admin,
+		canModerate: staff,
 		canManageTimestamps,
 		screenshots,
 		timestamps,
@@ -47,29 +45,21 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 
 export const actions: Actions = {
 	report: async ({ locals, params, request }) => {
-		const user = await locals.getUser();
-		if (!user || !locals.supabase) return fail(401, { message: 'Connecte-toi pour signaler un combat.' });
 		const form = await request.formData();
-		const reasons = [...new Set(form.getAll('reasons').map((value) => String(value)))];
-		const parsed = reportSchema.safeParse({
-			reasons,
-			message: form.get('message') ?? ''
+		const choice = String(form.get('target') ?? 'fight').trim();
+		const separator = choice.indexOf(':');
+		const targetType = separator === -1 ? choice : choice.slice(0, separator);
+		const rawTargetId = separator === -1 ? '' : choice.slice(separator + 1);
+		const targetId = targetType === 'fight' || targetType === 'record' ? params.id : rawTargetId;
+		const result = await submitReport(locals, {
+			targetType,
+			targetId,
+			reasons: [...new Set(form.getAll('reasons').map((value) => String(value)))],
+			message: String(form.get('message') ?? ''),
+			expectedFightId: params.id
 		});
-		if (!parsed.success) return fail(400, { message: 'Choisis au moins un motif et limite ton message à 1000 caractères.' });
-		const { error: failure } = await locals.supabase.from('fight_reports').insert({
-			fight_id: params.id,
-			reporter_id: user.id,
-			reason: legacyReportReason(parsed.data.reasons[0]),
-			reasons: parsed.data.reasons,
-			message: parsed.data.message
-		});
-		if (failure) {
-			if (failure.code === '23505') return fail(409, { message: 'Tu as déjà signalé ce combat.' });
-			if (failure.message.includes('RATE_DAILY')) return fail(429, { message: `Limite de ${MAX_REPORTS_PER_DAY} signalements atteinte pour aujourd’hui.` });
-			if (failure.message.includes('BANNED')) return fail(403, { message: 'Ton compte est suspendu.' });
-			return fail(503, { message: 'Impossible d’envoyer le signalement. Réessaie plus tard.' });
-		}
-		return { message: 'Signalement envoyé. Merci, un administrateur va le vérifier.' };
+		if (!result.ok) return fail(result.status, { message: result.message });
+		return { message: result.message };
 	},
 	favorite: async ({ locals, params, request }) => {
 		const user = await locals.getUser();
@@ -188,6 +178,15 @@ export const actions: Actions = {
 		const message = access.canManage && marker.status === 'pending' && marker.author_id !== user.id ? 'Proposition refusée.' : ownPending ? 'Proposition retirée.' : 'Timecode supprimé.';
 		return { message };
 	},
+	moderateCapture: async ({ locals, request, params }) => {
+		const { supabase: db } = await requireStaff(locals);
+		const parsed = z.object({ id: z.uuid(), reason: z.string().trim().min(3).max(300) }).safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { message: 'Indique un motif de 3 à 300 caractères.' });
+		const { data, error: failure } = await db.rpc('moderate_capture', { p_capture: parsed.data.id, p_reason: parsed.data.reason, p_fight: params.id });
+		if (failure || !data) return fail(failure?.message?.includes('NOT_FOUND') ? 404 : 403, { message: moderationErrorMessage(failure, 'Retrait non confirmé.') });
+		if (!(await removeStoragePaths(db, [data]))) return fail(503, { message: 'Capture retirée. Nettoyage en attente.' });
+		return { message: 'Capture retirée et motif enregistré.' };
+	},
 	removeScreenshot: async ({ locals, params, request }) => {
 		const user = await locals.getUser();
 		const supabase = locals.supabase;
@@ -196,7 +195,7 @@ export const actions: Actions = {
 		if (!parsed.success) return fail(400, { message: 'Capture invalide.' });
 		const access = await getFightManagementAccess(supabase, params.id, user.id);
 		if (!access) return fail(503, { message: 'Impossible de vérifier ce combat. Réessaie plus tard.' });
-		if (!access.canManage) return fail(403, { message: 'Tu ne peux pas modifier les captures de ce combat.' });
+		if (access.fight?.author_id !== user.id) return fail(403, { message: 'Tu ne peux pas modifier les captures de ce combat.' });
 		const screenshotBlock = scopeBlockMessage(locals.siteSettings, 'screenshots');
 		if (screenshotBlock && !(await isAdmin(locals))) return fail(503, { message: screenshotBlock });
 		const { error: failure } = await removeFightScreenshotRows(supabase, params.id, [parsed.data.id]);

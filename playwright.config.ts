@@ -21,8 +21,11 @@ export default defineConfig({
 		screenshot: 'only-on-failure'
 	},
 	projects: [
-		{ name: 'chromium', testIgnore: /mobile\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
-		{ name: 'mobile-chromium', testMatch: /mobile\.spec\.ts/, use: { ...devices['Pixel 7'] } }
+		{ name: 'chromium', testIgnore: [/mobile\.spec\.ts/, /cross-browser\.spec\.ts/], use: { ...devices['Desktop Chrome'] } },
+		{ name: 'mobile-chromium', testMatch: /mobile\.spec\.ts/, use: { ...devices['Pixel 7'] } },
+		{ name: 'firefox', testMatch: /cross-browser\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },
+		// WebKit exige des bibliothèques système absentes de certains postes : activé en CI ou avec PLAYWRIGHT_WEBKIT=1.
+		...(process.env.CI || process.env.PLAYWRIGHT_WEBKIT === '1' ? [{ name: 'webkit', testMatch: /cross-browser\.spec\.ts/, use: { ...devices['Desktop Safari'] } }] : [])
 	],
 	webServer: [
 		{

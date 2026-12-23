@@ -9,6 +9,7 @@ export type ServerErrorInput = {
 	status: number;
 	method: string;
 	path: string;
+	operation?: 'suppression' | 'publication' | 'connexion' | 'quota' | 'stockage';
 	routeId: string | null;
 	error: unknown;
 };
@@ -23,13 +24,19 @@ export type ServerErrorOptions = {
 	alertWindowMs?: number;
 };
 
-const MAX_MESSAGE_LENGTH = 500;
 const ALERT_WINDOW_MS = 60_000;
-const defaultThrottle: AlertThrottle = { lastAlertAt: 0 };
+const defaultThrottles = new Map<string, AlertThrottle>();
+export function incidentOperation(route: string | null, params: URLSearchParams, status: number): ServerErrorInput['operation'] {
+	if (status === 429) return 'quota';
+	if (route === '/auth/callback') return 'connexion';
+	if (route === '/publier' || route === '/compte/combats/[id]') return 'publication';
+	if (route === '/api/captures/[id]' || params.has('/moderateCapture') || params.has('/removeScreenshot')) return 'stockage';
+	if (params.has('/deleteAccount') || params.has('/deletePublication') || params.has('/deleteFight')) return 'suppression';
+	return undefined;
+}
 
 export function serverErrorMessage(error: unknown): string {
-	const message = error instanceof Error ? error.message || error.name : typeof error === 'string' ? error : '';
-	return (message || 'Erreur inconnue').slice(0, MAX_MESSAGE_LENGTH);
+	return error instanceof TypeError ? 'Erreur de type' : 'Erreur serveur';
 }
 
 export function serverErrorSummary(kind: ServerErrorKind, error: unknown): ServerErrorSummary | null {
@@ -47,7 +54,7 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 	const current = options.now?.() ?? new Date();
 	const timestamp = current.toISOString();
 	const message = serverErrorMessage(input.error);
-	const method = input.method.toUpperCase();
+	const method = /^(get|post|patch|put|delete|head|options)$/i.test(input.method) ? input.method.toUpperCase() : 'AUTRE';
 	console.error(
 		JSON.stringify({
 			source: 'dofight',
@@ -55,18 +62,20 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 			timestamp,
 			status: input.status,
 			method,
-			path: input.path,
 			routeId: input.routeId,
+			operation: input.operation,
 			message
 		})
 	);
 	const webhookUrl = (options.webhookUrl ?? '').trim();
 	if (!/^https:\/\//i.test(webhookUrl)) return;
-	const throttle = options.throttle ?? defaultThrottle;
+	const group = input.operation ?? 'serveur';
+	const throttle = options.throttle ?? defaultThrottles.get(group) ?? { lastAlertAt: 0 };
+	if (!options.throttle) defaultThrottles.set(group, throttle);
 	const nowMs = current.getTime();
 	if (nowMs - throttle.lastAlertAt < (options.alertWindowMs ?? ALERT_WINDOW_MS)) return;
 	throttle.lastAlertAt = nowMs;
-	const content = `[Dofight] ${input.status} ${method} ${input.path}${input.routeId ? ` (${input.routeId})` : ''} — ${message}`.slice(0, 1900);
+	const content = `[Dofight] ${input.status} ${method} ${input.routeId ?? 'route inconnue'} — ${input.operation ?? message}`.slice(0, 1900);
 	try {
 		const response = await (options.fetchImpl ?? fetch)(webhookUrl, {
 			method: 'POST',
@@ -75,7 +84,7 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 			signal: AbortSignal.timeout(3000)
 		});
 		if (!response.ok) console.warn('Alerte d’erreur refusée :', response.status);
-	} catch (failure) {
-		console.warn('Alerte d’erreur non envoyée :', failure instanceof Error ? failure.message : 'échec réseau');
+	} catch {
+		console.warn('Alerte d’erreur non envoyée :', 'échec réseau');
 	}
 }

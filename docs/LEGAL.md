@@ -1,15 +1,19 @@
 # Légalité et données personnelles
 
+**[Phase C en préproduction](FIABILITE.md)** · Migration `20261222000300_confiance_moderation.sql` appliquée sur la base de staging `wcdldapphstxvqbctgni` (pas en production). Le brouillon local expire après sept jours. Les CGU sont versionnées (`TERMS_VERSION = 2026-12-22`). Les demandes de retrait sont conservées 6 mois après traitement (12 mois maximum si non traitées), les journaux et sanctions 12 mois. Le registre des contenus et droits est tenu dans [DROITS.md](DROITS.md).
+
 ## Pages en place
 
 - `/mentions-legales` : éditeur, contact, hébergement (Vercel, Supabase), propriété intellectuelle (Ankama, Dofindex), signalement, liens externes.
-- `/confidentialite` : données collectées, finalités et bases légales, sous-traitants, durées, cookies techniques, droits RGPD (accès, rectification, portabilité, suppression, CNIL), sécurité, mineurs.
-- `/cgu` : compte, contenus interdits, limites de publication, modération, propriété, responsabilité, modification des conditions.
-- Le pied de page renvoie vers ces trois pages.
-- La création de compte et la connexion se font uniquement avec Discord (OAuth via Supabase Auth) ; l’acceptation des CGU et de la politique de confidentialité est obligatoire avant de lancer Discord. Aucun mot de passe Dofight n’est créé.
+- `/confidentialite` : données collectées, finalités et bases légales, registre des services tiers (Supabase, Vercel, Discord, Dofindex, YouTube/Dailymotion, Google AdSense/CMP), durées de conservation, cookies techniques, droits RGPD (accès, rectification, portabilité, suppression, CNIL), sécurité, mineurs.
+- `/cgu` : conditions versionnées du 22 décembre 2026 (identifiant `2026-12-22`), compte et âge, contenus interdits, licence de diffusion des contenus, sanctions (avertissement, suspension, bannissement) et recours, propriété intellectuelle, responsabilité, modification des conditions, fermeture et suppression.
+- `/regles-records` : règles de calcul des badges et records (performance déclarée, jamais record officiel vérifié), comparatif avec les RPC, contestation et preuves.
+- `/retrait-contenu` : demande de retrait ou de correction sans compte (nom, e-mail de réponse, type de contenu, lien/libellé, message), 5 demandes par e-mail et 24 h, traitement par l'équipe de modération.
+- Le pied de page renvoie vers les pages légales, les règles des records et le retrait de contenu.
+- La création de compte et la connexion se font uniquement avec Discord (OAuth via Supabase Auth) ; l’acceptation des CGU et de la politique de confidentialité est obligatoire avant de lancer Discord. Aucun mot de passe Dofight n’est créé. La version acceptée part dans un cookie court `dofight_oauth_terms` puis est enregistrée au retour OAuth dans `terms_acceptances` (RPC `accept_terms`, échec non bloquant) ; un bandeau invite les comptes connectés à accepter toute nouvelle version. Les profils existants ont été backfillés sur la version `2026-12-22`.
 - Depuis « Mon compte » : export autonome des données personnelles au format JSON (`/compte/export`, lien « Exporter mes données (JSON) ») et suppression définitive du compte Dofight (confirmation `SUPPRIMER` uniquement ; le compte Discord n’est pas supprimé).
-- Chaque fiche combat permet de signaler un contenu (compte connecté requis).
-- Cookies : cookies techniques de session Supabase uniquement sur les pages du site, sans mesure d’audience. Sur `/soutenir` uniquement, les contenus publicitaires tiers (iframe, bannière ou Google AdSense) et les services de cagnotte externes ne sont chargés qu’après accord explicite du visiteur (consentement versionné avec date en `localStorage`, retirable avec « Masquer les publicités ») ; la politique de confidentialité détaille Google AdSense (Google Ireland Limited / Google LLC), les cookies publicitaires Google, les finalités personnalisées/non personnalisées et le signal Consent Mode v2 (refusé par défaut, sans autorisation automatique au clic). `/ads.txt` déclare les éditeurs AdSense actifs.
+- Un compte connecté peut signaler un combat, un record, une capture, un timecode (fiche combat), un profil (page auteur) ou une contribution de guide (pages donjon, classe, succès), avec 13 motifs. Une personne sans compte peut demander un retrait via `/retrait-contenu`. Les signalements et demandes sont visibles uniquement de l'équipe de modération ; les demandes de retrait ne recopient ni e-mail ni message dans le journal d'audit.
+- Cookies : cookies techniques de session Supabase, cookie court de retour OAuth (`dofight_oauth_next`) et cookie court de version des CGU (`dofight_oauth_terms`, 10 min) uniquement sur les pages du site, sans mesure d’audience. Les fiches combat affichent une façade vidéo locale : aucune requête vers YouTube, Dailymotion ou le fichier vidéo n’est émise avant le clic ; la vérification de disponibilité interroge l’oEmbed côté serveur avec le seul identifiant public. Sur `/soutenir` uniquement, les contenus publicitaires tiers (iframe, bannière ou Google AdSense) et les services de cagnotte externes ne sont chargés qu’après accord explicite du visiteur (consentement versionné avec date en `localStorage`, retirable avec « Masquer les publicités ») ; la politique de confidentialité détaille Google AdSense (Google Ireland Limited / Google LLC), les cookies publicitaires Google, les finalités personnalisées/non personnalisées et le signal Consent Mode v2 (refusé par défaut, sans autorisation automatique au clic). `/ads.txt` déclare les éditeurs AdSense actifs.
 
 ## Éléments renseignés et éléments restants
 
@@ -17,7 +21,7 @@ Renseignés dans les pages :
 
 - **Identité de l'éditeur** : Yatomi, dans `/mentions-legales` et `/confidentialite`.
 - **Région d'hébergement Supabase** : Paris, France (Union européenne), dans `/mentions-legales`.
-- **Durée de conservation des journaux d'administration** : 12 mois, dans `/confidentialite`. La fonction de purge est créée par `20261219002700_admin_audit_retention.sql` ; `20261219002800_admin_audit_retention_cron.sql` planifie son exécution quotidienne à 03:15 UTC avec pg_cron.
+- **Durées de conservation** : journaux d'administration et traces de captures modérées 12 mois, avertissements et suspensions levées ou expirées 12 mois après échéance ou levée, demandes de retrait 6 mois après traitement (12 mois maximum si non traitées), bannissements temporaires expirés supprimés à l'échéance. La purge quotidienne `delete_expired_admin_audit_log()` est planifiée à 03:15 UTC par pg_cron (`20261219002800_admin_audit_retention_cron.sql`, étendue par `20261222000300_confiance_moderation.sql`).
 - **Sauvegardes** : copies quotidiennes chiffrées conservées 30 jours et copies hebdomadaires conservées environ trois mois (14 copies), décrites dans `/confidentialite` depuis le 21 décembre 2026. Elles sont stockées dans un stockage indépendant à accès restreint (clé de déchiffrement détenue uniquement par le propriétaire) et peuvent contenir des données supprimées depuis la copie ; elles ne servent pas au fonctionnement courant et une restauration exige de réappliquer les suppressions intervenues depuis la copie (voir `docs/SAUVEGARDES.md`).
 
 L’adresse publique de contact définie par `LEGAL_CONTACT` dans `src/lib/legal.ts` est publiée sur les deux pages légales. Vérifier les informations supplémentaires à fournir si le statut de l’éditeur évolue.
@@ -29,7 +33,7 @@ L’adresse publique de contact définie par `LEGAL_CONTACT` dans `src/lib/legal
 - **Discord Inc.** : authentification OAuth et transmission des données de profil Discord à Supabase Auth (identifiant, pseudo, avatar ; Supabase reçoit par défaut le scope e-mail du provider Discord pour l’authentification, mais Dofight ne l’affiche ni ne l’utilise).
 - Aucun prestataire d’e-mail transactionnel (SMTP) n’est utilisé par Dofight.
 - Vérifier les clauses contractuelles types (CCT) des sous-traitants et les mentionner si nécessaire dans la politique.
-- Dofindex : API images/Données, aucune donnée personnelle utilisateur envoyée à Dofindex par le serveur ; les images sont chargées par le navigateur du visiteur (adresse IP transmise à Dofindex comme pour tout contenu externe). YouTube/Dailymotion : iframe chargée uniquement sur les fiches vidéo.
+- Dofindex : API images/Données, aucune donnée personnelle utilisateur envoyée à Dofindex par le serveur ; les images sont chargées par le navigateur du visiteur (adresse IP transmise à Dofindex comme pour tout contenu externe). YouTube/Dailymotion : lecteur ou vidéo chargé uniquement après clic sur la façade locale ; l'API oEmbed de vérification est appelée côté serveur avec le seul identifiant public de la vidéo. Ko-fi et Google AdSense/CMP : voir la politique de confidentialité pour leurs rôles et transferts propres.
 
 ## Points de conformité à surveiller
 
@@ -41,6 +45,7 @@ L’adresse publique de contact définie par `LEGAL_CONTACT` dans `src/lib/legal
 - **Mineurs** : mention dans la politique ; pas de collecte d'âge.
 - **Accessibilité numérique** : si l'éditeur est un service public/entreprise, obligations RGAA possibles ; sinon viser WCAG et tester les contrastes.
 - **Cookies** : éviter tout ajout d'analytics non exempté sans bandeau de consentement. Pour la publicité dans l’EEE/UK/CH, une CMP certifiée IAB TCF est obligatoire en plus du bandeau local ; ne pas activer AdSense sans elle.
-- **CGU** : prévoir une notification sur le site en cas de changement substantiel (mention déjà présente dans les CGU).
+- **CGU** : versionnées et datées ; un bandeau invite les comptes connectés à lire et accepter une version plus récente. Toute modification substantielle doit mettre à jour `TERMS_VERSION`, `TERMS_UPDATED_LABEL` et les textes, puis être testée (cookie OAuth, action `/cgu`, bannière).
+- **Registre des contenus et droits** : tenu dans [DROITS.md](DROITS.md) ; les accords écrits éventuels avec Ankama/Dofindex, la relecture juridique et la confirmation du bénéficiaire Ko-fi restent à obtenir par le propriétaire.
 
 Les présentes notes ne constituent pas un avis juridique ; pour une exploitation publique à grande échelle ou commerciale, faire relire les pages par un professionnel.

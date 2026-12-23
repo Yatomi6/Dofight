@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { externalDomain } from './externalLink.js';
 
 export const MAX_PROFILE_BIO = 1000;
 export const MAX_PROFILE_LINKS = 5;
@@ -57,7 +58,7 @@ export function isSafeHttpUrl(value: string) {
 	if (/\s/.test(value)) return false;
 	try {
 		const url = new URL(value);
-		return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password;
+		return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password && externalDomain(value) !== '';
 	} catch {
 		return false;
 	}

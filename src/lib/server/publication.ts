@@ -1,8 +1,10 @@
+import { SCREENSHOT_MAX_TOTAL_BYTES } from '../imageCompression.js';
 import { z } from 'zod';
 import { PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN } from '../catalogue.js';
 import { gameVersionSchema } from '../gameVersion.js';
 import { MAX_SCREENSHOTS_PER_FIGHT, MAX_SCREENSHOT_BYTES, SCREENSHOT_MIME_TYPES, screenshotKinds, type ScreenshotKind } from '../community.js';
 import { writeBlockMessageFromError } from './siteSettings.js';
+import { externalDomain } from '../externalLink.js';
 
 const idSchema = z
 	.string()
@@ -28,7 +30,7 @@ export const publicationSchema = z
 		videoUrl: z
 			.url()
 			.max(500)
-			.refine((value) => /^https?:\/\//i.test(value)),
+			.refine((value) => /^https?:\/\//i.test(value) && externalDomain(value) !== ''),
 		gameVersion: gameVersionSchema,
 		team: z.array(idSchema).min(1).max(8),
 		participants: z
@@ -146,6 +148,7 @@ export function readScreenshotForm(form: FormData, existingIds: readonly string[
 		return { ...empty, error: 'Une seule capture peut être l’écran de fin de combat.' };
 	}
 	const files = form.getAll('screenshots').filter((value): value is File => isFileEntry(value) && value.size > 0);
+	if (files.reduce((sum, file) => sum + file.size, 0) > SCREENSHOT_MAX_TOTAL_BYTES) return { ...empty, error: 'Les captures dépassent 3,5 Mo au total.' };
 	const allowedIds = existingIds ? new Set(existingIds) : null;
 	const seenExisting = new Set<string>();
 	const seenFiles = new Set<number>();
@@ -176,6 +179,7 @@ export function readScreenshotForm(form: FormData, existingIds: readonly string[
 
 export function publicationRpcError(message: string | undefined) {
 	const code = message ?? '';
+	if (code.includes('STALE_PUBLICATION')) return { status: 409, message: 'Cette publication a changé. Copie tes modifications puis recharge la page.' };
 	const blocked = writeBlockMessageFromError(code);
 	if (blocked) return { status: 503, message: blocked };
 	if (code.includes('PROFILE_REQUIRED')) return { status: 400, message: 'Choisis d’abord un pseudo dans Mon compte avant de publier.' };
