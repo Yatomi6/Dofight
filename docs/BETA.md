@@ -26,7 +26,7 @@ La bêta ne valide **jamais** la publicité (chantier distinct, phase H), ni un 
 
 ### Préproduction isolée (`wcdldapphstxvqbctgni`)
 
-À confirmer avant d’inviter les testeurs (aucun accès Vercel/Supabase opérateur n’était disponible dans l’environnement du 23 décembre 2026) :
+Le 23 décembre 2026, la branche `staging` et son alias Vercel ont été alignés sur `5b986ce`. Contrôles réussis sur la préproduction protégée : santé de la base, catalogue fictif, pages de règles et de retrait, stockage privé et inventaire sans anomalie. Revalider les points suivants avant toute invitation.
 
 1. La branche `staging` déploie une révision qui contient les phases B **et** C (ou la branche `feat/phase-d` est déployée sur une préversion reliée au seul projet Supabase de préproduction).
 2. Les migrations `20261222000000` à `20261222000400` sont appliquées dans l’ordre et `notify pgrst, 'reload schema';` a été exécuté.

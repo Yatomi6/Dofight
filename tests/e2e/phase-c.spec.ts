@@ -22,7 +22,7 @@ test.describe('confiance et modération', () => {
 		env.SUPABASE_PUBLISHABLE_KEY = 'test-anon-key';
 		env.ADSENSE_CMP_CERTIFIED = 'true';
 		let output = '';
-		const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--bypass-lock'], {
+		const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--strictPort', '--bypass-lock'], {
 			cwd: process.cwd(),
 			env,
 			stdio: ['ignore', 'pipe', 'pipe']
