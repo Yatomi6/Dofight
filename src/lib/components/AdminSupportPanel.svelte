@@ -105,7 +105,7 @@
 					<label>
 						URL de l’image de la bannière<input name="imageUrl" type="url" value={selectedSupport?.kind === 'ad' ? (selectedSupport.imageUrl ?? '') : ''} maxlength={SUPPORT_URL_MAX} required placeholder="https://tpc.googlesyndication.com/banniere.png" />
 					</label>
-					<p class="field-hint">Hôtes autorisés : api.dofindex.com, *.supabase.co, cdn.discordapp.com, *.googlesyndication.com, *.doubleclick.net, *.gstatic.com, *.google.com.</p>
+					<p class="field-hint">Hôtes autorisés : api.dofindex.com, *.supabase.co, *.googleusercontent.com, *.googlesyndication.com, *.doubleclick.net, *.gstatic.com, *.google.com.</p>
 				{/if}
 				<label class="checkbox-row">
 					<input type="checkbox" name="active" checked={selectedSupport?.active ?? true} /><span> Actif (visible sur /soutenir) </span>

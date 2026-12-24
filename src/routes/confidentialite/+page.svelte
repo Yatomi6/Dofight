@@ -13,11 +13,11 @@
 	<h2>Données collectées</h2>
 	<ul>
 		<li>
-			<strong>Compte</strong> : identifiant technique du compte et données d’autorisation Discord transmises lors de la connexion via Discord OAuth (identifiant Discord, pseudo et avatar). Supabase Auth reçoit aussi l’adresse e-mail associée au compte Discord pour l’authentification ; Dofight ne l’affiche pas et ne l’utilise pas dans ses fonctionnalités.
+			<strong>Compte</strong> : identifiant technique du compte et données d’autorisation transmises lors de la connexion via Google OAuth (identifiant du fournisseur, pseudo et avatar). Supabase Auth reçoit aussi l’adresse e-mail associée au compte Google pour l’authentification ; Dofight ne l’affiche pas et ne l’utilise pas dans ses fonctionnalités.
 		</li>
 		<li>
-			<strong>Profil</strong> : avatar Discord, pseudo, date de création, bio et liens personnalisés (facultatifs). L’avatar Discord, le pseudo, la date de création, la bio et les liens sont publics lorsque tu as au moins un combat publié ; tu peux suivre des auteurs et recevoir des notifications privées (nouveaux combats et modifications cruciales), visibles uniquement par toi. Tes filtres de bibliothèque
-			enregistrés sont privés, visibles uniquement par toi.
+			<strong>Profil</strong> : avatar Google, pseudo, date de création, bio et liens personnalisés (facultatifs). L’avatar, le pseudo, la date de création, la bio et les liens sont publics lorsque tu as au moins un combat publié ; tu peux suivre des auteurs et recevoir des notifications privées (nouveaux combats et modifications cruciales), visibles uniquement par toi. Tes filtres de bibliothèque enregistrés
+			sont privés, visibles uniquement par toi.
 		</li>
 		<li>
 			<strong>Publications</strong> : donjon, composition, niveaux, stuff, tours, durée, lien vidéo, description, succès, date de publication et statut de publication.
@@ -64,8 +64,8 @@
 				<td>Chaque visite</td>
 			</tr>
 			<tr>
-				<td>Discord Inc.</td>
-				<td>Connexion OAuth uniquement : identifiant, pseudo, avatar et adresse e-mail associée au compte Discord. Aucun mot de passe Dofight.</td>
+				<td>Google LLC</td>
+				<td>Connexion OAuth uniquement : identifiant, pseudo, avatar et adresse e-mail associée au compte Google. Aucun mot de passe Dofight.</td>
 				<td>À la connexion</td>
 			</tr>
 			<tr>
@@ -98,7 +98,7 @@
 			</tr>
 		</tbody>
 	</table>
-	<p>Les données ne sont pas vendues par Dofight. Les transferts hors de l’Espace économique européen (hébergement Vercel, authentification Discord, éventuels services publicitaires) reposent sur les garanties contractuelles et cadres applicables de ces prestataires. Les liens externes et contenus tiers restent soumis à leurs propres conditions.</p>
+	<p>Les données ne sont pas vendues par Dofight. Les transferts hors de l’Espace économique européen (hébergement Vercel, authentification Google, éventuels services publicitaires) reposent sur les garanties contractuelles et cadres applicables de ces prestataires. Les liens externes et contenus tiers restent soumis à leurs propres conditions.</p>
 	<h2>Durées de conservation</h2>
 	<ul>
 		<li>
@@ -117,8 +117,8 @@
 	<h2>Cookies et traceurs</h2>
 	<p>Dofight utilise des cookies techniques strictement nécessaires à la connexion (état OAuth/PKCE, cookie court de retour et d’acceptation des CGU, session Supabase) et aucune mesure d’audience. Le lecteur vidéo n’est chargé qu’après ton clic ; avant cela, aucune requête n’est envoyée à YouTube ou Dailymotion. Aucune publicité n’est chargée sur les autres pages du site.</p>
 	<p>
-		Sur la seule page <a class="muted-link" data-sveltekit-reload href="/soutenir">Soutenir</a>, si tu cliques sur « Afficher les publicités », des contenus publicitaires tiers (iframe, bannière ou Google AdSense) peuvent être chargés et déposer leurs propres cookies ou traceurs ; Dofight initialise Consent Mode sur refus. Afficher les publicités ne donne pas automatiquement ton accord pour la
-		personnalisation ou la mesure d’audience. Ton choix d’affichage, sa version et sa date sont mémorisés pendant 180 jours dans le stockage local du navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
+		Sur la seule page <a class="muted-link" data-sveltekit-reload href="/soutenir">Soutenir</a>, des contenus publicitaires tiers (iframe, bannière ou Google AdSense) peuvent être chargés dans la page, ses marges et en bas de page. La CMP certifiée de Google (Privacy &amp; Messaging) recueille ton consentement et gère la personnalisation des annonces ; tu peux modifier tes préférences à tout
+		moment avec « Gérer mes préférences Google ». Aucune publicité personnalisée n’est diffusée sans ton consentement.
 	</p>
 	<p>
 		Masquer les annonces arrête leur affichage sur Dofight. Ce choix ne supprime pas les cookies déjà enregistrés par les partenaires publicitaires. Si le message de consentement Google est disponible, tu peux revoir tes choix avec « Gérer mes préférences Google » dans la <a class="muted-link" data-sveltekit-reload href="/soutenir#publicites">rubrique Publicités</a>. Tu peux également
@@ -130,13 +130,13 @@
 		supprimer ton compte. Dès confirmation, les combats sont retirés. Si le nettoyage échoue, confirme à nouveau la suppression pour la terminer.
 	</p>
 	<p>
-		Tu peux modifier ton pseudo, ta bio et tes liens depuis « Mon compte », consulter l’historique de tes avertissements et suspensions, exporter tes données au format JSON depuis « Mon compte » (lien « Exporter mes données (JSON) ») et supprimer définitivement ton compte Dofight depuis « Mon compte » (cette suppression ne supprime pas ton compte Discord). Pour contester une sanction de
-		modération, demande le retrait d’un contenu sans compte via <a class="muted-link" href="/retrait-contenu">Retrait de contenu</a>, ou écris à l’adresse de contact pour toute demande (rectification, limitation, opposition, réclamation). Tu peux aussi saisir la CNIL en France (cnil.fr).
+		Tu peux modifier ton pseudo, ta bio et tes liens depuis « Mon compte », consulter l’historique de tes avertissements et suspensions, exporter tes données au format JSON depuis « Mon compte » (lien « Exporter mes données (JSON) ») et supprimer définitivement ton compte Dofight depuis « Mon compte » (cette suppression ne supprime ni ton compte Google). Pour contester une sanction de modération,
+		demande le retrait d’un contenu sans compte via <a class="muted-link" href="/retrait-contenu">Retrait de contenu</a>, ou écris à l’adresse de contact pour toute demande (rectification, limitation, opposition, réclamation). Tu peux aussi saisir la CNIL en France (cnil.fr).
 	</p>
 	<h2>Sécurité</h2>
 	<p>
-		Les accès sont protégés par l’authentification Discord via Supabase Auth (OAuth 2.0 avec PKCE) ; aucun mot de passe Dofight n’est créé ni stocké. Les cookies de session sont HttpOnly et SameSite=Lax. Les règles de sécurité de la base limitent chaque utilisateur à ses propres données ; les modérateurs disposent d’un accès restreint aux signalements, sanctions et demandes de retrait ; les
-		actions d’administration et de modération sont journalisées. Les demandes de retrait sont visibles uniquement de l’équipe de modération. Aucun système n’étant infaillible, signale tout incident via l’adresse de contact.
+		Les accès sont protégés par l’authentification Google via Supabase Auth (OAuth 2.0 avec PKCE) ; aucun mot de passe Dofight n’est créé ni stocké. Les cookies de session sont HttpOnly et SameSite=Lax. Les règles de sécurité de la base limitent chaque utilisateur à ses propres données ; les modérateurs disposent d’un accès restreint aux signalements, sanctions et demandes de retrait ; les actions
+		d’administration et de modération sont journalisées. Les demandes de retrait sont visibles uniquement de l’équipe de modération. Aucun système n’étant infaillible, signale tout incident via l’adresse de contact.
 	</p>
 	<h2>Mineurs</h2>
 	<p>Le site ne cible pas spécifiquement les mineurs. Les personnes mineures doivent utiliser le service avec l’accord de leur représentant légal et ne pas publier de données personnelles.</p>

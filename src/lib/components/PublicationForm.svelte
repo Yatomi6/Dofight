@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { SCREENSHOT_MAX_TOTAL_BYTES } from '#lib/imageCompression.js';
-	import GameIcon from '#lib/components/GameIcon.svelte';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import SearchCombobox from '#lib/components/SearchCombobox.svelte';
 	import ScreenshotManager from '#lib/components/ScreenshotManager.svelte';
+	import DungeonSection from '#lib/components/publication/DungeonSection.svelte';
+	import DetailsSection from '#lib/components/publication/DetailsSection.svelte';
 	import { hideOnError } from '#lib/actions.js';
-	import { GAME_VERSION_MAX_LENGTH, GAME_VERSION_PATTERN, initialGameVersion, isValidParticipantLevel, LATEST_GAME_VERSION, normalize, normalizeParticipantLevelInput, PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
+	import { initialGameVersion, isValidParticipantLevel, normalize, normalizeParticipantLevelInput, PARTICIPANT_LEVEL_MAX, PARTICIPANT_LEVEL_MIN, type ClassOption, type DungeonDetails, type DungeonOption } from '#lib/catalogue.js';
 	import type { FightScreenshot } from '#lib/community.js';
 	import { debounce } from '#lib/debounce.js';
 	import { renderMarkdown } from '#lib/markdown.js';
@@ -126,7 +126,6 @@
 	let videoCheckSeq = 0;
 	let classes = $derived(data.classes as ClassOption[]);
 	let selected = $derived(selectedDungeon?.encounter);
-	let selectedBosses = $derived(selectedDungeon?.bosses ?? []);
 	let encounterAchievements = $derived(selectedDungeon?.achievements ?? []);
 	let comboOptions = $derived(suggestions);
 
@@ -482,7 +481,7 @@
 </script>
 
 <form
-	class="publish-form"
+	class="publish-form publication-form"
 	method="POST"
 	enctype="multipart/form-data"
 	use:enhance={({ cancel, formData }) => {
@@ -527,120 +526,34 @@
 	<input type="hidden" name="requestId" value={requestId} />
 	<input type="hidden" name="revision" value={initial?.revision ?? ''} />
 	<input type="hidden" name="owner" value={owner} />
-	<section class="panel publish-form">
-		<h2><GameIcon name="key" size={28} />Choisir le donjon</h2>
-		<div class="encounter-filters">
-			<SearchCombobox
-				inputId="encounter-search"
-				listId="encounter-suggestions"
-				optionPrefix="encounter-option"
-				label="Rechercher un donjon"
-				showRequired
-				ariaLabel="Donjons proposés"
-				placeholder="Nom du donjon"
-				maxlength={120}
-				value={search}
-				options={comboOptions}
-				total={suggestionTotal}
-				loading={loadingSuggestions}
-				{open}
-				{activeIndex}
-				hint={loadingDungeon ? 'Chargement du donjon…' : suggestionsError}
-				emptyText="Aucun donjon ne correspond à ta recherche."
-				onsearch={handleSearch}
-				onselect={(entry) => void selectEncounter(entry)}
-				onoptionhover={(index) => {
-					const option = comboOptions[index];
-					if (option) void fetchDungeon(option.id);
-				}}
-				onfocus={openSuggestions}
-				onblur={() => {
-					open = false;
-					activeIndex = -1;
-				}}
-				onkeydown={handleKeydown}
-			/>
-		</div>
-		<input type="hidden" name="encounterId" value={encounterId} />
-
-		{#if selected}
-			<div class="selected-encounter">
-				<div>
-					<strong>{selected.title}</strong>
-					<p>Niveau {selected.level}</p>
-					{#each selectedBosses as boss (boss.name)}<span class="suggestion-boss selected-boss">
-							{#if boss.image}<img src={boss.image} alt="" width="24" height="24" use:hideOnError />{/if}<span>
-								{boss.name}
-							</span>
-						</span>{/each}
-				</div>
-				<button
-					type="button"
-					class="secondary"
-					onclick={() => {
-						clearSelection();
-						document.getElementById('encounter-search')?.focus();
-					}}
-				>
-					Changer
-				</button>
-			</div>
-		{/if}
-	</section>
-	<section class="panel publish-form">
-		<h2><GameIcon name="sword" size={28} />Détails du combat</h2>
-		{#if !data.loggedIn}
-			<p class="notice">
-				Connecte-toi pour publier ton combat. <a class="muted-link" href={loginUrl}>Se connecter</a>
-			</p>
-		{:else if data.hasPseudo === false}
-			<p class="notice">
-				Choisis un pseudo dans <a class="muted-link" href="/compte">Mon compte</a> avant de publier un combat.
-			</p>
-		{/if}
-		<div class="details-grid">
-			<label>
-				<span class="label-text">Tours <span class="required" aria-hidden="true">*</span></span><input name="turns" type="number" min="1" max="1000" bind:value={turns} required />
-			</label>
-			<div class="time-field">
-				<span class="label-text">Temps <span class="required" aria-hidden="true">*</span></span>
-				<div class="time-inputs">
-					<label>
-						<input name="durationHours" type="number" min="0" max="23" bind:value={hours} aria-label="Heures" required /><span>h</span>
-					</label>
-					<label>
-						<input name="durationMinutes" type="number" min="0" max="59" bind:value={minutes} aria-label="Minutes" required /><span>min</span>
-					</label>
-					<label>
-						<input name="durationSeconds" type="number" min="0" max="59" bind:value={seconds} aria-label="Secondes" required /><span>s</span>
-					</label>
-				</div>
-			</div>
-			<label>
-				<span class="label-text">Version du jeu <span class="required" aria-hidden="true">*</span></span><input name="gameVersion" type="text" bind:value={gameVersion} placeholder={LATEST_GAME_VERSION} pattern={GAME_VERSION_PATTERN} title={`Chiffres et points uniquement, par exemple ${LATEST_GAME_VERSION}`} maxlength={GAME_VERSION_MAX_LENGTH} autocomplete="off" spellcheck="false" required />
-			</label>
-			<label>
-				<span class="label-text">Lien de la vidéo <span class="required" aria-hidden="true">*</span></span><input name="videoUrl" type="url" bind:value={videoUrl} placeholder="https://www.youtube.com/watch?v=..." maxlength="500" required />
-			</label>
-		</div>
-		{#if checkingVideo}<p class="field-hint video-check" role="status">Vérification du lien vidéo…</p>{/if}
-		{#if duplicateVideo}
-			<p class="notice video-warning" role="status">
-				Ce lien vidéo est déjà utilisé par <a class="muted-link" href={'/combats/' + duplicateVideo.id} target="_blank" rel="noreferrer">
-					« {duplicateVideo.title} »
-				</a>. Vérifie que ce n’est pas un doublon.
-			</p>
-		{/if}
-		<label>
-			<span class="label-text">Description <span class="required" aria-hidden="true">*</span></span><textarea name="description" rows="6" bind:value={description} placeholder="Décris ta composition et les étapes du combat." required maxlength="10000"></textarea>
-		</label>
-		{#if description.trim()}
-			<div class="description-preview">
-				<p class="field-label">Aperçu de la description</p>
-				<div class="markdown-body">{@html descriptionPreview}</div>
-			</div>
-		{/if}
-	</section>
+	<DungeonSection
+		{search}
+		{comboOptions}
+		{suggestionTotal}
+		{loadingSuggestions}
+		{open}
+		{activeIndex}
+		{loadingDungeon}
+		{suggestionsError}
+		{selectedDungeon}
+		onsearch={handleSearch}
+		onselect={(entry) => void selectEncounter(entry)}
+		onoptionhover={(index) => {
+			const option = comboOptions[index];
+			if (option) void fetchDungeon(option.id);
+		}}
+		onfocus={openSuggestions}
+		onblur={() => {
+			open = false;
+			activeIndex = -1;
+		}}
+		onkeydown={handleKeydown}
+		onclear={() => {
+			clearSelection();
+			document.getElementById('encounter-search')?.focus();
+		}}
+	/>
+	<DetailsSection bind:description bind:turns bind:hours bind:minutes bind:seconds bind:videoUrl bind:gameVersion {descriptionPreview} {checkingVideo} {duplicateVideo} loggedIn={data.loggedIn} hasPseudo={data.hasPseudo} {loginUrl} />
 	<ScreenshotManager {initialScreenshots} bind:processing={screenshotProcessing} />
 	<section class="panel publish-form">
 		<h2>Composition et stuff</h2>

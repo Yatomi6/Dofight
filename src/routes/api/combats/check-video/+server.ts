@@ -18,7 +18,7 @@ const paramsSchema = z.object({
 });
 
 export const GET: RequestHandler = async (event) => {
-	const limited = enforceRateLimit(event, 'detail');
+	const limited = await enforceRateLimit(event, 'detail');
 	if (limited) return limited;
 	const { locals, url } = event;
 	const parsed = paramsSchema.safeParse({

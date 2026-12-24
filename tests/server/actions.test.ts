@@ -68,11 +68,11 @@ const publicationFields: FormValues = {
 	achievements: ['dofindex-achievement-488']
 };
 
-describe('connexion Discord', () => {
-	it('exige l’acceptation des CGU avant de lancer Discord', async () => {
+describe('connexion Google', () => {
+	it('exige l’acceptation des CGU avant de lancer Google', async () => {
 		const signInWithOAuth = vi.fn();
 		const { result } = await capture(() =>
-			loginActions.discord({
+			loginActions.google({
 				request: formRequest({ next: '/combats' }),
 				locals: localsWith({ auth: { signInWithOAuth } }),
 				url: new URL('https://dofight.test/connexion')
@@ -84,7 +84,7 @@ describe('connexion Discord', () => {
 
 	it('indique que les comptes sont indisponibles sans Supabase', async () => {
 		const { result } = await capture(() =>
-			loginActions.discord({
+			loginActions.google({
 				request: formRequest({ acceptTerms: 'on' }),
 				locals: localsWith(null),
 				url: new URL('https://dofight.test/connexion')
@@ -93,15 +93,15 @@ describe('connexion Discord', () => {
 		expect(result).toMatchObject({ status: 503 });
 	});
 
-	it('lance OAuth Discord avec le cookie de retour et uniquement un chemin interne', async () => {
+	it('lance OAuth Google avec le cookie de retour et uniquement un chemin interne', async () => {
 		const signInWithOAuth = vi.fn(async () => ({
-			data: { url: 'https://mock.supabase.test/auth/v1/authorize?provider=discord' },
+			data: { url: 'https://mock.supabase.test/auth/v1/authorize?provider=google' },
 			error: null
 		}));
 		const locals = localsWith({ auth: { signInWithOAuth } });
 		const cookies = oauthCookies();
 		const valid = await capture(() =>
-			loginActions.discord({
+			loginActions.google({
 				request: formRequest({ acceptTerms: 'on', next: '/combats?member=Cr%C3%A2' }),
 				locals,
 				cookies,
@@ -109,7 +109,7 @@ describe('connexion Discord', () => {
 			} as never)
 		);
 		expect(signInWithOAuth).toHaveBeenCalledWith({
-			provider: 'discord',
+			provider: 'google',
 			options: { redirectTo: 'https://dofight.test/auth/callback' }
 		});
 		expect(cookies.setMock).toHaveBeenCalledWith(
@@ -125,12 +125,12 @@ describe('connexion Discord', () => {
 		);
 		expect(valid).toMatchObject({
 			status: 303,
-			redirect: 'https://mock.supabase.test/auth/v1/authorize?provider=discord'
+			redirect: 'https://mock.supabase.test/auth/v1/authorize?provider=google'
 		});
 		signInWithOAuth.mockClear();
 		cookies.setMock.mockClear();
 		await capture(() =>
-			loginActions.discord({
+			loginActions.google({
 				request: formRequest({ acceptTerms: 'on', next: '//evil.test' }),
 				locals,
 				cookies,
@@ -138,7 +138,7 @@ describe('connexion Discord', () => {
 			} as never)
 		);
 		expect(signInWithOAuth).toHaveBeenCalledWith({
-			provider: 'discord',
+			provider: 'google',
 			options: { redirectTo: 'https://dofight.test/auth/callback' }
 		});
 		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, '/compte', expect.objectContaining({ path: '/auth/callback' }));
@@ -148,7 +148,7 @@ describe('connexion Discord', () => {
 	it('signale un échec de démarrage OAuth Supabase et efface le cookie de retour', async () => {
 		const cookies = oauthCookies();
 		const { result } = await capture(() =>
-			loginActions.discord({
+			loginActions.google({
 				request: formRequest({ acceptTerms: 'on' }),
 				locals: localsWith({
 					auth: {
@@ -161,14 +161,14 @@ describe('connexion Discord', () => {
 		);
 		expect(result).toMatchObject({
 			status: 503,
-			data: { message: expect.stringContaining('Connexion Discord indisponible') }
+			data: { message: expect.stringContaining('Connexion Google indisponible') }
 		});
 		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, { path: '/auth/callback' });
 		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_TERMS_COOKIE, { path: '/auth/callback' });
 	});
 });
 
-describe('retour OAuth Discord', () => {
+describe('retour OAuth Google', () => {
 	it('enregistre l’acceptation des CGU versionnées après l’échange de code puis efface le cookie', async () => {
 		const rpc = vi.fn(async () => ({ data: true, error: null }));
 		const cookies = oauthCookies({ [OAUTH_NEXT_COOKIE]: '/compte', [OAUTH_TERMS_COOKIE]: TERMS_VERSION });
@@ -177,14 +177,59 @@ describe('retour OAuth Discord', () => {
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession }, rpc }),
 				cookies,
-				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
 			} as never)
 		);
-		expect(exchangeCodeForSession).toHaveBeenCalledWith('code-discord');
+		expect(exchangeCodeForSession).toHaveBeenCalledWith('code-google');
 		expect(rpc).toHaveBeenCalledWith('accept_terms', { p_version: TERMS_VERSION });
 		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_TERMS_COOKIE, { path: '/auth/callback' });
 		expect(status).toBe(303);
 		expect(redirect).toBe('/compte');
+	});
+
+	it('crée automatiquement le profil public au premier retour OAuth', async () => {
+		const inserted: { display_name: string; id: string }[] = [];
+		const from = vi.fn(() => ({
+			select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+			insert: async (row: { display_name: string; id: string }) => {
+				inserted.push(row);
+				return { error: null };
+			}
+		}));
+		const user = { id: 'user-google', app_metadata: { provider: 'google', providers: ['google'] }, user_metadata: { full_name: 'Yatomi' } };
+		const { redirect, status } = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ data: { user }, error: null })), rpc: vi.fn() }, from }, null, { siteSettings: DEFAULT_SITE_SETTINGS }),
+				cookies: oauthCookies({ [OAUTH_TERMS_COOKIE]: TERMS_VERSION }),
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
+			} as never)
+		);
+		expect(inserted).toEqual([{ id: 'user-google', display_name: 'Yatomi' }]);
+		expect(status).toBe(303);
+		expect(redirect).toBe('/compte');
+	});
+
+	it('ajoute un suffixe quand le pseudo suggéré est déjà pris', async () => {
+		const inserted: string[] = [];
+		let call = 0;
+		const from = vi.fn(() => ({
+			select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+			insert: async (row: { display_name: string }) => {
+				call += 1;
+				if (call === 1) return { error: { code: '23505' } };
+				inserted.push(row.display_name);
+				return { error: null };
+			}
+		}));
+		const user = { id: 'user-google', app_metadata: { provider: 'google' }, user_metadata: { full_name: 'Yatomi' } };
+		await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ data: { user }, error: null })), rpc: vi.fn() }, from }, null, { siteSettings: DEFAULT_SITE_SETTINGS }),
+				cookies: oauthCookies(),
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
+			} as never)
+		);
+		expect(inserted).toEqual(['Yatomi-2']);
 	});
 
 	it('tolère l’échec d’enregistrement des CGU ou l’absence de cookie sans bloquer la connexion', async () => {
@@ -194,7 +239,7 @@ describe('retour OAuth Discord', () => {
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ error: null })) }, rpc }),
 				cookies,
-				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
 			} as never)
 		);
 		expect(rejected).toMatchObject({ status: 303, redirect: '/compte' });
@@ -203,7 +248,7 @@ describe('retour OAuth Discord', () => {
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ error: null })) }, rpc: noCall }),
 				cookies: oauthCookies(),
-				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
 			} as never)
 		);
 		expect(withoutCookie).toMatchObject({ status: 303, redirect: '/compte' });
@@ -218,10 +263,10 @@ describe('retour OAuth Discord', () => {
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession, verifyOtp } }),
 				cookies,
-				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
 			} as never)
 		);
-		expect(exchangeCodeForSession).toHaveBeenCalledWith('code-discord');
+		expect(exchangeCodeForSession).toHaveBeenCalledWith('code-google');
 		expect(verifyOtp).not.toHaveBeenCalled();
 		expect(cookies.deleteMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, { path: '/auth/callback' });
 		expect(status).toBe(303);
@@ -229,9 +274,9 @@ describe('retour OAuth Discord', () => {
 	});
 
 	it('accepte un compte existant quand les inscriptions sont suspendues, même si locals.getUser est encore vide', async () => {
-		const discordUser = { id: 'user-1', app_metadata: { provider: 'discord' } };
+		const googleUser = { id: 'user-1', app_metadata: { provider: 'google' } };
 		const exchangeCodeForSession = vi.fn(async () => ({ error: null }));
-		const getUser = vi.fn(async () => ({ data: { user: discordUser }, error: null }));
+		const getUser = vi.fn(async () => ({ data: { user: googleUser }, error: null }));
 		const signOut = vi.fn(async () => ({ error: null }));
 		const maybeSingle = vi.fn(async () => ({ data: { id: 'user-1' }, error: null }));
 		const from = vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }));
@@ -239,7 +284,7 @@ describe('retour OAuth Discord', () => {
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession, getUser, signOut }, from }, null, { siteSettings: { ...DEFAULT_SITE_SETTINGS, suspendSignups: true } }),
 				cookies: oauthCookies(),
-				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
 			} as never)
 		);
 		expect(signOut).not.toHaveBeenCalled();
@@ -249,16 +294,16 @@ describe('retour OAuth Discord', () => {
 	});
 
 	it('déconnecte un compte sans profil quand les inscriptions sont suspendues', async () => {
-		const discordUser = { id: 'user-2', app_metadata: { provider: 'discord' } };
+		const googleUser = { id: 'user-2', app_metadata: { provider: 'google' } };
 		const exchangeCodeForSession = vi.fn(async () => ({ error: null }));
-		const getUser = vi.fn(async () => ({ data: { user: discordUser }, error: null }));
+		const getUser = vi.fn(async () => ({ data: { user: googleUser }, error: null }));
 		const signOut = vi.fn(async () => ({ error: null }));
 		const from = vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }));
 		const { redirect, status } = await capture(() =>
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession, getUser, signOut }, from }, null, { siteSettings: { ...DEFAULT_SITE_SETTINGS, suspendSignups: true } }),
 				cookies: oauthCookies(),
-				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
 			} as never)
 		);
 		expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
@@ -271,7 +316,7 @@ describe('retour OAuth Discord', () => {
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ error: null })) } }),
 				cookies: oauthCookies({ [OAUTH_NEXT_COOKIE]: '//evil.test' }),
-				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
 			} as never)
 		);
 		expect(valid).toMatchObject({ status: 303, redirect: '/compte' });
@@ -285,10 +330,10 @@ describe('retour OAuth Discord', () => {
 					}
 				}),
 				cookies: oauthCookies({ [OAUTH_NEXT_COOKIE]: '/combats' }),
-				url: new URL('https://dofight.test/auth/callback?code=code-discord')
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
 			} as never)
 		);
-		expect(failure).toMatchObject({ status: 303, redirect: '/connexion?erreur=discord' });
+		expect(failure).toMatchObject({ status: 303, redirect: '/connexion?erreur=oauth' });
 		const otp = await capture(() =>
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(), verifyOtp } }),
@@ -296,12 +341,12 @@ describe('retour OAuth Discord', () => {
 				url: new URL('https://dofight.test/auth/callback?token_hash=abc&type=magiclink')
 			} as never)
 		);
-		expect(otp).toMatchObject({ status: 303, redirect: '/connexion?erreur=discord' });
+		expect(otp).toMatchObject({ status: 303, redirect: '/connexion?erreur=oauth' });
 		expect(verifyOtp).not.toHaveBeenCalled();
 	});
 });
 
-describe('suppression du compte Discord', () => {
+describe('suppression du compte Google', () => {
 	it('refuse un visiteur non connecté', async () => {
 		const { redirect, status } = await capture(() =>
 			accountActions.deleteAccount({

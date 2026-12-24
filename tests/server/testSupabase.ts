@@ -19,7 +19,7 @@ export type FakeQuery = {
 
 export type FakeSupabaseConfig = {
 	table?: (table: string, query: FakeQuery) => FakeResult | Promise<FakeResult>;
-	rpc?: (name: string, args?: Record<string, unknown>) => FakeResult | Promise<FakeResult>;
+	rpc?: (name: string, args?: Record<string, unknown>, range?: [number, number]) => FakeResult | Promise<FakeResult>;
 	storage?: {
 		getPublicUrl?: (bucket: string, path: string) => string;
 		upload?: (bucket: string, path: string, body: unknown, options: unknown) => FakeResult | Promise<FakeResult>;
@@ -101,7 +101,16 @@ export function createSupabaseMock(config: FakeSupabaseConfig = {}) {
 
 	const rpc = vi.fn((name: string, args?: Record<string, unknown>) => {
 		rpcCalls.push({ name, args });
-		return Promise.resolve(config.rpc ? config.rpc(name, args) : { data: null, error: null });
+		let range: [number, number] | undefined;
+		const resolve = async () => (config.rpc ? config.rpc(name, args, range) : { data: null, error: null });
+		const builder = {
+			range: vi.fn((start: number, end: number) => {
+				range = [start, end];
+				return builder;
+			}),
+			then: (onFulfilled?: (value: FakeResult) => unknown, onRejected?: (reason: unknown) => unknown) => resolve().then(onFulfilled, onRejected)
+		};
+		return builder;
 	});
 
 	const storageFrom = vi.fn((bucket: string) => ({

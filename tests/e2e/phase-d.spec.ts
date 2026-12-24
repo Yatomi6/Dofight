@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
 import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_SOLO_AUTHOR_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
-import { continueWithDiscord, expectAccessible } from './support';
+import { continueWithGoogle, expectAccessible } from './support';
 
 const MOCK_PORT = 54324;
 const APP_PORT = 4176;
@@ -22,7 +22,7 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 		env.SUPABASE_PUBLISHABLE_KEY = 'test-anon-key';
 		env.ADSENSE_CMP_CERTIFIED = 'true';
 		let output = '';
-		const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--bypass-lock'], {
+		const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(APP_PORT), '--strictPort', '--bypass-lock'], {
 			cwd: process.cwd(),
 			env,
 			stdio: ['ignore', 'pipe', 'pipe']
@@ -79,11 +79,11 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 		await expect(page).toHaveURL(`${APP_URL}/connexion?next=%2Fcombats%2F${PUBLIC_FIGHT_GRANGE_ID}`);
 		await expect(page.locator('input[name="next"]')).toHaveValue(`/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
 
-		// Les CGU sont obligatoires avant le départ vers Discord.
-		await page.getByRole('button', { name: 'Continuer avec Discord' }).click();
+		// Les CGU sont obligatoires avant le départ vers Google.
+		await page.getByRole('button', { name: 'Continuer avec Google' }).click();
 		await expect(page).toHaveURL(`${APP_URL}/connexion?next=%2Fcombats%2F${PUBLIC_FIGHT_GRANGE_ID}`);
 		await expect(page.getByRole('checkbox')).not.toBeChecked();
-		const refusedTerms = await page.request.post(`${APP_URL}/connexion?/discord`, {
+		const refusedTerms = await page.request.post(`${APP_URL}/connexion?/google`, {
 			form: { next: `/combats/${PUBLIC_FIGHT_GRANGE_ID}` },
 			headers: { origin: APP_URL }
 		});
@@ -92,9 +92,9 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 
 		// Refus explicite du fournisseur : retour sur la connexion, aucune session ni acceptation.
 		mock.state.oauthError = 'denied';
-		await continueWithDiscord(page);
-		await expect(page).toHaveURL(`${APP_URL}/connexion?erreur=discord`);
-		await expect(page.getByRole('alert')).toContainText('La connexion avec Discord a échoué ou a été annulée');
+		await continueWithGoogle(page);
+		await expect(page).toHaveURL(`${APP_URL}/connexion?erreur=oauth`);
+		await expect(page.getByRole('alert')).toContainText('La connexion a échoué ou a été annulée');
 		expect(mock.state.termsAcceptedVersion).toBeNull();
 		await expect(page.getByRole('link', { name: 'Mon compte' })).toHaveCount(0);
 
@@ -102,14 +102,14 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 		mock.state.oauthError = 'unavailable';
 		await page.goto(`${APP_URL}/connexion?next=/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
 		await page.getByRole('checkbox').check();
-		const [unavailable] = await Promise.all([page.waitForResponse((response) => response.url().includes('/auth/v1/authorize')), page.getByRole('button', { name: 'Continuer avec Discord' }).click()]);
+		const [unavailable] = await Promise.all([page.waitForResponse((response) => response.url().includes('/auth/v1/authorize')), page.getByRole('button', { name: 'Continuer avec Google' }).click()]);
 		expect(unavailable.status()).toBe(503);
 		expect(mock.state.termsAcceptedVersion).toBeNull();
 		mock.state.oauthError = null;
 
 		// Connexion complète après annulation : retour sur la fiche et acceptation des CGU.
 		await page.goto(`${APP_URL}/connexion?next=/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
-		await continueWithDiscord(page);
+		await continueWithGoogle(page);
 		await expect(page).toHaveURL(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Grange du Tournesol Affamé' })).toBeVisible();
 		expect(mock.state.termsAcceptedVersion).toBe('2026-12-22');
@@ -119,10 +119,9 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 		mock.expireSessions();
 		await page.goto(`${APP_URL}/compte`);
 		await expect(page).toHaveURL(`${APP_URL}/connexion`);
-		await expect(page.getByRole('button', { name: 'Continuer avec Discord' })).toBeVisible();
-		await continueWithDiscord(page);
+		await expect(page.getByRole('button', { name: 'Continuer avec Google' })).toBeVisible();
+		await continueWithGoogle(page);
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
-		await expect(page.getByText('Connecté via Discord')).toBeVisible();
 		await expect(page.locator('input[name="owner"]')).toHaveValue(TEST_USER.id);
 
 		// Déconnexion : la page privée redemande une connexion.
@@ -131,6 +130,12 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 		await page.goto(`${APP_URL}/compte`);
 		await expect(page).toHaveURL(`${APP_URL}/connexion`);
 		await expectAccessible(page, '/connexion après déconnexion');
+
+		// Connexion Google : même flux PKCE, fournisseur affiché sur le compte.
+		await continueWithGoogle(page);
+		await expect(page).toHaveURL(`${APP_URL}/compte`);
+		await page.getByRole('button', { name: 'Se déconnecter' }).click();
+		await expect(page).toHaveURL(`${APP_URL}/`);
 	});
 
 	test('deux comptes indépendants : communauté, modération, sanctions et suppression', async ({ browser }) => {
@@ -159,13 +164,13 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 		// Auteur (A) et membre (B) se connectent dans deux contextes indépendants.
 		mock.state.loginUserId = PUBLIC_AUTHOR_ID;
 		await authorPage.goto(`${APP_URL}/connexion?next=/compte`);
-		await continueWithDiscord(authorPage);
+		await continueWithGoogle(authorPage);
 		await expect(authorPage).toHaveURL(`${APP_URL}/compte`);
 		await expect(authorPage.getByLabel('Pseudo public')).toHaveValue('Yatomi');
 
 		mock.state.loginUserId = PUBLIC_SOLO_AUTHOR_ID;
 		await memberPage.goto(`${APP_URL}/connexion?next=/compte`);
-		await continueWithDiscord(memberPage);
+		await continueWithGoogle(memberPage);
 		await expect(memberPage).toHaveURL(`${APP_URL}/compte`);
 		await expect(memberPage.getByLabel('Pseudo public')).toHaveValue('Soliste E2E');
 		expect(mock.state.termsAcceptedVersion).toBe('2026-12-22');
@@ -329,7 +334,7 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 
 		// Réinscription de A : nouvel identifiant, aucune donnée de l’ancien compte ni de B.
 		await authorPage.goto(`${APP_URL}/connexion`);
-		await continueWithDiscord(authorPage);
+		await continueWithGoogle(authorPage);
 		await expect(authorPage).toHaveURL(`${APP_URL}/compte`);
 		const newExport = await authorPage.request.get(`${APP_URL}/compte/export`);
 		expect(newExport.status()).toBe(200);

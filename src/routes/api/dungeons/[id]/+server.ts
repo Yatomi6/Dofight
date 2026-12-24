@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 const idPattern = /^[a-z0-9-]{1,100}$/;
 
 export const GET: RequestHandler = async (event) => {
-	const limited = enforceRateLimit(event, 'detail');
+	const limited = await enforceRateLimit(event, 'detail');
 	if (limited) return limited;
 	const { locals, params } = event;
 	if (!idPattern.test(params.id)) return json({ error: 'Donjon introuvable.' }, { status: 404 });

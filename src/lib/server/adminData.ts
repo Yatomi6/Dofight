@@ -147,6 +147,21 @@ export async function countOpenReportsByFight(supabase: NonNullable<App.Locals['
 	return counts;
 }
 
+const ADMIN_USERS_PAGE_SIZE = 1000;
+
+async function listAllAdminUsers(supabase: NonNullable<App.Locals['supabase']>): Promise<z.infer<typeof adminUserRowSchema>[]> {
+	const rows: z.infer<typeof adminUserRowSchema>[] = [];
+	for (let offset = 0; ; offset += ADMIN_USERS_PAGE_SIZE) {
+		const { data, error: failure } = await supabase.rpc('admin_list_users').range(offset, offset + ADMIN_USERS_PAGE_SIZE - 1);
+		if (failure) error(503, UNAVAILABLE);
+		const parsed = z.array(adminUserRowSchema).safeParse(data ?? []);
+		if (!parsed.success) error(503, UNAVAILABLE);
+		rows.push(...parsed.data);
+		if (parsed.data.length < ADMIN_USERS_PAGE_SIZE) break;
+	}
+	return rows;
+}
+
 type AuditPage = { rows: z.infer<typeof adminAuditRowSchema>[]; total: number; page: number; totalPages: number };
 
 export async function loadAdminData(locals: App.Locals, url: URL) {
@@ -187,7 +202,7 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 			adminReportRowSchema
 		),
 		countOpenReportsByFight(supabase),
-		supabase.rpc('admin_list_users'),
+		listAllAdminUsers(supabase),
 		loadAdminPage(
 			adminPageParam(url.searchParams.get('removalPage')),
 			ADMIN_PAGE_SIZE.removals,
@@ -236,10 +251,9 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 		supportEntries = supportResult;
 	}
 
-	if (usersResult.error || siteSettingsResult.error || sanctionsResult.error) error(503, UNAVAILABLE);
-	const parsedUsers = z.array(adminUserRowSchema).safeParse(usersResult.data ?? []);
+	if (siteSettingsResult.error || sanctionsResult.error) error(503, UNAVAILABLE);
 	const parsedSanctions = z.array(sanctionRowSchema).safeParse(sanctionsResult.data ?? []);
-	if (!parsedUsers.success || !parsedSanctions.success) error(503, UNAVAILABLE);
+	if (!parsedSanctions.success) error(503, UNAVAILABLE);
 	const moderatorIds = new Set(moderatorsRows.map((row) => row.id));
 	const now = Date.now();
 	const sanctionsByUser = new Map<string, { id: string; kind: string; reason: string; issuedAt: string; expiresAt: string | null; liftedAt: string | null; liftReason: string; active: boolean }[]>();
@@ -259,7 +273,7 @@ export async function loadAdminData(locals: App.Locals, url: URL) {
 		});
 		sanctionsByUser.set(sanction.user_id, list);
 	}
-	const users = parsedUsers.data.map((user) => ({
+	const users = usersResult.map((user) => ({
 		id: user.id,
 		displayName: user.display_name ?? '',
 		avatarUrl: user.avatar_url ?? null,

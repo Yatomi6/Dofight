@@ -4,7 +4,7 @@ import { externalDomain } from './externalLink.js';
 export const MAX_PROFILE_BIO = 1000;
 export const MAX_PROFILE_LINKS = 5;
 
-export function suggestedDisplayNameFromDiscord(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string {
+export function suggestedDisplayName(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string {
 	const metadata = user?.user_metadata ?? {};
 	for (const value of [metadata.full_name, metadata.global_name, metadata.name, metadata.preferred_username, metadata.user_name, metadata.username]) {
 		if (typeof value !== 'string') continue;
@@ -33,7 +33,7 @@ export function parseAvatarUrl(raw: unknown): string | null {
 	return null;
 }
 
-export function discordAvatarUrlFromUser(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string | null {
+export function avatarUrlFromUser(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string | null {
 	const metadata = user?.user_metadata ?? {};
 	for (const value of [metadata.avatar_url, metadata.picture]) {
 		const url = parseAvatarUrl(value);
@@ -45,13 +45,7 @@ export function discordAvatarUrlFromUser(user: { user_metadata?: Record<string, 
 export function displayAvatarUrl(raw: unknown): string | null {
 	const safe = parseAvatarUrl(raw);
 	if (!safe) return null;
-	try {
-		const url = new URL(safe);
-		if (url.hostname === 'cdn.discordapp.com' && !url.searchParams.has('size')) url.searchParams.set('size', '128');
-		return url.toString();
-	} catch {
-		return safe;
-	}
+	return safe;
 }
 
 export function isSafeHttpUrl(value: string) {

@@ -94,7 +94,7 @@ Les limites sont centralisées dans `src/lib/limits.ts` et restent des miroirs d
 
 1. Retirer l'accès dans l'onglet Administrateurs (ou en SQL : `delete from public.moderator_users where id = '...';` ou `delete from public.admin_users where id = '...';`).
 2. Vérifier le journal pour les actions récentes de ce compte.
-3. Demander à la personne de sécuriser son compte Discord (mot de passe et authentification à deux facteurs). Si le compte Discord est compromis, retirer l'accès et ajouter un autre compte Discord de confiance.
+3. Demander à la personne de sécuriser son compte Google (mot de passe et authentification à deux facteurs). Si le compte Google est compromis, retirer l'accès et ajouter un autre compte Google de confiance.
 4. En cas de fuite de clé `service_role`, la révoquer dans Supabase et redéployer.
 
 ## Repli si le rôle modérateur n'est pas délégué

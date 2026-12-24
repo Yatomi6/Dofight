@@ -1,8 +1,9 @@
 import { redirect } from '@sveltejs/kit';
-import { isDiscordUser, OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_PATH, OAUTH_TERMS_COOKIE } from '#lib/auth.js';
+import { isAllowedOAuthUser, OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_PATH, OAUTH_TERMS_COOKIE } from '#lib/auth.js';
 import { TERMS_VERSION } from '#lib/legal.js';
 import { safeNextPath } from '#lib/navigation.js';
 import { loadSiteSettings } from '#lib/server/siteSettings.js';
+import { ensureProfileForUser } from '#lib/server/profile.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url, cookies }) => {
@@ -12,7 +13,7 @@ export const GET: RequestHandler = async ({ locals, url, cookies }) => {
 	cookies.delete(OAUTH_NEXT_COOKIE, { path: OAUTH_NEXT_COOKIE_PATH });
 	cookies.delete(OAUTH_TERMS_COOKIE, { path: OAUTH_NEXT_COOKIE_PATH });
 	if (code && locals.supabase && !url.searchParams.has('error')) {
-		const { error } = await locals.supabase.auth.exchangeCodeForSession(code);
+		const { data: exchangeData, error } = await locals.supabase.auth.exchangeCodeForSession(code);
 		if (!error) {
 			if (termsAccepted) {
 				try {
@@ -21,20 +22,24 @@ export const GET: RequestHandler = async ({ locals, url, cookies }) => {
 					// L’acceptation pourra être confirmée depuis la page des conditions générales.
 				}
 			}
-			// Inscriptions suspendues : un compte sans profil existant est déconnecté et renvoyé vers la connexion.
+			const exchangedUser = exchangeData?.user && isAllowedOAuthUser(exchangeData.user) ? exchangeData.user : null;
+			let user = exchangedUser;
+			if (!user && typeof locals.supabase.auth.getUser === 'function') {
+				const { data: userData, error: userError } = await locals.supabase.auth.getUser();
+				user = !userError && userData.user && isAllowedOAuthUser(userData.user) ? userData.user : null;
+			}
 			const settings = locals.siteSettings ?? (await loadSiteSettings(locals.supabase));
 			if (settings.suspendSignups) {
-				// La session vient d’être créée : locals.getUser() peut avoir mémorisé l’absence de session avant l’échange.
-				const { data: userData, error: userError } = await locals.supabase.auth.getUser();
-				const user = !userError && userData.user && isDiscordUser(userData.user) ? userData.user : null;
 				const { data: existingProfile, error: profileError } = user ? await locals.supabase.from('profiles').select('id').eq('id', user.id).maybeSingle() : { data: null, error: null };
 				if (!user || profileError || !existingProfile) {
 					await locals.supabase.auth.signOut({ scope: 'local' });
 					redirect(303, '/connexion?inscriptions=1');
 				}
+			} else if (user) {
+				await ensureProfileForUser(locals.supabase, user);
 			}
 			redirect(303, next);
 		}
 	}
-	redirect(303, '/connexion?erreur=discord');
+	redirect(303, '/connexion?erreur=oauth');
 };

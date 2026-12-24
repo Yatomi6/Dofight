@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { discordAvatarUrlFromUser, displayAvatarUrl, MAX_PROFILE_BIO, parseAvatarUrl, parseProfileLinks, readProfileForm, suggestedDisplayNameFromDiscord } from '../../src/lib/profile.js';
+import { avatarUrlFromUser, displayAvatarUrl, MAX_PROFILE_BIO, parseAvatarUrl, parseProfileLinks, readProfileForm, suggestedDisplayName } from '../../src/lib/profile.js';
 import { notificationSummary, parseNotificationChanges } from '../../src/lib/follows.js';
 
 function profileForm(values: { displayName?: string; bio?: string; labels?: string[]; urls?: string[] }) {
@@ -55,49 +55,49 @@ describe('profil public : bio et liens', () => {
 	});
 });
 
-describe('pseudo suggéré depuis Discord', () => {
+describe('pseudo suggéré depuis le fournisseur', () => {
 	it('préfère le nom complet et retire un éventuel discriminant', () => {
-		expect(suggestedDisplayNameFromDiscord({ user_metadata: { full_name: '  Yatomi  ' } })).toBe('Yatomi');
-		expect(suggestedDisplayNameFromDiscord({ user_metadata: { name: 'yatomi#0' } })).toBe('yatomi');
-		expect(suggestedDisplayNameFromDiscord({ user_metadata: { name: 'yatomi#1234' } })).toBe('yatomi');
+		expect(suggestedDisplayName({ user_metadata: { full_name: '  Yatomi  ' } })).toBe('Yatomi');
+		expect(suggestedDisplayName({ user_metadata: { name: 'yatomi#0' } })).toBe('yatomi');
+		expect(suggestedDisplayName({ user_metadata: { name: 'yatomi#1234' } })).toBe('yatomi');
 	});
 
 	it('retombe sur le nom d’utilisateur et ignore les valeurs trop courtes', () => {
-		expect(suggestedDisplayNameFromDiscord({ user_metadata: { full_name: ' ', preferred_username: 'joueur_1' } })).toBe('joueur_1');
-		expect(suggestedDisplayNameFromDiscord({ user_metadata: { full_name: 'a' } })).toBe('');
-		expect(suggestedDisplayNameFromDiscord(null)).toBe('');
+		expect(suggestedDisplayName({ user_metadata: { full_name: ' ', preferred_username: 'joueur_1' } })).toBe('joueur_1');
+		expect(suggestedDisplayName({ user_metadata: { full_name: 'a' } })).toBe('');
+		expect(suggestedDisplayName(null)).toBe('');
 	});
 
 	it('borne le pseudo suggéré à 40 caractères', () => {
-		expect(suggestedDisplayNameFromDiscord({ user_metadata: { full_name: 'x'.repeat(60) } })).toHaveLength(40);
+		expect(suggestedDisplayName({ user_metadata: { full_name: 'x'.repeat(60) } })).toHaveLength(40);
 	});
 });
 
-describe('avatar Discord des profils', () => {
-	it('accepte les URL Discord et locales de test, refuse les autres schémas', () => {
-		expect(parseAvatarUrl('https://cdn.discordapp.com/embed/avatars/1.png')).toBe('https://cdn.discordapp.com/embed/avatars/1.png');
+describe('avatar du fournisseur des profils', () => {
+	it('accepte les URL Google et locales de test, refuse les autres schémas', () => {
+		expect(parseAvatarUrl('https://lh3.googleusercontent.com/a/avatar.png')).toBe('https://lh3.googleusercontent.com/a/avatar.png');
 		expect(parseAvatarUrl('http://127.0.0.1:54321/storage/v1/object/public/fight-screenshots/avatar-test.png')).toBeTruthy();
 		expect(parseAvatarUrl('javascript:alert(1)')).toBeNull();
 		expect(parseAvatarUrl('data:image/png;base64,AAAA')).toBeNull();
 		expect(parseAvatarUrl('http://exemple.test/avatar.png')).toBeNull();
-		expect(parseAvatarUrl('https://cdn.discordapp.com/avatar avec espace.png')).toBeNull();
+		expect(parseAvatarUrl('https://lh3.googleusercontent.com/avatar avec espace.png')).toBeNull();
 		expect(parseAvatarUrl(42)).toBeNull();
 	});
 
-	it('prend avatar_url puis picture depuis les métadonnées Discord', () => {
-		expect(discordAvatarUrlFromUser({ user_metadata: { avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png' } })).toBe('https://cdn.discordapp.com/avatars/1/a.png');
+	it('prend avatar_url puis picture depuis les métadonnées Google', () => {
+		expect(avatarUrlFromUser({ user_metadata: { avatar_url: 'https://lh3.googleusercontent.com/a/avatar.png' } })).toBe('https://lh3.googleusercontent.com/a/avatar.png');
 		expect(
-			discordAvatarUrlFromUser({
-				user_metadata: { avatar_url: 'javascript:alert(1)', picture: 'https://cdn.discordapp.com/embed/avatars/2.png' }
+			avatarUrlFromUser({
+				user_metadata: { avatar_url: 'javascript:alert(1)', picture: 'https://lh3.googleusercontent.com/a/avatar2.png' }
 			})
-		).toBe('https://cdn.discordapp.com/embed/avatars/2.png');
-		expect(discordAvatarUrlFromUser({ user_metadata: { avatar_url: '' } })).toBeNull();
-		expect(discordAvatarUrlFromUser(null)).toBeNull();
+		).toBe('https://lh3.googleusercontent.com/a/avatar2.png');
+		expect(avatarUrlFromUser({ user_metadata: { avatar_url: 'https://lh3.googleusercontent.com/a/photo.jpg' } })).toBe('https://lh3.googleusercontent.com/a/photo.jpg');
+		expect(avatarUrlFromUser({ user_metadata: { avatar_url: '' } })).toBeNull();
+		expect(avatarUrlFromUser(null)).toBeNull();
 	});
 
-	it('demande une taille raisonnable aux avatars Discord sans écraser un paramètre existant', () => {
-		expect(displayAvatarUrl('https://cdn.discordapp.com/embed/avatars/0.png')).toBe('https://cdn.discordapp.com/embed/avatars/0.png?size=128');
-		expect(displayAvatarUrl('https://cdn.discordapp.com/embed/avatars/0.png?size=64')).toBe('https://cdn.discordapp.com/embed/avatars/0.png?size=64');
+	it('retourne une URL d’avatar sûre sans transformation', () => {
+		expect(displayAvatarUrl('https://lh3.googleusercontent.com/a/avatar.png')).toBe('https://lh3.googleusercontent.com/a/avatar.png');
 		expect(displayAvatarUrl('http://127.0.0.1:54321/avatar.png')).toBe('http://127.0.0.1:54321/avatar.png');
 		expect(displayAvatarUrl('javascript:alert(1)')).toBeNull();
 		expect(displayAvatarUrl(null)).toBeNull();

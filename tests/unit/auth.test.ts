@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { hasAuthSessionCookie, isDiscordUser } from '../../src/lib/auth.js';
+import { ALLOWED_OAUTH_PROVIDERS, hasAuthSessionCookie, isAllowedOAuthUser } from '../../src/lib/auth.js';
 
-describe('session Discord uniquement', () => {
-	it('accepte un compte Discord', () => {
-		expect(isDiscordUser({ app_metadata: { provider: 'discord', providers: ['discord'] } })).toBe(true);
-		expect(isDiscordUser({ app_metadata: { providers: ['discord'] } })).toBe(true);
+describe('session Google uniquement', () => {
+	it('accepte un compte Google', () => {
+		expect(ALLOWED_OAUTH_PROVIDERS).toEqual(['google']);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'google', providers: ['google'] } })).toBe(true);
+		expect(isAllowedOAuthUser({ app_metadata: { providers: ['google'] } })).toBe(true);
 	});
 
-	it('refuse les comptes e-mail, les fournisseurs mélangés et les sessions sans fournisseur', () => {
-		expect(isDiscordUser({ app_metadata: { provider: 'email', providers: ['email'] } })).toBe(false);
-		expect(isDiscordUser({ app_metadata: { provider: 'email', providers: ['email', 'discord'] } })).toBe(false);
-		expect(isDiscordUser({ app_metadata: { provider: 'google', providers: ['google'] } })).toBe(false);
-		expect(isDiscordUser({ app_metadata: {} })).toBe(false);
-		expect(isDiscordUser(null)).toBe(false);
+	it('refuse les autres fournisseurs, les comptes e-mail, les fournisseurs mélangés et les sessions sans fournisseur', () => {
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'github', providers: ['github'] } })).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'email', providers: ['email'] } })).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'email', providers: ['email', 'google'] } })).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'google', providers: ['google', 'github'] } })).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: {} })).toBe(false);
+		expect(isAllowedOAuthUser(null)).toBe(false);
 	});
 
 	it('détecte seulement les cookies de session Supabase', () => {

@@ -7,7 +7,7 @@ function mockFetch(result: () => Promise<Response>) {
 
 function freshOptions(overrides: Record<string, unknown> = {}) {
 	return {
-		webhookUrl: 'https://discord.test/api/webhooks/1/token',
+		webhookUrl: 'https://webhook.test/api/webhooks/1/token',
 		throttle: { lastAlertAt: 0 },
 		now: () => new Date('2026-12-20T12:00:00.000Z'),
 		...overrides
@@ -35,7 +35,7 @@ describe('supervision des erreurs serveur', () => {
 		});
 	});
 
-	it('journalise un JSON sans query et envoie une alerte Discord sans mentions', async () => {
+	it('journalise un JSON sans query et envoie une alerte webhook sans mentions', async () => {
 		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const fetchMock = mockFetch(async () => new Response(null, { status: 204 }));
 		await reportServerError({ status: 500, method: 'get', path: '/combats', routeId: '/combats', error: new Error('boom @everyone') }, freshOptions({ fetchImpl: fetchMock as unknown as typeof fetch }) as never);
@@ -52,7 +52,7 @@ describe('supervision des erreurs serveur', () => {
 		);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		const [url, init] = fetchMock.mock.calls[0];
-		expect(url).toBe('https://discord.test/api/webhooks/1/token');
+		expect(url).toBe('https://webhook.test/api/webhooks/1/token');
 		expect(init?.method).toBe('POST');
 		expect(init?.headers).toEqual({ 'content-type': 'application/json' });
 		expect(JSON.parse(String(init?.body))).toEqual({
@@ -69,7 +69,7 @@ describe('supervision des erreurs serveur', () => {
 		await reportServerError(
 			input,
 			freshOptions({
-				webhookUrl: 'http://discord.test/webhook',
+				webhookUrl: 'http://webhook.test/webhook',
 				fetchImpl: fetchMock as unknown as typeof fetch
 			}) as never
 		);
@@ -104,7 +104,7 @@ describe('supervision des erreurs serveur', () => {
 		const throttle = { lastAlertAt: 0 };
 		let clock = new Date('2026-12-20T12:00:00.000Z').getTime();
 		const options = () => ({
-			webhookUrl: 'https://discord.test/webhook',
+			webhookUrl: 'https://webhook.test/webhook',
 			fetchImpl: fetchMock as unknown as typeof fetch,
 			throttle,
 			now: () => new Date(clock)

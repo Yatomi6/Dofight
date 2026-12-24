@@ -12,37 +12,37 @@ Recensement préparé le 21 décembre 2026. La colonne « Double authentificatio
 | Vercel                     | Compte propriétaire, projet `dofight` (Production et préversion `staging`)                            | Déploiements, variables d’environnement, alias, journaux ; CLI authentifiée localement | À confirmer par le propriétaire | Gestionnaire de mots de passe + copie hors ligne, hors dépôt |
 | Supabase — production      | Projet `dofight-db` (`kxjwnauxlysevrqeozfv`)                                                          | Base, Auth, Storage, SQL, sauvegardes de la plateforme                                 | À confirmer par le propriétaire | Gestionnaire de mots de passe + copie hors ligne, hors dépôt |
 | Supabase — préproduction   | Projet `dofight-staging` (`wcdldapphstxvqbctgni`)                                                     | Base et Auth fictifs, sans donnée réelle                                               | À confirmer par le propriétaire | Gestionnaire de mots de passe + copie hors ligne, hors dépôt |
-| Discord — compte principal | Compte du propriétaire (profil public `Yatomi6`), unique membre de `public.admin_users` en production | Connexion OAuth et administration de Dofight                                           | À confirmer par le propriétaire | Codes de secours Discord hors dépôt ; voir ci-dessous        |
-| Discord — applications     | Application de production « Dofight » ; client de test distinct, redirection à corriger (A1.4)        | Client ID et Client Secret OAuth (stockés uniquement dans Supabase Auth)               | À confirmer par le propriétaire | Portail développeur Discord : accès au compte principal      |
+| Google — compte principal  | Compte du propriétaire (`dofightsite@gmail.com`), unique membre de `public.admin_users` en production | Connexion OAuth et administration de Dofight                                           | À confirmer par le propriétaire | Codes de secours Google hors dépôt ; voir ci-dessous         |
+| Google — application OAuth | Client OAuth de production « Dofight » ; client de test distinct pour le staging                      | Client ID et Client Secret OAuth (stockés uniquement dans Supabase Auth)               | À confirmer par le propriétaire | Google Cloud Console : accès au compte principal             |
 | Google / AdSense           | Compte éditeur AdSense (identifiant `ADSENSE_CLIENT` configuré, diffusion désactivée)                 | Vérification du site, CMP, éventuelle activation publicitaire                          | À confirmer par le propriétaire | Gestionnaire de mots de passe + copie hors ligne, hors dépôt |
-| Ko-fi                      | Page de soutien `https://ko-fi.com/dofight`                                                           | Lien par défaut de `/soutenir` ; aucun paiement effectué depuis le site                | À confirmer par le propriétaire | Gestionnaire de mots de passe + copie hors ligne, hors dépôt |
+| Ko-fi                      | Page de soutien `https://ko-fi.com/dofightsite`                                                       | Lien par défaut de `/soutenir` ; aucun paiement effectué depuis le site                | À confirmer par le propriétaire | Gestionnaire de mots de passe + copie hors ligne, hors dépôt |
 | Messagerie et domaine      | Adresse publique de contact (`LEGAL_CONTACT`) et domaine éventuel                                     | Réception des demandes légales et de signalement                                       | À confirmer par le propriétaire | Gestionnaire de mots de passe + copie hors ligne, hors dépôt |
 
 Checklist du propriétaire, à conserver privée :
 
-- [ ] Activer la double authentification sur chaque service qui la propose (GitHub, Vercel, Supabase, Discord, Google, Ko-fi, messagerie).
+- [ ] Activer la double authentification sur chaque service qui la propose (GitHub, Vercel, Supabase, Google, Ko-fi, messagerie).
 - [ ] Générer les codes de secours de chaque service et vérifier qu’au moins un code fonctionne.
 - [ ] Stocker les mots de passe, codes de secours et clés dans un gestionnaire de mots de passe, avec une copie chiffrée hors ligne.
 - [ ] Conserver la clé privée age hors dépôt et hors plateformes. Les identifiants éphémères du serveur S3 local ne doivent pas être déposés dans GitHub.
 - [ ] Désigner un relais de confiance (nom et coordonnées gardés privés, hors dépôt) et s’accorder sur la procédure ci-dessous.
 
-## Relais de confiance et récupération du compte Discord principal
+## Relais de confiance et récupération du compte Google principal
 
-Dofight n’accepte que Discord OAuth : perdre l’accès au compte Discord principal empêche d’ouvrir une session d’administration, même avec un autre compte. Deux protections sont prévues : la récupération du compte Discord par les moyens du propriétaire (mots de passe, 2FA, codes de secours, support Discord) et un relais de confiance capable d’ajouter temporairement un autre compte à `public.admin_users`.
+Dofight n’accepte que Google OAuth : perdre l’accès au compte Google principal empêche d’ouvrir une session d’administration, même avec un autre compte. Deux protections sont prévues : la récupération du compte Google par les moyens du propriétaire (mots de passe, 2FA, codes de secours, support Google) et un relais de confiance capable d’ajouter temporairement un autre compte à `public.admin_users`.
 
 ### Procédure de récupération
 
-1. **Vérifier la demande** en privé auprès du propriétaire (canal convenu à l’avance). Si le compte Discord est compromis, agir d’abord pour retirer l’accès administrateur compromis.
-2. **Ouvrir une session Discord de secours** avec le compte du relais de confiance ou un second compte du propriétaire, puis enregistrer un profil dans « Mon compte » (un profil est nécessaire pour figurer dans `admin_users`).
+1. **Vérifier la demande** en privé auprès du propriétaire (canal convenu à l’avance). Si le compte Google est compromis, agir d’abord pour retirer l’accès administrateur compromis.
+2. **Ouvrir une session Google de secours** avec le compte du relais de confiance ou un second compte du propriétaire, puis enregistrer un profil dans « Mon compte » (un profil est nécessaire pour figurer dans `admin_users`).
 3. **Promouvoir temporairement le compte de secours** :
    - de préférence depuis `/administration` → onglet « Administrateurs », avec une session administrateur encore valide (autre appareil ou relais déjà administrateur) : l’ajout est inscrit au Journal ;
    - à défaut, depuis l’éditeur SQL Supabase du projet concerné (accès propriétaire) : `insert into public.admin_users (id) select id from public.profiles where display_name = '<pseudo du compte de secours>' on conflict do nothing;`, puis vérifier que le profil est unique et noter l’intervention manuelle dans le compte rendu d’incident. **Limite observée** : une requête SQL directe n’a pas d’identité `auth.uid()` administrateur, donc le trigger `log_admin_change` n’écrit pas d’entrée ; privilégier l’interface d’administration dès qu’une session admin existe.
 4. **Vérifier l’accès** : le compte de secours ouvre `/administration` et voit l’onglet « Journal ».
-5. **Rétablir l’accès habituel** : récupérer le compte Discord principal (codes de secours, support Discord) ou créer un compte Discord de remplacement approuvé, puis l’ajouter comme administrateur si nécessaire.
+5. **Rétablir l’accès habituel** : récupérer le compte Google principal (codes de secours, support Google) ou créer un compte Google de remplacement approuvé, puis l’ajouter comme administrateur si nécessaire.
 6. **Retirer le privilège temporaire** dans `/administration` → « Administrateurs » (ou en SQL si aucune session admin ne fonctionne), vérifier la ligne `DELETE` dans le Journal et contrôler qu’il ne reste que les administrateurs voulus.
-7. **Si compromission suspectée** : révoquer les sessions Discord, régénérer les secrets OAuth/Supabase/Vercel concernés, examiner le Journal et les journaux Vercel/Supabase, informer les joueurs si des contenus ont été modifiés.
+7. **Si compromission suspectée** : révoquer les sessions Google, régénérer les secrets OAuth/Supabase/Vercel concernés, examiner le Journal et les journaux Vercel/Supabase, informer les joueurs si des contenus ont été modifiés.
 
-Le relais de confiance ne conserve pas de mot de passe partagé. Il agit avec son propre compte Discord, sur demande vérifiée, et les privilèges sont retirés après l’intervention.
+Le relais de confiance ne conserve pas de mot de passe partagé. Il agit avec son propre compte Google, sur demande vérifiée, et les privilèges sont retirés après l’intervention.
 
 ### Exercice du 21 décembre 2026 sur la préproduction
 
