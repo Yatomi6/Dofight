@@ -40,7 +40,7 @@ Si un point manque, ne pas ouvrir la bêta : utiliser la checklist GO / NO GO (�
 
 - Inviter **5 à 10 participants** au maximum au départ, chacun avec un créneau et un canal de retour.
 - Le site étant public, préciser que toute publication créée pendant la bêta est visible publiquement et peut être supprimée ou anonymisée à la demande.
-- Essais réels **uniquement sur la préproduction isolée**. Ne jamais demander aux testeurs de tester la production ni de saisir des données personnelles réelles (captures avec e-mails, pseudos Discord privés, etc.).
+- Essais réels **uniquement sur la préproduction isolée**. Ne jamais demander aux testeurs de tester la production ni de saisir des données personnelles réelles (captures avec e-mails, pseudos privés, etc.).
 - Accord écrit des testeurs pour réutiliser leur contenu et leurs retours ; conserver leurs captures expurgées dans un espace privé.
 - Aucun test de charge ni injection de données massives : la base de préproduction reste fictive.
 
@@ -105,7 +105,7 @@ Les tests automatisés en émulation (Chromium, Firefox, WebKit/CI, tailles 320 
 | ---------------------------- | --------------------------------------------------------------------------------------------- | -------- | ----- |
 | iPhone + Safari              | Retour OAuth, clavier virtuel, sélection de fichiers, lecture vidéo, rotation, retour arrière | ☐        |       |
 | Android + Chrome             | Connexion, filtres tactiles, compression, envoi multiple, reprise après perte réseau          | ☐        |       |
-| Navigateur intégré Discord   | Ouverture d’un lien, connexion, retour, possibilité de continuer dans le navigateur système   | ☐        |       |
+| Navigateur intégré           | Ouverture d’un lien, connexion, retour, possibilité de continuer dans le navigateur système   | ☐        |       |
 | Tablette                     | Mise en page intermédiaire, zoom, menus, lecteur et galerie                                   | ☐        |       |
 | Safari macOS                 | Grille et filtres, publication, captures, export                                              | ☐        |       |
 | Ordinateur Chrome et Firefox | Navigation clavier, recherche, édition, captures, export et modération                        | ☐        |       |
@@ -136,7 +136,7 @@ Identifiant : B-__
 Testeur / profil :
 Date et heure (fuseau) :
 Appareil et système :
-Navigateur et version (ou navigateur intégré Discord) :
+Navigateur et version (ou navigateur intégré) :
 Réseau (wifi, 4G, lent, hors ligne) :
 Thème : clair / sombre
 URL ou écran concerné :
@@ -175,14 +175,14 @@ Données de compte utilisées : compte de test n°__ uniquement
 - Ajouter ou compléter un test automatisé quand l’anomalie est reproductible (Vitest, contrat PostgreSQL ou Playwright avec mock local).
 - Exécuter au minimum `npm run check`, `npm run build` et les tests ciblés ; avant une mise en préproduction, exécuter la vérification complète (§ 2).
 - Redéployer sur la préproduction sans toucher à la production, vérifier `/api/health`, rejouer le scénario avec le testeur, puis cocher la ligne du tableau.
-- Ne jamais valider une correction sur la seule base d’un test automatisé si le scénario initial était un essai physique ou Discord réel.
+- Ne jamais valider une correction sur la seule base d’un test automatisé si le scénario initial était un essai physique ou Google réel.
 
 ## 13. Critères de réussite
 
 - Les trois missions sont réalisées sans assistance par au moins 80 % des participants, sur au moins deux appareils différents.
 - Aucun problème P0 ouvert.
 - Aucune perte de données, capture oubliée, publication orpheline ou accès à un contenu masqué n’est constaté.
-- Le protocole Discord réel à deux membres et un responsable de modération est validé sur la préproduction.
+- Le protocole Google réel à deux membres et un responsable de modération est validé sur la préproduction.
 - Les retours sont classés, traités ou reportés avec un motif et un responsable.
 - Les testeurs confirment leur accord pour l’usage de leurs contenus ou ceux-ci sont supprimés.
 
@@ -194,7 +194,7 @@ Données de compte utilisées : compte de test n°__ uniquement
 
 Statuts : `Ouvert`, `Reproduit`, `Corrigé – local`, `Corrigé – préproduction`, `Validé testeur`, `Reporté`.
 
-## 15. Modèle de message d’invitation Discord
+## 15. Modèle de message d’invitation
 
 ```text
 Bonjour ! Nous préparons l’ouverture de Dofight, une bibliothèque communautaire de combats DOFUS.
@@ -218,31 +218,31 @@ Ne rien envoyer avant validation du propriétaire.
 3. As-tu retrouvé et corrigé ta publication sans aide ? Comment ?
 4. Un écran ou un bouton t’a-t-il semblé peu clair sur ton téléphone ?
 5. As-tu rencontré une erreur, un temps d’attente long ou une perte de saisie ? Décris-la.
-6. Te connecterais-tu avec Discord sans crainte ? Qu’est-ce qui te rassurerait ?
+6. Te connecterais-tu avec Google sans crainte ? Qu’est-ce qui te rassurerait ?
 7. Recommanderais-tu Dofight à un autre joueur ? Pourquoi ?
 8. Autre chose à signaler ?
 
 ## 17. Grille de validation par appareil et navigateur
 
-| Scénario \ Appareil               | iPhone Safari | Android Chrome | Discord intégré | Tablette | Safari macOS | Chrome bureau | Firefox bureau |
-| --------------------------------- | ------------- | -------------- | --------------- | -------- | ------------ | ------------- | -------------- |
-| Connexion depuis un lien profond  | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
-| Refus / session expirée / reprise | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
-| Recherche et filtres              | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
-| Fiche, vidéo après clic, captures | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
-| Publication et brouillon          | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
-| Envoi multiple de captures        | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
-| Modification et suppression       | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
-| Modération et sanctions           | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
-| Export et suppression de compte   | ☐             | ☐              | ☐               | ☐        | ☐            | ☐             | ☐              |
+| Scénario \ Appareil               | iPhone Safari | Android Chrome | Navigateur intégré | Tablette | Safari macOS | Chrome bureau | Firefox bureau |
+| --------------------------------- | ------------- | -------------- | ------------------ | -------- | ------------ | ------------- | -------------- |
+| Connexion depuis un lien profond  | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
+| Refus / session expirée / reprise | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
+| Recherche et filtres              | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
+| Fiche, vidéo après clic, captures | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
+| Publication et brouillon          | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
+| Envoi multiple de captures        | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
+| Modification et suppression       | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
+| Modération et sanctions           | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
+| Export et suppression de compte   | ☐             | ☐              | ☐                  | ☐        | ☐            | ☐             | ☐              |
 
-## 18. Protocole de validation Discord réelle (préproduction isolée)
+## 18. Protocole de validation Google réelle (préproduction isolée)
 
 Ce protocole exige une intervention humaine. Aucun test avec le service OAuth simulé ne vaut validation réelle.
 
-Préparation : deux membres Discord distincts (M1 auteur, M2 second membre), un responsable de modération, deux navigateurs ou appareils distincts, URL de préproduction, comptes exclusivement de test.
+Préparation : deux comptes Google distincts (M1 auteur, M2 second membre), un responsable de modération, deux navigateurs ou appareils distincts, URL de préproduction, comptes exclusivement de test.
 
-1. **Lien profond** : M1 ouvre un lien vers une fiche, clique sur Connexion, accepte les CGU, autorise Discord, revient sur la fiche et vérifie son pseudo/avatar.
+1. **Lien profond** : M1 ouvre un lien vers une fiche, clique sur Connexion, accepte les CGU, autorise Google, revient sur la fiche et vérifie son pseudo/avatar.
 2. **Refus et annulation** : M1 (ou M2) refuse l’autorisation puis annule la fenêtre ; le site affiche l’échec, aucune session n’est créée ; nouvelle tentative réussie.
 3. **Session expirée** : supprimer la session Supabase de M1 côté opérateur (ou attendre l’expiration) ; recharger **Mon compte**, revenir à la connexion puis reprendre.
 4. **Publication** : M1 publie un combat avec vidéo, version, succès, composition, équipement et deux captures ; vérifier fiche, recherche et notifications de M2 abonné.
@@ -259,7 +259,7 @@ Préparation : deux membres Discord distincts (M1 auteur, M2 second membre), un 
 
 - [ ] Préproduction isolée vérifiée (§ 2) avec les migrations B et C et `/api/health` à `database: "ok"`.
 - [ ] Contrôles du dépôt verts (`check`, `lint`, `format:check`, `build`, `test:coverage`, `test:db`, `audit:deps`, `test:e2e` et `git diff --check`).
-- [ ] Protocole Discord réel validé à deux membres et un responsable de modération.
+- [ ] Protocole Google réel validé à deux membres et un responsable de modération.
 - [ ] Aucun P0 ouvert ; P1 restants documentés avec mesure compensatoire.
 - [ ] Responsable de modération et remplaçant désignés ; boîte de contact testée.
 - [ ] Rappel de confidentialité, instructions de connexion et message d’invitation relus.
@@ -269,7 +269,7 @@ Préparation : deux membres Discord distincts (M1 auteur, M2 second membre), un 
 ### NO GO / report
 
 - Migration non appliquée, préproduction pointant sur la production ou contenu non fictif visible.
-- Aucune validation Discord réelle effectuée (seuls les mocks ont tourné).
+- Aucune validation Google réelle effectuée (seuls les mocks ont tourné).
 - Un P0 ouvert : perte de données, accès indu, fuite, blocage d’authentification ou de publication.
 - Responsable de modération absent sans remplaçant ou canal de retrait non suivi.
 - Bouton d’arrêt : le propriétaire peut interrompre les invitations, figer les écritures en préproduction via les modes A4 et informer les testeurs.

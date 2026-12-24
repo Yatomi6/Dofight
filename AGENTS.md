@@ -15,7 +15,7 @@ Dofight est une bibliothèque communautaire de combats de donjon de DOFUS. Utili
 - Ne jamais modifier une migration déjà appliquée. Ajouter une migration ordonnée dans `supabase/migrations/`. Vérifier les règles SQL dans une transaction annulée avec `begin` et `rollback`. Suivre [la procédure d’exploitation](docs/EXPLOITATION.md) pour appliquer une migration et recharger le schéma PostgREST.
 - Valider les paramètres et formulaires côté serveur avec Zod. Vérifier les rôles, appartenances, limites et écritures en base avec RLS, RPC et triggers. Garder `requireAdmin` et `public.is_admin()` pour l’administration et préserver le journal d’audit.
 - Ne jamais ouvrir d’écriture directe sur `fights` aux utilisateurs. Créer et modifier via `create_fight` et `update_fight`. Conserver les droits par colonne de `profiles` et la synchronisation serveur des avatars.
-- Authentification par Discord OAuth avec PKCE uniquement. Valider le retour avec `safeNextPath`. Garder les lectures publiques accessibles aux visiteurs. Sans configuration Supabase, désactiver les comptes et retourner des listes et statistiques vides, sans catalogue de démonstration.
+- Authentification par Google OAuth avec PKCE uniquement. Valider le retour avec `safeNextPath`. Garder les lectures publiques accessibles aux visiteurs. Sans configuration Supabase, désactiver les comptes et retourner des listes et statistiques vides, sans catalogue de démonstration.
 
 ## Où chercher
 
@@ -25,7 +25,7 @@ Dofight est une bibliothèque communautaire de combats de donjon de DOFUS. Utili
 | Arborescence et modules                         | [Architecture](docs/ARCHITECTURE.md), [visuels de DOFUS](docs/VISUELS.md)      |
 | Tables, contraintes, vues, RPC                  | [Base de données](docs/DATABASE.md), [sécurité](docs/SECURITE.md)              |
 | Recherche, publication, guides, compte          | [Fonctionnalités](docs/FONCTIONNALITES.md), [API](docs/API.md)                 |
-| Discord, administration et signalements         | [Authentification](docs/AUTHENTIFICATION.md), [modération](docs/MODERATION.md) |
+| Google OAuth, administration et signalements    | [Authentification](docs/AUTHENTIFICATION.md), [modération](docs/MODERATION.md) |
 | Données personnelles, publicités et déploiement | [Légal](docs/LEGAL.md), [exploitation](docs/EXPLOITATION.md)                   |
 | Accès, récupération et protection de `main`     | [Accès](docs/ACCES.md), [sauvegardes](docs/SAUVEGARDES.md)                     |
 | Tests, accessibilité et mobile                  | [Qualité](docs/QUALITE.md), [CI](.github/workflows/ci.yml)                     |

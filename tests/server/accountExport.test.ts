@@ -42,7 +42,7 @@ function fixture(): Fixture {
 			{
 				id: 'user-1',
 				display_name: 'Yatomi',
-				avatar_url: 'https://cdn.discordapp.com/avatars/1/2.png',
+				avatar_url: 'https://lh3.googleusercontent.com/a/2.png',
 				bio: 'Bio',
 				links: [],
 				created_at: '2026-01-01T00:00:00.000Z'
@@ -102,7 +102,7 @@ describe('export des données du compte', () => {
 		const { supabase, rangeCalls } = fakeSupabase(fixture());
 		const result = await buildAccountExport(supabase, 'user-1');
 		expect(result.account).toEqual({ id: 'user-1' });
-		expect(result.profile).toMatchObject({ display_name: 'Yatomi', avatar_url: 'https://cdn.discordapp.com/avatars/1/2.png' });
+		expect(result.profile).toMatchObject({ display_name: 'Yatomi', avatar_url: 'https://lh3.googleusercontent.com/a/2.png' });
 		expect(result.publications).toHaveLength(1);
 		expect(result.publications[0]).toMatchObject({
 			id: '11111111-1111-4111-8111-111111111111',

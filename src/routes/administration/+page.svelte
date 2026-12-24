@@ -395,7 +395,7 @@
 								<label>
 									URL de l’image<input name="image" type="url" value={selected && 'image' in selected ? (selected.image ?? '') : ''} maxlength="500" placeholder="https://api.dofindex.com/..." />
 								</label>
-								<p class="field-hint">Hôtes autorisés en HTTPS : api.dofindex.com, *.supabase.co et cdn.discordapp.com.</p>
+								<p class="field-hint">Hôtes autorisés en HTTPS : api.dofindex.com, *.supabase.co et *.googleusercontent.com.</p>
 							{/if}
 							{#if selectedTable === 'encounters'}
 								<label>

@@ -10,7 +10,7 @@ export const SUPPORT_ADSENSE_SLOT_MAX = 30;
 export const SUPPORT_ENTRY_LIMIT = 100;
 export const SUPPORT_ENTRY_SELECT = 'id,kind,title,description,url,image_url,embed_url,adsense_client,adsense_slot,active,sort_order,created_at,updated_at';
 export const SUPPORT_EMBED_ERROR = 'URL d’iframe invalide. Utilise un domaine publicitaire autorisé en HTTPS (googlesyndication.com, doubleclick.net, google.com).';
-export const SUPPORT_IMAGE_ERROR = 'URL d’image invalide. Utilise api.dofindex.com, *.supabase.co, cdn.discordapp.com ou un domaine publicitaire autorisé en HTTPS.';
+export const SUPPORT_IMAGE_ERROR = 'URL d’image invalide. Utilise api.dofindex.com, *.supabase.co ou un domaine publicitaire autorisé en HTTPS.';
 
 export const SUPPORT_ENTRY_KINDS = ['link', 'ad'] as const;
 export type SupportEntryKind = (typeof SUPPORT_ENTRY_KINDS)[number];

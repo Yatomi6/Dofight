@@ -45,13 +45,7 @@ export function avatarUrlFromUser(user: { user_metadata?: Record<string, unknown
 export function displayAvatarUrl(raw: unknown): string | null {
 	const safe = parseAvatarUrl(raw);
 	if (!safe) return null;
-	try {
-		const url = new URL(safe);
-		if (url.hostname === 'cdn.discordapp.com' && !url.searchParams.has('size')) url.searchParams.set('size', '128');
-		return url.toString();
-	} catch {
-		return safe;
-	}
+	return safe;
 }
 
 export function isSafeHttpUrl(value: string) {

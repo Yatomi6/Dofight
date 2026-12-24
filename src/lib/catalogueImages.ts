@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CATALOGUE_IMAGE_ERROR = 'URL d’image invalide. Utilise api.dofindex.com, un stockage Supabase ou cdn.discordapp.com en HTTPS.';
+export const CATALOGUE_IMAGE_ERROR = 'URL d’image invalide. Utilise api.dofindex.com ou un stockage Supabase en HTTPS.';
 
 export function isAllowedCatalogueImageUrl(value: string): boolean {
 	const candidate = value.trim();
@@ -13,7 +13,7 @@ export function isAllowedCatalogueImageUrl(value: string): boolean {
 	}
 	if (url.protocol !== 'https:') return false;
 	const host = url.hostname.toLowerCase();
-	return host === 'api.dofindex.com' || host === 'cdn.discordapp.com' || host.endsWith('.supabase.co');
+	return host === 'api.dofindex.com' || host.endsWith('.supabase.co');
 }
 
 export const catalogueImageSchema = z.string().trim().max(500).refine(isAllowedCatalogueImageUrl, CATALOGUE_IMAGE_ERROR);

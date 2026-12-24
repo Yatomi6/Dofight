@@ -8,11 +8,11 @@ describe('session Google uniquement', () => {
 		expect(isAllowedOAuthUser({ app_metadata: { providers: ['google'] } })).toBe(true);
 	});
 
-	it('refuse Discord, les comptes e-mail, les fournisseurs mélangés et les sessions sans fournisseur', () => {
-		expect(isAllowedOAuthUser({ app_metadata: { provider: 'discord', providers: ['discord'] } })).toBe(false);
+	it('refuse les autres fournisseurs, les comptes e-mail, les fournisseurs mélangés et les sessions sans fournisseur', () => {
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'github', providers: ['github'] } })).toBe(false);
 		expect(isAllowedOAuthUser({ app_metadata: { provider: 'email', providers: ['email'] } })).toBe(false);
 		expect(isAllowedOAuthUser({ app_metadata: { provider: 'email', providers: ['email', 'google'] } })).toBe(false);
-		expect(isAllowedOAuthUser({ app_metadata: { provider: 'google', providers: ['google', 'discord'] } })).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'google', providers: ['google', 'github'] } })).toBe(false);
 		expect(isAllowedOAuthUser({ app_metadata: {} })).toBe(false);
 		expect(isAllowedOAuthUser(null)).toBe(false);
 	});

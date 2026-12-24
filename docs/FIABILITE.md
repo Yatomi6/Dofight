@@ -28,7 +28,7 @@ Le retrait d’une ligne alimente `capture_cleanup`. La suppression physique pas
 
 Avec la confirmation SUPPRIMER, `begin_account_deletion` enregistre une demande, retire les combats et inventorie les objets y compris sans référence. Le profil reste utilisable pour la reprise. Un échec de lecture interrompt le parcours. L’action contrôle chaque lot de cent chemins. La RPC finale vérifie la propriété résiduelle avant de supprimer le profil et l’identité Auth. Les signalements et timecodes sur les combats d’autrui sont anonymisés. Un fichier possédé mais encore lié à un autre auteur bloque la finalisation et demande une intervention. Préserver la référence de cet auteur.
 
-En préproduction, deux essais avec identités techniques jetables ont couvert le compte vide et le compte avec deux combats, deux images et un orphelin. La finalisation prématurée a été refusée. La seconde demande a restitué le même inventaire. Après nettoyage, les compteurs initiaux ont été retrouvés. Ces essais utilisent le rôle SQL du membre et l’API Storage opérateur. Il reste à faire le parcours Discord sur deux appareils, contrôler la déconnexion des deux sessions puis la réinscription.
+En préproduction, deux essais avec identités techniques jetables ont couvert le compte vide et le compte avec deux combats, deux images et un orphelin. La finalisation prématurée a été refusée. La seconde demande a restitué le même inventaire. Après nettoyage, les compteurs initiaux ont été retrouvés. Ces essais utilisent le rôle SQL du membre et l’API Storage opérateur. Il reste à faire le parcours Google sur deux appareils, contrôler la déconnexion des deux sessions puis la réinscription.
 
 ## Permissions à vérifier
 
