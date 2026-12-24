@@ -1,6 +1,6 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
 
-// Limitation de débit applicative, en mémoire et par instance serverless (meilleur effort).
+// Limitation de débit applicative : stockage partagé Supabase avec repli mémoire par instance.
 export const RATE_LIMITS = {
 	search: { limit: 180, windowMs: 60_000 },
 	detail: { limit: 120, windowMs: 60_000 },
@@ -38,6 +38,8 @@ export function clearRateLimits() {
 	entries.clear();
 }
 
+type RateLimitEvent = Pick<RequestEvent, 'getClientAddress'> & { locals?: { supabase?: App.Locals['supabase'] } };
+
 function clientAddress(event: Pick<RequestEvent, 'getClientAddress'>): string {
 	try {
 		return event.getClientAddress();
@@ -47,20 +49,37 @@ function clientAddress(event: Pick<RequestEvent, 'getClientAddress'>): string {
 	}
 }
 
-function consumeEventLimit(event: Pick<RequestEvent, 'getClientAddress'>, bucket: RateLimitBucket) {
+async function consumeEventLimit(event: RateLimitEvent, bucket: RateLimitBucket): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
 	const { limit, windowMs } = RATE_LIMITS[bucket];
-	return consumeRateLimit(`${bucket}:${clientAddress(event)}`, limit, windowMs);
+	const key = `${bucket}:${clientAddress(event)}`;
+	const supabase = event.locals?.supabase;
+	if (supabase) {
+		try {
+			const { data, error } = await supabase.rpc('consume_rate_limit', {
+				p_key: key,
+				p_limit: limit,
+				p_window_seconds: Math.max(1, Math.ceil(windowMs / 1000))
+			});
+			const row = Array.isArray(data) ? data[0] : data;
+			if (!error && row && typeof row === 'object' && 'allowed' in row) {
+				return { allowed: Boolean(row.allowed), retryAfterSeconds: Number(row.retry_after) || 0 };
+			}
+		} catch {
+			// Repli mémoire local si le stockage partagé est indisponible.
+		}
+	}
+	return consumeRateLimit(key, limit, windowMs);
 }
 
-export function enforceRateLimit(event: Pick<RequestEvent, 'getClientAddress'>, bucket: RateLimitBucket): Response | null {
-	const result = consumeEventLimit(event, bucket);
+export async function enforceRateLimit(event: RateLimitEvent, bucket: RateLimitBucket): Promise<Response | null> {
+	const result = await consumeEventLimit(event, bucket);
 	if (result.allowed) return null;
 	return json({ error: 'Trop de requêtes. Réessaie dans un instant.' }, { status: 429, headers: { 'retry-after': String(result.retryAfterSeconds), 'cache-control': 'no-store' } });
 }
 
 // Utilisé par hooks.server.ts pour les formulaires et actions serveur (réponse texte lisible).
-export function enforceFormRateLimit(event: Pick<RequestEvent, 'getClientAddress'>, bucket: RateLimitBucket): Response | null {
-	const result = consumeEventLimit(event, bucket);
+export async function enforceFormRateLimit(event: RateLimitEvent, bucket: RateLimitBucket): Promise<Response | null> {
+	const result = await consumeEventLimit(event, bucket);
 	if (result.allowed) return null;
 	return new Response('Trop de requêtes. Réessaie dans un instant.', {
 		status: 429,

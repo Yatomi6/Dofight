@@ -32,7 +32,7 @@ async function checkOEmbed(provider: 'youtube' | 'dailymotion', id: string): Pro
 const NO_STORE = { 'cache-control': 'private, no-store' };
 
 export const GET: RequestHandler = async (event) => {
-	const limited = enforceRateLimit(event, 'catalogue');
+	const limited = await enforceRateLimit(event, 'catalogue');
 	if (limited) return limited;
 	const { url } = event;
 	const rawUrl = url.searchParams.get('url') ?? '';

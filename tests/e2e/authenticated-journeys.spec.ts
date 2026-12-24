@@ -88,6 +88,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
 		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
 		await expect(page.getByRole('link', { name: 'Voir mon profil public' })).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Administration' })).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: /Mes favoris/ })).toBeVisible();
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Exporter mes données (JSON)' })).toBeVisible();
@@ -809,6 +810,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		});
 		mock.state.admin = true;
 		await page.goto(`${APP_URL}/combats/${PUBLIC_FIGHT_GRANGE_ID}`);
+		await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Administration' })).toBeVisible();
 		await expect(page.locator('.timestamp-groups .timestamp-cross')).toHaveCount(0);
 		const adminPending = page.locator('.timestamp-pending');
 		await expect(adminPending).toContainText('Propositions à valider (1)');

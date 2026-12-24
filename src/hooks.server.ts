@@ -93,7 +93,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const isAuthPath = pathname === '/connexion' || pathname.startsWith('/auth/');
 	// Le retour OAuth est un GET : on limite aussi les requêtes /auth/* pour freiner les tentatives de code.
 	if (isWrite || (method === 'GET' && pathname.startsWith('/auth/'))) {
-		const limited = enforceFormRateLimit(event, isAuthPath ? 'auth' : 'write');
+		const limited = await enforceFormRateLimit(event, isAuthPath ? 'auth' : 'write');
 		if (limited) return respondLimited(limited);
 	}
 	const hasSessionCookie = hasAuthSessionCookie(event.cookies.getAll());
