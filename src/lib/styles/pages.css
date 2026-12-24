@@ -785,3 +785,28 @@ h2:not(.filter-label) > .game-icon, .stat-card .game-icon, .guide-reading .game-
 	.account-metrics { grid-template-columns: 1fr; }
 	.account-metrics div:nth-child(even) { padding-left: 0; border-left: 0; }
 }
+/* Formulaire de publication */
+.publish-page { max-width: 1120px; margin: 0 auto; }
+.publication-form { gap: 22px; counter-reset: publish-step; }
+.publication-form > section.panel { padding: 24px 26px; counter-increment: publish-step; border-radius: 14px; box-shadow: 0 1px 2px var(--shadow-soft); }
+.publication-form > section.panel > h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; letter-spacing: -.4px; }
+.publication-form > section.panel > h2::before { content: counter(publish-step); display: inline-grid; place-items: center; flex: 0 0 auto; width: 28px; height: 28px; border: 1px solid var(--border-green); border-radius: 50%; background: var(--surface-accent); color: var(--green); font-size: 12px; font-weight: 750; }
+.publication-form .label-text { color: var(--text); font-size: 13px; font-weight: 650; }
+.publication-form .required { color: var(--danger); }
+.publication-form input, .publication-form textarea, .publication-form select { border-radius: 9px; }
+.publication-form input, .publication-form select { min-height: 44px; }
+.publication-form .field-hint { line-height: 1.5; }
+.publication-form .details-grid { padding: 2px 0; }
+.publication-form .selected-encounter { padding: 16px 18px; border-radius: 10px; background: var(--surface-subtle); }
+.publication-form .choice-grid { gap: 8px; padding: 2px 0; }
+.publication-form .choice-chip { min-height: 36px; padding: 6px 12px 6px 8px; }
+.publication-form .participant-row { padding: 12px 14px; border-radius: 10px; background: var(--surface-subtle); }
+.publication-form .description-preview { border-radius: 10px; }
+.publication-form > section.panel:last-child { border-color: var(--border-green); background: var(--surface); }
+.publication-form > section.panel:last-child > .button[type='submit'] { min-width: 220px; min-height: 46px; font-size: 15px; }
+.publication-form progress { width: min(100%, 280px); }
+@media (max-width: 640px) {
+	.publication-form > section.panel { padding: 18px; }
+	.publication-form > section.panel > h2 { font-size: 18px; }
+	.publication-form > section.panel:last-child > .button[type='submit'] { width: 100%; }
+}
