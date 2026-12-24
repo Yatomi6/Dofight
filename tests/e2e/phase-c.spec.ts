@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
 import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_SOLO_AUTHOR_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
-import { continueWithDiscord, expectAccessible } from './support';
+import { continueWithGoogle, expectAccessible } from './support';
 
 const MOCK_PORT = 54323;
 const APP_PORT = 4175;
@@ -135,7 +135,7 @@ test.describe('confiance et modération', () => {
 		mock.state.termsAcceptedVersion = null;
 
 		await page.goto(`${APP_URL}/connexion`);
-		await continueWithDiscord(page);
+		await continueWithGoogle(page);
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
 		expect(mock.state.termsAcceptedVersion).toBe('2026-12-22');
 
@@ -331,7 +331,7 @@ test.describe('confiance et modération', () => {
 		expect(mock.state.removals).toHaveLength(1);
 
 		await page.goto(`${APP_URL}/connexion`);
-		await continueWithDiscord(page);
+		await continueWithGoogle(page);
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
 		mock.state.admin = true;
 		await page.goto(`${APP_URL}/administration?tab=removals`);

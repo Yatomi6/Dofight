@@ -15,6 +15,7 @@
 		{ href: '/statistiques', label: 'Statistiques', icon: 'statistics' },
 		{ href: '/soutenir', label: 'Soutenir', icon: 'kamas' }
 	] as const;
+	const navLinks = $derived(data.admin ? [...links, { href: '/administration', label: 'Administration', icon: 'key' as const }] : links);
 
 	function toggleTheme() {
 		const root = document.documentElement;
@@ -53,7 +54,7 @@
 	<div class="header-inner">
 		<a class="brand" href="/"><img src={favicon} alt="" width="34" height="34" /> Dofight<span>.</span></a>
 		<nav aria-label="Navigation principale">
-			{#each links as link (link.href)}
+			{#each navLinks as link (link.href)}
 				{@const active = isActive(link.href)}
 				<a data-sveltekit-reload={link.href === '/soutenir' || supportPage || undefined} href={link.href} class:active aria-current={active ? 'page' : undefined}>
 					<span aria-hidden="true">

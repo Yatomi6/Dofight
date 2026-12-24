@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
 import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, TEST_FIGHT_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
-import { continueWithDiscord, expectAccessible } from './support';
+import { continueWithGoogle, expectAccessible } from './support';
 import { LARGE_SCREENSHOT_PNG, TINY_PNG } from './image-fixtures';
 
 const APP_PORT = 4174;
@@ -77,13 +77,13 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		test.slow();
 		await page.goto(`${APP_URL}/connexion`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Continuer avec Discord' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Continuer avec Google' })).toBeVisible();
 		await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
-		await continueWithDiscord(page);
+		await continueWithGoogle(page);
 
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
-		await expect(page.getByText('Connecté via Discord')).toBeVisible();
+		await expect(page.getByText('Connecté via Google')).toBeVisible();
 		await expect(page.locator('.profile-account-head .author-avatar img')).toBeVisible();
 		await expect(page.locator('.profile-account-head .author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
@@ -950,7 +950,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(text).toHaveValue('');
 		mock.state.sessionUserId = PUBLIC_AUTHOR_ID;
 		await page.goto(APP_URL + '/connexion');
-		await continueWithDiscord(page);
+		await continueWithGoogle(page);
 		await expect(page).toHaveURL(APP_URL + '/compte');
 		await page.goto(APP_URL + '/publier');
 		await expect(page.locator('input[name="owner"]')).toHaveValue(PUBLIC_AUTHOR_ID);
@@ -959,7 +959,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		// Deux contextes indépendants, deux serveurs et un seul budget partagé.
 		const second = await browser.newPage();
 		await second.goto(SECOND_URL + '/connexion');
-		await continueWithDiscord(second);
+		await continueWithGoogle(second);
 		await expect(second).toHaveURL(SECOND_URL + '/compte');
 		const write = (client: typeof page, origin: string) => client.request.post(origin + '/publier', { form: {}, headers: { origin } });
 		mock.state.remainingWrites = 1;
@@ -977,7 +977,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await second.goto(SECOND_URL + '/compte');
 		await expect(second).toHaveURL(SECOND_URL + '/connexion');
 		await page.goto(APP_URL + '/connexion');
-		await continueWithDiscord(page);
+		await continueWithGoogle(page);
 		await expect(page).toHaveURL(APP_URL + '/compte');
 		const newExport = await (await page.request.get(APP_URL + '/compte/export')).json();
 		expect(newExport.account.id).not.toBe(PUBLIC_AUTHOR_ID);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_FIGHT_GRANGE_SOLO_CRA_ID, PUBLIC_FIGHT_GRANGE_SOLO_IOP_ID, PUBLIC_FIGHT_KOULOSSE_ID, PUBLIC_SOLO_AUTHOR_ID } from './mock-supabase';
-import { continueWithDiscord } from './support';
+import { continueWithGoogle } from './support';
 
 test.describe('parcours critiques de la bibliothèque', () => {
 	test('filtrer par classes, rechercher au clavier et trier les combats', async ({ page }) => {
@@ -160,7 +160,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(loginLink).toHaveAttribute('href', /^\/connexion\?next=%2Fcombats%3Fmember%3DCr%25C3%25A2$/);
 		await loginLink.click();
 		await expect(page).toHaveURL(/\/connexion\?next=/);
-		await continueWithDiscord(page);
+		await continueWithGoogle(page);
 		await expect(page).toHaveURL(/\/combats\?member=Cr%C3%A2$/);
 		await expect(page.getByRole('heading', { name: /Mes filtres enregistrés/ })).toContainText('0/30');
 		await expect(page.getByLabel('Nom du filtre')).toBeVisible();

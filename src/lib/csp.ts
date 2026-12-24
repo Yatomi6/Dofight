@@ -42,7 +42,7 @@ export const BASE_CSP_DIRECTIVES = {
 	'base-uri': ['self'],
 	'object-src': ['none'],
 	'frame-ancestors': ['none'],
-	'form-action': ['self', 'https://*.supabase.co', 'https://discord.com', 'https://accounts.google.com'],
+	'form-action': ['self', 'https://*.supabase.co', 'https://accounts.google.com'],
 	'img-src': ['self', 'data:', 'blob:', ...toHttpsSources(BASE_IMAGE_HOSTS)],
 	'media-src': ['self', 'https:'],
 	'frame-src': ['https://www.youtube-nocookie.com', 'https://www.dailymotion.com', 'https://geo.dailymotion.com'],

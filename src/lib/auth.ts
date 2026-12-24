@@ -2,7 +2,7 @@ export const OAUTH_NEXT_COOKIE = 'dofight_oauth_next';
 export const OAUTH_TERMS_COOKIE = 'dofight_oauth_terms';
 export const OAUTH_NEXT_COOKIE_PATH = '/auth/callback';
 export const OAUTH_NEXT_COOKIE_MAX_AGE = 600;
-export const ALLOWED_OAUTH_PROVIDERS = ['discord', 'google'] as const;
+export const ALLOWED_OAUTH_PROVIDERS = ['google'] as const;
 export type AllowedOAuthProvider = (typeof ALLOWED_OAUTH_PROVIDERS)[number];
 
 type OAuthUserLike = { app_metadata?: Record<string, unknown> | null } | null | undefined;
@@ -26,11 +26,4 @@ export function isAllowedOAuthUser(user: OAuthUserLike): boolean {
 	if (provider === undefined) return providersAllowed;
 	if (Array.isArray(providers) && providers.length > 0) return providerAllowed && providersAllowed;
 	return isAllowedOAuthProvider(provider);
-}
-
-export function oauthProviderLabel(user: OAuthUserLike): string {
-	const provider = user?.app_metadata?.provider;
-	if (provider === 'google') return 'Google';
-	if (provider === 'discord') return 'Discord';
-	return 'un fournisseur externe';
 }
