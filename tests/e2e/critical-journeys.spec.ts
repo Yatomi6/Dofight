@@ -274,7 +274,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect.poll(() => page.locator('.screenshot-card img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 	});
 
-	test('un avatar Discord cassé laisse un repli en initiales', async ({ page }) => {
+	test('un avatar Google cassé laisse un repli en initiales', async ({ page }) => {
 		await page.route('**/avatar-yatomi.png', (route) => route.abort());
 		await page.goto('/combats/' + PUBLIC_FIGHT_KOULOSSE_ID);
 		const avatar = page.getByRole('link', { name: 'Yatomi', exact: true }).locator('.author-avatar');

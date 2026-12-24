@@ -5,7 +5,7 @@
 ## Pages en place
 
 - `/mentions-legales` : éditeur, contact, hébergement (Vercel, Supabase), propriété intellectuelle (Ankama, Dofindex), signalement, liens externes.
-- `/confidentialite` : données collectées, finalités et bases légales, registre des services tiers (Supabase, Vercel, Discord, Dofindex, YouTube/Dailymotion, Google AdSense/CMP), durées de conservation, cookies techniques, droits RGPD (accès, rectification, portabilité, suppression, CNIL), sécurité, mineurs.
+- `/confidentialite` : données collectées, finalités et bases légales, registre des services tiers (Supabase, Vercel, Google, Dofindex, YouTube/Dailymotion, Google AdSense/CMP), durées de conservation, cookies techniques, droits RGPD (accès, rectification, portabilité, suppression, CNIL), sécurité, mineurs.
 - `/cgu` : conditions versionnées du 22 décembre 2026 (identifiant `2026-12-22`), compte et âge, contenus interdits, licence de diffusion des contenus, sanctions (avertissement, suspension, bannissement) et recours, propriété intellectuelle, responsabilité, modification des conditions, fermeture et suppression.
 - `/regles-records` : règles de calcul des badges et records (performance déclarée, jamais record officiel vérifié), comparatif avec les RPC, contestation et preuves.
 - `/retrait-contenu` : demande de retrait ou de correction sans compte (nom, e-mail de réponse, type de contenu, lien/libellé, message), 5 demandes par e-mail et 24 h, traitement par l'équipe de modération.
@@ -30,7 +30,7 @@ L’adresse publique de contact définie par `LEGAL_CONTACT` dans `src/lib/legal
 
 - **Vercel Inc.** (États-Unis) : hébergement, journaux techniques.
 - **Supabase Inc.** : base de données, authentification, stockage.
-- **Discord Inc. et Google LLC** : authentification OAuth et transmission des données de profil à Supabase Auth (identifiant, pseudo, avatar ; Supabase reçoit par défaut le scope e-mail du provider pour l’authentification, mais Dofight ne l’affiche ni ne l’utilise).
+- **Google LLC** : authentification OAuth et transmission des données de profil à Supabase Auth (identifiant, pseudo, avatar ; Supabase reçoit par défaut le scope e-mail du provider pour l’authentification, mais Dofight ne l’affiche ni ne l’utilise).
 - Aucun prestataire d’e-mail transactionnel (SMTP) n’est utilisé par Dofight.
 - Vérifier les clauses contractuelles types (CCT) des sous-traitants et les mentionner si nécessaire dans la politique.
 - Dofindex : API images/Données, aucune donnée personnelle utilisateur envoyée à Dofindex par le serveur ; les images sont chargées par le navigateur du visiteur (adresse IP transmise à Dofindex comme pour tout contenu externe). YouTube/Dailymotion : lecteur ou vidéo chargé uniquement après clic sur la façade locale ; l'API oEmbed de vérification est appelée côté serveur avec le seul identifiant public de la vidéo. Ko-fi et Google AdSense/CMP : voir la politique de confidentialité pour leurs rôles et transferts propres.

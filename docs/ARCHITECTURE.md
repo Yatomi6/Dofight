@@ -47,7 +47,7 @@ src/
       admin.ts            getStaffRole, isAdmin, isModerator, requireAdmin, requireStaff, requireModerator
       adminData.ts        chargement paginé et validé (Zod) de /administration (publications, signalements multi-cibles, utilisateurs et sanctions, demandes de retrait, journal, soutien, modérateurs)
       moderation.ts       submitReport (multi-cibles), submitRemovalRequest, fetchOpenReport, traduction des erreurs de modération
-      monitoring.ts       journalisation JSON des erreurs serveur 5xx et alerte webhook Discord optionnelle
+      monitoring.ts       journalisation JSON des erreurs serveur 5xx et alerte webhook HTTPS optionnelle
       site.ts             résolution serveur de SITE_URL (repli DEFAULT_SITE_URL)
       rateLimit.ts        limitation de débit mémoire par IP des API publiques (429 + Retry-After)
   routes/

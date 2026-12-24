@@ -17,7 +17,7 @@
 4. Si la base change : ajouter un fichier `supabase/migrations/AAAAMMJJHHMMSS_description.sql` dans une transaction `begin; ... commit;`, l'appliquer sur la base de staging d'abord, puis en production avec la procédure de `docs/EXPLOITATION.md`, terminer par `notify pgrst, 'reload schema';`. Ne jamais modifier une migration déjà appliquée. Ajouter les assertions correspondantes dans `tests/db/contracts.test.ts` et lancer `npm run test:db`.
 5. Vérifier le comportement concerné (au minimum la page ou l'action modifiée, et les règles RLS/RPC touchées dans une transaction annulée avec `rollback`). Mettre à jour ou ajouter les tests Vitest/Playwright et l'audit axe si une page, un filtre, une action ou un parcours change. Après un changement visuel voulu, mettre à jour les captures de `tests/e2e/visual.spec.ts-snapshots/` et les relire.
 6. Mettre à jour la documentation et `TODO.md` si les règles, limites, procédures ou l'état d'avancement changent.
-7. Commit clair, puis push sur `main` ou pull request. Ne jamais committer `.env.local`, `.vercel/`, un jeton, un secret Discord/OAuth, une clé service_role ou une donnée personnelle (adresse e-mail d'utilisateur).
+7. Commit clair, puis push sur `main` ou pull request. Ne jamais committer `.env.local`, `.vercel/`, un jeton, un secret Google/OAuth, une clé service_role ou une donnée personnelle (adresse e-mail d'utilisateur).
 
 ## Règles d'architecture
 

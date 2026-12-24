@@ -2,7 +2,7 @@
 -- À exécuter UNIQUEMENT sur le projet Supabase de préproduction (jamais en production) :
 --   set -a; . ./.env.staging.local; set +a
 --   PGPASSWORD="$STAGING_POSTGRES_PASSWORD" psql "postgresql://postgres.wcdldapphstxvqbctgni@aws-0-eu-west-3.pooler.supabase.com:5432/postgres" -v ON_ERROR_STOP=1 -f supabase/seeds/staging.sql
--- Les comptes fictifs n'ont aucune identité Discord et ne permettent pas de se connecter.
+-- Les comptes fictifs n'ont aucune identité Google réelle et ne permettent pas de se connecter.
 
 begin;
 
@@ -30,7 +30,7 @@ values
     'authenticated',
     'authenticated',
     'auteur-test-un@exemple.test',
-    '{"provider":"discord","providers":["discord"]}'::jsonb,
+    '{"provider":"google","providers":["google"]}'::jsonb,
     '{}'::jsonb,
     '2026-12-01 10:00:00+00',
     '2026-12-01 10:00:00+00'
@@ -41,7 +41,7 @@ values
     'authenticated',
     'authenticated',
     'auteur-test-deux@exemple.test',
-    '{"provider":"discord","providers":["discord"]}'::jsonb,
+    '{"provider":"google","providers":["google"]}'::jsonb,
     '{}'::jsonb,
     '2026-12-01 10:05:00+00',
     '2026-12-01 10:05:00+00'
@@ -52,7 +52,7 @@ values
     'authenticated',
     'authenticated',
     'admin-test@exemple.test',
-    '{"provider":"discord","providers":["discord"]}'::jsonb,
+    '{"provider":"google","providers":["google"]}'::jsonb,
     '{}'::jsonb,
     '2026-12-01 10:10:00+00',
     '2026-12-01 10:10:00+00'

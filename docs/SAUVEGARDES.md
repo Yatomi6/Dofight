@@ -126,7 +126,7 @@ Choisir un stockage objet S3-compatible distinct de Supabase et de Vercel, avec 
 - Variables GitHub (non secrètes) : `BACKUP_S3_URI` = `s3://<bucket>/<préfixe>` (par exemple `s3://dofight-backups/dofight`), `BACKUP_S3_ENDPOINT` (par exemple `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`), `BACKUP_S3_REGION` (`auto` pour R2, région du fournisseur sinon).
 - Secrets GitHub : `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`.
 - Variable GitHub : `BACKUP_AGE_RECIPIENT` = clé publique age (`age1…`).
-- Secret GitHub facultatif : `BACKUP_ALERT_WEBHOOK_URL` (webhook https, par exemple Discord, sans mention).
+- Secret GitHub facultatif : `BACKUP_ALERT_WEBHOOK_URL` (webhook https sans mention).
 
 Le workflow installe `age`, `jq`, AWS CLI et `postgresql-client-17` (dépôt PGDG) ; mettre à jour la version du client PostgreSQL si Supabase change de version majeure. Le dépôt étant public, les logs GitHub Actions sont publics : les scripts n’y écrivent aucun secret, aucune URL de connexion ni chemin d’objet.
 

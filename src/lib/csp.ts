@@ -1,6 +1,6 @@
 // Listes blanches des hôtes publicitaires : source unique pour la validation admin et la CSP.
 // Toute nouvelle régie doit être ajoutée ici avant de pouvoir être utilisée.
-export const BASE_IMAGE_HOSTS = ['api.dofindex.com', 'cdn.discordapp.com', '*.googleusercontent.com', '*.supabase.co'];
+export const BASE_IMAGE_HOSTS = ['api.dofindex.com', '*.googleusercontent.com', '*.supabase.co'];
 export const SUPPORT_FRAME_HOSTS = ['googleads.g.doubleclick.net', 'tpc.googlesyndication.com', 'pagead2.googlesyndication.com', 'fundingchoicesmessages.google.com', '*.googlesyndication.com', '*.doubleclick.net', '*.google.com'];
 export const SUPPORT_IMAGE_HOSTS = [...BASE_IMAGE_HOSTS, '*.googlesyndication.com', '*.doubleclick.net', '*.gstatic.com', '*.google.com'];
 

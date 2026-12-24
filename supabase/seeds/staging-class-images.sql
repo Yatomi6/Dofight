@@ -1,5 +1,5 @@
 -- Complément de préproduction, à exécuter dans une transaction.
--- Le seed complet refuse toute base contenant une identité Discord réelle.
+-- Le seed complet refuse toute base contenant une identité Google réelle.
 do $$
 begin
   if not exists (select 1 from public.encounters where id = 'staging-donjon-fictif')

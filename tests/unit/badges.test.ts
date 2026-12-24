@@ -12,7 +12,7 @@ const fight = {
 	created_at: '2026-01-01T00:00:00.000Z',
 	author_id: 'auteur-1',
 	author_name: 'Yatomi',
-	author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png',
+	author_avatar_url: 'https://lh3.googleusercontent.com/a/avatar.png',
 	game_version: '3.8.4.9'
 };
 
@@ -35,7 +35,7 @@ describe('badges de donjon', () => {
 			fight_id: 'combat-1',
 			duration_seconds: 240,
 			turns: 8,
-			author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png',
+			author_avatar_url: 'https://lh3.googleusercontent.com/a/avatar.png',
 			game_version: '3.8.4.9'
 		});
 		expect(dungeonBadgesSchema.parse({ general: { fastest: { ...fight, author_avatar_url: undefined } } }).general.fastest?.author_avatar_url).toBeNull();
@@ -175,7 +175,7 @@ describe('badges de donjon', () => {
 		const holders = groupBadgesByHolder(records);
 		expect(holders[0]).toMatchObject({
 			author_id: 'auteur-1',
-			author_avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png',
+			author_avatar_url: 'https://lh3.googleusercontent.com/a/avatar.png',
 			count: 2
 		});
 		expect(holders[0].badges.map((badge) => badge.badge_type)).toEqual(['fastest', 'class_fastest']);

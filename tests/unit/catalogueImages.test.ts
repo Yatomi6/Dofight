@@ -5,7 +5,7 @@ describe('images du catalogue administrable', () => {
 	it('accepte les hôtes autorisés par la CSP en HTTPS', () => {
 		expect(isAllowedCatalogueImageUrl('')).toBe(true);
 		expect(isAllowedCatalogueImageUrl('https://api.dofindex.com/images/boss.png')).toBe(true);
-		expect(isAllowedCatalogueImageUrl('https://cdn.discordapp.com/avatars/1/2.png')).toBe(true);
+		expect(isAllowedCatalogueImageUrl('https://exemple.test/avatars/1/2.png')).toBe(false);
 		expect(isAllowedCatalogueImageUrl('https://kxjwnauxlysevrqeozfv.supabase.co/storage/v1/object/public/a.png')).toBe(true);
 	});
 
