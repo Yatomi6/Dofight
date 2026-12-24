@@ -88,7 +88,7 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 		await expect(page.locator('.profile-account-head .author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
 		await expect(page.getByLabel('Pseudo public')).toHaveValue(TEST_USER.displayName);
-		await expect(page.getByRole('link', { name: 'Voir mon profil public' })).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Voir mon profil public' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: /Mes favoris/ })).toBeVisible();
 		await expect(page.getByText('0 combats favoris')).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Exporter mes données (JSON)' })).toBeVisible();
