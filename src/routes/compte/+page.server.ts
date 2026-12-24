@@ -1,7 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { fightKinds, isPublicFightKind } from '#lib/catalogue.js';
-import { MAX_PROFILE_BIO, MAX_PROFILE_LINKS, discordAvatarUrlFromUser, parseProfileLinks, readProfileForm, suggestedDisplayNameFromDiscord } from '#lib/profile.js';
+import { MAX_PROFILE_BIO, MAX_PROFILE_LINKS, avatarUrlFromUser, parseProfileLinks, readProfileForm, suggestedDisplayName } from '#lib/profile.js';
+import { oauthProviderLabel } from '#lib/auth.js';
 import { attachFightBadges, getAllDungeonBadges, resetAllDungeonBadgesCache } from '#lib/server/badges.js';
 import { listFavoriteFights } from '#lib/server/catalogue.js';
 import { listFightScreenshotPaths, listUserFavoriteRows, removeStoragePaths } from '#lib/server/community.js';
@@ -150,8 +151,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		deletionPending: Boolean(pending.data),
 		userId: user.id,
 		hasProfile: Boolean(profile.data),
-		displayName: profileData.display_name ?? suggestedDisplayNameFromDiscord(user),
-		avatarUrl: profileData.avatar_url ?? discordAvatarUrlFromUser(user),
+		displayName: profileData.display_name ?? suggestedDisplayName(user),
+		avatarUrl: profileData.avatar_url ?? avatarUrlFromUser(user),
+		providerLabel: oauthProviderLabel(user),
 		bio: profileData.bio ?? '',
 		links: parseProfileLinks(profileData.links),
 		staffRole: await getStaffRole(locals),

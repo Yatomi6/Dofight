@@ -68,8 +68,8 @@ const publicationFields: FormValues = {
 	achievements: ['dofindex-achievement-488']
 };
 
-describe('connexion Discord', () => {
-	it('exige l’acceptation des CGU avant de lancer Discord', async () => {
+describe('connexion OAuth', () => {
+	it('exige l’acceptation des CGU avant de lancer le fournisseur', async () => {
 		const signInWithOAuth = vi.fn();
 		const { result } = await capture(() =>
 			loginActions.discord({
@@ -145,6 +145,30 @@ describe('connexion Discord', () => {
 		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_TERMS_COOKIE, TERMS_VERSION, expect.objectContaining({ path: '/auth/callback', httpOnly: true, maxAge: 600 }));
 	});
 
+	it('lance OAuth Google avec le même flux PKCE et les mêmes cookies', async () => {
+		const signInWithOAuth = vi.fn(async () => ({
+			data: { url: 'https://mock.supabase.test/auth/v1/authorize?provider=google' },
+			error: null
+		}));
+		const locals = localsWith({ auth: { signInWithOAuth } });
+		const cookies = oauthCookies();
+		const result = await capture(() =>
+			loginActions.google({
+				request: formRequest({ acceptTerms: 'on', next: '/compte' }),
+				locals,
+				cookies,
+				url: new URL('https://dofight.test/connexion')
+			} as never)
+		);
+		expect(signInWithOAuth).toHaveBeenCalledWith({
+			provider: 'google',
+			options: { redirectTo: 'https://dofight.test/auth/callback' }
+		});
+		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_NEXT_COOKIE, '/compte', expect.objectContaining({ path: '/auth/callback' }));
+		expect(cookies.setMock).toHaveBeenCalledWith(OAUTH_TERMS_COOKIE, TERMS_VERSION, expect.objectContaining({ path: '/auth/callback' }));
+		expect(result).toMatchObject({ status: 303, redirect: 'https://mock.supabase.test/auth/v1/authorize?provider=google' });
+	});
+
 	it('signale un échec de démarrage OAuth Supabase et efface le cookie de retour', async () => {
 		const cookies = oauthCookies();
 		const { result } = await capture(() =>
@@ -168,7 +192,7 @@ describe('connexion Discord', () => {
 	});
 });
 
-describe('retour OAuth Discord', () => {
+describe('retour OAuth', () => {
 	it('enregistre l’acceptation des CGU versionnées après l’échange de code puis efface le cookie', async () => {
 		const rpc = vi.fn(async () => ({ data: true, error: null }));
 		const cookies = oauthCookies({ [OAUTH_NEXT_COOKIE]: '/compte', [OAUTH_TERMS_COOKIE]: TERMS_VERSION });
@@ -288,7 +312,7 @@ describe('retour OAuth Discord', () => {
 				url: new URL('https://dofight.test/auth/callback?code=code-discord')
 			} as never)
 		);
-		expect(failure).toMatchObject({ status: 303, redirect: '/connexion?erreur=discord' });
+		expect(failure).toMatchObject({ status: 303, redirect: '/connexion?erreur=oauth' });
 		const otp = await capture(() =>
 			authCallback({
 				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(), verifyOtp } }),
@@ -296,7 +320,7 @@ describe('retour OAuth Discord', () => {
 				url: new URL('https://dofight.test/auth/callback?token_hash=abc&type=magiclink')
 			} as never)
 		);
-		expect(otp).toMatchObject({ status: 303, redirect: '/connexion?erreur=discord' });
+		expect(otp).toMatchObject({ status: 303, redirect: '/connexion?erreur=oauth' });
 		expect(verifyOtp).not.toHaveBeenCalled();
 	});
 });

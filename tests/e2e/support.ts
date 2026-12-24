@@ -14,3 +14,8 @@ export async function continueWithDiscord(page: Page) {
 	await page.getByRole('checkbox').check();
 	await page.getByRole('button', { name: 'Continuer avec Discord' }).click();
 }
+
+export async function continueWithGoogle(page: Page) {
+	await page.getByRole('checkbox').check();
+	await page.getByRole('button', { name: 'Continuer avec Google' }).click();
+}

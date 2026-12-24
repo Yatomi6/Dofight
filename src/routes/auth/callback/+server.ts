@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { isDiscordUser, OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_PATH, OAUTH_TERMS_COOKIE } from '#lib/auth.js';
+import { isAllowedOAuthUser, OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_PATH, OAUTH_TERMS_COOKIE } from '#lib/auth.js';
 import { TERMS_VERSION } from '#lib/legal.js';
 import { safeNextPath } from '#lib/navigation.js';
 import { loadSiteSettings } from '#lib/server/siteSettings.js';
@@ -26,7 +26,7 @@ export const GET: RequestHandler = async ({ locals, url, cookies }) => {
 			if (settings.suspendSignups) {
 				// La session vient d’être créée : locals.getUser() peut avoir mémorisé l’absence de session avant l’échange.
 				const { data: userData, error: userError } = await locals.supabase.auth.getUser();
-				const user = !userError && userData.user && isDiscordUser(userData.user) ? userData.user : null;
+				const user = !userError && userData.user && isAllowedOAuthUser(userData.user) ? userData.user : null;
 				const { data: existingProfile, error: profileError } = user ? await locals.supabase.from('profiles').select('id').eq('id', user.id).maybeSingle() : { data: null, error: null };
 				if (!user || profileError || !existingProfile) {
 					await locals.supabase.auth.signOut({ scope: 'local' });
@@ -36,5 +36,5 @@ export const GET: RequestHandler = async ({ locals, url, cookies }) => {
 			redirect(303, next);
 		}
 	}
-	redirect(303, '/connexion?erreur=discord');
+	redirect(303, '/connexion?erreur=oauth');
 };

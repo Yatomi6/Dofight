@@ -1,18 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { hasAuthSessionCookie, isDiscordUser } from '../../src/lib/auth.js';
+import { hasAuthSessionCookie, isAllowedOAuthUser, oauthProviderLabel } from '../../src/lib/auth.js';
 
-describe('session Discord uniquement', () => {
-	it('accepte un compte Discord', () => {
-		expect(isDiscordUser({ app_metadata: { provider: 'discord', providers: ['discord'] } })).toBe(true);
-		expect(isDiscordUser({ app_metadata: { providers: ['discord'] } })).toBe(true);
+describe('session OAuth Discord ou Google', () => {
+	it('accepte un compte Discord ou Google', () => {
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'discord', providers: ['discord'] } })).toBe(true);
+		expect(isAllowedOAuthUser({ app_metadata: { providers: ['discord'] } })).toBe(true);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'google', providers: ['google'] } })).toBe(true);
+		expect(isAllowedOAuthUser({ app_metadata: { providers: ['google'] } })).toBe(true);
 	});
 
 	it('refuse les comptes e-mail, les fournisseurs mélangés et les sessions sans fournisseur', () => {
-		expect(isDiscordUser({ app_metadata: { provider: 'email', providers: ['email'] } })).toBe(false);
-		expect(isDiscordUser({ app_metadata: { provider: 'email', providers: ['email', 'discord'] } })).toBe(false);
-		expect(isDiscordUser({ app_metadata: { provider: 'google', providers: ['google'] } })).toBe(false);
-		expect(isDiscordUser({ app_metadata: {} })).toBe(false);
-		expect(isDiscordUser(null)).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'email', providers: ['email'] } })).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'email', providers: ['email', 'discord'] } })).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: { provider: 'discord', providers: ['discord', 'email'] } })).toBe(false);
+		expect(isAllowedOAuthUser({ app_metadata: {} })).toBe(false);
+		expect(isAllowedOAuthUser(null)).toBe(false);
+	});
+
+	it('nomme le fournisseur affiché sur le compte', () => {
+		expect(oauthProviderLabel({ app_metadata: { provider: 'discord' } })).toBe('Discord');
+		expect(oauthProviderLabel({ app_metadata: { provider: 'google' } })).toBe('Google');
+		expect(oauthProviderLabel(null)).toBe('un fournisseur externe');
 	});
 
 	it('détecte seulement les cookies de session Supabase', () => {

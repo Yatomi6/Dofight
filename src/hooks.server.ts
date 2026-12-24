@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { dev } from '$app/env';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY, ERROR_WEBHOOK_URL } from '$app/env/private';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { hasAuthSessionCookie, isDiscordUser } from '#lib/auth.js';
+import { hasAuthSessionCookie, isAllowedOAuthUser } from '#lib/auth.js';
 import { buildContentSecurityPolicy, extendContentSecurityPolicy, type CspExtraOptions } from '#lib/csp.js';
 import { isAdmin } from '#lib/server/admin.js';
 import { incidentOperation, reportServerError, serverErrorSummary } from '#lib/server/monitoring.js';
@@ -102,7 +102,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		(userPromise ??= (async () => {
 			if (!supabase || !hasSessionCookie) return null;
 			const { data, error } = await supabase.auth.getUser();
-			return error || !isDiscordUser(data.user) ? null : data.user;
+			return error || !isAllowedOAuthUser(data.user) ? null : data.user;
 		})());
 	if (isWrite && supabase && !(pathname === '/compte' && event.url.search === '?/logout') && (await event.locals.getUser())) {
 		// Une taille absente ne doit pas permettre d'ignorer le volume envoyé.
@@ -125,7 +125,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return restrictionResponse('Modification temporairement indisponible', writeBlock, pathname, url ?? '', Boolean(supabase), secure);
 	}
 	const response = await resolve(event);
-	const oauthFailed = pathname === '/auth/callback' && response.headers.get('location')?.includes('erreur=discord');
+	const oauthFailed = pathname === '/auth/callback' && response.headers.get('location')?.includes('erreur=oauth');
 	if (response.status >= 500 || oauthFailed || response.status === 429) {
 		await reportServerError({ status: oauthFailed ? 401 : response.status, method, path: '', routeId: event.route.id, operation: incidentOperation(event.route.id, event.url.searchParams, response.status), error: null }, { webhookUrl: ERROR_WEBHOOK_URL });
 	}

@@ -29,7 +29,7 @@
 		</div>
 		<aside class="project-aside">
 			<h2><GameIcon name="feather" size={28} />Participer au projet</h2>
-			<p>La consultation est libre. Avec ton compte Discord, tu peux publier une victoire, enregistrer tes recherches et compléter les guides.</p>
+			<p>La consultation est libre. Avec ton compte Discord ou Google, tu peux publier une victoire, enregistrer tes recherches et compléter les guides.</p>
 			<a class="button" href="/publier">Publier un combat</a>
 			<a href="/guides">Parcourir les guides</a>
 			<a data-sveltekit-reload href="/soutenir">Comment soutenir Dofight ?</a>

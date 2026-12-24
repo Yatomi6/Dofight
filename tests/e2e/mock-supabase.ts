@@ -714,9 +714,13 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 	mockOrigin = `http://127.0.0.1:${port}`;
 	applyFixtureOrigin();
 	const sessions = new Map<string, string>();
-	const startSession = (userId?: string) => {
+	const sessionProviders = new Map<string, string>();
+	const pendingProviders = new Map<string, string>();
+	const startSession = (userId?: string, provider = 'discord') => {
 		const token = ACCESS_TOKEN + randomUUID();
-		sessions.set('Bearer ' + token, userId ?? state.sessionUserId ?? TEST_USER.id);
+		const authorization = 'Bearer ' + token;
+		sessions.set(authorization, userId ?? state.sessionUserId ?? TEST_USER.id);
+		sessionProviders.set(authorization, provider);
 		return sessionPayload(token);
 	};
 	const currentUserId = (request: IncomingMessage) => sessions.get(request.headers.authorization ?? '') ?? state.sessionUserId ?? TEST_USER.id;
@@ -925,8 +929,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			const redirectTo = url.searchParams.get('redirect_to');
 			const codeChallenge = url.searchParams.get('code_challenge');
 			const codeChallengeMethod = url.searchParams.get('code_challenge_method');
-			if (provider !== 'discord' || !redirectTo || !codeChallenge || codeChallengeMethod !== 's256') {
-				send(response, 400, { error: 'invalid_request', error_description: 'Flux OAuth Discord PKCE requis.' });
+			if ((provider !== 'discord' && provider !== 'google') || !redirectTo || !codeChallenge || codeChallengeMethod !== 's256') {
+				send(response, 400, { error: 'invalid_request', error_description: 'Flux OAuth Discord ou Google PKCE requis.' });
 				return;
 			}
 			let target: URL;
@@ -947,7 +951,9 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				response.end();
 				return;
 			}
-			target.searchParams.set('code', 'e2e-discord-code');
+			const code = `e2e-${provider}-code`;
+			pendingProviders.set(code, provider);
+			target.searchParams.set('code', code);
 			response.writeHead(302, { location: target.toString() });
 			response.end();
 			return;
@@ -956,13 +962,15 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			const body = await readJson(request);
 			const grantType = url.searchParams.get('grant_type');
 			if (grantType === 'pkce') {
-				if (body.auth_code !== 'e2e-discord-code' || typeof body.code_verifier !== 'string' || body.code_verifier.length < 20) {
+				const provider = typeof body.auth_code === 'string' ? pendingProviders.get(body.auth_code) : undefined;
+				if (!provider || typeof body.code_verifier !== 'string' || body.code_verifier.length < 20) {
 					send(response, 400, { code: 400, error_code: 'invalid_grant', msg: 'Invalid PKCE code exchange' });
 					return;
 				}
+				pendingProviders.delete(body.auth_code as string);
 				const loginUserId = state.loginUserId;
 				state.loginUserId = undefined;
-				send(response, 200, startSession(loginUserId));
+				send(response, 200, startSession(loginUserId, provider));
 				return;
 			}
 			if (grantType === 'refresh_token') {
@@ -974,7 +982,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		}
 		if (path === '/auth/v1/user' && method === 'GET') {
 			if (sessions.has(request.headers.authorization ?? '')) {
-				send(response, 200, { ...USER, id: sessions.get(request.headers.authorization ?? '') ?? state.sessionUserId ?? USER.id });
+				const provider = sessionProviders.get(request.headers.authorization ?? '') ?? 'discord';
+				send(response, 200, { ...USER, app_metadata: { provider, providers: [provider] }, id: sessions.get(request.headers.authorization ?? '') ?? state.sessionUserId ?? USER.id });
 				return;
 			}
 			send(response, 401, { code: 401, error_code: 'bad_jwt', msg: 'Invalid JWT' });

@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_MAX_AGE, OAUTH_NEXT_COOKIE_PATH, OAUTH_TERMS_COOKIE } from '#lib/auth.js';
+import { OAUTH_NEXT_COOKIE, OAUTH_NEXT_COOKIE_MAX_AGE, OAUTH_NEXT_COOKIE_PATH, OAUTH_TERMS_COOKIE, type AllowedOAuthProvider } from '#lib/auth.js';
 import { TERMS_UPDATED_LABEL, TERMS_VERSION } from '#lib/legal.js';
 import { safeNextPath } from '#lib/navigation.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -17,8 +17,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	};
 };
 
-export const actions: Actions = {
-	discord: async ({ request, locals, url, cookies }) => {
+const providerLabels: Record<AllowedOAuthProvider, string> = {
+	discord: 'Discord',
+	google: 'Google'
+};
+
+function startOAuth(provider: AllowedOAuthProvider) {
+	return async ({ request, locals, url, cookies }: Parameters<NonNullable<Actions[keyof Actions]>>[0]) => {
 		const form = await request.formData();
 		const next = safeNextPath(form.get('next') as string | null);
 		if (form.get('acceptTerms') !== 'on') {
@@ -38,14 +43,19 @@ export const actions: Actions = {
 		cookies.set(OAUTH_NEXT_COOKIE, next, cookieOptions);
 		cookies.set(OAUTH_TERMS_COOKIE, TERMS_VERSION, cookieOptions);
 		const { data, error } = await locals.supabase.auth.signInWithOAuth({
-			provider: 'discord',
+			provider,
 			options: { redirectTo: new URL('/auth/callback', url.origin).href }
 		});
 		if (error || !data?.url) {
 			cookies.delete(OAUTH_NEXT_COOKIE, { path: OAUTH_NEXT_COOKIE_PATH });
 			cookies.delete(OAUTH_TERMS_COOKIE, { path: OAUTH_NEXT_COOKIE_PATH });
-			return fail(503, { message: 'Connexion Discord indisponible pour le moment. Réessaie plus tard.', next });
+			return fail(503, { message: `Connexion ${providerLabels[provider]} indisponible pour le moment. Réessaie plus tard.`, next });
 		}
 		redirect(303, data.url, { external: true });
-	}
+	};
+}
+
+export const actions: Actions = {
+	discord: startOAuth('discord'),
+	google: startOAuth('google')
 };
