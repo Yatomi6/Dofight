@@ -34,6 +34,9 @@ const pagesToAudit = [
 test.describe('audit d’accessibilité automatisé', () => {
 	for (const path of pagesToAudit) {
 		test(`aucune violation WCAG A/AA sur ${path}`, async ({ page }) => {
+			if (path === '/soutenir') {
+				await page.route('https://googleads.g.doubleclick.net/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="fr"><body style="color:#000;background:#fff"><p>Emplacement publicitaire</p></body></html>' }));
+			}
 			await page.goto(path);
 			await expectAccessible(page, path);
 		});

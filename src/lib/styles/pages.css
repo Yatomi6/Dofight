@@ -539,7 +539,7 @@ dd { margin: 0; text-align: right; font-weight: 650; }
 .link-button { background: none; border: 0; padding: 0; color: var(--green); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
 .support-ad-grid { display: grid; gap: 14px; margin-top: 12px; }
 .support-ad { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface); display: grid; gap: 8px; justify-items: center; text-align: center; }
-.support-ad-tag { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+.support-ad-tag { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text); font-weight: 700; }
 .support-ad-frame { width: 100%; max-width: 970px; min-height: 250px; border: 0; border-radius: 8px; background: var(--surface-soft); }
 .support-ad-adsense { width: 100%; min-height: 100px; }
 .support-ad-banner { display: block; max-width: 100%; }

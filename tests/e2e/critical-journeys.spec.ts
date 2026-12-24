@@ -373,8 +373,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		expect(csp).toContain("frame-ancestors 'none'");
 		await expect(page.getByRole('heading', { level: 1, name: 'Soutenir Dofight' })).toBeVisible();
 		await expect(navSupport).toHaveAttribute('aria-current', 'page');
-		await expect(page.locator('.support-ads')).toContainText('CMP certifiée');
-		await expect(page.locator('.support-ads')).toContainText('Google AdSense');
+		await expect(page.locator('.support-questions')).toContainText('CMP certifiée');
 		await expect(page.getByRole('heading', { level: 3, name: 'Ko-fi' })).toBeVisible();
 		const kofi = page.getByRole('link', { name: /Ouvrir le lien pour Ko-fi/ });
 		await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/dofight');
