@@ -61,6 +61,15 @@ describe('supervision des erreurs serveur', () => {
 		});
 	});
 
+	it('envoie une alerte texte compatible ntfy', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchMock = mockFetch(async () => new Response(null, { status: 200 }));
+		await reportServerError({ status: 503, method: 'GET', path: '/combats', routeId: '/combats', error: new Error('base indisponible') }, freshOptions({ webhookUrl: 'https://ntfy.sh/dofight-alertes-test', fetchImpl: fetchMock as unknown as typeof fetch }) as never);
+		const [, init] = fetchMock.mock.calls[0];
+		expect(init?.headers).toEqual({ 'content-type': 'text/plain; charset=utf-8', Title: 'Dofight alerte serveur', Priority: 'high', Tags: 'warning' });
+		expect(String(init?.body)).toBe('[Dofight] 503 GET /combats — Erreur serveur');
+	});
+
 	it('ignore les URL absentes ou non https', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const fetchMock = mockFetch(async () => new Response(null, { status: 204 }));
