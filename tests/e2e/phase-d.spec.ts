@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
 import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_SOLO_AUTHOR_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
-import { continueWithGoogle, continueWithGoogle, expectAccessible } from './support';
+import { continueWithGoogle, expectAccessible } from './support';
 
 const MOCK_PORT = 54324;
 const APP_PORT = 4176;
