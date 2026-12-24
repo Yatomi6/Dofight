@@ -76,13 +76,28 @@ export async function reportServerError(input: ServerErrorInput, options: Server
 	if (nowMs - throttle.lastAlertAt < (options.alertWindowMs ?? ALERT_WINDOW_MS)) return;
 	throttle.lastAlertAt = nowMs;
 	const content = `[Dofight] ${input.status} ${method} ${input.routeId ?? 'route inconnue'} — ${input.operation ?? message}`.slice(0, 1900);
+	const isNtfy = (() => {
+		try {
+			return new URL(webhookUrl).hostname === 'ntfy.sh';
+		} catch {
+			return false;
+		}
+	})();
+	const request: RequestInit = isNtfy
+		? {
+				method: 'POST',
+				headers: { 'content-type': 'text/plain; charset=utf-8', Title: 'Dofight alerte serveur', Priority: 'high', Tags: 'warning' },
+				body: content,
+				signal: AbortSignal.timeout(3000)
+			}
+		: {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+				signal: AbortSignal.timeout(3000)
+			};
 	try {
-		const response = await (options.fetchImpl ?? fetch)(webhookUrl, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-			signal: AbortSignal.timeout(3000)
-		});
+		const response = await (options.fetchImpl ?? fetch)(webhookUrl, request);
 		if (!response.ok) console.warn('Alerte d’erreur refusée :', response.status);
 	} catch {
 		console.warn('Alerte d’erreur non envoyée :', 'échec réseau');
