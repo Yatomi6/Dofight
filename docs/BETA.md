@@ -32,7 +32,7 @@ Le 23 décembre 2026, la branche `staging` et son alias Vercel ont été aligné
 2. Les migrations `20261222000000` à `20261222000400` sont appliquées dans l’ordre et `notify pgrst, 'reload schema';` a été exécuté.
 3. `/api/health` répond `ok: true` et `database: "ok"` sur l’URL de préproduction, avec uniquement des contenus fictifs `[TEST]` / `[PRÉPRODUCTION]`.
 4. Le bucket `fight-screenshots` est privé, `noindex` et la protection d’accès Vercel sont actives, aucune publicité ni alerte externe réelle n’est configurée.
-5. Deux comptes Discord de test (auteur et second membre) et un compte de modération sont prêts, avec un accès opérateur pour rétablir les réglages.
+5. Deux comptes Google de test (auteur et second membre) et un compte de modération sont prêts, avec un accès opérateur pour rétablir les réglages.
 
 Si un point manque, ne pas ouvrir la bêta : utiliser la checklist GO / NO GO (§ 16).
 
@@ -69,13 +69,13 @@ Chaque profil doit couvrir au moins un appareil différent (§ 7).
 ## 6. Instructions de connexion (à transmettre aux testeurs)
 
 1. Ouvrir l’URL de préproduction fournie par le propriétaire (ne pas utiliser `dofight.vercel.app`).
-2. Cliquer sur **Connexion**, lire et cocher l’acceptation des conditions générales, puis **Continuer avec Discord**.
-3. Autoriser l’application Discord de test. Après le retour, le compte s’ouvre sur **Mon compte** (ou sur la page demandée si le test partait d’un lien profond).
+2. Cliquer sur **Connexion**, lire et cocher l’acceptation des conditions générales, puis **Continuer avec Google**.
+3. Autoriser l’application Google de test. Après le retour, le compte s’ouvre sur **Mon compte** (ou sur la page demandée si le test partait d’un lien profond).
 4. Choisir un pseudo public unique dans **Mon compte** puis l’enregistrer.
 5. Vérifier son avatar et ses liens publics sur **Voir mon profil public**.
-6. En cas d’échec : revenir à **Connexion**. Un message rouge indique que Discord a refusé ou annulé la connexion ; réessayer. En cas de session expirée, se reconnecter : la page demandée est conservée.
-7. Pour se déconnecter : bouton **Se déconnecter** en bas de **Mon compte**. Changer de compte : se déconnecter puis reconnecter un autre compte Discord dans une fenêtre de navigation privée.
-8. Ne jamais partager son mot de passe Discord ni un jeton. Signaler tout comportement anormal via le canal de retour.
+6. En cas d’échec : revenir à **Connexion**. Un message rouge indique que Google a refusé ou annulé la connexion ; réessayer. En cas de session expirée, se reconnecter : la page demandée est conservée.
+7. Pour se déconnecter : bouton **Se déconnecter** en bas de **Mon compte**. Changer de compte : se déconnecter puis reconnecter un autre compte Google dans une fenêtre de navigation privée.
+8. Ne jamais partager son mot de passe Google ni un jeton. Signaler tout comportement anormal via le canal de retour.
 
 ## 7. Scénarios de test
 
@@ -87,8 +87,8 @@ Chaque profil doit couvrir au moins un appareil différent (§ 7).
 
 ### Parcours spécifiques à couvrir
 
-- **Authentification** : lien profond vers une fiche puis connexion et retour ; refus Discord ; annulation ; session expirée puis reprise ; fournisseur indisponible (message clair, nouvelle tentative possible) ; déconnexion ; changement de compte dans un second navigateur.
-- **Profil** : pseudo déjà pris (refus explicite), avatar absent ou modifié côté Discord, modification des liens publics, vérification par un visiteur anonyme.
+- **Authentification** : lien profond vers une fiche puis connexion et retour ; refus Google ; annulation ; session expirée puis reprise ; fournisseur indisponible (message clair, nouvelle tentative possible) ; déconnexion ; changement de compte dans un second navigateur.
+- **Profil** : pseudo déjà pris (refus explicite), avatar absent ou modifié côté Google, modification des liens publics, vérification par un visiteur anonyme.
 - **Publication interrompue** : perte réseau en cours d’envoi, erreur de quota ou de taille, double clic, reprise sans doublon ni perte de saisie ; restauration du brouillon après fermeture ; brouillon invisible depuis un autre compte.
 - **Communauté** : favoris, suivis, filtres enregistrés, notifications, proposition de timecode et de conseil acceptée puis refusée par l’auteur, permissions après rechargement.
 - **Modération** : signalement par un second membre, traitement par le responsable (masquer, rétablir, retirer), suspension puis réactivation, effet vérifié depuis la session du membre, onglets restreints du modérateur.
@@ -204,7 +204,7 @@ Ce que nous te demandons : environ 45 minutes, sans préparation, sur l’appare
 Tu devras accomplir trois missions : trouver un combat adapté à ton équipe, publier une stratégie, puis retrouver et corriger ta publication.
 Les contenus créés restent fictifs et visibles uniquement sur la préproduction.
 
-Tu recevras le lien privé et les instructions de connexion Discord. Merci de ne pas partager le lien.
+Tu recevras le lien privé et les instructions de connexion Google. Merci de ne pas partager le lien.
 Pour participer, réponds-moi avec ton créneau préféré et ton appareil/navigateur utilisé.
 Merci de ne pas publier de données personnelles dans les captures.
 ```

@@ -18,7 +18,7 @@ src/
     debounce.ts           minuteur annulable partagé (recherches instantanées, préchargements)
     libraryFilters.ts     état/URL canonique et helpers purs de la bibliothèque (bornes, tris, cache)
     publicationDraft.ts   lecture/écriture validée du brouillon local de publication
-    profile.ts            validation bio/liens du profil public (http(s), 5 liens max) et helpers d’avatar Discord (URL sûre, repli, taille)
+    profile.ts            validation bio/liens du profil public (http(s), 5 liens max) et helpers d’avatar Google (URL sûre, repli, taille)
     follows.ts            libellés des changements notifiés et résumé des notifications
     explore.ts            critères des meilleurs combats, périodes du palmarès, options du graphique, schémas
     guides.ts             validation des conseils et ressources communautaires
@@ -58,11 +58,11 @@ src/
     combats/              bibliothèque paginée côté serveur + fiche combat
     publier/              formulaire de publication allégé
     compte/               espace utilisateur, export JSON (/compte/export), contributions aux guides, édition et suppression de ses publications
-    connexion/            bouton unique « Continuer avec Discord » (OAuth Supabase, acceptation CGU versionnée, cookie de version)
+    connexion/            bouton unique « Continuer avec Google » (OAuth Supabase, acceptation CGU versionnée, cookie de version)
     cgu/                  CGU versionnées, licence de diffusion, sanctions/recours et action d’acceptation
     retrait-contenu/      formulaire public de demande de retrait sans compte
     regles-records/       règles des records, badges et contestation
-    auth/callback/        échange PKCE du code OAuth Discord (aucun OTP e-mail)
+    auth/callback/        échange PKCE du code OAuth Google (aucun OTP e-mail)
     auteurs/[id]/         profil auteur
     guides/               hub des pages guides (donjons, classes, succès, palmarès)
     donjons/              liste recherchable et paginée + page dédiée par donjon (badges et records, meilleurs combats, conseils, ressources)
@@ -77,7 +77,7 @@ src/
     api/                  API publique (voir § 5), dont `/api/combats/video-status` (oEmbed YouTube/Dailymotion, cache 5 min, private no-store)
 static/og-image.png       image Open Graph 1200×630
 tests/unit/               tests Vitest des filtres/tris, schémas et repli vide
-tests/server/             tests Vitest des actions serveur et lectures (connexion Discord, publication, modification, donjons paginés, export)
+tests/server/             tests Vitest des actions serveur et lectures (connexion Google, publication, modification, donjons paginés, export)
 tests/e2e/                tests Playwright (parcours, Supabase simulé, phase C confiance/modération, accessibilité, SEO, mobile)
 supabase/migrations/      schéma, vues, RPC, RLS et données versionnés
 docs/                     exploitation, sécurité, modération, authentification, légal, qualité, travailler

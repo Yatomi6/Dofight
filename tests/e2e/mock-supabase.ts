@@ -311,7 +311,7 @@ const USER = {
 	role: 'authenticated',
 	phone: '',
 	last_sign_in_at: CREATED_AT,
-	app_metadata: { provider: 'discord', providers: ['discord'] },
+	app_metadata: { provider: 'google', providers: ['google'] },
 	user_metadata: {
 		full_name: TEST_USER.displayName,
 		name: 'testeur_e2e#0',
@@ -716,7 +716,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 	const sessions = new Map<string, string>();
 	const sessionProviders = new Map<string, string>();
 	const pendingProviders = new Map<string, string>();
-	const startSession = (userId?: string, provider = 'discord') => {
+	const startSession = (userId?: string, provider = 'google') => {
 		const token = ACCESS_TOKEN + randomUUID();
 		const authorization = 'Bearer ' + token;
 		sessions.set(authorization, userId ?? state.sessionUserId ?? TEST_USER.id);
@@ -929,8 +929,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 			const redirectTo = url.searchParams.get('redirect_to');
 			const codeChallenge = url.searchParams.get('code_challenge');
 			const codeChallengeMethod = url.searchParams.get('code_challenge_method');
-			if ((provider !== 'discord' && provider !== 'google') || !redirectTo || !codeChallenge || codeChallengeMethod !== 's256') {
-				send(response, 400, { error: 'invalid_request', error_description: 'Flux OAuth Discord ou Google PKCE requis.' });
+			if (provider !== 'google' || !redirectTo || !codeChallenge || codeChallengeMethod !== 's256') {
+				send(response, 400, { error: 'invalid_request', error_description: 'Flux OAuth Google PKCE requis.' });
 				return;
 			}
 			let target: URL;
@@ -941,7 +941,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				return;
 			}
 			if (state.oauthError === 'unavailable') {
-				send(response, 503, { error: 'server_error', error_description: 'Discord indisponible.' });
+				send(response, 503, { error: 'server_error', error_description: 'Google indisponible.' });
 				return;
 			}
 			if (state.oauthError === 'denied') {
@@ -951,8 +951,8 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				response.end();
 				return;
 			}
-			const code = `e2e-${provider}-code`;
-			pendingProviders.set(code, provider);
+			const code = 'e2e-google-code';
+			pendingProviders.set(code, 'google');
 			target.searchParams.set('code', code);
 			response.writeHead(302, { location: target.toString() });
 			response.end();
@@ -982,7 +982,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 		}
 		if (path === '/auth/v1/user' && method === 'GET') {
 			if (sessions.has(request.headers.authorization ?? '')) {
-				const provider = sessionProviders.get(request.headers.authorization ?? '') ?? 'discord';
+				const provider = sessionProviders.get(request.headers.authorization ?? '') ?? 'google';
 				send(response, 200, { ...USER, app_metadata: { provider, providers: [provider] }, id: sessions.get(request.headers.authorization ?? '') ?? state.sessionUserId ?? USER.id });
 				return;
 			}

@@ -297,7 +297,7 @@
 			<h2>Supprimer mon compte</h2>
 			<p>
 				Enregistre tes captures avant de confirmer. Le retrait des combats est immédiat et définitif. Si le nettoyage reste en attente, confirme de nouveau pour le reprendre. Une fois la suppression terminée, ton profil et tes publications sont supprimés, et tes signalements ainsi que tes contributions sur les combats d’autres auteurs sont anonymisés puis conservés pour la modération. Ton compte
-				Discord ou Google n’est pas supprimé.
+				Google n’est pas supprimé.
 			</p>
 			<form
 				class="publish-form"
