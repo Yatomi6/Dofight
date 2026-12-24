@@ -153,8 +153,8 @@
 		<section class="support-questions" id="publicites">
 			<h2><GameIcon name="book" size={28} />Questions fréquentes</h2>
 			<details>
-				<summary>Faut-il un compte Discord pour participer ?</summary>
-				<p>Tu peux consulter les vidéos et partager leurs liens sans compte. Pour publier un combat, ajouter un conseil ou proposer un repère, <a href="/connexion">connecte-toi avec Discord</a>. Les dons passent directement par la plateforme externe.</p>
+				<summary>Faut-il un compte Discord ou Google pour participer ?</summary>
+				<p>Tu peux consulter les vidéos et partager leurs liens sans compte. Pour publier un combat, ajouter un conseil ou proposer un repère, <a href="/connexion">connecte-toi avec Discord ou Google</a>. Les dons passent directement par la plateforme externe.</p>
 			</details>
 			<details>
 				<summary>Comment corriger une fiche ?</summary>

@@ -29,16 +29,16 @@
 				</form>
 			{/if}
 		{:else}
-			<p><a class="muted-link" href="/connexion?next=%2Fcgu">Connecte-toi avec Discord</a> pour enregistrer ton acceptation de cette version.</p>
+			<p><a class="muted-link" href="/connexion?next=%2Fcgu">Connecte-toi avec Discord ou Google</a> pour enregistrer ton acceptation de cette version.</p>
 		{/if}
 	</section>
 	<h2>Compte et âge</h2>
 	<ul>
-		<li>La création de compte et la connexion se font uniquement avec Discord (OAuth via Supabase Auth). Aucun mot de passe Dofight n’est créé ni stocké.</li>
-		<li>Tu dois choisir un pseudo unique et respecter les droits des autres personnes. Tu es responsable de l’activité de ton compte et de la sécurité de ton compte Discord.</li>
+		<li>La création de compte et la connexion se font uniquement avec Discord ou Google (OAuth via Supabase Auth). Aucun mot de passe Dofight n’est créé ni stocké.</li>
+		<li>Tu dois choisir un pseudo unique et respecter les droits des autres personnes. Tu es responsable de l’activité de ton compte et de la sécurité de ton compte Discord ou Google.</li>
 		<li>Le site ne cible pas spécifiquement les mineurs. Les personnes mineures doivent utiliser Dofight avec l’accord de leur représentant légal et ne peuvent pas publier de données personnelles sur elles-mêmes ou sur autrui.</li>
 		<li>Un compte peut faire l’objet d’un avertissement, d’une suspension temporaire ou d’un bannissement définitif selon la gravité et la répétition des manquements.</li>
-		<li>La suppression de ton compte Dofight depuis « Mon compte » ne supprime pas ton compte Discord.</li>
+		<li>La suppression de ton compte Dofight depuis « Mon compte » ne supprime ni ton compte Discord ni ton compte Google.</li>
 	</ul>
 	<h2>Contenus publiés</h2>
 	<p>
@@ -50,7 +50,7 @@
 		<li>du spam, de la publicité non sollicitée ou des liens malveillants, trompeurs ou masqués par un raccourcisseur ;</li>
 		<li>des contenus illégaux, trompeurs, usurpant l’identité d’une personne ou portant atteinte à la vie privée ou aux droits d’autrui ;</li>
 		<li>des vidéos ou descriptions sans rapport avec le combat présenté, ou des vidéos supprimées ou privées présentées comme disponibles ;</li>
-		<li>des données personnelles d’autrui (adresse, téléphone, adresse e-mail, identifiant Discord privé, etc.).</li>
+		<li>des données personnelles d’autrui (adresse, téléphone, adresse e-mail, identifiant Discord ou Google privé, etc.).</li>
 	</ul>
 	<p>
 		Les vidéos sont fournies par des services tiers (YouTube, Dailymotion ou fichiers directs) et restent soumises à leurs propres conditions. Sur les fiches de combat, le lecteur n’est chargé qu’après ton clic. Les captures et textes que tu publies doivent respecter les <a class="muted-link" href="/regles-records">règles des records et des performances</a>.
@@ -60,7 +60,7 @@
 		Tu conserves la propriété de ton contenu. En publiant un combat, une capture, un conseil, une ressource, un timecode ou un élément de profil, tu autorises Dofight à <strong>reproduire, afficher, diffuser et adapter techniquement</strong> ce contenu dans le cadre du service (par exemple : redimensionner ou compresser une capture, créer une miniature, l’afficher sur les pages publiques, les listes,
 		le palmarès, le plan du site ou les aperçus de partage), dans le monde entier, gratuitement et pour toute la durée pendant laquelle le contenu reste publié. Cette autorisation prend fin lorsque tu retires le contenu ou ton compte, sans préjudice des copies techniques de sauvegarde conservées selon la politique de confidentialité.
 	</p>
-	<p>Ton pseudo, ton avatar Discord, ta date d’inscription, ta bio et tes liens facultatifs sont publics lorsque tu as au moins un combat publié. Tu peux modifier ou supprimer ces informations depuis « Mon compte ». Ne publie pas de contenu que tu n’as pas le droit de partager (images, vidéos, textes ou données appartenant à un tiers).</p>
+	<p>Ton pseudo, ton avatar Discord ou Google, ta date d’inscription, ta bio et tes liens facultatifs sont publics lorsque tu as au moins un combat publié. Tu peux modifier ou supprimer ces informations depuis « Mon compte ». Ne publie pas de contenu que tu n’as pas le droit de partager (images, vidéos, textes ou données appartenant à un tiers).</p>
 	<h2>Modération, signalements et sanctions</h2>
 	<p>
 		Les visiteurs et les comptes connectés peuvent signaler un combat, un record contesté, une capture, un timecode, un profil ou une contribution de guide depuis les pages concernées. Les signalements sont traités par l’équipe de modération, composée d’administrateurs et de modérateurs désignés, dont l’accès est limité aux fonctions nécessaires. Chaque action de modération est inscrite dans un

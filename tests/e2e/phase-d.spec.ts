@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { offlineEnvKeys } from './env';
 import { MOCK_URL, PUBLIC_AUTHOR_ID, PUBLIC_FIGHT_GRANGE_ID, PUBLIC_SOLO_AUTHOR_ID, TEST_USER, startMockSupabase, type MockSupabase } from './mock-supabase';
-import { continueWithDiscord, expectAccessible } from './support';
+import { continueWithDiscord, continueWithGoogle, expectAccessible } from './support';
 
 const MOCK_PORT = 54324;
 const APP_PORT = 4176;
@@ -93,8 +93,8 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 		// Refus explicite du fournisseur : retour sur la connexion, aucune session ni acceptation.
 		mock.state.oauthError = 'denied';
 		await continueWithDiscord(page);
-		await expect(page).toHaveURL(`${APP_URL}/connexion?erreur=discord`);
-		await expect(page.getByRole('alert')).toContainText('La connexion avec Discord a échoué ou a été annulée');
+		await expect(page).toHaveURL(`${APP_URL}/connexion?erreur=oauth`);
+		await expect(page.getByRole('alert')).toContainText('La connexion a échoué ou a été annulée');
 		expect(mock.state.termsAcceptedVersion).toBeNull();
 		await expect(page.getByRole('link', { name: 'Mon compte' })).toHaveCount(0);
 
@@ -131,6 +131,13 @@ test.describe('phase D : parcours utilisateurs complets', () => {
 		await page.goto(`${APP_URL}/compte`);
 		await expect(page).toHaveURL(`${APP_URL}/connexion`);
 		await expectAccessible(page, '/connexion après déconnexion');
+
+		// Connexion Google : même flux PKCE, fournisseur affiché sur le compte.
+		await continueWithGoogle(page);
+		await expect(page).toHaveURL(`${APP_URL}/compte`);
+		await expect(page.getByText('Connecté via Google')).toBeVisible();
+		await page.getByRole('button', { name: 'Se déconnecter' }).click();
+		await expect(page).toHaveURL(`${APP_URL}/`);
 	});
 
 	test('deux comptes indépendants : communauté, modération, sanctions et suppression', async ({ browser }) => {

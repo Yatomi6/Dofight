@@ -8,6 +8,8 @@
 .auth-panel h1 { font-size: clamp(26px, 3vw, 34px); letter-spacing: -.8px; }
 .checkbox-row { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 500; font-size: 13px; color: var(--muted); }
 .checkbox-row input { width: auto; margin-top: 3px; }
+.auth-provider-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.auth-provider-buttons .button { justify-self: start; }
 .danger { color: var(--danger); border-color: var(--danger-line); }
 .button.danger { background: var(--danger-fill); color: white; border: 0; }
 .button.danger:hover { background: var(--danger-fill-hover); }

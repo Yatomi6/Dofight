@@ -46,7 +46,7 @@
 				<AuthorAvatar name={data.displayName} avatarUrl={data.avatarUrl} size="md" />
 				<div>
 					<h2><GameIcon name="tofu" size={28} />Mon profil</h2>
-					<p class="account-provider">Connecté via Discord</p>
+					<p class="account-provider">Connecté via {data.providerLabel}</p>
 				</div>
 			</div>
 			{#if data.staffRole}<a class="muted-link" href="/administration">{data.staffRole === 'admin' ? 'Administration et modération' : 'Espace modération'} →</a>{/if}
@@ -297,7 +297,7 @@
 			<h2>Supprimer mon compte</h2>
 			<p>
 				Enregistre tes captures avant de confirmer. Le retrait des combats est immédiat et définitif. Si le nettoyage reste en attente, confirme de nouveau pour le reprendre. Une fois la suppression terminée, ton profil et tes publications sont supprimés, et tes signalements ainsi que tes contributions sur les combats d’autres auteurs sont anonymisés puis conservés pour la modération. Ton compte
-				Discord n’est pas supprimé.
+				Discord ou Google n’est pas supprimé.
 			</p>
 			<form
 				class="publish-form"
