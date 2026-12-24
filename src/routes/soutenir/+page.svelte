@@ -63,7 +63,7 @@
 {/snippet}
 
 <Seo title="Soutenir Dofight — Dofight" description="Aide les joueurs de DOFUS en partageant un combat, un repère vidéo ou un conseil. Découvre aussi à quoi servent les dons et comment gérer les annonces." />
-<div class="project-page">
+<div class="project-page support-wide">
 	<ProjectHeading scene="support" title="Soutenir Dofight" intro="Un placement de départ, une explication ou quelques secondes de vidéo peuvent débloquer un donjon pour toute une équipe. Tu peux contribuer à Dofight gratuitement." />
 	<div class="support-page">
 		<div class="support-with-rails">
