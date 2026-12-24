@@ -152,7 +152,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		hasProfile: Boolean(profile.data),
 		displayName: profileData.display_name ?? suggestedDisplayName(user),
 		avatarUrl: profileData.avatar_url ?? avatarUrlFromUser(user),
-		providerLabel: 'Google',
 		bio: profileData.bio ?? '',
 		links: parseProfileLinks(profileData.links),
 		staffRole: await getStaffRole(locals),
