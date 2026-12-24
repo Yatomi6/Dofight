@@ -14,6 +14,7 @@ const MAX_NAME_LENGTH = 40;
 
 export function autoProfileNameCandidates(user: OAuthUserForProfile): string[] {
 	const suggested = suggestedDisplayName(user)
+		// eslint-disable-next-line no-control-regex -- retire volontairement les caractères de contrôle d’un pseudo fournisseur.
 		.replace(/[\u0000-\u001f\u007f]/g, '')
 		.trim();
 	const base = suggested.length >= 2 ? suggested.slice(0, MAX_NAME_LENGTH) : FALLBACK_NAME;
