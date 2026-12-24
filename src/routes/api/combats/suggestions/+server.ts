@@ -4,7 +4,7 @@ import { getDungeonDetails, listFightSuggestions, parseLibraryFilters, sanitizeL
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async (event) => {
-	const limited = enforceRateLimit(event, 'search');
+	const limited = await enforceRateLimit(event, 'search');
 	if (limited) return limited;
 	const { locals, url } = event;
 	const filters = parseLibraryFilters(url.searchParams);

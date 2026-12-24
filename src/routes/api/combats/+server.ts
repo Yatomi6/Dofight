@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 const cacheHeaders = { 'cache-control': 'public, max-age=10, s-maxage=30, stale-while-revalidate=120' };
 
 export const GET: RequestHandler = async (event) => {
-	const limited = enforceRateLimit(event, 'search');
+	const limited = await enforceRateLimit(event, 'search');
 	if (limited) return limited;
 	const { locals, url } = event;
 	const kind = url.searchParams.get('kind');

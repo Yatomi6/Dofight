@@ -76,9 +76,16 @@ export async function listBestFights(supabase: App.Locals['supabase'], target: B
 
 export async function getLeaderboard(supabase: App.Locals['supabase'], period: LeaderboardPeriod): Promise<LeaderboardRow[]> {
 	if (!supabase) return [];
-	const { data, error: failure } = await supabase.rpc('get_contributor_leaderboard', { p_period: period });
-	if (failure) error(503, 'Le palmarès est temporairement indisponible.');
-	return z.array(leaderboardRowSchema).parse(data ?? []);
+	const rows: LeaderboardRow[] = [];
+	const pageSize = 1000;
+	for (let offset = 0; ; offset += pageSize) {
+		const { data, error: failure } = await supabase.rpc('get_contributor_leaderboard', { p_period: period }).range(offset, offset + pageSize - 1);
+		if (failure) error(503, 'Le palmarès est temporairement indisponible.');
+		const parsed = z.array(leaderboardRowSchema).parse(data ?? []);
+		rows.push(...parsed);
+		if (parsed.length < pageSize) break;
+	}
+	return rows;
 }
 
 export async function getPublicationActivity(supabase: App.Locals['supabase'], range: PublicationRange): Promise<PublicationActivityPoint[]> {
