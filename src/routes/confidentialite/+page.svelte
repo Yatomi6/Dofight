@@ -117,8 +117,8 @@
 	<h2>Cookies et traceurs</h2>
 	<p>Dofight utilise des cookies techniques strictement nécessaires à la connexion (état OAuth/PKCE, cookie court de retour et d’acceptation des CGU, session Supabase) et aucune mesure d’audience. Le lecteur vidéo n’est chargé qu’après ton clic ; avant cela, aucune requête n’est envoyée à YouTube ou Dailymotion. Aucune publicité n’est chargée sur les autres pages du site.</p>
 	<p>
-		Sur la seule page <a class="muted-link" data-sveltekit-reload href="/soutenir">Soutenir</a>, si tu cliques sur « Afficher les publicités », des contenus publicitaires tiers (iframe, bannière ou Google AdSense) peuvent être chargés et déposer leurs propres cookies ou traceurs ; Dofight initialise Consent Mode sur refus. Afficher les publicités ne donne pas automatiquement ton accord pour la
-		personnalisation ou la mesure d’audience. Ton choix d’affichage, sa version et sa date sont mémorisés pendant 180 jours dans le stockage local du navigateur et tu peux le retirer à tout moment avec « Masquer les publicités ». Aucune publicité n’est chargée avant ton accord.
+		Sur la seule page <a class="muted-link" data-sveltekit-reload href="/soutenir">Soutenir</a>, des contenus publicitaires tiers (iframe, bannière ou Google AdSense) peuvent être chargés dans la page, ses marges et en bas de page. La CMP certifiée de Google (Privacy &amp; Messaging) recueille ton consentement et gère la personnalisation des annonces ; tu peux modifier tes préférences à tout
+		moment avec « Gérer mes préférences Google ». Aucune publicité personnalisée n’est diffusée sans ton consentement.
 	</p>
 	<p>
 		Masquer les annonces arrête leur affichage sur Dofight. Ce choix ne supprime pas les cookies déjà enregistrés par les partenaires publicitaires. Si le message de consentement Google est disponible, tu peux revoir tes choix avec « Gérer mes préférences Google » dans la <a class="muted-link" data-sveltekit-reload href="/soutenir#publicites">rubrique Publicités</a>. Tu peux également

@@ -810,3 +810,15 @@ h2:not(.filter-label) > .game-icon, .stat-card .game-icon, .guide-reading .game-
 	.publication-form > section.panel > h2 { font-size: 18px; }
 	.publication-form > section.panel:last-child > .button[type='submit'] { width: 100%; }
 }
+/* Mise en page avec marges publicitaires sur /soutenir */
+.support-with-rails { display: grid; grid-template-columns: 160px minmax(0, 1fr) 160px; gap: 20px; align-items: start; }
+.support-content { min-width: 0; display: grid; gap: 22px; }
+.support-ad-rail { position: sticky; top: 96px; display: grid; gap: 8px; align-content: start; justify-items: center; width: 100%; min-height: 620px; padding: 10px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.support-ad-rail .support-ad-tag { justify-self: center; }
+.support-ad-rail .support-ad-adsense { width: 100%; min-height: 580px; }
+.support-ad-rail .adsbygoogle { display: block; width: 100%; min-height: 580px; }
+.support-ads-bottom .support-ad-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+@media (max-width: 1250px) {
+	.support-with-rails { grid-template-columns: minmax(0, 1fr); }
+	.support-ad-rail { display: none; }
+}
