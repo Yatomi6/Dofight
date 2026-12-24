@@ -60,6 +60,7 @@ test.describe('audit d’accessibilité automatisé', () => {
 	});
 
 	test('le mode sombre se bascule, persiste et reste accessible', async ({ page }) => {
+		await page.route('https://googleads.g.doubleclick.net/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="fr"><body style="color:#000;background:#fff"><p>Emplacement publicitaire</p></body></html>' }));
 		await page.goto('/');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 		const toggle = page.getByRole('button', { name: 'Changer de thème' });
