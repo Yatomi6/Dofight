@@ -211,6 +211,51 @@ describe('retour OAuth', () => {
 		expect(redirect).toBe('/compte');
 	});
 
+	it('crée automatiquement le profil public au premier retour OAuth', async () => {
+		const inserted: { display_name: string; id: string }[] = [];
+		const from = vi.fn(() => ({
+			select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+			insert: async (row: { display_name: string; id: string }) => {
+				inserted.push(row);
+				return { error: null };
+			}
+		}));
+		const user = { id: 'user-google', app_metadata: { provider: 'google', providers: ['google'] }, user_metadata: { full_name: 'Yatomi' } };
+		const { redirect, status } = await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ data: { user }, error: null })), rpc: vi.fn() }, from }, null, { siteSettings: DEFAULT_SITE_SETTINGS }),
+				cookies: oauthCookies({ [OAUTH_TERMS_COOKIE]: TERMS_VERSION }),
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
+			} as never)
+		);
+		expect(inserted).toEqual([{ id: 'user-google', display_name: 'Yatomi' }]);
+		expect(status).toBe(303);
+		expect(redirect).toBe('/compte');
+	});
+
+	it('ajoute un suffixe quand le pseudo suggéré est déjà pris', async () => {
+		const inserted: string[] = [];
+		let call = 0;
+		const from = vi.fn(() => ({
+			select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+			insert: async (row: { display_name: string }) => {
+				call += 1;
+				if (call === 1) return { error: { code: '23505' } };
+				inserted.push(row.display_name);
+				return { error: null };
+			}
+		}));
+		const user = { id: 'user-google', app_metadata: { provider: 'google' }, user_metadata: { full_name: 'Yatomi' } };
+		await capture(() =>
+			authCallback({
+				locals: localsWith({ auth: { exchangeCodeForSession: vi.fn(async () => ({ data: { user }, error: null })), rpc: vi.fn() }, from }, null, { siteSettings: DEFAULT_SITE_SETTINGS }),
+				cookies: oauthCookies(),
+				url: new URL('https://dofight.test/auth/callback?code=code-google')
+			} as never)
+		);
+		expect(inserted).toEqual(['Yatomi-2']);
+	});
+
 	it('tolère l’échec d’enregistrement des CGU ou l’absence de cookie sans bloquer la connexion', async () => {
 		const rpc = vi.fn(async () => Promise.reject(new Error('network')));
 		const cookies = oauthCookies({ [OAUTH_TERMS_COOKIE]: TERMS_VERSION });
