@@ -39,17 +39,61 @@
 {#if form?.message}<p class="notice" class:notice-error={formIsError} role={formIsError ? 'alert' : 'status'}>
 		{form.message}
 	</p>{/if}
-<div class="account-grid">
-	<div class="account-column">
-		<section class="panel publish-form">
-			<div class="profile-account-head">
-				<AuthorAvatar name={data.displayName} avatarUrl={data.avatarUrl} size="md" />
-				<div>
-					<h2><GameIcon name="tofu" size={28} />Mon profil</h2>
-					<p class="account-provider">Connecté via {data.providerLabel}</p>
+
+<section class="account-hero panel" aria-label="Résumé du compte">
+	<div class="account-hero-main">
+		<div class="profile-account-head">
+			<AuthorAvatar name={data.displayName} avatarUrl={data.avatarUrl} size="lg" />
+			<div class="account-identity">
+				<span class="account-eyebrow">Espace personnel</span>
+				<h2>{data.displayName}</h2>
+				<div class="account-identity-meta">
+					<span class="account-provider">Connecté via {data.providerLabel}</span>
+					{#if data.staffRole}
+						<span class="account-role-badge">{data.staffRole === 'admin' ? 'Administrateur' : 'Modérateur'}</span>
+					{/if}
 				</div>
 			</div>
-			{#if data.staffRole}<a class="muted-link" href="/administration">{data.staffRole === 'admin' ? 'Administration et modération' : 'Espace modération'} →</a>{/if}
+		</div>
+		<div class="account-hero-actions">
+			{#if data.hasProfile}<a class="button" href={'/auteurs/' + data.userId}>Voir mon profil public</a>{/if}
+			<a class="secondary" href="/publier">Publier un combat</a>
+			<a class="secondary" href="/compte/export">Exporter mes données (JSON)</a>
+			{#if data.staffRole}<a class="secondary" href="/administration">{data.staffRole === 'admin' ? 'Administration' : 'Espace modération'}</a>{/if}
+			<form method="POST" action="?/logout"><button class="secondary" type="submit">Se déconnecter</button></form>
+		</div>
+	</div>
+	<dl class="account-metrics">
+		<div>
+			<dt>Publications</dt>
+			<dd>{data.publications.length}</dd>
+		</div>
+		<div>
+			<dt>Favoris</dt>
+			<dd>{data.favoriteCount}</dd>
+		</div>
+		<div>
+			<dt>Auteurs suivis</dt>
+			<dd>{data.followedAuthors.length}</dd>
+		</div>
+		<div>
+			<dt>Contributions</dt>
+			<dd>{data.guideContributions.length}</dd>
+		</div>
+		<div>
+			<dt>Notifications non lues</dt>
+			<dd>{data.unreadNotifications}</dd>
+		</div>
+	</dl>
+</section>
+
+<div class="account-layout">
+	<div class="account-column account-column-main">
+		<section class="panel publish-form account-panel">
+			<div class="account-panel-head">
+				<h2><GameIcon name="tofu" size={28} />Mon profil</h2>
+				<p class="field-hint">Ces informations apparaissent sur ton profil public et tes publications.</p>
+			</div>
 			<form class="publish-form" method="POST" action="?/profile">
 				<label>
 					Pseudo public<input name="displayName" value={data.displayName} minlength="2" maxlength="40" required autocomplete="nickname" />
@@ -70,24 +114,131 @@
 							<label>
 								URL<input name="linkUrl" type="url" maxlength="300" bind:value={link.url} aria-label={`URL du lien ${index + 1}`} placeholder="https://…" />
 							</label>
-							<button class="secondary" type="button" onclick={() => removeProfileLink(index)} aria-label={`Retirer le lien ${index + 1}`}> Retirer </button>
+							<button class="secondary" type="button" onclick={() => removeProfileLink(index)} aria-label={`Retirer le lien ${index + 1}`}>Retirer</button>
 						</div>
 					{/each}
 					{#if profileLinks.length < MAX_PROFILE_LINKS}
 						<button class="secondary" type="button" onclick={addProfileLink}>Ajouter un lien</button>
 					{/if}
 				</div>
-				<button class="button" type="submit">Enregistrer le profil</button>
+				<div class="account-form-footer">
+					<button class="button" type="submit">Enregistrer le profil</button>
+					<a class="muted-link" href="/cgu">Conditions générales</a>
+				</div>
 			</form>
-			<div class="account-links">
-				{#if data.hasProfile}<a class="muted-link" href={'/auteurs/' + data.userId}>Voir mon profil public</a>{/if}
-				<a class="muted-link" href="/publier">Publier un combat</a>
-				<a class="muted-link" href="/compte/export">Exporter mes données (JSON)</a>
-				<a class="muted-link" href="/cgu">Conditions générales</a>
-				<form method="POST" action="?/logout"><button class="secondary" type="submit">Se déconnecter</button></form>
-			</div>
 		</section>
-		<section class="panel publish-form">
+
+		<section class="panel publish-form account-panel">
+			<div class="panel-heading-row">
+				<h2><GameIcon name="feather" size={28} />Modifier mes publications <span class="sample">{data.publications.length}</span></h2>
+			</div>
+			{#if data.publications.length}
+				<div class="fight-list">
+					{#each data.publications as publication (publication.id)}
+						<div class="fight-row">
+							<div class="fight-name">
+								<strong>
+									{publication.title}{#if !publication.published}
+										<span class="sample">Masquée</span>{/if}
+								</strong>
+								<span>
+									Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)} · <FightVersion version={publication.game_version} /> · {formatPublicationDate(publication.created_at)}
+								</span>
+								<FightBadges badges={publication.badges} />
+								{#if publication.bosses.some((boss) => boss.image)}
+									<span class="boss-thumbs">
+										{#each publication.bosses as boss (boss.name)}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}
+									</span>
+								{/if}
+							</div>
+							<div class="account-actions">
+								{#if publication.published}<a class="muted-link" href={'/combats/' + publication.id}>Voir</a>{/if}
+								<a class="header-action" href={'/compte/combats/' + publication.id}>Modifier</a>
+								<form
+									method="POST"
+									action="?/deletePublication"
+									onsubmit={(event) => {
+										if (!confirm('Supprimer définitivement cette publication ?')) event.preventDefault();
+									}}
+								>
+									<input type="hidden" name="id" value={publication.id} />
+									<button class="secondary danger" type="submit">Supprimer</button>
+								</form>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<p class="account-empty">Tu n’as pas encore publié de combat. <a class="muted-link" href="/publier">Publie ton premier combat</a>.</p>
+			{/if}
+		</section>
+
+		<section class="panel publish-form account-panel">
+			<div class="panel-heading-row">
+				<h2><GameIcon name="pourpre" size={28} />Mes favoris <span class="sample">{data.favoriteCount}</span></h2>
+				<span class="field-hint">{data.favoriteCount} combat{data.favoriteCount === 1 ? '' : 's'} favori{data.favoriteCount === 1 ? '' : 's'}</span>
+			</div>
+			{#if data.favorites.length}
+				<div class="fight-list">
+					{#each data.favorites as favorite (favorite.id)}
+						<div class="fight-row">
+							<div class="fight-name">
+								<strong>{favorite.title}</strong>
+								<span>
+									Niveau {favorite.level} · {favorite.turns} tours · {formatDuration(favorite.duration_seconds)} · <FightVersion version={favorite.game_version} />
+								</span>
+								<FightBadges badges={favorite.badges} />
+								{#if favorite.boss_details.some((boss) => boss.image)}
+									<span class="boss-thumbs">
+										{#each favorite.boss_details as boss (boss.name)}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}
+									</span>
+								{/if}
+							</div>
+							<div class="account-actions">
+								<a class="muted-link" href={'/combats/' + favorite.id}>Voir</a>
+								<form method="POST" action="?/removeFavorite">
+									<input type="hidden" name="id" value={favorite.id} />
+									<button class="secondary" type="submit">Retirer</button>
+								</form>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<p class="account-empty">Tu n’as pas encore de combat favori. Clique sur « Ajouter aux favoris » depuis une fiche combat pour le retrouver ici.</p>
+			{/if}
+		</section>
+
+		<section class="panel publish-form account-panel">
+			<div class="panel-heading-row">
+				<h2><GameIcon name="book" size={28} />Mes contributions aux guides <span class="sample">{data.guideContributions.length}</span></h2>
+			</div>
+			<p class="field-hint">Conseils et ressources que tu as publiés sur les pages donjon, classe et succès.</p>
+			{#if data.guideContributions.length}
+				<div class="fight-list">
+					{#each data.guideContributions as contribution (contribution.id)}
+						<div class="fight-row">
+							<div class="fight-name">
+								<strong>{contribution.title}</strong>
+								<span>{contribution.kind === 'tip' ? 'Conseil' : 'Ressource'} · {contribution.targetLabel} : <a class="muted-link" href={contribution.targetHref}>{contribution.targetId}</a> · {formatDateTime(contribution.createdAt)}</span>
+							</div>
+							<div class="account-actions">
+								<form method="POST" action="?/deleteGuideContribution">
+									<input type="hidden" name="id" value={contribution.id} />
+									<button class="secondary danger" type="submit" aria-label={`Supprimer ${contribution.title}`}>Supprimer</button>
+								</form>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<p class="account-empty">Tu n’as pas encore publié de conseil ni de ressource.</p>
+			{/if}
+		</section>
+	</div>
+
+	<div class="account-column account-column-side">
+		<section class="panel publish-form account-panel">
 			<div class="panel-heading-row">
 				<h2>
 					<GameIcon name="gift" size={28} />Notifications {#if data.unreadNotifications > 0}<span class="sample">
@@ -132,16 +283,19 @@
 					{/each}
 				</ul>
 				{#if data.notificationsHasMore}
-					<p>
-						<a class="muted-link" href={`/compte?notifs=${data.nextNotificationsPage}`}> Afficher plus de notifications </a>
+					<p class="account-more">
+						<a class="muted-link" href={`/compte?notifs=${data.nextNotificationsPage}`}>Afficher plus de notifications</a>
 					</p>
 				{/if}
 			{:else}
-				<p>Tu n’as pas encore de notification.</p>
+				<p class="account-empty">Tu n’as pas encore de notification.</p>
 			{/if}
 		</section>
-		<section class="panel publish-form">
-			<h2><GameIcon name="royalTofu" size={28} />Auteurs suivis <span class="sample">{data.followedAuthors.length}</span></h2>
+
+		<section class="panel publish-form account-panel">
+			<div class="panel-heading-row">
+				<h2><GameIcon name="royalTofu" size={28} />Auteurs suivis <span class="sample">{data.followedAuthors.length}</span></h2>
+			</div>
 			{#if data.followedAuthors.length}
 				<ul class="followed-list">
 					{#each data.followedAuthors as author (author.id)}
@@ -155,114 +309,14 @@
 					{/each}
 				</ul>
 			{:else}
-				<p>Tu ne suis encore aucun auteur. Ouvre un profil public et clique sur « Suivre cet auteur ».</p>
+				<p class="account-empty">Tu ne suis encore aucun auteur. Ouvre un profil public et clique sur « Suivre cet auteur ».</p>
 			{/if}
 		</section>
-		<section class="panel publish-form">
-			<h2><GameIcon name="pourpre" size={28} />Mes favoris <span class="sample">{data.favoriteCount}</span></h2>
-			<p class="field-hint">
-				{data.favoriteCount} combat{data.favoriteCount === 1 ? '' : 's'} favori{data.favoriteCount === 1 ? '' : 's'}
-			</p>
-			{#if data.favorites.length}
-				<div class="fight-list">
-					{#each data.favorites as favorite (favorite.id)}
-						<div class="fight-row">
-							<div class="fight-name">
-								<strong>{favorite.title}</strong>
-								<span>
-									Niveau {favorite.level} · {favorite.turns} tours · {formatDuration(favorite.duration_seconds)} · <FightVersion version={favorite.game_version} />
-								</span>
-								<FightBadges badges={favorite.badges} />
-								{#if favorite.boss_details.some((boss) => boss.image)}
-									<span class="boss-thumbs">
-										{#each favorite.boss_details as boss (boss.name)}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}
-									</span>
-								{/if}
-							</div>
-							<div class="account-actions">
-								<a class="muted-link" href={'/combats/' + favorite.id}>Voir</a>
-								<form method="POST" action="?/removeFavorite">
-									<input type="hidden" name="id" value={favorite.id} />
-									<button class="secondary" type="submit">Retirer</button>
-								</form>
-							</div>
-						</div>
-					{/each}
-				</div>
-			{:else}
-				<p>Tu n’as pas encore de combat favori. Clique sur « Ajouter aux favoris » depuis une fiche combat pour le retrouver ici.</p>
-			{/if}
-		</section>
-		<section class="panel publish-form">
-			<h2><GameIcon name="feather" size={28} />Modifier mes publications</h2>
-			{#if data.publications.length}
-				<div class="fight-list">
-					{#each data.publications as publication (publication.id)}
-						<div class="fight-row">
-							<div class="fight-name">
-								<strong>
-									{publication.title}{#if !publication.published}
-										<span class="sample">Masquée</span>{/if}
-								</strong>
-								<span>
-									Niveau {publication.level} · {publication.turns} tours · {formatDuration(publication.duration_seconds)} · <FightVersion version={publication.game_version} /> · {formatPublicationDate(publication.created_at)}
-								</span>
-								<FightBadges badges={publication.badges} />
-								{#if publication.bosses.some((boss) => boss.image)}
-									<span class="boss-thumbs">
-										{#each publication.bosses as boss (boss.name)}{#if boss.image}<img src={boss.image} alt={boss.name} title={boss.name} width="26" height="26" loading="lazy" use:hideOnError />{/if}{/each}
-									</span>
-								{/if}
-							</div>
-							<div class="account-actions">
-								{#if publication.published}<a class="muted-link" href={'/combats/' + publication.id}>Voir</a>{/if}
-								<a class="header-action" href={'/compte/combats/' + publication.id}>Modifier</a>
-								<form
-									method="POST"
-									action="?/deletePublication"
-									onsubmit={(event) => {
-										if (!confirm('Supprimer définitivement cette publication ?')) event.preventDefault();
-									}}
-								>
-									<input type="hidden" name="id" value={publication.id} />
-									<button class="secondary danger" type="submit">Supprimer</button>
-								</form>
-							</div>
-						</div>
-					{/each}
-				</div>
-			{:else}
-				<p>Tu n’as pas encore publié de combat.</p>
-			{/if}
-		</section>
-	</div>
-	<div class="account-column">
-		<section class="panel publish-form">
-			<h2><GameIcon name="book" size={28} />Mes contributions aux guides <span class="sample">{data.guideContributions.length}</span></h2>
-			<p class="field-hint">Conseils et ressources que tu as publiés sur les pages donjon, classe et succès.</p>
-			{#if data.guideContributions.length}
-				<div class="fight-list">
-					{#each data.guideContributions as contribution (contribution.id)}
-						<div class="fight-row">
-							<div class="fight-name">
-								<strong>{contribution.title}</strong>
-								<span>{contribution.kind === 'tip' ? 'Conseil' : 'Ressource'} · {contribution.targetLabel} : <a class="muted-link" href={contribution.targetHref}>{contribution.targetId}</a> · {formatDateTime(contribution.createdAt)}</span>
-							</div>
-							<div class="account-actions">
-								<form method="POST" action="?/deleteGuideContribution">
-									<input type="hidden" name="id" value={contribution.id} />
-									<button class="secondary danger" type="submit" aria-label={`Supprimer ${contribution.title}`}>Supprimer</button>
-								</form>
-							</div>
-						</div>
-					{/each}
-				</div>
-			{:else}
-				<p>Tu n’as pas encore publié de conseil ni de ressource.</p>
-			{/if}
-		</section>
-		<section class="panel publish-form" aria-labelledby="sanctions-title">
-			<h2 id="sanctions-title"><GameIcon name="shield" size={28} />Sanctions et recours <span class="sample">{data.sanctions.length}</span></h2>
+
+		<section class="panel publish-form account-panel" aria-labelledby="sanctions-title">
+			<div class="panel-heading-row">
+				<h2 id="sanctions-title"><GameIcon name="shield" size={28} />Sanctions et recours <span class="sample">{data.sanctions.length}</span></h2>
+			</div>
 			{#if data.sanctions.length}
 				<ul class="sanction-list">
 					{#each data.sanctions as sanction (sanction.id)}
@@ -293,12 +347,13 @@
 				<a class="muted-link" href="/confidentialite">politique de confidentialité</a>.
 			</p>
 		</section>
-		<section class="panel publish-form danger-zone">
-			<h2>Supprimer mon compte</h2>
-			<p>
-				Enregistre tes captures avant de confirmer. Le retrait des combats est immédiat et définitif. Si le nettoyage reste en attente, confirme de nouveau pour le reprendre. Une fois la suppression terminée, ton profil et tes publications sont supprimés, et tes signalements ainsi que tes contributions sur les combats d’autres auteurs sont anonymisés puis conservés pour la modération. Ton compte
-				Google n’est pas supprimé.
-			</p>
+
+		<section class="panel publish-form account-panel danger-zone">
+			<div class="account-panel-head">
+				<h2>Supprimer mon compte</h2>
+				<p class="field-hint">Action irréversible après le délai de nettoyage. Ton compte Google n’est pas supprimé.</p>
+			</div>
+			<p>Enregistre tes captures avant de confirmer. Le retrait des combats est immédiat et définitif. Si le nettoyage reste en attente, confirme de nouveau pour le reprendre. Une fois la suppression terminée, ton profil et tes publications sont supprimés, et tes signalements ainsi que tes contributions sur les combats d’autres auteurs sont anonymisés puis conservés pour la modération.</p>
 			<form
 				class="publish-form"
 				method="POST"
