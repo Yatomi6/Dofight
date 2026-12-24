@@ -47,12 +47,11 @@
 			<div class="account-identity">
 				<span class="account-eyebrow">Espace personnel</span>
 				<h2>{data.displayName}</h2>
-				<div class="account-identity-meta">
-					<span class="account-provider">Connecté via {data.providerLabel}</span>
-					{#if data.staffRole}
+				{#if data.staffRole}
+					<div class="account-identity-meta">
 						<span class="account-role-badge">{data.staffRole === 'admin' ? 'Administrateur' : 'Modérateur'}</span>
-					{/if}
-				</div>
+					</div>
+				{/if}
 			</div>
 		</div>
 		<div class="account-hero-actions">

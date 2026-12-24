@@ -83,7 +83,6 @@ test.describe('parcours authentifiés avec Supabase simulé', () => {
 
 		await expect(page).toHaveURL(`${APP_URL}/compte`);
 		await expect(page.locator('main .page-heading')).toHaveCount(0);
-		await expect(page.getByText('Connecté via Google')).toBeVisible();
 		await expect(page.locator('.profile-account-head .author-avatar img')).toBeVisible();
 		await expect(page.locator('.profile-account-head .author-avatar img')).toHaveAttribute('src', /\/avatar-test\.png$/);
 		await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
