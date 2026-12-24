@@ -12,18 +12,6 @@ import {
 	GRANGE_AT,
 	KOULOSSE_AT,
 	MOCK_PORT,
-	MockFavorite,
-	MockFight,
-	MockFollow,
-	MockGuideEntry,
-	MockProfile,
-	MockRemovalRequest,
-	MockReport,
-	MockSavedFilter,
-	MockScreenshot,
-	MockSupabase,
-	MockSupportEntry,
-	MockTimestamp,
 	PROFILES,
 	PUBLIC_AUTHOR_ID,
 	PUBLIC_FIGHTS,
@@ -52,6 +40,7 @@ import {
 	sessionPayload,
 	setMockOrigin
 } from './mock-fixtures.ts';
+import type { MockFavorite, MockFight, MockFollow, MockGuideEntry, MockProfile, MockRemovalRequest, MockReport, MockSavedFilter, MockScreenshot, MockSupabase, MockSupportEntry, MockTimestamp } from './mock-fixtures.ts';
 export * from './mock-fixtures.ts';
 
 export async function startMockSupabase(port = MOCK_PORT, options: { extraPublicFights?: number } = {}): Promise<MockSupabase> {
@@ -169,7 +158,7 @@ export async function startMockSupabase(port = MOCK_PORT, options: { extraPublic
 				kind: 'link',
 				title: 'Ko-fi',
 				description: 'Offre-moi un café ou soutiens Dofight sur Ko-fi.',
-				url: 'https://ko-fi.com/dofight',
+				url: 'https://ko-fi.com/dofightsite',
 				image_url: null,
 				embed_url: null,
 				adsense_client: null,

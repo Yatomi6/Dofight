@@ -376,7 +376,7 @@ test.describe('parcours critiques de la bibliothèque', () => {
 		await expect(page.locator('.support-questions')).toContainText('CMP certifiée');
 		await expect(page.getByRole('heading', { level: 3, name: 'Ko-fi' })).toBeVisible();
 		const kofi = page.getByRole('link', { name: /Ouvrir le lien pour Ko-fi/ });
-		await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/dofight');
+		await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/dofightsite');
 		await expect(kofi).toHaveAttribute('target', '_blank');
 		await expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');
 		await expect(page.getByRole('heading', { level: 3, name: 'Cagnotte de test' })).toBeVisible();
