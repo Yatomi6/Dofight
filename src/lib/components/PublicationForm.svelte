@@ -482,7 +482,7 @@
 </script>
 
 <form
-	class="publish-form"
+	class="publish-form publication-form"
 	method="POST"
 	enctype="multipart/form-data"
 	use:enhance={({ cancel, formData }) => {
